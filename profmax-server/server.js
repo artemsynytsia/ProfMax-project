@@ -1,36 +1,73 @@
-// index.js
-const express = require('express');
-const cors = require('cors');
-const pool = require('./db.js');
+// ============================================================
+//  server.js — головний файл сервера
+//  Тут ми тільки ЗБИРАЄМО все разом:
+//  підключаємо бібліотеки, middleware і маршрути.
+//  Логіка кожного ендпоінту — в папці routes/
+// ============================================================
+
+const express      = require('express');
+const cors         = require('cors');
+const cookieParser = require('cookie-parser');
+const path         = require('path');
 require('dotenv').config();
 
-const app = express();
+// Підключаємо всі маршрути (routes)
+const authRoutes     = require('./routes/auth');
+const productRoutes  = require('./routes/products');
+const orderRoutes    = require('./routes/orders');
+const chatRoutes     = require('./routes/chat');
+const mapRoutes      = require('./routes/map');
+const managerRoutes  = require('./routes/manager');
+const workerRoutes   = require('./routes/worker');
+const priceRoutes    = require('./routes/prices');
+const statsRoutes    = require('./routes/stats');
+
+const app  = express();
 const PORT = process.env.PORT || 5000;
 
-// Мідлвари
-const cors = require('cors');
-app.use(cors());
+// ─── MIDDLEWARE (виконуються для КОЖНОГО запиту) ─────────────
 
+// CORS — дозволяємо запити з фронтенду (localhost:5173 — це Vite)
+// credentials: true — обов'язково для роботи cookies
+app.use(cors({
+  origin:      process.env.FRONTEND_URL || 'http://localhost:5173',
+  credentials: true,
+}));
+
+// Парсимо JSON у тілі запиту (body)
 app.use(express.json());
 
-// Головна сторінка сервера
-app.get('/', (req, res) => {
-  res.send('Сервер магазину ProfMax успішно працює!');
+// Парсимо cookies (потрібно для JWT авторизації)
+app.use(cookieParser());
+
+// Статичні файли (завантажені зображення товарів)
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// ─── МАРШРУТИ ────────────────────────────────────────────────
+// Кожен router обробляє свою групу URL
+
+app.use('/api/auth',     authRoutes);     // реєстрація, вхід, вихід
+app.use('/api/products', productRoutes);  // каталог, пошук, картка товару
+app.use('/api/orders',   orderRoutes);    // замовлення, заміри, монтаж
+app.use('/api/chat',     chatRoutes);     // чат між покупцем і робітником
+app.use('/api/map',      mapRoutes);      // карта магазину і замовлень
+app.use('/api/manager',  managerRoutes);  // ендпоінти тільки для менеджера
+app.use('/api/worker',   workerRoutes);   // ендпоінти тільки для робітника
+app.use('/api/prices',   priceRoutes);    // ціни, націнки, xlsx імпорт
+app.use('/api/stats',    statsRoutes);    // статистика
+
+// Перевірка що сервер живий
+app.get('/', (req, res) => res.json({ status: 'ProfMax сервер працює ✅' }));
+
+// ─── ГЛОБАЛЬНА ОБРОБКА ПОМИЛОК ───────────────────────────────
+// Якщо в будь-якому route трапиться throw або next(err) — потрапить сюди
+app.use((err, req, res, next) => {
+  console.error('❌ Помилка сервера:', err.message);
+  res.status(err.status || 500).json({
+    error: err.message || 'Внутрішня помилка сервера',
+  });
 });
 
-
-// Ендпоінт для отримання категорій товарів
-app.get('/api/categories', async (req, res) => {
-  try {
-    const result = await pool.query('SELECT type, display_name, markup_percent FROM category');
-    res.json(result.rows);
-  } catch (err) {
-    console.error(err.message); 
-    res.status(500).json({ error: 'Помилка сервера при отриманні категорій' });
-  }
-});
-
-// Запуск сервера
 app.listen(PORT, () => {
-  console.log(`Сервер піднявся на порту ${PORT}. Можна робити запити.`);
+  console.log(`✅ ProfMax сервер запущений: http://localhost:${PORT}`);
 });
