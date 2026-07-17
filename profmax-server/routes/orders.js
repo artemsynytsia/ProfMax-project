@@ -163,11 +163,11 @@ router.post('/measurement', async (req, res, next) => {
         customerId = decoded.id;
         customerName = decoded.first_name;
       } catch (e) {
-        // Якщо токен зламаний або протух — ігноруємо його і працюємо як з гостем
+        
       }
     }
 
-    // 2. ЯКЩО НЕ АВТОРИЗОВАНИЙ — ОФОРМЛЮЄМО ЯК ГОСТЯ
+   
     if (!customerId) {
       if (!phone) {
         await client.query('ROLLBACK');

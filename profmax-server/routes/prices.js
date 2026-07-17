@@ -1,12 +1,20 @@
 // ============================================================
-//  routes/prices.js — парсинг товарів з XLSX та розрахунок ціни
+//   routes/prices.js — Розрахунок динамічної ціни замовлення
 // ============================================================
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 
 // ─── РОЗРАХУНОК ЦІНИ ПІСЛЯ ЗАМІРУ (Для Менеджера/Робітника) ────
-// Тіло: { service_cost, markup_percentage }
+// Тіло запиту: 
+// { 
+//   service_cost: 1500, 
+//   items_calculations: [
+//     { product_id: 1, markup_percentage: 15, custom_price: null }, // розрахунок за м2 + націнка
+//     { product_id: 2, markup_percentage: 0, custom_price: 500 }   // менеджер ввів ціну вручну (якщо в БД було 0)
+//   ] 
+// }
+// PUT /api/prices/:orderId/calculate
 router.put('/:orderId/calculate', auth, async (req, res, next) => {
   const client = await pool.connect();
   try {
@@ -16,29 +24,79 @@ router.put('/:orderId/calculate', auth, async (req, res, next) => {
 
     await client.query('BEGIN');
     const { orderId } = req.params;
-    const { service_cost, markup_percentage } = req.body; // service_cost - ціна монтажу від робітника
+    const { service_cost, items_calculations } = req.body; 
 
-    
-    const { rows: orderRows } = await client.query(
-      'SELECT total_amount FROM "order" WHERE id = $1', [orderId]
+    // 1. Отримуємо товари в замовленні разом із їхніми базовими цінами за м2/шт з таблиці product
+    // Припускаємо, що в order_item є поля: width (ширина в м), height (висота в м), quantity (кількість)
+    const { rows: orderItems } = await client.query(
+      `SELECT oi.product_id, oi.quantity, oi.width, oi.height, p.sale_price as base_unit_price 
+       FROM order_item oi
+       JOIN product p ON oi.product_id = p.id
+       WHERE oi.order_id = $1`, 
+      [orderId]
     );
-    if (!orderRows.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
 
-    const baseAmount = parseFloat(orderRows[0].total_amount);
-    const markup = markup_percentage ? (1 + parseFloat(markup_percentage) / 100) : 1;
-    
-    // Формула: (Товари * Націнка) + Монтаж
-    const finalAmount = (baseAmount * markup) + parseFloat(service_cost || 0);
+    if (!orderItems.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Товари у замовленні не знайдені' });
+    }
 
-    // 2. Оновлюємо фінальну суму замовлення та переводимо в статус 'calculated' (прораховано)
+    // Створюємо карту налаштувань розрахунку від менеджера для зручного пошуку
+    const calcMap = Object.fromEntries(
+      (items_calculations || []).map(c => [c.product_id, c])
+    );
+
+    let productsTotalWithMarkup = 0;
+
+    // 2. Динамічний прорахунок кожної позиції
+    for (const item of orderItems) {
+      const managerSettings = calcMap[item.product_id] || {};
+      const markupPercent = parseFloat(managerSettings.markup_percentage || 0);
+      const markupMultiplier = 1 + (markupPercent / 100);
+      
+      let itemFinalPrice = 0;
+
+      // Логіка визначення ціни:
+      if (managerSettings.custom_price !== undefined && managerSettings.custom_price !== null) {
+        // А) Менеджер ввів фіксовану ціну вручну на місці
+        itemFinalPrice = parseFloat(managerSettings.custom_price);
+      } else {
+        // Б) Автоматичний розрахунок за квадратні метри (якщо задані ширина і висота)
+        const basePrice = parseFloat(item.base_unit_price || 0);
+        
+        if (item.width && item.height) {
+          const area = parseFloat(item.width) * parseFloat(item.height); // площа в м2
+          itemFinalPrice = basePrice * area * markupMultiplier;
+        } else {
+          // Якщо габаритів немає, рахуємо просто як за штуку
+          itemFinalPrice = basePrice * markupMultiplier;
+        }
+      }
+
+      // Додаємо до загальної суми (ціна за одиницю * кількість конструкцій)
+      productsTotalWithMarkup += itemFinalPrice * item.quantity;
+
+      // Оновлюємо фінальну ціну одиниці товару в замовленні
+      await client.query(
+        `UPDATE order_item 
+         SET price = $1 
+         WHERE order_id = $2 AND product_id = $3`,
+        [itemFinalPrice, orderId, item.product_id]
+      );
+    }
+
+    // Фінальна сума = Товари + Монтаж (service_cost)
+    const finalOrderAmount = productsTotalWithMarkup + parseFloat(service_cost || 0);
+
+    // 3. Оновлюємо загальну суму замовлення
     await client.query(
       `UPDATE "order" 
        SET total_amount = $1, status = 'calculated' 
        WHERE id = $2`,
-      [finalAmount, orderId]
+      [finalOrderAmount, orderId]
     );
 
-    // 3. Записуємо вартість монтажу в таблицю монтажу
+    // 4. Записуємо вартість монтажних робіт
     await client.query(
       `UPDATE installation_request 
        SET service_cost = $1 
@@ -47,40 +105,15 @@ router.put('/:orderId/calculate', auth, async (req, res, next) => {
     );
 
     await client.query('COMMIT');
-    res.json({ message: 'Ціну успішно прораховано', finalAmount });
+    res.json({ 
+      message: 'Ціну успішно прораховано за новою динамічною логікою', 
+      finalAmount: finalOrderAmount 
+    });
   } catch (err) {
     await client.query('ROLLBACK');
     next(err);
   } finally {
     client.release();
-  }
-});
-
-// ─── ЗАВАНТАЖЕННЯ ТОВАРІВ З XLSX (Менеджер) ───────────────────
-// Фронтенд може парсити XLSX в JSON за допомогою бібліотеки 'xlsx' (SheetJS) 
-// і надсилати на бекенд готовий масив об'єктів: [{ name, price, attributes: { ... } }]
-router.post('/import-xlsx', auth, async (req, res, next) => {
-  try {
-    if (req.user.role !== 'manager') {
-      return res.status(403).json({ error: 'Тільки менеджер може завантажувати прайси' });
-    }
-
-    const { products } = req.body; // Масив товарів з динамічними параметрами
-    
-    for (const prod of products) {
-      // attributes — об'єкт з будь-якою купою специфічних параметрів постачальника
-      await pool.query(
-        `INSERT INTO product (name, sale_price, attributes, is_active)
-         VALUES ($1, $2, $3, TRUE)
-         ON CONFLICT (name) DO UPDATE 
-         SET sale_price = $2, attributes = $3`,
-        [prod.name, prod.price, JSON.stringify(prod.attributes || {})]
-      );
-    }
-
-    res.json({ success: true, message: `Успішно імпортовано/оновлено ${products.length} товарів.` });
-  } catch (err) {
-    next(err);
   }
 });
 

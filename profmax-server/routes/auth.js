@@ -8,14 +8,14 @@ const jwt    = require('jsonwebtoken');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 
-// Допоміжна функція: встановлює JWT у httpOnly cookie
+
 const setTokenCookie = (res, payload) => {
   const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' });
   res.cookie('token', token, {
     httpOnly: true,
     secure:   process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge:   7 * 24 * 60 * 60 * 1000, // 7 днів
+    maxAge:   7 * 24 * 60 * 60 * 1000, 
   });
   return token;
 };
@@ -34,7 +34,7 @@ router.post('/register', async (req, res, next) => {
 
     const hash = await bcrypt.hash(password, 10);
 
-    // Перевіряємо, чи є вже такий покупець (можливо, він створений як гість)
+    
     const existingUser = await pool.query('SELECT id, password_hash FROM customer WHERE phone = $1', [phone]);
 
     let user;
@@ -42,12 +42,12 @@ router.post('/register', async (req, res, next) => {
     if (existingUser.rows.length > 0) {
       const existing = existingUser.rows[0];
 
-      // Якщо у користувача вже є пароль, значить акаунт уже повноцінно зареєстрований
+
       if (existing.password_hash) {
         return res.status(409).json({ error: 'Акаунт із цим номером телефону вже зареєстрований' });
       }
 
-      // Якщо пароля немає — це наш гість! Перетворюємо його на повноцінного клієнта
+  
       const { rows } = await pool.query(
         `UPDATE customer 
          SET first_name = COALESCE($1, first_name), 
@@ -61,7 +61,7 @@ router.post('/register', async (req, res, next) => {
       );
       user = rows[0];
     } else {
-      // Якщо взагалися немає користувача з таким номером в БД — створюємо новий запис
+ 
       const { rows } = await pool.query(
         `INSERT INTO customer (first_name, last_name, phone, email, address, password_hash)
          VALUES ($1, $2, $3, $4, $5, $6)
@@ -71,7 +71,7 @@ router.post('/register', async (req, res, next) => {
       user = rows[0];
     }
 
-    // Автоматично логінимо після успішної реєстрації/активації
+ 
     setTokenCookie(res, { id: user.id, role: 'customer', first_name: user.first_name });
     res.status(201).json({ user });
   } catch (err) {
@@ -94,18 +94,18 @@ router.post('/login', async (req, res, next) => {
     let user = null;
     let role = 'customer';
 
-    // Шукаємо серед покупців
+   
     const customerResult = await pool.query('SELECT * FROM customer WHERE phone = $1', [phone]);
 
     if (customerResult.rows.length) {
       user = customerResult.rows[0];
 
-      // ВАЖЛИВО: якщо користувач є в БД, але у нього немає пароля (він гість) — не пускаємо його через логін!
+    
       if (!user.password_hash) {
         return res.status(401).json({ error: 'Цей акаунт зареєстрований як гість. Будь ласка, встановіть пароль через форму реєстрації' });
       }
     } else {
-      // Якщо не знайшли покупця — шукаємо серед працівників
+ 
       const employeeResult = await pool.query(
         'SELECT * FROM employee WHERE phone = $1 AND is_active = TRUE', [phone]
       );
@@ -115,12 +115,11 @@ router.post('/login', async (req, res, next) => {
       }
     }
 
-    // Якщо нікого не знайшли
     if (!user) {
       return res.status(401).json({ error: 'Невірний телефон або пароль' });
     }
 
-    // Перевіряємо пароль
+
     const passwordOk = await bcrypt.compare(password, user.password_hash);
     if (!passwordOk) {
       return res.status(401).json({ error: 'Невірний telephone або пароль' });

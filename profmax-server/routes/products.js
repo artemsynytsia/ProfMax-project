@@ -92,7 +92,7 @@ router.post('/search', async (req, res, next) => {
     const sql = `
       SELECT
         p.id,
-        p.name,
+        p.name,0
         p.description,
         p.sale_price,
         p.image_url,

@@ -12,7 +12,7 @@ const pool = new Pool({
 
 
 pool.connect((err, client, release) => {
-  if (err) {
+  if (err) {                  
     console.error('Помилка підключення до PostgreSQL:', err.message);
   } else {
     console.log('PostgreSQL підключено успішно');

@@ -110,7 +110,7 @@ router.post('/:orderId/messages', auth, async (req, res, next) => {
        RETURNING id, sender_role, sender_id, message, created_at`,
       [orderId, req.user.id, senderRole, message.trim()]
     );
-
+    
     res.status(201).json(rows[0]);
   } catch (err) {
     next(err);
