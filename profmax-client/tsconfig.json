@@ -1,4 +1,5 @@
 {
+  "types": ["node", "@types/google.maps"],
   "files": [],
   "references": [
     { "path": "./tsconfig.app.json" },
