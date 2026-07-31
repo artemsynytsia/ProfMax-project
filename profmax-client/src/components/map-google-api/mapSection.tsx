@@ -1,5 +1,6 @@
 /// <reference types="@types/google.maps" />
 import React, { useState, useEffect } from 'react';
+
 import {
   APIProvider,
   Map,
@@ -10,7 +11,10 @@ import {
 } from '@vis.gl/react-google-maps';
 
 import styles from './mapSection.module.css';
-export type UserRole = 'CUSTOMER' | 'MANAGER' | 'WORKER';
+import type { ThemeMode  } from '../../type';
+import type { UserRole } from '../../type';
+import type { OrderStatus } from '../../type';
+
 
 export interface OrderLocation {
   id: string;
@@ -18,7 +22,7 @@ export interface OrderLocation {
   lng: number;
   address: string;
   clientName: string;
-  status: 'pending' | 'in_progress' | 'completed';
+  status: OrderStatus;
   totalPrice?: number;
 }
 
@@ -32,7 +36,7 @@ interface OrderMapProps {
   apiKey: string;
   role: UserRole;
   orders: OrderLocation[];
-  theme?: 'light' | 'dark';
+  theme: ThemeMode; // замінити
   onSelectOrder?: (order: OrderLocation) => void;
   onLocationPick?: (result: LocationPickResult) => void; // Повертає координати ТА адресу
   initialCenter?: { lat: number; lng: number };
