@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { OrderMap } from './components/map-google-api/mapSection'; 
 import type { UserRole, OrderLocation, LocationPickResult } from './type'; 
+import CustomerLayout from './components/layouts/customer/customerLayout';
 
 // --- Координати магазину "ProfMax" (ТЦ Проспект, м. Чернівці) ---
 const STORE_LOCATION: OrderLocation = {
@@ -50,7 +51,19 @@ export const App = () => {
   const activeOrders = isStoreMode ? [STORE_LOCATION] : MOCK_ORDERS;
 
   return (
-    <div
+    <CustomerLayout/>
+    
+
+
+
+
+
+
+
+
+
+
+    /* <div
       style={{
         padding: '32px',
         maxWidth: '1000px',
@@ -64,7 +77,7 @@ export const App = () => {
       <header style={{ marginBottom: '24px' }}>
         <h2>Тестування карти ProfMax</h2>
 
-        {/* Панель налаштувань */}
+       
         <div style={{ display: 'flex', gap: '16px', marginTop: '16px', flexWrap: 'wrap' }}>
           <div>
             <label style={{ marginRight: '8px' }}>Режим сторінки:</label>
@@ -128,7 +141,7 @@ export const App = () => {
           </div>
         )}
       </main>
-    </div>
+    </div> */
   );
 };
 
