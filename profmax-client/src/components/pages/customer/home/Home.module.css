@@ -1,0 +1,171 @@
+.homePage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Hero секція — внутрішній контент обмежений, але бордер на всю ширину ── */
+.heroSection {
+  width: 100%;
+}
+
+/* Внутрішній контейнер — обмежує ширину контенту */
+.heroInner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 32px 56px;
+}
+
+/* Верхній рядок: лого + заголовок в один рядок */
+.heroTopContent {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.logoRow {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.logo {
+  width: 340px;
+  height: 110px;
+
+}
+
+.headingBlock {
+  flex: 1;
+  padding-top: 24px;
+}
+
+.title {
+  font-size: clamp(20px, 2.6vw, 32px);
+  font-weight: 700;
+  font-family: "Georgia", serif;
+  color: #1a1208;
+  line-height: 1.28;
+  margin: 0;
+  letter-spacing: 0;
+}
+
+/* Нижня частина: текст зліва, персонаж справа */
+.heroBottomContent {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 0;
+  padding-bottom: 56px;
+}
+
+/* 
+  Бордер знизу — на всю ширину вікна, виходить за межі heroInner.
+  Робимо через окремий елемент .heroDivider що виходить на повну ширину.
+*/
+.heroDivider {
+  width: 100%;
+  height: 1px;
+  background-color: #e8e4dc;
+}
+
+.heroBottomLeft {
+  flex: 0 0 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.subtitle {
+  font-size: 20px;
+  font-weight: 800;
+  font-family: "DM Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-style: normal;
+  color: #2C2A26;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 300px;
+}
+
+.ctaButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 30px;
+  background-color: #3B4A3F;
+  color: #f5f0e8;
+  border: none;
+  border-radius: 50px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 18px;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-style: normal;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+  width: 300px;
+  letter-spacing: 0.01em;
+  box-shadow: 1px 1px 20px #3B4A3F ;  
+}
+
+.ctaButton:hover {
+  background-color: #4B5A4F;
+  transform: translateY(-1px);
+}
+
+.ctaButton:active {
+  transform: translateY(0);
+}
+
+.nextArrow {
+  width: 24px;
+  height: 24px;
+  stroke: #f5f0e8;
+  flex-shrink: 0;
+  margin-left: 28px;
+}
+
+/* Права частина з персонажем */
+.heroBottomRight {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* ── Адаптивність ── */
+@media (max-width: 860px) {
+  .heroTopContent {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .heroBottomContent {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-bottom: 40px;
+  }
+
+  .heroBottomLeft {
+    flex: unset;
+  }
+
+  .heroBottomRight {
+    align-self: center;
+  }
+}
+
+@media (max-width: 560px) {
+  .heroInner {
+    padding: 36px 20px 36px;
+  }
+
+  .title {
+    font-size: 18px;
+  }
+}

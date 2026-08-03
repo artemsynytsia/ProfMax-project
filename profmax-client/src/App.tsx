@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { OrderMap } from './components/map-google-api/mapSection'; 
 import type { UserRole, OrderLocation, LocationPickResult } from './type'; 
 import CustomerLayout from './components/layouts/customer/customerLayout';
+import Routes from './components/routes/AppRoutes';
+import AppRoutes from './components/routes/AppRoutes';
 
 // --- Координати магазину "ProfMax" (ТЦ Проспект, м. Чернівці) ---
 const STORE_LOCATION: OrderLocation = {
@@ -43,25 +45,12 @@ export const App = () => {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
   // Початковий центр карти — Чернівці, ТЦ Проспект
-  const initialCenter = { lat: 48.2721, lng: 25.9392 };
 
-  // Логіка відображення маркерів:
-  // Якщо режим Магазину -> показуємо ТІЛЬКИ магазин
-  // Якщо режим Замовлень -> показуємо замовлення (без магазину)
-  const activeOrders = isStoreMode ? [STORE_LOCATION] : MOCK_ORDERS;
 
   return (
-    <CustomerLayout/>
-    
 
-
-
-
-
-
-
-
-
+   <AppRoutes />
+  
 
     /* <div
       style={{

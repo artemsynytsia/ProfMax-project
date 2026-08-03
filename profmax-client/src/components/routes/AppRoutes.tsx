@@ -4,7 +4,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import CustomerLayout from '../layouts/customer/customerLayout';
 
 // Імпортуй свої сторінки, коли вони будуть готові (наприклад, HomePage)
-// import HomePage from '../pages/HomePage';
+import Home from '../pages/customer/home/Home';
 
 export default function AppRoutes() {
   return (
@@ -16,7 +16,7 @@ export default function AppRoutes() {
       */}
       <Route element={<CustomerLayout />}>
         {/* Головна сторінка */}
-        <Route path="/" element={<div>Головна сторінка ProfMax</div>} />
+        <Route path="/" element={<Home />} />
         
         {/* Сюди ти зможеш додавати інші сторінки покупця в майбутньому:
         <Route path="/catalog" element={<CatalogPage />} />

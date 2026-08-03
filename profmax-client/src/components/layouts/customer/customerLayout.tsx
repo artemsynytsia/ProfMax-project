@@ -7,6 +7,9 @@ import SearchIcon from "../../../assets/icons/search.svg?react";
 import BagIcon from "../../../assets/icons/bag.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
 import ProfileIcon from "../../../assets/icons/profile.svg?react";
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+</style>
 
 function CustomerLayout(){
     const [theme, setTheme] = useState<ThemeMode>('light');
