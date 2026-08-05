@@ -4,7 +4,7 @@ import styles from "./customerLayout.module.css";
 import { Outlet } from "react-router-dom";
 // Три пари крапок (../../..) виводять нас у папку src/
 import SearchIcon from "../../../assets/icons/search.svg?react";
-import BagIcon from "../../../assets/icons/bag.svg?react";
+import BagIcon from "../../../assets/icons/cart.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
 import ProfileIcon from "../../../assets/icons/profile.svg?react";
 <style>

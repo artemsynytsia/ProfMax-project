@@ -1,0 +1,33 @@
+.section {
+  padding: 0 0 48px;
+
+  /* Геніальний трюк: розтягує ТІЛЬКИ праву сторону до самого краю екрана, 
+     залишаючи ліву частину на своєму законному місці в сітці сайту */
+  margin-right: calc(50% - 50vw);
+}
+
+.scrollContainer {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  
+  /* Відступи всередині скролу */
+  padding-top: 48px;
+  padding-bottom: 24px;
+  /* Додаємо відступ справа, щоб остання картка при повному скролі не прилипала до краю монітора */
+  padding-right: 32px; 
+
+  /* Приховуємо скролбар */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollContainer::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollContainer > * {
+  flex-shrink: 0;
+  /* Ширина карток залишається вашою фіксованою (наприклад, width: 280px) */
+}

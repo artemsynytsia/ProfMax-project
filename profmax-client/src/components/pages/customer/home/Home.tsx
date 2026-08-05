@@ -2,19 +2,72 @@
 import styles from "./Home.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import NextArrowIcon from "../../../../assets/icons/next.svg?react";
+import InfoIcon from "../../../../assets/icons/info.svg?react";
 import {useUser} from "../../../../hooks/useUser"; 
 import HandymanCharacter from "../../../animations/Handymancharacter";
+import ProductsTopSection from "../../../product/Productstopsection";
+import type { Product } from "../../../../type/product";
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
 </style>
+
+const topProducts: Product[] = [
+  {
+    id: "window-wds-600",
+    name: "Вікно WDS 600",
+    badge: "hit",
+    imageUrl: "https://picsum.photos/seed/profmax-window/800/560",
+    specs: [
+      { label: "Профіль", value: "WDS 600" },
+      { label: "Склопакет", value: "Двокамерний, 32 мм" },
+      { label: "Колір", value: "Білий" },
+    ],
+    price: 4200,
+    priceNote: "від 4 200 грн / м²",
+    inStock: true,
+    categoryId: "windows",
+  },
+  {
+    id: "door-interior-loft",
+    name: "Міжкімнатні двері Loft",
+    badge: "new",
+    imageUrl: "https://picsum.photos/seed/profmax-door/800/560",
+    specs: [
+      { label: "Матеріал", value: "МДФ" },
+      { label: "Покриття", value: "Екошпон" },
+      { label: "Колір", value: "Дуб натуральний" },
+    ],
+    price: 6850,
+    priceNote: "за комплект",
+    inStock: true,
+    categoryId: "doors",
+  },
+  {
+    id: "roller-blinds-day-night",
+    name: "Ролети «День-ніч»",
+    badge: "sale",
+    imageUrl: "https://picsum.photos/seed/profmax-blinds/800/560",
+    specs: [
+      { label: "Тип тканини", value: "Зебра" },
+      { label: "Керування", value: "Ланцюжкове" },
+      { label: "Колір", value: "Світло-сірий" },
+    ],
+    price: 1190,
+    priceNote: "від 1 190 грн / м²",
+    inStock: false,
+    categoryId: "blinds",
+  },
+];
 
 function getGreeting(): string {
   const h = new Date().getHours();
   if (h >= 5  && h < 12) return "Доброго ранку,";
   if (h >= 12 && h < 18) return "Доброго дня,";
   if (h >= 18 && h < 23) return "Доброго вечора,";
-  return "Добраніч,";
+  return "Доброї ночі,";
 }
+ 
+
 
  function Home() {
 
@@ -56,8 +109,16 @@ function getGreeting(): string {
             <HandymanCharacter width={300} height={240} />
           </div>
         </div>
- 
-      </div>
+       </div>
+       <div className={styles.infoBanner}>
+        <InfoIcon className={styles.infoIcon} />
+        <p className={styles.infoText}>
+          Вартість може відрізнятися залежно від замірів , тощо.
+        </p>
+       </div>
+       
+       <ProductsTopSection products={topProducts} onAddToCart={() => {console.log("Товар додано до кошика");}} />
+    
     </div>
   );
 };
