@@ -6,7 +6,10 @@ import InfoIcon from "../../../../assets/icons/info.svg?react";
 import {useUser} from "../../../../hooks/useUser"; 
 import HandymanCharacter from "../../../animations/Handymancharacter";
 import ProductsTopSection from "../../../product/Productstopsection";
+import { OrderMap }from "../../../map-google-api/mapSection";
 import type { Product } from "../../../../type/product";
+
+
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
 </style>
@@ -67,7 +70,7 @@ function getGreeting(): string {
   return "Доброї ночі,";
 }
  
-
+const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
  function Home() {
 
@@ -119,6 +122,66 @@ function getGreeting(): string {
        
        <ProductsTopSection products={topProducts} onAddToCart={() => {console.log("Товар додано до кошика");}} />
     
+      <div className={styles.steps}> 
+        <div className={styles.headerSteps}>
+          <h1>Як проходить замовлення ?</h1>
+        </div>
+
+       <div className={styles.stepsContent}>
+        <div className={styles.step}>
+          <div className={styles.stepNumber}>01</div>
+          <div className={styles.stepDescription}>Ви додаєте товар до кошику</div>
+        </div>
+
+         <div className={styles.step}>
+          <div className={styles.stepNumber}>02</div>
+          <div className={styles.stepDescription}>Натискаєте кнопку “Замовлення на замір”</div>
+        </div>
+
+        <div className={styles.step}>
+          <div className={styles.stepNumber}>03</div>
+          <div className={styles.stepDescription}>З вами зв’язується наш менеджер </div>
+        </div>
+
+         <div className={styles.step}>
+          <div className={styles.stepNumber}>04</div>
+          <div className={styles.stepDescription}>Після замірів , наш робітник  приїде  до вас та вмонтує ваш товар !</div>
+        </div>
+
+      
+      </div>
+ 
+
+       <div className={styles.headerMapContent}>
+          <h1>Де ми знаходимося ?</h1>
+        </div>
+       <div className={styles.mapSection}>
+      
+
+        <div className={styles.mapContent}>
+
+          <HandymanCharacter width={300} height={240} />
+          <h2 className={styles.mapTitle}>м. Чернівці , ТЦ Проспект , магазин 140</h2>
+
+
+        </div>
+        <div className={styles.mapCoordinates}>
+       
+         <OrderMap 
+              width="600px"
+              height="300px"
+              initialCenter={{ lat: 48.2693, lng: 25.9244 }}
+              apiKey={apiKey} 
+              role={user?.role || 'CUSTOMER'} 
+              theme="light"
+            />
+        </div>
+  
+          
+      </div> 
+
+
+      </div>
     </div>
   );
 };

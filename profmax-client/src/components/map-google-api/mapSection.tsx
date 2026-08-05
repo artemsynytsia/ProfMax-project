@@ -1,6 +1,5 @@
 /// <reference types="@types/google.maps" />
 import React, { useState, useEffect } from 'react';
-
 import {
   APIProvider,
   Map,
@@ -10,11 +9,8 @@ import {
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
 
+import type { ThemeMode, UserRole, OrderStatus } from '../../type';
 import styles from './mapSection.module.css';
-import type { ThemeMode  } from '../../type';
-import type { UserRole } from '../../type';
-import type { OrderStatus } from '../../type';
-
 
 export interface OrderLocation {
   id: string;
@@ -32,44 +28,53 @@ interface LocationPickResult {
   address: string;
 }
 
-interface OrderMapProps {
+export interface OrderMapProps {
   apiKey: string;
-  role: UserRole;
-  orders: OrderLocation[];
-  theme: ThemeMode; // замінити
+  role?: UserRole; // Робимо опціональним (за замовчуванням 'CUSTOMER')
+  orders?: OrderLocation[]; // Опціонально (порожній масив за замовчуванням)
+  theme?: ThemeMode;
   onSelectOrder?: (order: OrderLocation) => void;
-  onLocationPick?: (result: LocationPickResult) => void; // Повертає координати ТА адресу
+  onLocationPick?: (result: LocationPickResult) => void;
   initialCenter?: { lat: number; lng: number };
+  height?: string; 
+  width?: string;
 }
 
-const DEFAULT_CENTER = { lat: 50.4501, lng: 30.5234 };
+const STORE_LOCATION = {
+  imageUrl: "../../assets/icons/logo-light.svg",
+  lat: 48.2693, 
+  lng: 25.9244,
+  title: "Головний магазин ProfMax",
+  address: "м. Чернівці, проспект Незалежності, 131 (ТЦ Проспект, магазин 140)",
+};
 
-// Внутрішній вміст карти, який має доступ до хуків бібліотеки
+const DEFAULT_CENTER = { lat: 48.2693, lng: 25.9244 };
+
 const MapContent: React.FC<OrderMapProps> = ({
-  role,
-  orders,
+  role = 'CUSTOMER',
+  orders = [],
   theme = 'light',
   onSelectOrder,
   onLocationPick,
+  height = '500px',
+  width = '600px',
   initialCenter = DEFAULT_CENTER,
 }) => {
-  const [selectedOrder, setSelectedOrder] = useState<OrderLocation | null>(null); 
+  const [selectedOrder, setSelectedOrder] = useState<OrderLocation | null>(null);
+  const [showStoreInfo, setShowStoreInfo] = useState<boolean>(true);
   const [pickedLocation, setPickedLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [pickedAddress, setPickedAddress] = useState<string>('');
-  const [isGeocoding, setIsGeocoding] = useState<boolean>(false); 
+  const [isGeocoding, setIsGeocoding] = useState<boolean>(false);
 
-  // Отримуємо доступ до геокодера з бібліотеки Google Maps
   const geocodingLib = useMapsLibrary('geocoding');
   const [geocoder, setGeocoder] = useState<google.maps.Geocoder | null>(null);
 
-  // Ініціалізуємо Geocoder при завантаженні бібліотеки
   useEffect(() => {
     if (geocodingLib) {
       setGeocoder(new geocodingLib.Geocoder());
     }
   }, [geocodingLib]);
 
-  // Функція для зворотного геокодування (координати -> адреса)
   const handleMapClick = (e: any) => {
     if (role !== 'CUSTOMER' || !e.detail.latLng) return;
 
@@ -82,26 +87,18 @@ const MapContent: React.FC<OrderMapProps> = ({
     if (!geocoder) return;
 
     setIsGeocoding(true);
-    geocoder.geocode(
-      { location: coords },
-      (results, status) => {
-        setIsGeocoding(false);
-        if (status === 'OK' && results && results[0]) {
-          const formattedAddress = results[0].formatted_address;
-          setPickedAddress(formattedAddress);
+    geocoder.geocode({ location: coords }, (results, status) => {
+      setIsGeocoding(false);
+      const address =
+        status === 'OK' && results && results[0]
+          ? results[0].formatted_address
+          : 'Адресу не визначено';
 
-          if (onLocationPick) {
-            onLocationPick({ lat, lng, address: formattedAddress });
-          }
-        } else {
-          const fallbackAddress = 'Адресу не визначено';
-          setPickedAddress(fallbackAddress);
-          if (onLocationPick) {
-            onLocationPick({ lat, lng, address: fallbackAddress });
-          }
-        }
+      setPickedAddress(address);
+      if (onLocationPick) {
+        onLocationPick({ lat, lng, address });
       }
-    ); // <-- Ось тут було пропущено виклик закриття geocode()
+    });
   };
 
   const getMarkerColor = (status: OrderLocation['status']) => {
@@ -120,13 +117,37 @@ const MapContent: React.FC<OrderMapProps> = ({
   return (
     <Map
       defaultCenter={initialCenter}
-      defaultZoom={12}
-      mapId="AIzaSyDFG2aivULO82wNAH00l-fHmZGEWuuOfQU"
+      defaultZoom={13}
+      mapId="7b6d886e3e0475a6ebc78fcc" 
       colorScheme={theme === 'dark' ? 'DARK' : 'LIGHT'}
       onClick={handleMapClick}
       gestureHandling={'greedy'}
       disableDefaultUI={false}
     >
+      {/* 🏢 СТАЛИЙ МАРКЕР МАГАЗИНУ */}
+     <AdvancedMarker
+  position={{ lat: STORE_LOCATION.lat, lng: STORE_LOCATION.lng }}
+  onClick={() => setShowStoreInfo(true)}
+>
+  <div className={styles.storeMarkerPulse}>
+  </div>
+</AdvancedMarker>
+
+      {/* 🏢 ІНФО-ВІКНО МАГАЗИНУ */}
+      {showStoreInfo && (
+        <InfoWindow
+          position={{ lat: STORE_LOCATION.lat, lng: STORE_LOCATION.lng }}
+          onCloseClick={() => setShowStoreInfo(false)}
+        >
+          <div style={{ padding: '4px', maxWidth: '200px' }}>
+            <strong style={{ color: '#3B4A3F', fontSize: '13px' }}>{STORE_LOCATION.title}</strong>
+            <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#555' }}>
+              {STORE_LOCATION.address}
+            </p>
+          </div>
+        </InfoWindow>
+      )}
+
       {/* КЛІЄНТСЬКИЙ РЕЖИМ: Маркер вибору точки */}
       {role === 'CUSTOMER' && pickedLocation && (
         <AdvancedMarker position={pickedLocation}>
@@ -134,7 +155,7 @@ const MapContent: React.FC<OrderMapProps> = ({
         </AdvancedMarker>
       )}
 
-      {/* КЛІЄНТСЬКИЙ РЕЖИМ: Підказка над обраною точкою */}
+      {/* КЛІЄНТСЬКИЙ РЕЖИМ: Інфо-вікно вибраної адреси */}
       {role === 'CUSTOMER' && pickedLocation && (
         <InfoWindow position={pickedLocation}>
           <div style={{ padding: '6px', maxWidth: '200px', fontSize: '12px' }}>
@@ -146,7 +167,7 @@ const MapContent: React.FC<OrderMapProps> = ({
         </InfoWindow>
       )}
 
-      {/* РЕЖИМ МЕНЕДЖЕРА / ЗАМІРНИКА / МОНТАЖНИКА */}
+      {/* МАРКЕРИ ЗАМОВЛЕНЬ (ДЛЯ МЕНЕДЖЕРІВ/ЗАМІРНИКІВ) */}
       {role !== 'CUSTOMER' &&
         orders.map((order) => {
           const colors = getMarkerColor(order.status);
@@ -164,7 +185,6 @@ const MapContent: React.FC<OrderMapProps> = ({
           );
         })}
 
-      {/* Інфо-вікно для існуючих замовлень */}
       {selectedOrder && (
         <InfoWindow
           position={{ lat: selectedOrder.lat, lng: selectedOrder.lng }}
@@ -178,11 +198,6 @@ const MapContent: React.FC<OrderMapProps> = ({
             <p style={{ margin: '0 0 4px 0', fontSize: '12px' }}>
               <strong>Адреса:</strong> {selectedOrder.address}
             </p>
-            {selectedOrder.totalPrice !== undefined && (
-              <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#2e7d32', fontWeight: 'bold' }}>
-                Сума: {selectedOrder.totalPrice} грн
-              </p>
-            )}
           </div>
         </InfoWindow>
       )}
@@ -190,13 +205,12 @@ const MapContent: React.FC<OrderMapProps> = ({
   );
 };
 
-// Головний компонент-обгортка з APIProvider
 export const OrderMap: React.FC<OrderMapProps> = (props) => {
   return (
-    <div style={{ width: '100%', height: '500px', borderRadius: '12px', overflow: 'hidden' }}>
+    <div style={{ width: props.width || '600px', height: props.height || '300px', borderRadius: '24px', overflow: 'hidden' ,     boxShadow: '3px 3px 20px 0px rgb(59, 74, 63, 0.4)' }}>
       <APIProvider apiKey={props.apiKey}>
         <MapContent {...props} />
       </APIProvider>
     </div>
   );
-}; 
+};
