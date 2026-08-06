@@ -1,30 +1,45 @@
-import { useState } from "react";
-import type { ThemeMode } from "../../../type";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import styles from "./customerLayout.module.css";
-import { Outlet } from "react-router-dom";
-// Три пари крапок (../../..) виводять нас у папку src/
+
+// Іконки
+import BackIcon from "../../../assets/icons/back.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import BagIcon from "../../../assets/icons/cart.svg?react";
+import BagActiveIcon from "../../../assets/icons/cart-active.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
+import ChatActiveIcon from "../../../assets/icons/chat-active.svg?react";
 import ProfileIcon from "../../../assets/icons/profile.svg?react";
-<style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
-</style>
+import ProfileActiveIcon from "../../../assets/icons/profile-active.svg?react";
 
-function CustomerLayout(){
-    const [theme, setTheme] = useState<ThemeMode>('light');
-    
-    return (
+function CustomerLayout() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isHomePage = location.pathname === '/';
+
+  return (
     <div className={styles.layout}>
-    
       <header className={styles.header}>
         <div className={styles.headerContainer}>
           
-          
+          {/* Ліва частина: Назад (якщо не на головній) + Каталог + Пошук завжди */}
           <div className={styles.leftSection}>
+            {!isHomePage && (
+              <button 
+                className={styles.iconBtn} 
+                type="button" 
+                onClick={() => navigate('/')}
+                aria-label="На головну"
+                title="На головну"
+              >
+                <BackIcon className={styles.svgIcon} />
+              </button>
+            )}
+
             <button className={styles.catalogBtn} type="button">
               Каталог
             </button>
+            
             <button className={styles.iconBtn} type="button" aria-label="Пошук">
               <SearchIcon className={styles.svgIcon} />
             </button>
@@ -32,25 +47,51 @@ function CustomerLayout(){
 
           {/* Права частина: Кошик, Чат, Профіль */}
           <div className={styles.rightSection}>
-            <button className={styles.iconBtn} type="button" aria-label="Кошик">
-             <BagIcon className={styles.svgIcon} />
-            </button>
-            <button className={styles.iconBtn} type="button" aria-label="Чат / Підтримка">
-              <ChatIcon className={styles.svgIcon} />
-            </button>
-            <button className={styles.iconBtn} type="button" aria-label="Кабінет">
-              <ProfileIcon className={styles.svgIcon} />
-            </button>
+            <NavLink to="/cart" className={styles.iconBtn} aria-label="Кошик">
+              {({ isActive }) =>
+                isActive ? (
+                  <BagActiveIcon className={styles.svgIcon} />
+                ) : (
+                  <BagIcon className={styles.svgIcon} />
+                )
+              }
+            </NavLink>
+            
+            <NavLink to="/chat" className={styles.iconBtn} aria-label="Чат / Підтримка">
+              {({ isActive }) =>
+                isActive ? (
+                  <ChatActiveIcon className={styles.svgIcon} />
+                ) : (
+                  <ChatIcon className={styles.svgIcon} />
+                )
+              }
+            </NavLink>
+
+            <NavLink to="/profile" className={styles.iconBtn} aria-label="Кабінет">
+              {({ isActive }) =>
+                isActive ? (
+                  <ProfileActiveIcon className={styles.svgIcon} />
+                ) : (
+                  <ProfileIcon className={styles.svgIcon} />
+                )
+              }
+            </NavLink>
           </div>
 
         </div>
       </header>
 
-      {/* Сюди буде підставлятися HomePage з Hero-блоком для відповідної ролі */}
       <main className={styles.mainContent}>
         <Outlet />
       </main>
+
+      <footer className={styles.footer}>
+        <div className={styles.footerContainer}>
+          <p>© 2026 ProfMax. Всі права захищені.</p>
+        </div>
+      </footer>
     </div>
   );
 }
+
 export default CustomerLayout;

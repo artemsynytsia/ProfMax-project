@@ -56,8 +56,6 @@ const MapContent: React.FC<OrderMapProps> = ({
   theme = 'light',
   onSelectOrder,
   onLocationPick,
-  height = '500px',
-  width = '600px',
   initialCenter = DEFAULT_CENTER,
 }) => {
   const [selectedOrder, setSelectedOrder] = useState<OrderLocation | null>(null);
@@ -207,7 +205,7 @@ const MapContent: React.FC<OrderMapProps> = ({
 
 export const OrderMap: React.FC<OrderMapProps> = (props) => {
   return (
-    <div style={{ width: props.width || '600px', height: props.height || '300px', borderRadius: '24px', overflow: 'hidden' ,     boxShadow: '3px 3px 20px 0px rgb(59, 74, 63, 0.4)' }}>
+    <div style={{ width: props.width || '600px', height: props.height || '300px',  overflow: 'hidden' ,     boxShadow: '3px 3px 20px 0px rgb(59, 74, 63, 0.4)' }}>
       <APIProvider apiKey={props.apiKey}>
         <MapContent {...props} />
       </APIProvider>
