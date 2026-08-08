@@ -64,36 +64,49 @@ export default function ProductCard({ product, onAddToCart }: Props) {
         <h3 className={styles.name}>{product.name}</h3>
 
         {/* Характеристики та ціна — розгортка */}
-        <button
-          className={styles.specsToggle}
-          onClick={() => setSpecsOpen((v) => !v)}
-          type="button"
-          aria-expanded={specsOpen}
-        >
-          <span>Характеристики та ціна</span>
-          <ChevronIcon
-            className={`${styles.chevron} ${specsOpen ? styles.chevronOpen : ""}`}
-          />
-        </button>
+        <div className={styles.specsWrapper}>
+          <button
+            className={styles.specsToggle}
+            onClick={() => setSpecsOpen((v) => !v)}
+            type="button"
+            aria-expanded={specsOpen}
+          >
+            <span>Характеристики та ціна</span>
+            <ChevronIcon
+              className={`${styles.chevron} ${specsOpen ? styles.chevronOpen : ""}`}
+            />
+          </button>
 
-        {specsOpen && (
-          <div className={styles.specsBody}>
-            <ul className={styles.specsList}>
-              {product.specs.map((s) => (
-                <li key={s.label} className={styles.specItem}>
-                  <span className={styles.specLabel}>{s.label}</span>
-                  <span className={styles.specValue}>{s.value}</span>
-                </li>
-              ))}
-            </ul>
-            <p className={styles.price}>
-              {product.price.toLocaleString("uk-UA")} грн
-              {product.priceNote && (
-                <span className={styles.priceNote}> {product.priceNote}</span>
-              )}
-            </p>
-          </div>
-        )}
+          {specsOpen && (
+            <div className={styles.specsBody}>
+              <div className={styles.specsHeader}>
+                <span>Характеристики та ціна</span>
+                <button
+                  type="button"
+                  className={styles.specsCloseBtn}
+                  onClick={() => setSpecsOpen(false)}
+                  aria-label="Згорнути"
+                >
+                  <ChevronIcon className={styles.chevronUp} />
+                </button>
+              </div>
+              <ul className={styles.specsList}>
+                {product.specs.map((s) => (
+                  <li key={s.label} className={styles.specItem}>
+                    <span className={styles.specLabel}>{s.label}</span>
+                    <span className={styles.specValue}>{s.value}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className={styles.price}>
+                {product.price.toLocaleString("uk-UA")} грн
+                {product.priceNote && (
+                  <span className={styles.priceNote}> {product.priceNote}</span>
+                )}
+              </p>
+            </div>
+          )}
+        </div>
 
         {/* Кнопка В кошик */}
         <button

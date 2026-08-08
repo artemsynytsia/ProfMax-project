@@ -4,8 +4,12 @@ import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react"
 import NextArrowIcon from "../../../../assets/icons/next.svg?react";
 import InfoIcon from "../../../../assets/icons/info.svg?react";
+import CartStepIcon from "../../../../assets/icons/cart.svg?react";
+import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
+import ProfileStepIcon from "../../../../assets/icons/profile.svg?react";
 import {useUser} from "../../../../hooks/useUser"; 
 import HandymanCharacter from "../../../animations/Handymancharacter";
+import ManagerCharacter from "../../../animations/ManagerCharacter";
 import ProductsTopSection from "../../../product/Productstopsection";
 import { OrderMap }from "../../../map-google-api/mapSection";
 import type { Product } from "../../../../type/product";
@@ -144,7 +148,11 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
         <div className={styles.stepDescription}>Ви додаєте товар до кошику</div>
       </div>
       <div className={`${styles.stepFace} ${styles.stepBack}`}>
-        {/* сюди текст і іконки — додаси сам */}
+        <CartStepIcon className={styles.stepIcon} />
+        <p className={styles.stepBackText}>
+          Оберіть вікна, двері чи ролети в каталозі та натисніть «В кошик» —
+          саме ту кнопку з іконкою кошика, яку ви бачите й на товарах вище.
+        </p>
       </div>
     </div>
   </div>
@@ -156,7 +164,11 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
         <div className={styles.stepDescription}>Натискаєте кнопку “Замовлення на замір</div>
       </div>
       <div className={`${styles.stepFace} ${styles.stepBack}`}>
-        {/* сюди текст і іконки — додаси сам */}
+        <NextArrowIcon className={styles.stepIcon} />
+        <p className={styles.stepBackText}>
+          Підтвердіть кошик і натисніть кнопку замовлення (та сама стрілка,
+          що й на кнопці «Зробити замовлення» вище) — заявка одразу піде нам.
+        </p>
       </div>
     </div>
   </div>
@@ -168,10 +180,14 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
         <div className={styles.stepDescription}>З вами зв’язується наш менеджер</div>
       </div>
       <div className={`${styles.stepFace} ${styles.stepBack}`}>
-        {/* сюди текст і іконки — додаси сам */}
+        <ChatStepIcon className={styles.stepIcon} />
+        <p className={styles.stepBackText}>
+          Менеджер зв'яжеться протягом дня — через дзвінок або чат (іконка чату
+          в шапці сайту), узгодить зручний час виїзду замірника.
+        </p>
       </div>
     </div>
-  </div>  
+  </div>
 
   <div className={styles.step}>
     <div className={styles.stepInner}>
@@ -180,7 +196,11 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
         <div className={styles.stepDescription}>Після замірів , наш робітник  приїде  до вас та вмонтує ваш товар !</div>
       </div>
       <div className={`${styles.stepFace} ${styles.stepBack}`}>
-        {/* сюди текст і іконки — додаси сам */}
+        <ProfileStepIcon className={styles.stepIcon} />
+        <p className={styles.stepBackText}>
+          Наш майстер приїде у погоджений час, встановить товар і покаже,
+          як за ним доглядати. Статус замовлення завжди видно в кабінеті.
+        </p>
       </div>
     </div>
   </div>
@@ -196,7 +216,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
         <div className={styles.mapContent}>
 
-          <HandymanCharacter width={300} height={240} />
+          <ManagerCharacter width={300} height={240} />
           <h2 className={styles.mapTitle}>м. Чернівці , ТЦ Проспект , магазин 140</h2>
 
 

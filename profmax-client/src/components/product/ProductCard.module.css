@@ -8,7 +8,6 @@
   border-radius: 20px;
   padding: 24px 0 24px 24px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-  overflow: hidden;
  min-width: 612px;
   width: 6px;
   height: 388px;
@@ -113,11 +112,76 @@
   transform: rotate(180deg);
 }
 
-/* Тіло характеристик */
+.specsWrapper {
+  position: relative;
+}
+
+/* Тіло характеристик — спливає над карткою, не штовхає розмітку */
 .specsBody {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 12px);
+  z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  width: 300px;
+  max-width: calc(100vw - 64px);
+  padding: 20px;
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(26, 18, 8, 0.2);
+  animation: specsPop 0.15s ease;
+}
+
+@keyframes specsPop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.specsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e8e4dc;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: "DM Sans", sans-serif;
+  color: #1a1208;
+}
+
+.specsCloseBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.specsCloseBtn:hover {
+  background: #f0ebe0;
+}
+
+.chevronUp {
+  width: 12px;
+  height: 8px;
+  stroke: #8a7a60;
+  transform: rotate(180deg);
 }
 
 .specsList {
@@ -126,7 +190,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .specItem {
@@ -137,8 +201,9 @@
   font-size: 12px;
   font-family: "DM Sans", sans-serif;
   color: #5a4a30;
-  border-bottom: 1px solid #f0ebe0;
-  padding-bottom: 4px;
+  padding: 8px 14px;
+  border: 1px solid #e5c992;
+  border-radius: 999px;
 }
 
 .specLabel {
@@ -157,6 +222,7 @@
   font-family: "DM Sans", sans-serif;
   color: #1a1208;
   margin: 0;
+  padding-top: 4px;
 }
 
 .priceNote {
@@ -182,17 +248,19 @@
   width: 276px;
   height: 55px;
   margin-top: auto;
-  transition: background 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
   box-shadow: 2px 2px 10px 0 #C8A96E60;
 }
 
 .cartBtn:hover:not(:disabled) {
-  background: #b89848;
-  transform: translateY(-1px);
+  background: #d4b97e;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 26px 0 #C8A96E70;
 }
 
 .cartBtn:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(-1px);
+  box-shadow: 2px 2px 10px 0 #C8A96E60;
 }
 
 .cartBtn:disabled {
@@ -219,7 +287,7 @@
   width: 160px;
   flex-shrink: 0;
   align-self: stretch;
- 
+  border-radius: 0 20px 20px 0;
   overflow: hidden;
 }
 
@@ -229,4 +297,79 @@
   flex-shrink: 0;
   object-fit: cover;
   display: block;
+}
+
+/* ── Темна тема ── */
+:global(:root[data-theme='dark']) .card {
+  background: #242526;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+:global(:root[data-theme='dark']) .card:hover {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+
+:global(:root[data-theme='dark']) .name {
+  color: #e8e6e1;
+  border-bottom-color: #2e2f30;
+}
+
+:global(:root[data-theme='dark']) .specsToggle {
+  color: #e8e6e1;
+}
+
+:global(:root[data-theme='dark']) .specsToggle:hover {
+  color: #ffffff;
+}
+
+:global(:root[data-theme='dark']) .chevron {
+  stroke: #9a9790;
+}
+
+:global(:root[data-theme='dark']) .specItem {
+  color: #c9beac;
+  border-color: #4a3f2a;
+}
+
+:global(:root[data-theme='dark']) .specsHeader {
+  color: #e8e6e1;
+  border-bottom-color: #2e2f30;
+}
+
+:global(:root[data-theme='dark']) .specsCloseBtn:hover {
+  background: #2e2f30;
+}
+
+:global(:root[data-theme='dark']) .chevronUp {
+  stroke: #9a9790;
+}
+
+:global(:root[data-theme='dark']) .specLabel {
+  color: #9a9790;
+}
+
+:global(:root[data-theme='dark']) .specValue {
+  color: #e8e6e1;
+}
+
+:global(:root[data-theme='dark']) .price {
+  color: #e8e6e1;
+}
+
+:global(:root[data-theme='dark']) .priceNote {
+  color: #9a9790;
+}
+
+:global(:root[data-theme='dark']) .new {
+  background: #1e2e20;
+}
+
+:global(:root[data-theme='dark']) .cartBtn:disabled {
+  background: #3a3a38;
+  color: #7a756c;
+}
+
+:global(:root[data-theme='dark']) .specsBody {
+  background: #2e2f30;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
