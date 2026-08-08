@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
+import logoDark from '../../../assets/icons/logo-dark.svg';
+import logoLight from '../../../assets/icons/logo-light.svg';
 import styles from './Profile.module.css';
 import type { ThemeMode, UserRole } from '../../../type/index';
+import LanguageIcon from '../../../assets/icons/language.svg?react';
+import SignInIcon from '../../../assets/icons/signIn.svg?react';
+import DarkMode from '../../../assets/icons/dark-theme-icon.svg?react';
+import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
+
 
 export interface UserProfile {
   id: string;
@@ -13,8 +20,8 @@ export interface UserProfile {
 
 interface ProfileProps {
   user?: UserProfile | null;
-  /** Login is intentionally independent of delivery details. */
-  onLoginCustomer?: (phone: string) => void;
+  /** The phone remains the first argument to keep the login integration simple. */
+  onLoginCustomer?: (phone: string, name: string) => void;
   onLogout?: () => void;
   onUpdateAvatar?: (file: File) => void;
   onUpdateAddress?: (address: string) => void;
@@ -22,6 +29,8 @@ interface ProfileProps {
 
 type Language = 'uk' | 'en';
 type Tab = 'settings' | 'orders';
+
+const PROFILE_STORAGE_KEY = 'profmax-profile';
 
 const ROLE_LABELS: Record<Language, Record<UserRole, string>> = {
   uk: {
@@ -53,6 +62,8 @@ const COPY = {
     detailsTitle: 'Налаштування профілю',
     detailsText: 'Керуйте адресою, яку буде використано під час оформлення замовлення.',
     phone: 'Номер телефону',
+    name: "Ім'я",
+    nameHint: "Введіть ваше ім'я",
     deliveryAddress: 'Основна адреса',
     addressHint: 'м. Чернівці, вул. Головна, 10, кв. 4',
     saveAddress: 'Зберегти адресу',
@@ -62,7 +73,7 @@ const COPY = {
     guestOrders: 'Після входу тут відображатимуться ваші замовлення та їхній статус.',
     ordersEmpty: 'У вас поки немає активних замовлень.',
     loginTitle: 'Вхід в акаунт',
-    loginText: 'Вкажіть номер телефону, щоб продовжити.',
+    loginText: 'Вкажіть ім’я та номер телефону, щоб створити або відкрити профіль.',
     continue: 'Продовжити',
     close: 'Закрити',
     loginPhone: 'Номер телефону',
@@ -83,6 +94,8 @@ const COPY = {
     detailsTitle: 'Profile settings',
     detailsText: 'Manage the address that will be used when placing an order.',
     phone: 'Phone number',
+    name: 'Name',
+    nameHint: 'Enter your name',
     deliveryAddress: 'Primary address',
     addressHint: '10 Holovna St., Apt. 4, Chernivtsi',
     saveAddress: 'Save address',
@@ -92,7 +105,7 @@ const COPY = {
     guestOrders: 'Your orders and their status will appear here after you sign in.',
     ordersEmpty: 'You do not have any active orders yet.',
     loginTitle: 'Sign in',
-    loginText: 'Enter your phone number to continue.',
+    loginText: 'Enter your name and phone number to create or open your profile.',
     continue: 'Continue',
     close: 'Close',
     loginPhone: 'Phone number',
@@ -107,6 +120,42 @@ const getStoredValue = <T extends string>(key: string, fallback: T): T => {
     : fallback;
 };
 
+const readStoredProfile = (): UserProfile | null => {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    const value = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!value) return null;
+
+    const profile = JSON.parse(value) as Partial<UserProfile>;
+    const isValidRole = profile.role === 'CUSTOMER' || profile.role === 'MANAGER' || profile.role === 'WORKER';
+
+    if (!profile.id || !profile.phone || !isValidRole) return null;
+
+    return {
+      id: profile.id,
+      phone: profile.phone,
+      address: profile.address ?? '',
+      role: profile.role ?? 'CUSTOMER',
+      name: profile.name,
+      avatarUrl: profile.avatarUrl,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const saveStoredProfile = (profile: UserProfile) => {
+  try {
+    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  } catch {
+   
+  }
+};
+
+const createProfileId = () =>
+  typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `profile-${Date.now()}`;
+
 export const ProfilePage = ({
   user = null,
   onLoginCustomer = () => {},
@@ -116,9 +165,11 @@ export const ProfilePage = ({
 }: ProfileProps) => {
   const [activeTab, setActiveTab] = useState<Tab>('settings');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [name, setName] = useState('');
   const [phone, setPhone] = useState('+380');
   const [address, setAddress] = useState<string | null>(null);
   const [isAddressSaved, setIsAddressSaved] = useState(false);
+  const [localUser, setLocalUser] = useState<UserProfile | null>(readStoredProfile);
   const [language, setLanguage] = useState<Language>(() =>
     getStoredValue<Language>('profmax-language', 'uk'),
   );
@@ -127,87 +178,136 @@ export const ProfilePage = ({
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isGuest = !user;
+  const currentUser = user ?? localUser;
+  const isGuest = !currentUser;
   const text = COPY[language];
-  const addressValue = address ?? user?.address ?? '';
+  const addressValue = address ?? currentUser?.address ?? '';
 
   useEffect(() => {
     window.localStorage.setItem('profmax-language', language);
     document.documentElement.lang = language;
   }, [language]);
 
-  useEffect(() => {
-    window.localStorage.setItem('profmax-theme', theme);
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+ useEffect(() => {
+  window.localStorage.setItem('profmax-theme', theme);
+  document.documentElement.dataset.theme = theme;
+  window.dispatchEvent(new CustomEvent('themechange')); 
+}, [theme]);
 
-  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const updateLocalUser = (nextUser: UserProfile) => {
+    setLocalUser(nextUser);
+    saveStoredProfile(nextUser);
+  };
+
+  const handleAvatarChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) onUpdateAvatar(file);
+    if (!file || !currentUser) return;
+
+    onUpdateAvatar(file);
+
+    if (localUser) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== 'string') return;
+        updateLocalUser({ ...localUser, avatarUrl: reader.result });
+      };
+      reader.readAsDataURL(file);
+    }
+
     event.target.value = '';
   };
 
-  const handleLoginSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleLoginSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (phone.trim().length > 5) {
-      onLoginCustomer(phone.trim());
-      setIsLoginModalOpen(false);
-    }
+    const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
+    if (!trimmedName || trimmedPhone.length <= 5) return;
+
+    const profile: UserProfile = {
+      id: localUser?.id ?? createProfileId(),
+      name: trimmedName,
+      phone: trimmedPhone,
+      address: localUser?.address ?? '',
+      avatarUrl: localUser?.avatarUrl,
+      role: 'CUSTOMER',
+    };
+
+    updateLocalUser(profile);
+    onLoginCustomer(trimmedPhone, trimmedName);
+    setAddress(null);
+    setIsLoginModalOpen(false);
   };
 
-  const handleAddressSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleAddressSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedAddress = addressValue.trim();
-    if (!trimmedAddress) return;
+    if (!trimmedAddress || !currentUser) return;
+
     onUpdateAddress(trimmedAddress);
+    if (localUser) updateLocalUser({ ...localUser, address: trimmedAddress });
     setAddress(trimmedAddress);
     setIsAddressSaved(true);
+  };
+
+  const handleLogout = () => {
+    if (localUser) {
+      window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+      setLocalUser(null);
+    }
+    setAddress(null);
+    setIsAddressSaved(false);
+    onLogout();
   };
 
   return (
     <section className={`${styles.profilePage} ${theme === 'dark' ? styles.dark : ''}`}>
       <div className={styles.profileShell}>
-        <header className={styles.topBar}>
-          <div>
-            <p className={styles.eyebrow}>ProfMax</p>
-            <h1>{text.account}</h1>
-          </div>
+       <header className={styles.topBar}>
+  <div className={styles.preferences}>
+    <img
+      src={theme === 'dark' ? logoDark : logoLight}
+      alt="ProfMax Logo"
+      className={styles.logoImage}
+    />
 
-          <div className={styles.preferences}>
-            <label className={styles.preferenceControl}>
-              <span>{text.language}</span>
-              <select
-                value={language}
-                onChange={(event) => setLanguage(event.target.value as Language)}
-                aria-label={text.language}
-              >
-                <option value="uk">Українська</option>
-                <option value="en">English</option>
-              </select>
-            </label>
-            <div className={styles.themeControl} aria-label={text.theme}>
-              <span>{text.theme}</span>
-              <button
-                type="button"
-                className={theme === 'light' ? styles.selectedTheme : ''}
-                onClick={() => setTheme('light')}
-                aria-pressed={theme === 'light'}
-              >
-                {text.light}
-              </button>
-              <button
-                type="button"
-                className={theme === 'dark' ? styles.selectedTheme : ''}
-                onClick={() => setTheme('dark')}
-                aria-pressed={theme === 'dark'}
-              >
-                {text.dark}
-              </button>
-            </div>
-          </div>
-        </header>
+    <div className={styles.preferenceControls}>
+      <label className={styles.preferenceControl}>
+        <LanguageIcon className={styles.languageIcon} />
+        <span>{text.language}</span>
+        <select
+          value={language}
+          onChange={(event) => setLanguage(event.target.value as Language)}
+          aria-label={text.language}
+        >
+          <option value="uk">Українська</option>
+          <option value="en">English</option>
+        </select>
+      </label>
 
-        <div className={styles.profileCard}>
+      <div className={styles.themeControl} aria-label={text.theme}>
+        <span>{text.theme}</span>
+        <button
+          className={styles.actionBtn}
+          type="button"
+          onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+          title={text.theme}
+        >
+          {theme === 'light' ? (
+            <span className={styles.themeMode}>
+              <DarkMode />
+            </span>
+          ) : (
+            <span className={styles.themeMode}>
+              <LightMode />
+            </span>
+          )}
+          <span>{theme === 'light' ? text.dark : text.light}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+           <div className={styles.profileCard}>
           <div className={styles.identity}>
             <button
               type="button"
@@ -216,42 +316,52 @@ export const ProfilePage = ({
               disabled={isGuest}
               aria-label={isGuest ? text.guest : text.changePhoto}
             >
-              {!isGuest && user.avatarUrl ? (
-                <img src={user.avatarUrl} alt="" className={styles.avatarImage} />
+                
+              {!isGuest && currentUser.avatarUrl ? (
+                <img src={currentUser.avatarUrl} alt="" className={styles.avatarImage} />
               ) : (
                 <span className={styles.avatarPlaceholder} aria-hidden="true">
-                  {isGuest ? '👤' : user?.name?.[0].toUpperCase() || user?.phone.slice(-2)}
+                  {isGuest ? '👤' : currentUser?.name?.[0].toUpperCase() || currentUser?.phone.slice(-2)}
                 </span>
               )}
               {!isGuest && <span className={styles.avatarHint}>{text.changePhoto}</span>}
             </button>
-
+            
             {!isGuest && (
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp"
                 onChange={handleAvatarChange}
                 className={styles.hiddenInput}
               />
             )}
-
+             
             <div className={styles.identityText}>
-              <h2>{isGuest ? text.guest : user.name || user.phone}</h2>
-              <p>{isGuest ? text.notSignedIn : ROLE_LABELS[language][user.role]}</p>
+               
+              <p>{text.account}</p>
+              <h1>{isGuest ? text.guest : currentUser.name || currentUser.phone}</h1>
+              <span>{isGuest ? text.notSignedIn : ROLE_LABELS[language][currentUser.role]}</span>
             </div>
           </div>
 
           {isGuest ? (
-            <button type="button" className={styles.primaryButton} onClick={() => setIsLoginModalOpen(true)}>
-              {text.login}
-            </button>
-          ) : (
-            <button type="button" className={styles.secondaryButton} onClick={onLogout}>
-              {text.logout}
-            </button>
-          )}
+  <button type="button" className={styles.accentButton} onClick={() => setIsLoginModalOpen(true)}>
+    <span className={styles.accentButtonIcon}>
+    <SignInIcon /> 
+    </span>
+    <span>{text.login}</span>
+  </button>
+) : (
+  <button type="button" className={styles.secondaryButton} onClick={handleLogout}>
+    {text.logout}
+  </button>
+)}
+
         </div>
+        </header>
+
+       
 
         <nav className={styles.tabs} aria-label={text.account}>
           <button
@@ -284,7 +394,7 @@ export const ProfilePage = ({
                 <form className={styles.addressForm} onSubmit={handleAddressSubmit}>
                   <div className={styles.inputGroup}>
                     <label htmlFor="profile-phone">{text.phone}</label>
-                    <input id="profile-phone" value={user.phone} readOnly />
+                    <input id="profile-phone" value={currentUser.phone} readOnly />
                   </div>
                   <div className={styles.inputGroup}>
                     <label htmlFor="profile-address">{text.deliveryAddress}</label>
@@ -340,6 +450,18 @@ export const ProfilePage = ({
             <p>{text.loginText}</p>
             <form className={styles.loginForm} onSubmit={handleLoginSubmit}>
               <div className={styles.inputGroup}>
+                <label htmlFor="customer-name">{text.name}</label>
+                <input
+                  id="customer-name"
+                  type="text"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder={text.nameHint}
+                  autoComplete="name"
+                  required
+                />
+              </div>
+              <div className={styles.inputGroup}>
                 <label htmlFor="customer-phone">{text.loginPhone}</label>
                 <input
                   id="customer-phone"
@@ -351,9 +473,12 @@ export const ProfilePage = ({
                   required
                 />
               </div>
-              <button type="submit" className={styles.primaryButton}>
-                {text.continue}
-              </button>
+             <button type="submit" className={styles.accentButton}>
+                <span className={styles.accentButtonIcon}>
+                <SignInIcon /> 
+                </span>
+             {text.continue}
+             </button>
             </form>
           </section>
         </div>

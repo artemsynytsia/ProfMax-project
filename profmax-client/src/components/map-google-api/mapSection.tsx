@@ -1,5 +1,6 @@
 /// <reference types="@types/google.maps" />
 import React, { useState, useEffect } from 'react';
+
 import {
   APIProvider,
   Map,
@@ -30,6 +31,7 @@ interface LocationPickResult {
 
 export interface OrderMapProps {
   apiKey: string;
+  mapId?: string;
   role?: UserRole; // Робимо опціональним (за замовчуванням 'CUSTOMER')
   orders?: OrderLocation[]; // Опціонально (порожній масив за замовчуванням)
   theme?: ThemeMode;
@@ -50,7 +52,9 @@ const STORE_LOCATION = {
 
 const DEFAULT_CENTER = { lat: 48.2693, lng: 25.9244 };
 
+
 const MapContent: React.FC<OrderMapProps> = ({
+  mapId = '',
   role = 'CUSTOMER',
   orders = [],
   theme = 'light',
@@ -116,7 +120,7 @@ const MapContent: React.FC<OrderMapProps> = ({
     <Map
       defaultCenter={initialCenter}
       defaultZoom={13}
-      mapId="7b6d886e3e0475a6ebc78fcc" 
+      mapId={mapId}
       colorScheme={theme === 'dark' ? 'DARK' : 'LIGHT'}
       onClick={handleMapClick}
       gestureHandling={'greedy'}
@@ -138,7 +142,7 @@ const MapContent: React.FC<OrderMapProps> = ({
           onCloseClick={() => setShowStoreInfo(false)}
         >
           <div style={{ padding: '4px', maxWidth: '200px' }}>
-            <strong style={{ color: '#3B4A3F', fontSize: '13px' }}>{STORE_LOCATION.title}</strong>
+            <strong style={{ color: 'currentColor', fontSize: '13px' }}>{STORE_LOCATION.title}</strong>
             <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#555' }}>
               {STORE_LOCATION.address}
             </p>

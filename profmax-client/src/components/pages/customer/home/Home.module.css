@@ -1,28 +1,40 @@
 .homePage {
-  
+  --page: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;      /* було: currentColor — це і є причина бага з кнопкою */
+  --btn-text: #f5f0e8;
   display: flex;
   flex-direction: column;
+  background: var(--page);
+  color: var(--text);
 }
 
-/* ── Hero секція — внутрішній контент обмежений, але бордер на всю ширину ── */
+:global(:root[data-theme='dark']) .homePage {
+  --page: #18191a;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #5a7a5f;
+}
+
 .heroSection {
-  width: 1440px;
+  width: 100%; /* було 1440px — фіксована ширина і ламала все на менших екранах */
 }
 
-/* Внутрішній контейнер — обмежує ширину контенту */
 .heroInner {
   max-width: 1400px;
   margin: 0 auto;
   padding: 56px 32px 56px;
 }
 
-/* Верхній рядок: лого + заголовок в один рядок */
 .heroTopContent {
   display: flex;
   align-items: center;
   gap: 24px;
   flex-wrap: wrap;
-  margin-left: 12%; /* Віднімаємо половину відступу, щоб вирівняти по лівому краю */
+  margin-left: 12%;
 }
 
 .logoRow {
@@ -35,7 +47,6 @@
 .logo {
   width: 340px;
   height: 110px;
-
 }
 
 .headingBlock {
@@ -45,35 +56,22 @@
 
 .title {
   font-size: clamp(20px, 2.6vw, 40px);
-  
   font-family: "Playfair Display", serif;
   font-optical-sizing: auto;
   font-weight: 700;
-  font-style: bold;
-  color: #1a1208;
+  color: var(--text);
   line-height: 1.28;
   margin: 0;
   letter-spacing: 0;
 }
 
-/* Нижня частина: текст зліва, персонаж справа */
 .heroBottomContent {
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
   gap: 0;
   padding-bottom: 56px;
-  border-bottom: 1px solid #e8e4dc;
-}
-
-/* 
-  Бордер знизу — на всю ширину вікна, виходить за межі heroInner.
-  Робимо через окремий елемент .heroDivider що виходить на повну ширину.
-*/
-.heroDivider {
-  width: 100%;
-  height: 1px;
-  background-color: #e8e4dc;
+  border-bottom: 1px solid var(--border);
 }
 
 .heroBottomLeft {
@@ -88,8 +86,7 @@
   font-family: "DM Sans", sans-serif;
   font-optical-sizing: auto;
   font-weight: 400;
-  font-style: normal;
-  color: #2C2A26;
+  color: var(--text);
   line-height: 1.6;
   margin: 0;
   max-width: 300px;
@@ -100,24 +97,23 @@
   align-items: center;
   gap: 10px;
   padding: 13px 30px;
-  background-color: #3B4A3F;
-  color: #f5f0e8;
+  background-color: var(--accent);   
+  color: var(--btn-text);           
   border: none;
   border-radius: 50px;
   font-family: "DM Sans", sans-serif;
   font-size: 18px;
   font-optical-sizing: auto;
   font-weight: 400;
-  font-style: normal;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.15s ease;
+  transition: filter 0.2s ease, transform 0.15s ease;
   width: 300px;
   letter-spacing: 0.01em;
-  box-shadow:  3px 3px 20px 0px rgb(59, 74, 63, 0.4); ;  
+  box-shadow: 3px 3px 20px 0px rgba(59, 74, 63, 0.4);
 }
 
 .ctaButton:hover {
-  background-color: #4B5A4F;
+  filter: brightness(1.1);
   transform: translateY(-1px);
 }
 
@@ -128,12 +124,11 @@
 .nextArrow {
   width: 24px;
   height: 24px;
-  stroke: #f5f0e8;
+  stroke: var(--btn-text);
   flex-shrink: 0;
   margin-left: 28px;
 }
 
-/* Права частина з персонажем */
 .heroBottomRight {
   flex: 0 0 auto;
   display: flex;
@@ -141,77 +136,105 @@
   justify-content: start;
 }
 
-.infoBanner{
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background-color: #EDE8E0;
-    margin-top: 48px;
-    height: 48px;
-    width: 500px;
-    padding: 0 16px;
-    border-radius: 6px;
-    border-left: 8px solid #3B4A3F;
+.infoBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--border);
+  margin-top: 48px;
+  height: 48px;
+  width: 500px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border-left: 8px solid var(--accent);
 }
 
-.infoIcon{
-   opacity: 0.8;
-    width: 12px;
-    height: 12px;
+.infoIcon {
+  opacity: 0.8;
+  width: 12px;
+  height: 12px;
 }
 
-.infoText{
-    color:  #6B6760;
-    font-family: "DM Sans", sans-serif;
-    font-size: 14px;
-    font-optical-sizing: auto;
-    font-weight: 400;
-    font-style: normal;
-    
-
+.infoText {
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  font-optical-sizing: auto;
+  font-weight: 400;
 }
-.headerSteps h1{
-    font-size: clamp(20px, 2.6vw, 40px);
-   font-family: "Playfair Display", serif;
+
+.headerSteps h1 {
+  font-size: clamp(20px, 2.6vw, 40px);
+  font-family: "Playfair Display", serif;
   font-optical-sizing: auto;
   font-weight: 700;
-  font-style: bold;
-  color: #1a1208;
+  color: var(--text);
   line-height: 1.28;
   margin: 0;
   letter-spacing: 0;
 }
-.stepsContent{
-    display: flex;
-    align-items: center;
-    gap: 48px;
-    flex-wrap: wrap;
-    margin-left: 6%; 
-    margin-top: 48px;
-    margin-bottom: 48px;
+
+.stepsContent {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  flex-wrap: wrap;
+  margin-left: 6%;
+  margin-top: 48px;
+  margin-bottom: 48px;
 }
 
-.step{
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 24px;
-    width: 609px;
-    height: 150px;
-    border-radius: 47px;
-    text-align: center;
-    background-color: #3B4A3F;
-    color: #F9F7F4;
-
+.step {
+  width: 609px;
+  max-width: 100%;
+  height: 150px;
+  perspective: 1200px;
 }
 
-.stepNumber{
-    font-size: 128px;
-    font-family: "Playfair Display", serif;
+.stepInner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.6s ease;
+  transform-style: preserve-3d;
+}
+
+.step:hover .stepInner {
+  transform: rotateY(180deg);
+}
+
+.stepFace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 24px;
+  border-radius: 47px;
+  background-color: var(--accent);
+  color: #f9f7f4; 
+  backface-visibility: hidden;
+}
+
+.stepFront {
+  /* фронт — те саме, що й було */
+}
+
+.stepBack {
+  transform: rotateY(180deg);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.stepNumber {
+  font-size: 128px;
+  font-family: "Playfair Display", serif;
   font-optical-sizing: auto;
   font-weight: 700;
-  font-style: bold;
-  color: #F9F7F450;
+  color: #f9f7f450;
   min-width: 133px;
   line-height: 1.28;
   padding-left: 24px;
@@ -219,63 +242,58 @@
   letter-spacing: 0;
 }
 
-.stepDescription{
-    font-size: 24px;
-    font-family: "DM Sans", sans-serif;
-  font-optical-sizing: auto;
-  font-weight: 400;
-  font-style: normal;
-  color: #F9F7F4;
-  line-height: 1.28;
-  margin: 0;
-  letter-spacing: 0;
-}
-.mapSection{
-    display: flex;
-    flex-direction: rox;
-    align-items: center;
-    gap: 60px;
-    margin-top: 48px;
-}
-.headerMapContent h1{
-  font-size: clamp(20px, 2.6vw, 40px);
-   font-family: "Playfair Display", serif;
-  font-optical-sizing: auto;
-  font-weight: 700;
-  font-style: bold;
-  color: #2C2A26;
-  line-height: 1.28;
-  margin: 0;
-  letter-spacing: 0;
-}
-.mapTitle{
-
+.stepDescription {
   font-size: 24px;
   font-family: "DM Sans", sans-serif;
   font-optical-sizing: auto;
   font-weight: 400;
-  font-style: normal;
-  color: #F9F7F4;
+  color: #f9f7f4;
   line-height: 1.28;
   margin: 0;
   letter-spacing: 0;
+}
 
+.headerMapContent h1 {
+  font-size: clamp(20px, 2.6vw, 40px);
+  font-family: "Playfair Display", serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.28;
+  margin: 0;
+  letter-spacing: 0;
 }
-.mapSection{
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 40px;
-    margin-top: 48px;
-    width: 100%;
-    height: 400px;
-    background-color: #3B4A3F;
-    border-radius: 48px;
+
+.mapTitle {
+  font-size: 24px;
+  font-family: "DM Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  color: #f9f7f4;
+  line-height: 1.28;
+  margin: 0;
+  letter-spacing: 0;
 }
-.mapContent{
+
+.mapSection {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 40px;
+  margin-top: 48px;
+  width: 100%;
+  height: 400px;
+  background-color: var(--accent); 
+  border-radius: 48px;
+}
+
+.mapContent {
   margin-left: 11%;
 }
-/* ── Адаптивність ── */
+.mapCoordinates {
+  border-radius: 32px;
+  overflow: hidden;
+}
 @media (max-width: 860px) {
   .heroTopContent {
     flex-direction: column;

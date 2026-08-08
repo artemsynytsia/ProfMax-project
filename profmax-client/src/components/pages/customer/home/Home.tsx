@@ -1,6 +1,7 @@
 
 import styles from "./Home.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
+import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react"
 import NextArrowIcon from "../../../../assets/icons/next.svg?react";
 import InfoIcon from "../../../../assets/icons/info.svg?react";
 import {useUser} from "../../../../hooks/useUser"; 
@@ -8,6 +9,7 @@ import HandymanCharacter from "../../../animations/Handymancharacter";
 import ProductsTopSection from "../../../product/Productstopsection";
 import { OrderMap }from "../../../map-google-api/mapSection";
 import type { Product } from "../../../../type/product";
+import { useTheme } from "../../../../hooks/useTheme";
 
 
 <style>
@@ -71,11 +73,13 @@ function getGreeting(): string {
 }
  
 const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
  function Home() {
 
     const { user } = useUser();
     const greeting = getGreeting();
+    const theme = useTheme();
 
     const headingText = user?.name 
     ? `${greeting}, ${user.name}, бажаєте щось замовити?`
@@ -85,8 +89,12 @@ const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
         <div className={styles.homePage}>
             <div className={styles.heroSection}>
                  <div className={styles.heroTopContent}>
-          <div className={styles.logoRow}>
-            <LogoLightIcon className={styles.logo} />
+           <div className={styles.logoRow}>
+            {theme === 'dark' ? (
+              <LogoDarkIcon className={styles.logo} />
+            ) : (
+              <LogoLightIcon className={styles.logo} />
+            )}
           </div>
           <div className={styles.headingBlock}>
             <h1 className={styles.title}>
@@ -94,7 +102,8 @@ const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
             </h1>
           </div>
         </div>
-        
+      
+
         <div className={styles.heroBottomContent}>
           <div className={styles.heroBottomLeft}>
             <h3 className={styles.subtitle}>
@@ -129,27 +138,54 @@ const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
        <div className={styles.stepsContent}>
         <div className={styles.step}>
-          <div className={styles.stepNumber}>01</div>
-          <div className={styles.stepDescription}>Ви додаєте товар до кошику</div>
-        </div>
+    <div className={styles.stepInner}>
+      <div className={`${styles.stepFace} ${styles.stepFront}`}>
+        <div className={styles.stepNumber}>01</div>
+        <div className={styles.stepDescription}>Ви додаєте товар до кошику</div>
+      </div>
+      <div className={`${styles.stepFace} ${styles.stepBack}`}>
+        {/* сюди текст і іконки — додаси сам */}
+      </div>
+    </div>
+  </div>
 
-         <div className={styles.step}>
-          <div className={styles.stepNumber}>02</div>
-          <div className={styles.stepDescription}>Натискаєте кнопку “Замовлення на замір”</div>
-        </div>
+  <div className={styles.step}>
+    <div className={styles.stepInner}>
+      <div className={`${styles.stepFace} ${styles.stepFront}`}>
+        <div className={styles.stepNumber}>02</div>
+        <div className={styles.stepDescription}>Натискаєте кнопку “Замовлення на замір</div>
+      </div>
+      <div className={`${styles.stepFace} ${styles.stepBack}`}>
+        {/* сюди текст і іконки — додаси сам */}
+      </div>
+    </div>
+  </div>
 
         <div className={styles.step}>
-          <div className={styles.stepNumber}>03</div>
-          <div className={styles.stepDescription}>З вами зв’язується наш менеджер </div>
-        </div>
-
-         <div className={styles.step}>
-          <div className={styles.stepNumber}>04</div>
-          <div className={styles.stepDescription}>Після замірів , наш робітник  приїде  до вас та вмонтує ваш товар !</div>
-        </div>
-
-      
+    <div className={styles.stepInner}>
+      <div className={`${styles.stepFace} ${styles.stepFront}`}>
+        <div className={styles.stepNumber}>03</div>
+        <div className={styles.stepDescription}>З вами зв’язується наш менеджер</div>
       </div>
+      <div className={`${styles.stepFace} ${styles.stepBack}`}>
+        {/* сюди текст і іконки — додаси сам */}
+      </div>
+    </div>
+  </div>  
+
+  <div className={styles.step}>
+    <div className={styles.stepInner}>
+      <div className={`${styles.stepFace} ${styles.stepFront}`}>
+        <div className={styles.stepNumber}>04</div>
+        <div className={styles.stepDescription}>Після замірів , наш робітник  приїде  до вас та вмонтує ваш товар !</div>
+      </div>
+      <div className={`${styles.stepFace} ${styles.stepBack}`}>
+        {/* сюди текст і іконки — додаси сам */}
+      </div>
+    </div>
+  </div>
+ </div>
+ </div>
  
 
        <div className={styles.headerMapContent}>
@@ -171,9 +207,10 @@ const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
               width="600px"
               height="300px"
               initialCenter={{ lat: 48.2693, lng: 25.9244 }}
-              apiKey={apiKey} 
-              role={user?.role || 'CUSTOMER'} 
-              theme="light"
+              apiKey={apiKey}
+              mapId={mapId}
+              role={user?.role || 'CUSTOMER'}
+              theme={theme}
             />
         </div>
   
@@ -182,7 +219,7 @@ const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
 
       </div>
-    </div>
+   
   );
 };
 export default Home;
