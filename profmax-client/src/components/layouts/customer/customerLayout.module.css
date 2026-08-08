@@ -144,7 +144,10 @@
 :global(:root[data-theme='dark']) .headerContainer{
   border-bottom: 1px solid #2E2F30;
 }
-:global(:root[data-theme='dark']) .catalogBtn,
+:global(:root[data-theme='dark']) .catalogBtn {
+  color: #5A7A5F;
+}
+
 :global(:root[data-theme='dark']) .footerContainer p {
   color: #E8E6E1;
 }

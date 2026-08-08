@@ -177,7 +177,7 @@
 .stepsContent {
   display: flex;
   align-items: center;
-  gap: 48px;
+  gap: 64px;
   flex-wrap: wrap;
   margin-left: 6%;
   margin-top: 48px;
@@ -236,7 +236,7 @@
   font-weight: 700;
   color: #f9f7f450;
   min-width: 133px;
-  line-height: 1.28;
+  line-height: 1;
   padding-left: 24px;
   margin: 0;
   letter-spacing: 0;

@@ -93,7 +93,7 @@
   align-items: center;
   gap: 8px;
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 500;
   flex-shrink: 0; /* контроли теж не стискаються */
 }
 
@@ -103,8 +103,8 @@
 }
 
 .languageIcon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin-left: 18px;
   flex-shrink: 0;
 }
@@ -133,7 +133,6 @@
 .themeMode svg {
   width: 16px;
   height: 16px;
-  stroke: currentColor;
   flex-shrink: 0;
 }
 
@@ -160,7 +159,12 @@
   border-radius: 8px;
   background: transparent;
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.themeControl button > span:last-child {
+  position: relative;
+  top: 1px;
 }
 
 .profileCard {
