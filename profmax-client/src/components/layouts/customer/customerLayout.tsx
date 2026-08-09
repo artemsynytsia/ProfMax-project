@@ -45,7 +45,7 @@ function CustomerLayout() {
             </button>
           </div>
 
-          {/* Права частина: Кошик, Чат, Профіль */}
+          {/* Права частина: Кошик, Чат, Профіль (десктоп/планшет) */}
           <div className={styles.rightSection}>
             <NavLink to="/cart" className={styles.iconBtn} aria-label="Кошик">
               {({ isActive }) =>
@@ -56,7 +56,7 @@ function CustomerLayout() {
                 )
               }
             </NavLink>
-            
+
             <NavLink to="/chat" className={styles.iconBtn} aria-label="Чат / Підтримка">
               {({ isActive }) =>
                 isActive ? (
@@ -90,6 +90,51 @@ function CustomerLayout() {
           <p>© 2026 ProfMax. Всі права захищені.</p>
         </div>
       </footer>
+
+      {/* Нижня навігація — тільки на мобільних, дублює праву секцію хедера */}
+      <nav className={styles.bottomNav} aria-label="Навігація">
+        <NavLink
+          to="/chat"
+          className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
+          aria-label="Чат / Підтримка"
+        >
+          {({ isActive }) =>
+            isActive ? (
+              <ChatActiveIcon className={styles.svgIcon} />
+            ) : (
+              <ChatIcon className={styles.svgIcon} />
+            )
+          }
+        </NavLink>
+
+        <NavLink
+          to="/cart"
+          className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
+          aria-label="Кошик"
+        >
+          {({ isActive }) =>
+            isActive ? (
+              <BagActiveIcon className={styles.svgIcon} />
+            ) : (
+              <BagIcon className={styles.svgIcon} />
+            )
+          }
+        </NavLink>
+
+        <NavLink
+          to="/profile"
+          className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
+          aria-label="Кабінет"
+        >
+          {({ isActive }) =>
+            isActive ? (
+              <ProfileActiveIcon className={styles.svgIcon} />
+            ) : (
+              <ProfileIcon className={styles.svgIcon} />
+            )
+          }
+        </NavLink>
+      </nav>
     </div>
   );
 }

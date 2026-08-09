@@ -144,6 +144,16 @@
 :global(:root[data-theme='dark']) .headerContainer{
   border-bottom: 1px solid #2E2F30;
 }
+
+@media (max-width: 640px) {
+  :global(:root[data-theme='dark']) .headerContainer {
+    border-bottom: none;
+  }
+
+  :global(:root[data-theme='dark']) .headerContainer::after {
+    background-color: #2E2F30;
+  }
+}
 :global(:root[data-theme='dark']) .catalogBtn {
   color: #5A7A5F;
 }
@@ -157,4 +167,92 @@
 :global(:root[data-theme='dark']) .svgIcon,
 :global(:root[data-theme='dark']) .svgIcon * {
   color: #5A7A5F !important;
+}
+
+/* Нижня навігація — прихована за замовчуванням, вмикається на мобільних */
+.bottomNav {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .headerContainer {
+    position: relative;
+    padding: 16px;
+    border-bottom: none;
+  }
+
+  /* Лінія межі не тягнеться в упор до країв екрана, як у футері */
+  .headerContainer::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 1px;
+    background-color: #EDE8E0;
+  }
+
+  .leftSection {
+    width: 100%;
+    gap: 12px;
+  }
+
+  /* Пошук завжди притиснутий до правого краю; "Каталог" лишається зліва,
+     і рухається вправо сам по собі, коли перед ним з'являється кнопка "Назад" */
+  .leftSection > :last-child {
+    margin-left: auto;
+  }
+
+  /* Кошик/чат/профіль переїжджають у нижню навігацію */
+  .rightSection {
+    display: none;
+  }
+
+  .mainContent {
+    padding: 0 12px 96px;
+  }
+
+  .footer {
+    padding-bottom: 96px;
+  }
+
+  .bottomNav {
+    display: flex;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 16px;
+    z-index: 50;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    background-color: #ffff;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(26, 18, 8, 0.2);
+  }
+
+  /* Кожна іконка має власну рівну "клітинку" на всю висоту бару —
+     активний фон заповнює її повністю, до країв, а не крапку навколо іконки */
+  .bottomNavItem {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    height: 44px;
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+  }
+
+  .bottomNavActive {
+    background-color: rgba(59, 74, 63, 0.16);
+  }
+}
+
+:global(:root[data-theme='dark']) .bottomNav {
+  background-color: #242526;
+}
+
+:global(:root[data-theme='dark']) .bottomNavActive {
+  background-color: rgba(90, 122, 95, 0.22);
 }

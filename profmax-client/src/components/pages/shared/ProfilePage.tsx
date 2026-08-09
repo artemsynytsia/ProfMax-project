@@ -10,6 +10,9 @@ import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
 import StaffIcon from '../../../assets/icons/blocked.svg?react';
 import ApprovedIcon from '../../../assets/icons/approved.svg?react';
 import InfoIcon from '../../../assets/icons/info.svg?react';
+import NotificationIcon from '../../../assets/icons/notification.svg?react';
+import ChevronIcon from '../../../assets/icons/chevron.svg?react';
+import { useNotifications } from '../../../context/NotificationContext';
 
 
 export interface UserProfile {
@@ -89,6 +92,12 @@ const COPY = {
     staffContinue: 'Увійти як співробітник',
     staffSuccess: 'Вхід успішний',
     staffError: 'Помилка',
+    notificationsTitle: 'Сповіщення',
+    notificationsEmpty: 'Сповіщень поки немає.',
+    notificationsExpand: 'Показати ще',
+    notificationsCollapse: 'Згорнути',
+    nameInvalid: "Введіть коректне ім'я (мінімум 2 літери).",
+    phoneInvalid: 'Введіть коректний номер телефону, напр. +380 99 000 00 00.',
   },
   en: {
     account: 'My profile',
@@ -129,6 +138,12 @@ const COPY = {
     staffContinue: 'Sign in as staff',
     staffSuccess: 'Signed in successfully',
     staffError: 'Error',
+    notificationsTitle: 'Notifications',
+    notificationsEmpty: 'No notifications yet.',
+    notificationsExpand: 'Show more',
+    notificationsCollapse: 'Collapse',
+    nameInvalid: 'Enter a valid name (at least 2 letters).',
+    phoneInvalid: 'Enter a valid phone number, e.g. +380 99 000 00 00.',
   },
 } as const;
 
@@ -168,13 +183,28 @@ const readStoredProfile = (): UserProfile | null => {
 const saveStoredProfile = (profile: UserProfile) => {
   try {
     window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    // Синхронізуємо з ключем "currentUser", який читає useUser() — щоб інші
+    // сторінки (наприклад привітання на головній) знали реального юзера.
+    window.localStorage.setItem(
+      'currentUser',
+      JSON.stringify({
+        id: profile.id,
+        name: profile.name ?? '',
+        role: profile.role,
+        phone: profile.phone,
+        address: profile.address,
+      }),
+    );
   } catch {
-   
+
   }
 };
 
 const createProfileId = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `profile-${Date.now()}`;
+
+const isValidName = (value: string) => /^[a-zA-Zа-яА-ЯіІїЇєЄʼ'\- ]{2,}$/.test(value.trim());
+const isValidPhone = (value: string) => /^\d{12}$/.test(value.replace(/\D/g, ''));
 
 export const ProfilePage = ({
   user = null,
@@ -190,6 +220,8 @@ export const ProfilePage = ({
   const [staffLogin, setStaffLogin] = useState('');
   const [staffPassword, setStaffPassword] = useState('');
   const [staffLoginStatus, setStaffLoginStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [notificationsExpanded, setNotificationsExpanded] = useState(false);
+  const [customerLoginError, setCustomerLoginError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+380');
   const [address, setAddress] = useState<string | null>(null);
@@ -202,6 +234,7 @@ export const ProfilePage = ({
     getStoredValue<ThemeMode>('profmax-theme', 'light'),
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { notify, history: notificationHistory } = useNotifications();
 
   const currentUser = user ?? localUser;
   const isGuest = !currentUser;
@@ -246,8 +279,18 @@ export const ProfilePage = ({
     event.preventDefault();
     const trimmedName = name.trim();
     const trimmedPhone = phone.trim();
-    if (!trimmedName || trimmedPhone.length <= 5) return;
 
+    if (!isValidName(trimmedName)) {
+      setCustomerLoginError(text.nameInvalid);
+      return;
+    }
+    if (!isValidPhone(trimmedPhone)) {
+      setCustomerLoginError(text.phoneInvalid);
+      return;
+    }
+    setCustomerLoginError(null);
+
+    const isNewProfile = !localUser;
     const profile: UserProfile = {
       id: localUser?.id ?? createProfileId(),
       name: trimmedName,
@@ -261,6 +304,11 @@ export const ProfilePage = ({
     onLoginCustomer(trimmedPhone, trimmedName);
     setAddress(null);
     setIsLoginModalOpen(false);
+    notify(
+      isNewProfile
+        ? `Реєстрацію завершено успішно! Вітаємо, ${trimmedName}.`
+        : `Вхід виконано успішно. З поверненням, ${trimmedName}!`,
+    );
   };
 
   const handleStaffLoginSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -279,6 +327,7 @@ export const ProfilePage = ({
         setStaffPassword('');
         setIsStaffFormOpen(false);
         setIsLoginModalOpen(false);
+        notify(`Вхід співробітника виконано успішно. Логін: ${trimmedLogin}.`);
       }
     }, 1300);
   };
@@ -297,6 +346,7 @@ export const ProfilePage = ({
   const handleLogout = () => {
     if (localUser) {
       window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+      window.localStorage.removeItem('currentUser');
       setLocalUser(null);
     }
     setAddress(null);
@@ -436,6 +486,51 @@ export const ProfilePage = ({
               {isGuest ? (
                 <p className={styles.emptyState}>{text.guestSettings}</p>
               ) : (
+                <>
+                <section className={styles.notificationsSection}>
+                  <h3 className={styles.notificationsTitle}>
+                    <NotificationIcon className={styles.notificationsTitleIcon} />
+                    {text.notificationsTitle}
+                  </h3>
+                  {notificationHistory.length === 0 ? (
+                    <p className={styles.emptyState}>{text.notificationsEmpty}</p>
+                  ) : (
+                    <ul className={styles.notificationsList}>
+                      {(notificationsExpanded ? notificationHistory.slice(0, 5) : notificationHistory.slice(0, 1)).map(
+                        (item) => (
+                          <li key={item.id} className={styles.notificationItem}>
+                            <NotificationIcon className={styles.notificationItemIcon} />
+                            <div>
+                              <p className={styles.notificationMessage}>{item.message}</p>
+                              <span className={styles.notificationTime}>
+                                {new Date(item.createdAt).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-US', {
+                                  day: '2-digit',
+                                  month: '2-digit',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            </div>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  )}
+                  {notificationHistory.length > 1 && (
+                    <button
+                      type="button"
+                      className={styles.notificationsToggle}
+                      onClick={() => setNotificationsExpanded((v) => !v)}
+                      aria-expanded={notificationsExpanded}
+                    >
+                      <span>{notificationsExpanded ? text.notificationsCollapse : text.notificationsExpand}</span>
+                      <ChevronIcon
+                        className={`${styles.notificationsChevron} ${notificationsExpanded ? styles.notificationsChevronOpen : ''}`}
+                      />
+                    </button>
+                  )}
+                </section>
+
                 <form className={styles.addressForm} onSubmit={handleAddressSubmit}>
                   <div className={styles.inputGroup}>
                     <label htmlFor="profile-phone">{text.phone}</label>
@@ -461,6 +556,7 @@ export const ProfilePage = ({
                     </button>
                   </div>
                 </form>
+                </>
               )}
             </div>
           ) : (
@@ -492,39 +588,53 @@ export const ProfilePage = ({
               ×
             </button>
             <h2 id="login-modal-title">{text.loginTitle}</h2>
-            <p>{text.loginText}</p>
-            <form className={styles.loginForm} onSubmit={handleLoginSubmit}>
-              <div className={styles.inputGroup}>
-                <label htmlFor="customer-name">{text.name}</label>
-                <input
-                  id="customer-name"
-                  type="text"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder={text.nameHint}
-                  autoComplete="name"
-                  required
-                />
-              </div>
-              <div className={styles.inputGroup}>
-                <label htmlFor="customer-phone">{text.loginPhone}</label>
-                <input
-                  id="customer-phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  placeholder="+380 (99) 000-00-00"
-                  autoComplete="tel"
-                  required
-                />
-              </div>
-             <button type="submit" className={styles.accentButton}>
-                <span className={styles.accentButtonIcon}>
-                <SignInIcon />
-                </span>
-             {text.continue}
-             </button>
-            </form>
+            <div className={`${styles.customerLoginSection} ${isStaffFormOpen ? styles.customerLoginDimmed : ''}`}>
+              <p>{text.loginText}</p>
+              <form className={styles.loginForm} onSubmit={handleLoginSubmit} inert={isStaffFormOpen}>
+                <div className={styles.inputGroup}>
+                  <label htmlFor="customer-name">{text.name}</label>
+                  <input
+                    id="customer-name"
+                    type="text"
+                    value={name}
+                    onChange={(event) => {
+                      setName(event.target.value);
+                      setCustomerLoginError(null);
+                    }}
+                    placeholder={text.nameHint}
+                    autoComplete="name"
+                    required
+                  />
+                </div>
+                <div className={styles.inputGroup}>
+                  <label htmlFor="customer-phone">{text.loginPhone}</label>
+                  <input
+                    id="customer-phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(event) => {
+                      setPhone(event.target.value);
+                      setCustomerLoginError(null);
+                    }}
+                    placeholder="+380 (99) 000-00-00"
+                    autoComplete="tel"
+                    required
+                  />
+                </div>
+               {customerLoginError && (
+                 <p className={styles.customerLoginErrorMessage}>
+                   <InfoIcon className={styles.customerLoginErrorIcon} />
+                   {customerLoginError}
+                 </p>
+               )}
+               <button type="submit" className={styles.accentButton}>
+                  <span className={styles.accentButtonIcon}>
+                  <SignInIcon />
+                  </span>
+               {text.continue}
+               </button>
+              </form>
+            </div>
 
             <button
               type="button"

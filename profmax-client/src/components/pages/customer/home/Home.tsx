@@ -1,4 +1,4 @@
-
+import { useState } from "react";
 import styles from "./Home.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react"
@@ -14,6 +14,7 @@ import ProductsTopSection from "../../../product/Productstopsection";
 import { OrderMap }from "../../../map-google-api/mapSection";
 import type { Product } from "../../../../type/product";
 import { useTheme } from "../../../../hooks/useTheme";
+import { ErrorBoundary } from "../../../shared/ErrorBoundary";
 
 
 <style>
@@ -85,8 +86,18 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     const greeting = getGreeting();
     const theme = useTheme();
 
-    const headingText = user?.name 
-    ? `${greeting}, ${user.name}, бажаєте щось замовити?`
+    const [flippedSteps, setFlippedSteps] = useState<Set<number>>(new Set());
+    const toggleStep = (id: number) => {
+      setFlippedSteps((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    };
+
+    const headingText = user?.name
+    ? `${greeting} ${user.name}, бажаєте щось замовити?`
     : `${greeting} бажаєте щось замовити?`;
 
     return (
@@ -115,14 +126,14 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
               Виїзд замірника безкоштовно.
             </h3>
             <button className={styles.ctaButton} type="button">
-              Зробити замовлення
+              Заявка на замір
               <NextArrowIcon className={styles.nextArrow} />
             </button>
           </div>
  
           {/* Анімований персонаж */}
           <div className={styles.heroBottomRight}>
-            <HandymanCharacter width={300} height={240} />
+            <HandymanCharacter width={260} height={208} />
           </div>
         </div>
        </div>
@@ -141,7 +152,12 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
         </div>
 
        <div className={styles.stepsContent}>
-        <div className={styles.step}>
+        <div
+          className={`${styles.step} ${flippedSteps.has(1) ? styles.stepFlipped : ''}`}
+          onClick={() => toggleStep(1)}
+          role="button"
+          tabIndex={0}
+        >
     <div className={styles.stepInner}>
       <div className={`${styles.stepFace} ${styles.stepFront}`}>
         <div className={styles.stepNumber}>01</div>
@@ -157,7 +173,12 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     </div>
   </div>
 
-  <div className={styles.step}>
+  <div
+    className={`${styles.step} ${flippedSteps.has(2) ? styles.stepFlipped : ''}`}
+    onClick={() => toggleStep(2)}
+    role="button"
+    tabIndex={0}
+  >
     <div className={styles.stepInner}>
       <div className={`${styles.stepFace} ${styles.stepFront}`}>
         <div className={styles.stepNumber}>02</div>
@@ -173,7 +194,12 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     </div>
   </div>
 
-        <div className={styles.step}>
+        <div
+          className={`${styles.step} ${flippedSteps.has(3) ? styles.stepFlipped : ''}`}
+          onClick={() => toggleStep(3)}
+          role="button"
+          tabIndex={0}
+        >
     <div className={styles.stepInner}>
       <div className={`${styles.stepFace} ${styles.stepFront}`}>
         <div className={styles.stepNumber}>03</div>
@@ -189,7 +215,12 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     </div>
   </div>
 
-  <div className={styles.step}>
+  <div
+    className={`${styles.step} ${flippedSteps.has(4) ? styles.stepFlipped : ''}`}
+    onClick={() => toggleStep(4)}
+    role="button"
+    tabIndex={0}
+  >
     <div className={styles.stepInner}>
       <div className={`${styles.stepFace} ${styles.stepFront}`}>
         <div className={styles.stepNumber}>04</div>
@@ -222,9 +253,16 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
         </div>
         <div className={styles.mapCoordinates}>
-       
-         <OrderMap 
-              width="600px"
+
+         <ErrorBoundary
+           fallback={
+             <div className={styles.mapFallback}>
+               Мапа тимчасово недоступна. Спробуйте оновити сторінку пізніше.
+             </div>
+           }
+         >
+           <OrderMap
+              width="100%"
               height="300px"
               initialCenter={{ lat: 48.2693, lng: 25.9244 }}
               apiKey={apiKey}
@@ -232,14 +270,14 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
               role={user?.role || 'CUSTOMER'}
               theme={theme}
             />
+         </ErrorBoundary>
         </div>
   
           
-      </div> 
+      </div>
 
 
       </div>
-   
   );
 };
 export default Home;
