@@ -1,73 +1,88 @@
 // ============================================================
-//   routes/chat.js — чат між покупцем (включаючи гостей) та робітником/менеджером
+//  routes/chat.js — чат (клієнт ↔ робітник/менеджер, менеджер ↔ робітник)
+//
+//  Побудовано на реальній схемі БД:
+//    chat_threads(id, customer_id, order_id, thread_type, status, employee_id)
+//    chat_message(id, thread_id, sender_id, sender_role, message, created_at)
+//
+//  thread_type: 'order'   — прив'язаний до конкретного замовлення/заміру
+//               'support' — загальна підтримка клієнта (без замовлення)
+//               'internal'— робітник ↔ менеджер, без клієнта
+//
+//  GET  /api/chat/threads                — мої розмови (для менеджера — ВСІ)
+//  POST /api/chat/threads                — знайти або створити тред
+//  GET  /api/chat/threads/:id/messages   — повідомлення треду
+//  POST /api/chat/threads/:id/messages   — надіслати повідомлення
 // ============================================================
 
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 
-// ─── ПЕРЕВІРКА ДОСТУПУ ───────────────────────────────────────
-// Тепер пускає і повноцінних клієнтів, і гостей із тимчасовим JWT,
-// якщо у них є будь-яка активна заявка чи замовлення (наприклад, замір).
-router.get('/access', auth, async (req, res, next) => {
-  try {
-    if (req.user.role !== 'customer') {
-      // Менеджер і робітник мають доступ до чатів завжди
-      return res.json({ hasAccess: true, role: req.user.role });
-    }
+// ─── Перевірка доступу користувача до треду ───────────────────
+async function loadThreadWithAccess(threadId, user) {
+  const { rows } = await pool.query(`SELECT * FROM chat_threads WHERE id = $1`, [threadId]);
+  if (!rows.length) return { thread: null, allowed: false };
+  const thread = rows[0];
 
+  if (user.role === 'manager') return { thread, allowed: true };
 
-    const { rows } = await pool.query(
-      `SELECT id, status FROM "order"
-       WHERE customer_id = $1
-         AND status NOT IN ('delivered', 'cancelled')
-       LIMIT 1`,
-      [req.user.id]
-    );
-
-    res.json({
-      hasAccess:     rows.length > 0,
-      activeOrderId: rows[0]?.id || null,
-      currentStatus: rows[0]?.status || null,
-      reason: rows.length === 0 ? 'У вас немає активних заявок або замовлень для чату' : null,
-    });
-  } catch (err) {
-    next(err);
+  if (user.role === 'customer') {
+    return { thread, allowed: thread.customer_id === user.id };
   }
-});
 
-// ─── ОТРИМАТИ ПОВІДОМЛЕННЯ ────────────────────────────────────
-router.get('/:orderId/messages', auth, async (req, res, next) => {
+  if (user.role === 'worker') {
+    if (thread.employee_id === user.id) return { thread, allowed: true };
+    if (thread.order_id) {
+      const { rows: orderRows } = await pool.query(
+        `SELECT 1 FROM "order" WHERE id = $1 AND employee_id = $2`,
+        [thread.order_id, user.id]
+      );
+      return { thread, allowed: orderRows.length > 0 };
+    }
+    return { thread, allowed: false };
+  }
+
+  return { thread, allowed: false };
+}
+
+// ─── СПИСОК МОЇХ РОЗМОВ ────────────────────────────────────────
+// customer — свої треди; worker — внутрішні + по своїх замовленнях; manager — усі
+router.get('/threads', auth, async (req, res, next) => {
   try {
-    const { orderId } = req.params;
-    const afterId     = req.query.after || 0;
+    const { role, id } = req.user;
+    let where  = '';
+    let params = [];
 
-    // Перевіряємо, чи взагалі існує це замовлення/заявка
-    const { rows: orderRows } = await pool.query(
-      `SELECT customer_id FROM "order" WHERE id = $1`, [orderId]
-    );
-
-    if (!orderRows.length) {
-      return res.status(404).json({ error: 'Заявку або замовлення не знайдено' });
+    if (role === 'customer') {
+      where  = 'WHERE t.customer_id = $1';
+      params = [id];
+    } else if (role === 'worker') {
+      where  = `WHERE t.employee_id = $1 OR t.order_id IN (SELECT id FROM "order" WHERE employee_id = $1)`;
+      params = [id];
     }
+    // manager — без WHERE, бачить усі розмови
 
-    // Покупець (або гість) може читати ТІЛЬКИ свій чат
-    if (req.user.role === 'customer' && orderRows[0].customer_id !== req.user.id) {
-      return res.status(403).json({ error: 'Доступ заборонено' });
-    }
-
-    // Завантажуємо повідомлення
     const { rows } = await pool.query(
       `SELECT
-         id,
-         sender_role,
-         sender_id,
-         message,
-         created_at
-       FROM chat_message
-       WHERE order_id = $1 AND id > $2
-       ORDER BY created_at ASC`,
-      [orderId, afterId]
+         t.id, t.customer_id, t.order_id, t.thread_type, t.status, t.employee_id,
+         c.first_name || ' ' || c.last_name AS customer_name,
+         c.phone AS customer_phone,
+         lm.message      AS last_message,
+         lm.created_at   AS last_message_at,
+         lm.sender_role  AS last_sender_role
+       FROM chat_threads t
+       LEFT JOIN customer c ON c.id = t.customer_id
+       LEFT JOIN LATERAL (
+         SELECT message, created_at, sender_role
+         FROM chat_message
+         WHERE thread_id = t.id
+         ORDER BY created_at DESC
+         LIMIT 1
+       ) lm ON true
+       ${where}
+       ORDER BY lm.created_at DESC NULLS LAST`,
+      params
     );
 
     res.json(rows);
@@ -76,41 +91,136 @@ router.get('/:orderId/messages', auth, async (req, res, next) => {
   }
 });
 
-// ─── НАДІСЛАТИ ПОВІДОМЛЕННЯ ───────────────────────────────────
-router.post('/:orderId/messages', auth, async (req, res, next) => {
+// ─── ЗНАЙТИ АБО СТВОРИТИ ТРЕД ───────────────────────────────────
+// customer: { orderId? } — з orderId шукає/створює 'order'-тред, без — 'support'
+// worker:   { orderId? } — з orderId тред по замовленню, без — 'internal' (з менеджером)
+// manager новий тред не створює — заходить у вже існуючі
+router.post('/threads', auth, async (req, res, next) => {
   try {
-    const { orderId } = req.params;
+    const { role, id } = req.user;
+    const { orderId } = req.body;
+
+    if (role === 'customer') {
+      if (orderId) {
+        const { rows: orderCheck } = await pool.query(
+          `SELECT id FROM "order" WHERE id = $1 AND customer_id = $2`, [orderId, id]
+        );
+        if (!orderCheck.length) return res.status(403).json({ error: 'Це не ваше замовлення' });
+
+        const { rows } = await pool.query(
+          `SELECT id FROM chat_threads WHERE customer_id = $1 AND order_id = $2 AND thread_type = 'order'`,
+          [id, orderId]
+        );
+        if (rows.length) return res.json({ threadId: rows[0].id });
+
+        const { rows: created } = await pool.query(
+          `INSERT INTO chat_threads (customer_id, order_id, thread_type, status)
+           VALUES ($1, $2, 'order', 'open') RETURNING id`,
+          [id, orderId]
+        );
+        return res.json({ threadId: created[0].id });
+      }
+
+      const { rows } = await pool.query(
+        `SELECT id FROM chat_threads
+         WHERE customer_id = $1 AND order_id IS NULL AND thread_type = 'support' AND status = 'open'`,
+        [id]
+      );
+      if (rows.length) return res.json({ threadId: rows[0].id });
+
+      const { rows: created } = await pool.query(
+        `INSERT INTO chat_threads (customer_id, thread_type, status)
+         VALUES ($1, 'support', 'open') RETURNING id`,
+        [id]
+      );
+      return res.json({ threadId: created[0].id });
+    }
+
+    if (role === 'worker') {
+      if (orderId) {
+        const { rows: orderCheck } = await pool.query(
+          `SELECT customer_id FROM "order" WHERE id = $1 AND employee_id = $2`, [orderId, id]
+        );
+        if (!orderCheck.length) return res.status(403).json({ error: 'Ви не призначені на це замовлення' });
+
+        const { rows } = await pool.query(
+          `SELECT id FROM chat_threads WHERE order_id = $1 AND thread_type = 'order'`, [orderId]
+        );
+        if (rows.length) return res.json({ threadId: rows[0].id });
+
+        const { rows: created } = await pool.query(
+          `INSERT INTO chat_threads (customer_id, order_id, thread_type, status)
+           VALUES ($1, $2, 'order', 'open') RETURNING id`,
+          [orderCheck[0].customer_id, orderId]
+        );
+        return res.json({ threadId: created[0].id });
+      }
+
+      const { rows } = await pool.query(
+        `SELECT id FROM chat_threads WHERE employee_id = $1 AND thread_type = 'internal' AND status = 'open'`,
+        [id]
+      );
+      if (rows.length) return res.json({ threadId: rows[0].id });
+
+      const { rows: created } = await pool.query(
+        `INSERT INTO chat_threads (employee_id, thread_type, status)
+         VALUES ($1, 'internal', 'open') RETURNING id`,
+        [id]
+      );
+      return res.json({ threadId: created[0].id });
+    }
+
+    res.status(403).json({ error: 'Менеджер не створює нові розмови — лише переглядає існуючі' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── ОТРИМАТИ ПОВІДОМЛЕННЯ ──────────────────────────────────────
+router.get('/threads/:threadId/messages', auth, async (req, res, next) => {
+  try {
+    const { threadId } = req.params;
+    const afterId = req.query.after || 0;
+
+    const { thread, allowed } = await loadThreadWithAccess(threadId, req.user);
+    if (!thread) return res.status(404).json({ error: 'Розмову не знайдено' });
+    if (!allowed) return res.status(403).json({ error: 'Доступ заборонено' });
+
+    const { rows } = await pool.query(
+      `SELECT id, sender_id, sender_role, message, created_at
+       FROM chat_message
+       WHERE thread_id = $1 AND id > $2
+       ORDER BY created_at ASC`,
+      [threadId, afterId]
+    );
+
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── НАДІСЛАТИ ПОВІДОМЛЕННЯ ─────────────────────────────────────
+router.post('/threads/:threadId/messages', auth, async (req, res, next) => {
+  try {
+    const { threadId } = req.params;
     const { message } = req.body;
 
     if (!message?.trim()) {
       return res.status(400).json({ error: 'Повідомлення не може бути порожнім' });
     }
 
-    const { rows: orderRows } = await pool.query(
-      `SELECT customer_id FROM "order" WHERE id = $1`, [orderId]
-    );
-
-    if (!orderRows.length) {
-      return res.status(404).json({ error: 'Заявку або замовлення не знайдено' });
-    }
-
-    // Перевірка прав для покупця/гостя
-    if (req.user.role === 'customer' && orderRows[0].customer_id !== req.user.id) {
-      return res.status(403).json({ error: 'Доступ заборонено' });
-    }
-
-    // Приводимо ролі до тих, що записані в базі даних
-    const senderRole = req.user.role === 'customer' ? 'customer'
-      : req.user.role === 'manager' ? 'manager'
-      : 'worker'; // Якщо у базі роль робітника збережена як 'worker'
+    const { thread, allowed } = await loadThreadWithAccess(threadId, req.user);
+    if (!thread) return res.status(404).json({ error: 'Розмову не знайдено' });
+    if (!allowed) return res.status(403).json({ error: 'Доступ заборонено' });
 
     const { rows } = await pool.query(
-      `INSERT INTO chat_message (order_id, sender_id, sender_role, message)
+      `INSERT INTO chat_message (thread_id, sender_id, sender_role, message)
        VALUES ($1, $2, $3, $4)
-       RETURNING id, sender_role, sender_id, message, created_at`,
-      [orderId, req.user.id, senderRole, message.trim()]
+       RETURNING id, sender_id, sender_role, message, created_at`,
+      [threadId, req.user.id, req.user.role, message.trim()]
     );
-    
+
     res.status(201).json(rows[0]);
   } catch (err) {
     next(err);
