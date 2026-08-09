@@ -347,6 +347,7 @@
   background: var(--surface);
   color: var(--text);
   font: inherit;
+  box-shadow: 0 6px 18px rgba(26, 18, 8, 0.07);
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
@@ -361,7 +362,7 @@
 
 .inputGroup input:focus {
   border-color: var(--accent-secondary);
-  box-shadow: 0 0 0 4px var(--focus-accent);
+  box-shadow: 0 6px 18px rgba(26, 18, 8, 0.07), 0 0 0 4px var(--focus-accent);
 }
 .formFooter {
   display: flex;
@@ -447,6 +448,100 @@
   box-shadow: 0 20px 55px rgba(44, 42, 38, 0.3);
 }
 
+.staffLoginToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 20px;
+  padding-top: 18px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.staffLoginToggle:hover {
+  color: var(--text);
+}
+
+.staffLoginIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* Кнопка входу співробітника — пунктирна рамка сигналізує, що це не звичайний вхід */
+.staffSubmitButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 19px;
+  border: 1.5px dashed var(--accent-secondary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 300ms ease, background-color 300ms ease;
+}
+
+/* Суцільна рамка, що проявляється поверх пунктирної при успіху — ефект "з'єднання" переривів */
+.staffSubmitButton::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  border: 1.5px solid var(--accent);
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+}
+
+.staffSubmitSuccess {
+  border-color: transparent;
+  background: var(--tint);
+  color: var(--accent);
+  cursor: default;
+}
+
+.staffSubmitSuccess::after {
+  opacity: 1;
+}
+
+.staffSubmitError {
+  border-color: #8a2020;
+  background: rgba(138, 32, 32, 0.14);
+  color: #8a2020;
+  cursor: default;
+}
+
+.staffSubmitIcon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.staffSubmitSuccess .staffSubmitIcon,
+.staffSubmitError .staffSubmitIcon {
+  color: currentColor;
+}
+
+.staffSubmitIcon svg {
+  width: 100%;
+  height: 100%;
+}
+
 .closeButton {
   position: absolute;
   top: 12px;
@@ -498,6 +593,14 @@
 .dark .themeMode svg,
 .dark .themeMode svg  {
   color: #5A7A5F ;
+}
+
+.dark .inputGroup input {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.dark .inputGroup input:focus {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 0 4px var(--focus-accent);
 }
 
 @media (max-width: 680px) {

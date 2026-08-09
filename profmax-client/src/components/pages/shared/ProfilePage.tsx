@@ -7,6 +7,9 @@ import LanguageIcon from '../../../assets/icons/language.svg?react';
 import SignInIcon from '../../../assets/icons/signIn.svg?react';
 import DarkMode from '../../../assets/icons/dark-theme-icon.svg?react';
 import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
+import StaffIcon from '../../../assets/icons/blocked.svg?react';
+import ApprovedIcon from '../../../assets/icons/approved.svg?react';
+import InfoIcon from '../../../assets/icons/info.svg?react';
 
 
 export interface UserProfile {
@@ -22,6 +25,7 @@ interface ProfileProps {
   user?: UserProfile | null;
   /** The phone remains the first argument to keep the login integration simple. */
   onLoginCustomer?: (phone: string, name: string) => void;
+  onLoginStaff?: (login: string, password: string) => boolean | void;
   onLogout?: () => void;
   onUpdateAvatar?: (file: File) => void;
   onUpdateAddress?: (address: string) => void;
@@ -77,6 +81,14 @@ const COPY = {
     continue: 'Продовжити',
     close: 'Закрити',
     loginPhone: 'Номер телефону',
+    staffLogin: 'Вхід для працівників ProfMax',
+    staffLoginTitle: 'Вхід для співробітників',
+    staffLoginField: 'Логін',
+    staffLoginHint: 'Ваш робочий логін',
+    staffPassword: 'Пароль',
+    staffContinue: 'Увійти як співробітник',
+    staffSuccess: 'Вхід успішний',
+    staffError: 'Помилка',
   },
   en: {
     account: 'My profile',
@@ -109,6 +121,14 @@ const COPY = {
     continue: 'Continue',
     close: 'Close',
     loginPhone: 'Phone number',
+    staffLogin: 'ProfMax staff sign in',
+    staffLoginTitle: 'Staff sign in',
+    staffLoginField: 'Login',
+    staffLoginHint: 'Your work login',
+    staffPassword: 'Password',
+    staffContinue: 'Sign in as staff',
+    staffSuccess: 'Signed in successfully',
+    staffError: 'Error',
   },
 } as const;
 
@@ -159,12 +179,17 @@ const createProfileId = () =>
 export const ProfilePage = ({
   user = null,
   onLoginCustomer = () => {},
+  onLoginStaff = () => {},
   onLogout = () => {},
   onUpdateAvatar = () => {},
   onUpdateAddress = () => {},
 }: ProfileProps) => {
   const [activeTab, setActiveTab] = useState<Tab>('settings');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isStaffFormOpen, setIsStaffFormOpen] = useState(false);
+  const [staffLogin, setStaffLogin] = useState('');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [staffLoginStatus, setStaffLoginStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+380');
   const [address, setAddress] = useState<string | null>(null);
@@ -236,6 +261,26 @@ export const ProfilePage = ({
     onLoginCustomer(trimmedPhone, trimmedName);
     setAddress(null);
     setIsLoginModalOpen(false);
+  };
+
+  const handleStaffLoginSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmedLogin = staffLogin.trim();
+    if (!trimmedLogin || !staffPassword) return;
+
+    const result = onLoginStaff(trimmedLogin, staffPassword);
+    const isSuccess = result !== false;
+    setStaffLoginStatus(isSuccess ? 'success' : 'error');
+
+    setTimeout(() => {
+      setStaffLoginStatus('idle');
+      if (isSuccess) {
+        setStaffLogin('');
+        setStaffPassword('');
+        setIsStaffFormOpen(false);
+        setIsLoginModalOpen(false);
+      }
+    }, 1300);
   };
 
   const handleAddressSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -475,11 +520,71 @@ export const ProfilePage = ({
               </div>
              <button type="submit" className={styles.accentButton}>
                 <span className={styles.accentButtonIcon}>
-                <SignInIcon /> 
+                <SignInIcon />
                 </span>
              {text.continue}
              </button>
             </form>
+
+            <button
+              type="button"
+              className={styles.staffLoginToggle}
+              onClick={() => setIsStaffFormOpen((v) => !v)}
+              aria-expanded={isStaffFormOpen}
+            >
+              <StaffIcon className={styles.staffLoginIcon} />
+              {text.staffLogin}
+            </button>
+
+            {isStaffFormOpen && (
+              <form className={styles.loginForm} onSubmit={handleStaffLoginSubmit}>
+                <div className={styles.inputGroup}>
+                  <label htmlFor="staff-login">{text.staffLoginField}</label>
+                  <input
+                    id="staff-login"
+                    type="text"
+                    value={staffLogin}
+                    onChange={(event) => setStaffLogin(event.target.value)}
+                    placeholder={text.staffLoginHint}
+                    autoComplete="username"
+                    required
+                  />
+                </div>
+                <div className={styles.inputGroup}>
+                  <label htmlFor="staff-password">{text.staffPassword}</label>
+                  <input
+                    id="staff-password"
+                    type="password"
+                    value={staffPassword}
+                    onChange={(event) => setStaffPassword(event.target.value)}
+                    autoComplete="current-password"
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className={`${styles.staffSubmitButton} ${
+                    staffLoginStatus === 'success' ? styles.staffSubmitSuccess : ''
+                  } ${staffLoginStatus === 'error' ? styles.staffSubmitError : ''}`}
+                  disabled={staffLoginStatus !== 'idle'}
+                >
+                  <span className={styles.staffSubmitIcon}>
+                    {staffLoginStatus === 'success' ? (
+                      <ApprovedIcon />
+                    ) : staffLoginStatus === 'error' ? (
+                      <InfoIcon />
+                    ) : (
+                      <SignInIcon />
+                    )}
+                  </span>
+                  {staffLoginStatus === 'success'
+                    ? text.staffSuccess
+                    : staffLoginStatus === 'error'
+                      ? text.staffError
+                      : text.staffContinue}
+                </button>
+              </form>
+            )}
           </section>
         </div>
       )}
