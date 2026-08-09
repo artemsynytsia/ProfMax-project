@@ -8,13 +8,14 @@
 
 .scrollContainer {
   display: flex;
+  align-items: flex-start;
   gap: 16px;
   overflow-x: auto;
   overflow-y: hidden;
   
   /* Відступи всередині скролу */
   padding-top: 48px;
-  padding-bottom: 24px;
+  padding-bottom: 64px; /* запас під спливаючий блок характеристик, щоб не обрізався */
   /* Додаємо відступ справа, щоб остання картка при повному скролі не прилипала до краю монітора */
   padding-right: 32px; 
 

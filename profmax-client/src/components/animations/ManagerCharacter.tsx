@@ -97,7 +97,7 @@ export default function ManagerCharacter({ width = 340, height = 280 }: Props) {
 
       {/* Чашка кави */}
       <rect x="228" y="160" width="16" height="18" rx="3" fill="#e8e6e1"/>
-      <path d="M244 169 Q254 174 244 179" stroke="#e8e6e1" strokeWidth="2.5" fill="none"/>
+      <path d="M244 166 Q254 171 244 176" stroke="#e8e6e1" strokeWidth="2.5" fill="none"/>
       <ellipse cx="236" cy="160" rx="8" ry="2.5" fill="#c9beac"/>
 
       {/* Пара над кавою */}

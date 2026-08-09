@@ -79,17 +79,6 @@ export default function ProductCard({ product, onAddToCart }: Props) {
 
           {specsOpen && (
             <div className={styles.specsBody}>
-              <div className={styles.specsHeader}>
-                <span>Характеристики та ціна</span>
-                <button
-                  type="button"
-                  className={styles.specsCloseBtn}
-                  onClick={() => setSpecsOpen(false)}
-                  aria-label="Згорнути"
-                >
-                  <ChevronIcon className={styles.chevronUp} />
-                </button>
-              </div>
               <ul className={styles.specsList}>
                 {product.specs.map((s) => (
                   <li key={s.label} className={styles.specItem}>

@@ -1,5 +1,5 @@
 // components/ProductsTopSection/ProductsTopSection.tsx
-import styles from "./ProductsTopSection.module.css";
+import styles from "./Productstopsection.module.css";
 import ProductCard from "./ProductCard";
 import type { Product } from "../../type/product";
 

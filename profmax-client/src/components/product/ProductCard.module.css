@@ -22,6 +22,7 @@
 
 /* Ліва частина */
 .cardLeft {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -116,72 +117,34 @@
   position: relative;
 }
 
-/* Тіло характеристик — спливає над карткою, не штовхає розмітку */
+/* Тіло характеристик — накладається поверх, не змінюючи висоту картки */
 .specsBody {
   position: absolute;
+  top: calc(100% + 8px);
   left: 0;
-  bottom: calc(100% + 12px);
+  right: 0;
   z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: 300px;
-  max-width: calc(100vw - 64px);
-  padding: 20px;
-  background: #ffffff;
-  border-radius: 24px;
-  box-shadow: 0 20px 50px rgba(26, 18, 8, 0.2);
-  animation: specsPop 0.15s ease;
+  padding: 16px;
+  max-height: 220px;
+  overflow-y: auto;
+  background: #EDE8E0;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(26, 18, 8, 0.16);
+  animation: specsPop 0.18s ease;
 }
 
 @keyframes specsPop {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.specsHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e8e4dc;
-  font-size: 15px;
-  font-weight: 600;
-  font-family: "DM Sans", sans-serif;
-  color: #1a1208;
-}
-
-.specsCloseBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.specsCloseBtn:hover {
-  background: #f0ebe0;
-}
-
-.chevronUp {
-  width: 12px;
-  height: 8px;
-  stroke: #8a7a60;
-  transform: rotate(180deg);
 }
 
 .specsList {
@@ -331,19 +294,6 @@
   border-color: #4a3f2a;
 }
 
-:global(:root[data-theme='dark']) .specsHeader {
-  color: #e8e6e1;
-  border-bottom-color: #2e2f30;
-}
-
-:global(:root[data-theme='dark']) .specsCloseBtn:hover {
-  background: #2e2f30;
-}
-
-:global(:root[data-theme='dark']) .chevronUp {
-  stroke: #9a9790;
-}
-
 :global(:root[data-theme='dark']) .specLabel {
   color: #9a9790;
 }
@@ -370,6 +320,6 @@
 }
 
 :global(:root[data-theme='dark']) .specsBody {
-  background: #2e2f30;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  background: #2E2F30;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
