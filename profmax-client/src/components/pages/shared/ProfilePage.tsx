@@ -13,6 +13,7 @@ import InfoIcon from '../../../assets/icons/info.svg?react';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import ChevronIcon from '../../../assets/icons/chevron.svg?react';
 import { useNotifications } from '../../../context/NotificationContext';
+import { apiFetch, ApiError } from '../../../lib/api';
 
 
 export interface UserProfile {
@@ -98,6 +99,9 @@ const COPY = {
     notificationsCollapse: 'Згорнути',
     nameInvalid: "Введіть коректне ім'я (мінімум 2 літери).",
     phoneInvalid: 'Введіть коректний номер телефону, напр. +380 99 000 00 00.',
+    passwordInvalid: 'Пароль має містити щонайменше 6 символів.',
+    passwordLabel: 'Пароль',
+    passwordHint: 'Мінімум 6 символів',
   },
   en: {
     account: 'My profile',
@@ -144,6 +148,9 @@ const COPY = {
     notificationsCollapse: 'Collapse',
     nameInvalid: 'Enter a valid name (at least 2 letters).',
     phoneInvalid: 'Enter a valid phone number, e.g. +380 99 000 00 00.',
+    passwordInvalid: 'Password must be at least 6 characters.',
+    passwordLabel: 'Password',
+    passwordHint: 'At least 6 characters',
   },
 } as const;
 
@@ -200,11 +207,18 @@ const saveStoredProfile = (profile: UserProfile) => {
   }
 };
 
-const createProfileId = () =>
-  typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `profile-${Date.now()}`;
-
 const isValidName = (value: string) => /^[a-zA-Zа-яА-ЯіІїЇєЄʼ'\- ]{2,}$/.test(value.trim());
 const isValidPhone = (value: string) => /^\d{12}$/.test(value.replace(/\D/g, ''));
+const isValidPassword = (value: string) => value.length >= 6;
+
+interface BackendUser {
+  id: number;
+  first_name?: string | null;
+  last_name?: string | null;
+  phone: string;
+  email?: string | null;
+  address?: string | null;
+}
 
 export const ProfilePage = ({
   user = null,
@@ -224,6 +238,8 @@ export const ProfilePage = ({
   const [customerLoginError, setCustomerLoginError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+380');
+  const [customerPassword, setCustomerPassword] = useState('');
+  const [isCustomerLoginPending, setIsCustomerLoginPending] = useState(false);
   const [address, setAddress] = useState<string | null>(null);
   const [isAddressSaved, setIsAddressSaved] = useState(false);
   const [localUser, setLocalUser] = useState<UserProfile | null>(readStoredProfile);
@@ -275,7 +291,7 @@ export const ProfilePage = ({
     event.target.value = '';
   };
 
-  const handleLoginSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedName = name.trim();
     const trimmedPhone = phone.trim();
@@ -288,27 +304,61 @@ export const ProfilePage = ({
       setCustomerLoginError(text.phoneInvalid);
       return;
     }
+    if (!isValidPassword(customerPassword)) {
+      setCustomerLoginError(text.passwordInvalid);
+      return;
+    }
     setCustomerLoginError(null);
+    setIsCustomerLoginPending(true);
 
-    const isNewProfile = !localUser;
-    const profile: UserProfile = {
-      id: localUser?.id ?? createProfileId(),
-      name: trimmedName,
-      phone: trimmedPhone,
-      address: localUser?.address ?? '',
-      avatarUrl: localUser?.avatarUrl,
-      role: 'CUSTOMER',
-    };
+    try {
+      let backendUser: BackendUser;
+      let isNewProfile = true;
 
-    updateLocalUser(profile);
-    onLoginCustomer(trimmedPhone, trimmedName);
-    setAddress(null);
-    setIsLoginModalOpen(false);
-    notify(
-      isNewProfile
-        ? `Реєстрацію завершено успішно! Вітаємо, ${trimmedName}.`
-        : `Вхід виконано успішно. З поверненням, ${trimmedName}!`,
-    );
+      try {
+        // Спроба зареєструвати — цей же ендпоінт "підвищує" гостя без пароля до повного акаунту
+        const res = await apiFetch<{ user: BackendUser }>('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ first_name: trimmedName, phone: trimmedPhone, password: customerPassword }),
+        });
+        backendUser = res.user;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) {
+          // Акаунт із паролем уже існує — це повернення, пробуємо звичайний вхід
+          const res = await apiFetch<{ user: BackendUser }>('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ phone: trimmedPhone, password: customerPassword }),
+          });
+          backendUser = res.user;
+          isNewProfile = false;
+        } else {
+          throw err;
+        }
+      }
+
+      const profile: UserProfile = {
+        id: String(backendUser.id),
+        name: backendUser.first_name || trimmedName,
+        phone: backendUser.phone,
+        address: backendUser.address ?? '',
+        role: 'CUSTOMER',
+      };
+
+      updateLocalUser(profile);
+      onLoginCustomer(trimmedPhone, trimmedName);
+      setCustomerPassword('');
+      setAddress(null);
+      setIsLoginModalOpen(false);
+      notify(
+        isNewProfile
+          ? `Реєстрацію завершено успішно! Вітаємо, ${profile.name}.`
+          : `Вхід виконано успішно. З поверненням, ${profile.name}!`,
+      );
+    } catch (err) {
+      setCustomerLoginError(err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.");
+    } finally {
+      setIsCustomerLoginPending(false);
+    }
   };
 
   const handleStaffLoginSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -621,17 +671,32 @@ export const ProfilePage = ({
                     required
                   />
                 </div>
+                <div className={styles.inputGroup}>
+                  <label htmlFor="customer-password">{text.passwordLabel}</label>
+                  <input
+                    id="customer-password"
+                    type="password"
+                    value={customerPassword}
+                    onChange={(event) => {
+                      setCustomerPassword(event.target.value);
+                      setCustomerLoginError(null);
+                    }}
+                    placeholder={text.passwordHint}
+                    autoComplete="current-password"
+                    required
+                  />
+                </div>
                {customerLoginError && (
                  <p className={styles.customerLoginErrorMessage}>
                    <InfoIcon className={styles.customerLoginErrorIcon} />
                    {customerLoginError}
                  </p>
                )}
-               <button type="submit" className={styles.accentButton}>
+               <button type="submit" className={styles.accentButton} disabled={isCustomerLoginPending}>
                   <span className={styles.accentButtonIcon}>
                   <SignInIcon />
                   </span>
-               {text.continue}
+               {isCustomerLoginPending ? '...' : text.continue}
                </button>
               </form>
             </div>

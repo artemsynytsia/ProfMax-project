@@ -38,7 +38,7 @@ const AppCrashFallback = (
       }}
     >
       <span style={{
-        paddingTop: '8px'
+        marginTop: '8px'
       }}> <ReturnIcon/></span>
       Оновити сторінку
     </button>

@@ -1,0 +1,253 @@
+.chatPage {
+  --page: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --surface-muted: #ede8e0;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 40px 32px 32px;
+  background: var(--page);
+  color: var(--text);
+  min-height: 100%;
+}
+
+:global(:root[data-theme='dark']) .chatPage {
+  --page: #18191a;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #5a7a5f;
+  --surface-muted: #242526;
+}
+
+/* ── Хедер ── */
+.chatHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.chatHeaderText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.logoRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.logoIcon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.logoText {
+  font-family: "Playfair Display", serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.logoAccentP,
+.logoAccentM {
+  color: #C8A96E;
+}
+
+.title {
+  font-family: "Playfair Display", serif;
+  font-size: clamp(22px, 2.6vw, 32px);
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+  line-height: 1.28;
+}
+
+.subtitle {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* ── Розділи Менеджер / Робітник ── */
+.sections {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.section {
+  border-bottom: 1px solid var(--border);
+}
+
+.section:last-child {
+  border-bottom: none;
+}
+
+.sectionToggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 18px 4px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sectionToggleDisabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.sectionIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.sectionChevron {
+  width: 12px;
+  height: 8px;
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+.sectionChevronOpen {
+  transform: rotate(180deg);
+}
+
+.sectionHint {
+  margin: 0 0 14px 32px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sectionBody {
+  padding: 0 4px 20px 32px;
+  min-height: 80px;
+}
+
+/* ── Повідомлення ── */
+.emptyMessages {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.messageList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.bubble {
+  max-width: 75%;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+
+.bubble p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.bubbleTime {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.bubbleMine {
+  align-self: flex-end;
+  background: var(--accent);
+  color: #f9f7f4;
+  border-bottom-right-radius: 4px;
+}
+
+.bubbleTheirs {
+  align-self: flex-start;
+  background: var(--surface-muted);
+  color: var(--text);
+  border-bottom-left-radius: 4px;
+}
+
+/* ── Рядок повідомлення ── */
+.messageBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px 22px;
+  background: #EDE8E0;
+  border-radius: 999px;
+}
+
+:global(:root[data-theme='dark']) .messageBar {
+  background: #242526;
+}
+
+.messageBarPlus {
+  font-size: 20px;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.messageBar input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.messageBar input::placeholder {
+  color: var(--muted);
+}
+
+.messageBar input:disabled {
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .chatPage {
+    padding: 24px 12px;
+    gap: 20px;
+  }
+
+  .chatHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sectionBody {
+    padding-left: 8px;
+  }
+
+  .sectionHint {
+    margin-left: 8px;
+  }
+}
