@@ -8,6 +8,7 @@ import SearchIcon from "../../../assets/icons/search.svg?react";
 import BagIcon from "../../../assets/icons/cart.svg?react";
 import BagActiveIcon from "../../../assets/icons/cart-active.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
+import ChatActiveIcon from "../../../assets/icons/chat-active.svg?react";
 import ProfileIcon from "../../../assets/icons/profile.svg?react";
 import ProfileActiveIcon from "../../../assets/icons/profile-active.svg?react";
 
@@ -23,19 +24,21 @@ function CustomerLayout() {
       <header className={styles.header}>
         <div className={styles.headerContainer}>
           
-          {/* Ліва частина: Назад (якщо не на головній) + Каталог + Пошук завжди */}
+          {/* Ліва частина: Назад (якщо не на головній) + Каталог + Пошук завжди.
+              На головній кнопку "Назад" лишаємо в потоці, але приховуємо —
+              інакше її поява/зникнення зсувала б "Каталог" при переходах. */}
           <div className={styles.leftSection}>
-            {!isHomePage && (
-              <button 
-                className={styles.iconBtn} 
-                type="button" 
-                onClick={() => navigate('/')}
-                aria-label="На головну"
-                title="На головну"
-              >
-                <BackIcon className={styles.svgIcon} />
-              </button>
-            )}
+            <button
+              className={`${styles.iconBtn} ${isHomePage ? styles.iconBtnHidden : ''}`}
+              type="button"
+              onClick={() => navigate('/')}
+              aria-label="На головну"
+              title="На головну"
+              aria-hidden={isHomePage}
+              tabIndex={isHomePage ? -1 : 0}
+            >
+              <BackIcon className={styles.svgIcon} />
+            </button>
 
             <button className={styles.catalogBtn} type="button">
               Каталог
@@ -59,10 +62,16 @@ function CustomerLayout() {
             </NavLink>
 
             <NavLink to="/chat" className={styles.iconBtn} aria-label="Чат / Підтримка">
-              <span className={styles.iconBadgeWrap}>
-                <ChatIcon className={styles.svgIcon} />
-                {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
-              </span>
+              {({ isActive }) => (
+                <span className={styles.iconBadgeWrap}>
+                  {isActive ? (
+                    <ChatActiveIcon className={styles.svgIcon} />
+                  ) : (
+                    <ChatIcon className={styles.svgIcon} />
+                  )}
+                  {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
+                </span>
+              )}
             </NavLink>
 
             <NavLink to="/profile" className={styles.iconBtn} aria-label="Кабінет">
@@ -92,17 +101,6 @@ function CustomerLayout() {
       {/* Нижня навігація — тільки на мобільних, дублює праву секцію хедера */}
       <nav className={styles.bottomNav} aria-label="Навігація">
         <NavLink
-          to="/chat"
-          className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
-          aria-label="Чат / Підтримка"
-        >
-          <span className={styles.iconBadgeWrap}>
-            <ChatIcon className={styles.svgIcon} />
-            {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
-          </span>
-        </NavLink>
-
-        <NavLink
           to="/cart"
           className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
           aria-label="Кошик"
@@ -114,6 +112,23 @@ function CustomerLayout() {
               <BagIcon className={styles.svgIcon} />
             )
           }
+        </NavLink>
+
+        <NavLink
+          to="/chat"
+          className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
+          aria-label="Чат / Підтримка"
+        >
+          {({ isActive }) => (
+            <span className={styles.iconBadgeWrap}>
+              {isActive ? (
+                <ChatActiveIcon className={styles.svgIcon} />
+              ) : (
+                <ChatIcon className={styles.svgIcon} />
+              )}
+              {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
+            </span>
+          )}
         </NavLink>
 
         <NavLink

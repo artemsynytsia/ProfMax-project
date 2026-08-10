@@ -6,6 +6,7 @@ import ManagerCharacter from "../../../animations/ManagerCharacter";
 import { useUser } from "../../../../hooks/useUser";
 import { apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
+import { ChatMessagesSkeleton } from "../../../shared/Skeletons";
 
 type ThreadType = "order" | "support" | "internal";
 
@@ -145,6 +146,11 @@ export default function ChatPage() {
 
   const renderMessages = (threadId: number | undefined) => {
     const list = threadId ? messages[threadId] ?? [] : [];
+    // Поки треди ще їдуть з сервера, невідомо чи розмова порожня —
+    // показувати "повідомлень немає" в цей момент було б брехнею.
+    if (isLoadingThreads) {
+      return <ChatMessagesSkeleton />;
+    }
     if (!list.length) {
       return <p className={styles.emptyMessages}>Повідомлень поки немає — напишіть перше!</p>;
     }

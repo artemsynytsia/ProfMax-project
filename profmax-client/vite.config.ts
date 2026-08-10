@@ -18,6 +18,34 @@ export default defineConfig({
       // а не лише в проді після build.
       devOptions: { enabled: true },
       includeAssets: ['favicon.svg'],
+      workbox: {
+        runtimeCaching: [
+          {
+            // Каталог і ціни — це те, що можна показати з кешу одразу, а
+            // свіжі дані підтягнути у фоні. Логін/чат сюди НЕ входять
+            // навмисно: показати з кешу чужу сесію або застарілу
+            // переписку гірше, ніж трохи почекати.
+            urlPattern: /\/api\/(products|prices)/,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'profmax-catalog',
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Аватарки й фото товарів — незмінні файли з унікальними
+            // іменами, тому кеш надовго і без перевірок мережі.
+            urlPattern: /\/uploads\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'profmax-uploads',
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'ProfMax — вікна, двері, ролети',
         short_name: 'ProfMax',
