@@ -27,10 +27,17 @@ const PORT = process.env.PORT || 5000;
 
 // ─── MIDDLEWARE (виконуються для КОЖНОГО запиту) ─────────────
 
-// CORS — дозволяємо запити з фронтенду (localhost:5173 — це Vite)
+// CORS — дозволяємо запити з фронтенду (Vite, порт 5173).
+// В дев-режимі дозволяємо і localhost, і будь-яку LAN IP-адресу на цьому ж
+// порту — щоб можна було відкрити сайт з телефону в тій же мережі і не
+// впертися в CORS. В продакшн задай FRONTEND_URL — дозволений буде лише він.
 // credentials: true — обов'язково для роботи cookies
+const devOriginPattern = /^http:\/\/(localhost|(\d{1,3}\.){3}\d{1,3}):5173$/;
+
 app.use(cors({
-  origin:      process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL
+    : (origin, callback) => callback(null, !origin || devOriginPattern.test(origin)),
   credentials: true,
 }));
 

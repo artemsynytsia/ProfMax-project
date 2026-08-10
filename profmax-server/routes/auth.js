@@ -7,6 +7,7 @@ const bcrypt = require('bcrypt');
 const jwt    = require('jsonwebtoken');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
+const uploadAvatar = require('../middleware/upload');
 
 
 const setTokenCookie = (res, payload) => {
@@ -20,69 +21,55 @@ const setTokenCookie = (res, payload) => {
   return token;
 };
 
-// ─── РЕЄСТРАЦІЯ / ПЕРЕТВОРЕННЯ ГОСТЯ НА ПОКУПЦЯ ────────────────
-// Працює у двох сценаріях:
-// 1. Користувач залишив заявку (створився гість без пароля) і тепер натискає "Зберегти акаунт".
-// 2. Користувач реєструється з нуля.
+// ─── КЛІЄНТ: УВІЙТИ АБО СТВОРИТИСЯ ЗА НОМЕРОМ ТЕЛЕФОНУ ─────────
+// Профіль клієнта тут не повноцінний акаунт, а лише спосіб впізнати
+// постійного клієнта — тому без пароля: вхід і реєстрація — одна дія.
 router.post('/register', async (req, res, next) => {
   try {
-    const { first_name, last_name, phone, email, password, address } = req.body;
+    const { first_name, last_name, phone, email, address } = req.body;
 
-    if (!phone || !password) {
-      return res.status(400).json({ error: 'Телефон та пароль обов\'язкові' });
+    if (!phone) {
+      return res.status(400).json({ error: 'Телефон обов\'язковий' });
     }
 
-    const hash = await bcrypt.hash(password, 10);
-
-    
-    const existingUser = await pool.query('SELECT id, password_hash FROM customer WHERE phone = $1', [phone]);
+    const existingUser = await pool.query('SELECT id FROM customer WHERE phone = $1', [phone]);
 
     let user;
 
     if (existingUser.rows.length > 0) {
-      const existing = existingUser.rows[0];
-
-
-      if (existing.password_hash) {
-        return res.status(409).json({ error: 'Акаунт із цим номером телефону вже зареєстрований' });
-      }
-
-  
       const { rows } = await pool.query(
-        `UPDATE customer 
-         SET first_name = COALESCE($1, first_name), 
-             last_name = COALESCE($2, last_name), 
-             email = COALESCE($3, email), 
-             address = COALESCE($4, address),
-             password_hash = $5
-         WHERE id = $6
-         RETURNING id, first_name, last_name, phone, email, address`,
-        [first_name, last_name, email || null, address || null, hash, existing.id]
+        `UPDATE customer
+         SET first_name = COALESCE($1, first_name),
+             last_name = COALESCE($2, last_name),
+             email = COALESCE($3, email),
+             address = COALESCE($4, address)
+         WHERE id = $5
+         RETURNING id, first_name, last_name, phone, email, address, avatar_url`,
+        [first_name, last_name, email || null, address || null, existingUser.rows[0].id]
       );
       user = rows[0];
     } else {
- 
       const { rows } = await pool.query(
-        `INSERT INTO customer (first_name, last_name, phone, email, address, password_hash)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id, first_name, last_name, phone, email, address`,
-        [first_name || 'Гість', last_name || null, phone, email || null, address || null, hash]
+        `INSERT INTO customer (first_name, last_name, phone, email, address)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id, first_name, last_name, phone, email, address, avatar_url`,
+        [first_name || 'Гість', last_name || null, phone, email || null, address || null]
       );
       user = rows[0];
     }
 
- 
     setTokenCookie(res, { id: user.id, role: 'customer', first_name: user.first_name });
     res.status(201).json({ user });
   } catch (err) {
     if (err.code === '23505') {
-      return res.status(409).json({ error: 'Цей email або телефон вже використовуються' });
+      return res.status(409).json({ error: 'Цей email вже використовується' });
     }
     next(err);
   }
 });
 
-// ─── ВХІД (для всіх ролей) ───────────────────────────────────
+// ─── ВХІД ПРАЦІВНИКА (менеджер / майстер монтажу) ──────────────
+// Клієнти не логіняться паролем — для них є лише /register вище.
 router.post('/login', async (req, res, next) => {
   try {
     const { phone, password } = req.body;
@@ -91,48 +78,29 @@ router.post('/login', async (req, res, next) => {
       return res.status(400).json({ error: 'Телефон і пароль обов\'язкові' });
     }
 
-    let user = null;
-    let role = 'customer';
-
-   
-    const customerResult = await pool.query('SELECT * FROM customer WHERE phone = $1', [phone]);
-
-    if (customerResult.rows.length) {
-      user = customerResult.rows[0];
-
-    
-      if (!user.password_hash) {
-        return res.status(401).json({ error: 'Цей акаунт зареєстрований як гість. Будь ласка, встановіть пароль через форму реєстрації' });
-      }
-    } else {
- 
-      const employeeResult = await pool.query(
-        'SELECT * FROM employee WHERE phone = $1 AND is_active = TRUE', [phone]
-      );
-      if (employeeResult.rows.length) {
-        user = employeeResult.rows[0];
-        role = user.role === 'manager' ? 'manager' : 'worker';
-      }
-    }
-
-    if (!user) {
+    const employeeResult = await pool.query(
+      'SELECT * FROM employee WHERE phone = $1 AND is_active = TRUE', [phone]
+    );
+    if (!employeeResult.rows.length) {
       return res.status(401).json({ error: 'Невірний телефон або пароль' });
     }
 
+    const user = employeeResult.rows[0];
+    const role = user.role === 'manager' ? 'manager' : 'worker';
 
     const passwordOk = await bcrypt.compare(password, user.password_hash);
     if (!passwordOk) {
-      return res.status(401).json({ error: 'Невірний telephone або пароль' });
+      return res.status(401).json({ error: 'Невірний телефон або пароль' });
     }
 
-    setTokenCookie(res, { id: user.id, role, first_name: user.first_name || user.full_name });
+    setTokenCookie(res, { id: user.id, role, first_name: user.full_name });
 
     res.json({
       user: {
         id:         user.id,
-        first_name: user.first_name || user.full_name,
-        last_name:  user.last_name || null,
+        first_name: user.full_name,
         phone:      user.phone,
+        avatar_url: user.avatar_url,
         role,
       },
     });
@@ -154,13 +122,13 @@ router.get('/me', auth, async (req, res, next) => {
 
     if (req.user.role === 'customer') {
       const { rows } = await pool.query(
-        'SELECT id, first_name, last_name, phone, email, address FROM customer WHERE id = $1',
+        'SELECT id, first_name, last_name, phone, email, address, avatar_url FROM customer WHERE id = $1',
         [req.user.id]
       );
       user = { ...rows[0], role: 'customer' };
     } else {
       const { rows } = await pool.query(
-        'SELECT id, full_name AS first_name, phone, email, role FROM employee WHERE id = $1',
+        'SELECT id, full_name AS first_name, phone, email, role, avatar_url FROM employee WHERE id = $1',
         [req.user.id]
       );
       user = { ...rows[0], role: req.user.role };
@@ -182,18 +150,37 @@ router.put('/profile', auth, async (req, res, next) => {
         `UPDATE customer
          SET first_name=$1, last_name=$2, address=$3, email=$4
          WHERE id=$5
-         RETURNING id, first_name, last_name, phone, email, address`,
+         RETURNING id, first_name, last_name, phone, email, address, avatar_url`,
         [first_name, last_name, address, email, req.user.id]
       );
       res.json({ user: rows[0] });
     } else {
       const { rows } = await pool.query(
         `UPDATE employee SET full_name=$1, email=$2 WHERE id=$3
-         RETURNING id, full_name, phone, email, role`,
+         RETURNING id, full_name, phone, email, role, avatar_url`,
         [`${first_name} ${last_name}`, email, req.user.id]
       );
       res.json({ user: rows[0] });
     }
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── АВАТАР ────────────────────────────────────────────────
+// Файл лягає в uploads/avatars, у БД зберігаємо лише публічний шлях.
+router.post('/avatar', auth, uploadAvatar.single('avatar'), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Файл зображення обов\'язковий' });
+    }
+
+    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    const table = req.user.role === 'customer' ? 'customer' : 'employee';
+
+    await pool.query(`UPDATE ${table} SET avatar_url = $1 WHERE id = $2`, [avatarUrl, req.user.id]);
+
+    res.json({ avatar_url: avatarUrl });
   } catch (err) {
     next(err);
   }
