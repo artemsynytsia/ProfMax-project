@@ -80,12 +80,12 @@
   opacity: 0.85;
 }
 .svgIcon {
-  width: 18px !important;
-  height: 18px !important;
-  min-width: 18px !important;
-  min-height: 18px !important;
-  max-width: 18px !important;
-  max-height: 18px !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
   display: block;
   flex-shrink: 0;
   color: #3B4A3F;
@@ -155,7 +155,10 @@
   }
 }
 :global(:root[data-theme='dark']) .catalogBtn {
-  color: #5A7A5F;
+  /* Було #5A7A5F — контраст ~3.76:1 на темному фоні, не проходить
+     WCAG AA (потрібно 4.5:1 для звичайного тексту 18px). Той самий
+     світлий колір, що й решта тексту в темній темі. */
+  color: #E8E6E1;
 }
 
 :global(:root[data-theme='dark']) .footerContainer p {
@@ -177,7 +180,9 @@
 @media (max-width: 640px) {
   .headerContainer {
     position: relative;
-    padding: 16px;
+    /* 36px — той самий відступ, що й у іконки info-банера на головній
+       (12px поле сторінки + 8px border-left + 16px внутрішній padding) */
+    padding: 16px 36px;
     border-bottom: none;
   }
 
@@ -197,8 +202,9 @@
     gap: 12px;
   }
 
-  /* Пошук завжди притиснутий до правого краю; "Каталог" лишається зліва,
-     і рухається вправо сам по собі, коли перед ним з'являється кнопка "Назад" */
+  /* Пошук притиснутий до правого краю (з відступом padding контейнера);
+     "Каталог" лишається зліва — так само, як нижня навігація тримає
+     іконки біля своїх країв, а не купою в центрі */
   .leftSection > :last-child {
     margin-left: auto;
   }

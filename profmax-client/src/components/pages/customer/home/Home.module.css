@@ -65,6 +65,12 @@
   letter-spacing: 0;
 }
 
+/* Ім'я користувача навмисно легше за привітання — акцент, що це не
+   загальна фраза, а звернення до конкретної людини. */
+.userName {
+  font-weight: 400;
+}
+
 .heroBottomContent {
   display: flex;
   align-items: flex-end;
@@ -368,6 +374,7 @@
 
   .heroTopContent {
     margin-left: 0;
+    margin-top: 28px;
     gap: 4px;
   }
 
@@ -376,8 +383,12 @@
   }
 
   .logo {
-    width: 230px;
+    width: 220px;
     height: auto;
+    /* SVG без власних width/height — без aspect-ratio "height: auto"
+       трактується як квадрат замість пропорції viewBox (340:110), і
+       малюнок логотипа "провалюється" в порожній квадратний бокс. */
+    aspect-ratio: 340 / 110;
   }
 
   .title {

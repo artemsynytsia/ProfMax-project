@@ -96,10 +96,6 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
       });
     };
 
-    const headingText = user?.name
-    ? `${greeting} ${user.name}, бажаєте щось замовити?`
-    : `${greeting} бажаєте щось замовити?`;
-
     return (
         <div className={styles.homePage}>
             <div className={styles.heroSection}>
@@ -113,7 +109,9 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           </div>
           <div className={styles.headingBlock}>
             <h1 className={styles.title}>
-              {headingText}
+              {greeting}{' '}
+              {user?.name && <span className={styles.userName}>{user.name}, </span>}
+              бажаєте щось замовити?
             </h1>
           </div>
         </div>
