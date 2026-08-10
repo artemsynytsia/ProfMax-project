@@ -28,10 +28,13 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
+            // Повний логотип (з текстом) — не квадратний глиф, тому
+            // "maskable" тут не підходить: ОС обріже його в коло/сквіркл
+            // так, що текст піде за межі. Лишаємо тільки "any".
             src: '/pwa-icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable',
+            purpose: 'any',
           },
         ],
       },

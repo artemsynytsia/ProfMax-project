@@ -69,6 +69,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           <div className={styles.toast} role="status" key={toast.id}>
             <span className={styles.toastIcon}>
               <NotificationIcon />
+              <span className={styles.toastIconDot} aria-hidden="true" />
             </span>
             <p className={styles.toastText}>{toast.message}</p>
             <button

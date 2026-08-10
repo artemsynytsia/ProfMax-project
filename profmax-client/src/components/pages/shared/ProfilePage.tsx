@@ -11,6 +11,7 @@ import StaffIcon from '../../../assets/icons/blocked.svg?react';
 import ApprovedIcon from '../../../assets/icons/approved.svg?react';
 import InfoIcon from '../../../assets/icons/info.svg?react';
 import ChevronIcon from '../../../assets/icons/chevron.svg?react';
+import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import { useNotifications } from '../../../context/NotificationContext';
 import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
 
@@ -98,6 +99,10 @@ const COPY = {
     notificationsCollapse: 'Згорнути',
     nameInvalid: "Введіть коректне ім'я (мінімум 2 літери).",
     phoneInvalid: 'Введіть коректний номер телефону, напр. +380 99 000 00 00.',
+    logoutConfirmTitle: 'Вийти з акаунту?',
+    logoutConfirmText: 'Доведеться увійти знову, щоб побачити свій профіль і замовлення.',
+    logoutConfirmAction: 'Так, вийти',
+    cancel: 'Скасувати',
   },
   en: {
     account: 'My profile',
@@ -144,6 +149,10 @@ const COPY = {
     notificationsCollapse: 'Collapse',
     nameInvalid: 'Enter a valid name (at least 2 letters).',
     phoneInvalid: 'Enter a valid phone number, e.g. +380 99 000 00 00.',
+    logoutConfirmTitle: 'Sign out?',
+    logoutConfirmText: "You'll need to sign in again to see your profile and orders.",
+    logoutConfirmAction: 'Yes, sign out',
+    cancel: 'Cancel',
   },
 } as const;
 
@@ -228,6 +237,7 @@ export const ProfilePage = ({
 }: ProfileProps) => {
   const [activeTab, setActiveTab] = useState<Tab>('settings');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [isStaffFormOpen, setIsStaffFormOpen] = useState(false);
   const [staffLogin, setStaffLogin] = useState('');
   const [staffPassword, setStaffPassword] = useState('');
@@ -379,6 +389,7 @@ export const ProfilePage = ({
     }
     setAddress(null);
     setIsAddressSaved(false);
+    setIsLogoutConfirmOpen(false);
     onLogout();
   };
 
@@ -476,7 +487,7 @@ export const ProfilePage = ({
     <span>{text.login}</span>
   </button>
 ) : (
-  <button type="button" className={styles.secondaryButton} onClick={handleLogout}>
+  <button type="button" className={styles.secondaryButton} onClick={() => setIsLogoutConfirmOpen(true)}>
     {text.logout}
   </button>
 )}
@@ -526,6 +537,7 @@ export const ProfilePage = ({
                       {(notificationsExpanded ? notificationHistory.slice(0, 5) : notificationHistory.slice(0, 1)).map(
                         (item) => (
                           <li key={item.id} className={styles.notificationItem}>
+                            <NotificationIcon className={styles.notificationItemIcon} />
                             <div>
                               <p className={styles.notificationMessage}>{item.message}</p>
                               <span className={styles.notificationTime}>
@@ -721,6 +733,37 @@ export const ProfilePage = ({
                 </button>
               </form>
             )}
+          </section>
+        </div>
+      )}
+
+      {isLogoutConfirmOpen && (
+        <div className={styles.modalOverlay} onClick={() => setIsLogoutConfirmOpen(false)} role="presentation">
+          <section
+            className={styles.modalCard}
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
+          >
+            <button
+              type="button"
+              className={styles.closeButton}
+              onClick={() => setIsLogoutConfirmOpen(false)}
+              aria-label={text.close}
+            >
+              ×
+            </button>
+            <h2 id="logout-confirm-title">{text.logoutConfirmTitle}</h2>
+            <p>{text.logoutConfirmText}</p>
+            <div className={styles.formFooter}>
+              <button type="button" className={styles.secondaryButton} onClick={() => setIsLogoutConfirmOpen(false)}>
+                {text.cancel}
+              </button>
+              <button type="button" className={styles.accentButton} onClick={handleLogout}>
+                {text.logoutConfirmAction}
+              </button>
+            </div>
           </section>
         </div>
       )}
