@@ -13,6 +13,7 @@ export interface User {
   lastName?: string | null;
   address?: string | null;
   email?: string | null;
+  avatarUrl?: string | null;
 }
 
 interface MeUser {
@@ -22,6 +23,7 @@ interface MeUser {
   phone?: string | null;
   email?: string | null;
   address?: string | null;
+  avatar_url?: string | null;
   role: "customer" | "manager" | "worker";
 }
 
@@ -37,6 +39,7 @@ const mapUser = (raw: MeUser): User => ({
   phone: raw.phone ?? null,
   email: raw.email ?? null,
   address: raw.address ?? null,
+  avatarUrl: raw.avatar_url ?? null,
 });
 
 export function useUser() {
