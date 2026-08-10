@@ -8,7 +8,6 @@ import SearchIcon from "../../../assets/icons/search.svg?react";
 import BagIcon from "../../../assets/icons/cart.svg?react";
 import BagActiveIcon from "../../../assets/icons/cart-active.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
-import ChatActiveIcon from "../../../assets/icons/chat-active.svg?react";
 import ProfileIcon from "../../../assets/icons/profile.svg?react";
 import ProfileActiveIcon from "../../../assets/icons/profile-active.svg?react";
 
@@ -60,16 +59,10 @@ function CustomerLayout() {
             </NavLink>
 
             <NavLink to="/chat" className={styles.iconBtn} aria-label="Чат / Підтримка">
-              {({ isActive }) => (
-                <span className={styles.iconBadgeWrap}>
-                  {isActive ? (
-                    <ChatActiveIcon className={styles.svgIcon} />
-                  ) : (
-                    <ChatIcon className={styles.svgIcon} />
-                  )}
-                  {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
-                </span>
-              )}
+              <span className={styles.iconBadgeWrap}>
+                <ChatIcon className={styles.svgIcon} />
+                {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
+              </span>
             </NavLink>
 
             <NavLink to="/profile" className={styles.iconBtn} aria-label="Кабінет">
@@ -103,16 +96,10 @@ function CustomerLayout() {
           className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
           aria-label="Чат / Підтримка"
         >
-          {({ isActive }) => (
-            <span className={styles.iconBadgeWrap}>
-              {isActive ? (
-                <ChatActiveIcon className={styles.svgIcon} />
-              ) : (
-                <ChatIcon className={styles.svgIcon} />
-              )}
-              {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
-            </span>
-          )}
+          <span className={styles.iconBadgeWrap}>
+            <ChatIcon className={styles.svgIcon} />
+            {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
+          </span>
         </NavLink>
 
         <NavLink

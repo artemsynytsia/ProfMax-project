@@ -18,7 +18,9 @@
   background-color: #ffff;
   color: #2C2A26;
   border-radius: 24px;
-  box-shadow: 0 16px 40px rgba(26, 18, 8, 0.28);
+  /* Та сама тінь, що й у нижньому навбарі на мобілці — щоб не було
+     нагромадження різних за силою тіней по всьому застосунку */
+  box-shadow: 0 4px 12px rgba(26, 18, 8, 0.2);
   pointer-events: auto;
   animation: toastIn 0.25s ease;
 }

@@ -321,6 +321,12 @@
   line-height: 1.55;
 }
 
+/* Дає повітря перед кнопками підтвердження в модалці — без цього
+   текст і кнопки злипаються */
+.modalCard > p {
+  margin-bottom: 20px;
+}
+
 .emptyState {
   margin-top: 28px;
   padding: 30px 20px;
