@@ -6,10 +6,13 @@
 // ============================================================
 
 const express      = require('express');
+const http         = require('http');
 const cors         = require('cors');
 const cookieParser = require('cookie-parser');
 const path         = require('path');
 require('dotenv').config();
+
+const { initChatSocket } = require('./sockets/chat');
 
 // Підключаємо всі маршрути (routes)
 const authRoutes     = require('./routes/auth');
@@ -34,12 +37,14 @@ const PORT = process.env.PORT || 5000;
 // credentials: true — обов'язково для роботи cookies
 const devOriginPattern = /^http:\/\/(localhost|(\d{1,3}\.){3}\d{1,3}):5173$/;
 
-app.use(cors({
+const corsOptions = {
   origin: process.env.FRONTEND_URL
     ? process.env.FRONTEND_URL
     : (origin, callback) => callback(null, !origin || devOriginPattern.test(origin)),
   credentials: true,
-}));
+};
+
+app.use(cors(corsOptions));
 
 // Парсимо JSON у тілі запиту (body)
 app.use(express.json());
@@ -75,6 +80,13 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
+// ─── HTTP + WEBSOCKET ─────────────────────────────────────────
+// Socket.IO навішується на той самий HTTP-сервер, що й Express —
+// один порт, один процес. io доступний у роутах через req.app.get('io').
+const httpServer = http.createServer(app);
+const io = initChatSocket(httpServer, corsOptions);
+app.set('io', io);
+
+httpServer.listen(PORT, () => {
   console.log(`✅ ProfMax сервер запущений: http://localhost:${PORT}`);
 });

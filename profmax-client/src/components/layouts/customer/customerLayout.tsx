@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import styles from "./customerLayout.module.css";
+import { useChatSocket } from "../../../context/ChatSocketContext";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
@@ -14,6 +15,7 @@ import ProfileActiveIcon from "../../../assets/icons/profile-active.svg?react";
 function CustomerLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { hasUnread } = useChatSocket();
 
   const isHomePage = location.pathname === '/';
 
@@ -58,13 +60,16 @@ function CustomerLayout() {
             </NavLink>
 
             <NavLink to="/chat" className={styles.iconBtn} aria-label="Чат / Підтримка">
-              {({ isActive }) =>
-                isActive ? (
-                  <ChatActiveIcon className={styles.svgIcon} />
-                ) : (
-                  <ChatIcon className={styles.svgIcon} />
-                )
-              }
+              {({ isActive }) => (
+                <span className={styles.iconBadgeWrap}>
+                  {isActive ? (
+                    <ChatActiveIcon className={styles.svgIcon} />
+                  ) : (
+                    <ChatIcon className={styles.svgIcon} />
+                  )}
+                  {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
+                </span>
+              )}
             </NavLink>
 
             <NavLink to="/profile" className={styles.iconBtn} aria-label="Кабінет">
@@ -98,13 +103,16 @@ function CustomerLayout() {
           className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
           aria-label="Чат / Підтримка"
         >
-          {({ isActive }) =>
-            isActive ? (
-              <ChatActiveIcon className={styles.svgIcon} />
-            ) : (
-              <ChatIcon className={styles.svgIcon} />
-            )
-          }
+          {({ isActive }) => (
+            <span className={styles.iconBadgeWrap}>
+              {isActive ? (
+                <ChatActiveIcon className={styles.svgIcon} />
+              ) : (
+                <ChatIcon className={styles.svgIcon} />
+              )}
+              {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
+            </span>
+          )}
         </NavLink>
 
         <NavLink

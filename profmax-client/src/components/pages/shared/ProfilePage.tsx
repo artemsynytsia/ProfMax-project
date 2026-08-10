@@ -10,7 +10,6 @@ import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
 import StaffIcon from '../../../assets/icons/blocked.svg?react';
 import ApprovedIcon from '../../../assets/icons/approved.svg?react';
 import InfoIcon from '../../../assets/icons/info.svg?react';
-import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import ChevronIcon from '../../../assets/icons/chevron.svg?react';
 import { useNotifications } from '../../../context/NotificationContext';
 import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
@@ -518,7 +517,6 @@ export const ProfilePage = ({
                 <>
                 <section className={styles.notificationsSection}>
                   <h3 className={styles.notificationsTitle}>
-                    <NotificationIcon className={styles.notificationsTitleIcon} />
                     {text.notificationsTitle}
                   </h3>
                   {notificationHistory.length === 0 ? (
@@ -528,7 +526,6 @@ export const ProfilePage = ({
                       {(notificationsExpanded ? notificationHistory.slice(0, 5) : notificationHistory.slice(0, 1)).map(
                         (item) => (
                           <li key={item.id} className={styles.notificationItem}>
-                            <NotificationIcon className={styles.notificationItemIcon} />
                             <div>
                               <p className={styles.notificationMessage}>{item.message}</p>
                               <span className={styles.notificationTime}>

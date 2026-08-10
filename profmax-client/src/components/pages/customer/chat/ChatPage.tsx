@@ -5,6 +5,7 @@ import ChevronIcon from "../../../../assets/icons/chevron.svg?react";
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import { useUser } from "../../../../hooks/useUser";
 import { apiFetch } from "../../../../lib/api";
+import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
 
 type ThreadType = "order" | "support" | "internal";
 
@@ -17,20 +18,13 @@ interface ChatThread {
   employee_id: number | null;
 }
 
-interface ChatMessage {
-  id: number;
-  sender_id: number;
-  sender_role: "customer" | "manager" | "worker";
-  message: string;
-  created_at: string;
-}
+type ChatMessage = ChatMessagePayload;
 
 type Section = "manager" | "worker";
 
-const POLL_MS = 4000;
-
 export default function ChatPage() {
   const { user } = useUser();
+  const { onMessage, markThreadRead } = useChatSocket();
 
   const [supportThread, setSupportThread] = useState<ChatThread | null>(null);
   const [orderThread, setOrderThread] = useState<ChatThread | null>(null);
@@ -86,12 +80,28 @@ export default function ChatPage() {
     }
   }, []);
 
+  // Відкритий розділ вважаємо прочитаним — і зараз, і коли в нього
+  // приходить нове повідомлення, поки він на екрані.
   useEffect(() => {
     if (!activeThread) return;
     loadMessages(activeThread.id);
-    const timer = setInterval(() => loadMessages(activeThread.id), POLL_MS);
-    return () => clearInterval(timer);
-  }, [activeThread?.id, loadMessages]);
+    markThreadRead(activeThread.id);
+  }, [activeThread?.id, loadMessages, markThreadRead]);
+
+  // Живі повідомлення з WebSocket замінюють опитування раз на кілька
+  // секунд — сервер сам штовхає нове повідомлення одразу після запису в БД.
+  useEffect(() => {
+    return onMessage((threadId, message) => {
+      if (!activeThread || threadId !== activeThread.id) return;
+      markThreadRead(threadId);
+      setMessages((prev) => {
+        const existing = prev[threadId] ?? [];
+        if (existing.some((m) => m.id === message.id)) return prev;
+        afterIdsRef.current[threadId] = message.id;
+        return { ...prev, [threadId]: [...existing, message] };
+      });
+    });
+  }, [activeThread, onMessage, markThreadRead]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -202,10 +212,7 @@ export default function ChatPage() {
             disabled={!orderThread}
           >
             <ProfileIcon className={styles.sectionIcon} />
-            <span>Робітник</span>
-            <ChevronIcon
-              className={`${styles.sectionChevron} ${expandedSection === "worker" ? styles.sectionChevronOpen : ""}`}
-            />
+            <span>Майстер</span>
           </button>
           {!orderThread && (
             <p className={styles.sectionHint}>З'явиться, коли буде оформлено заявку на замір</p>
@@ -222,7 +229,7 @@ export default function ChatPage() {
           type="text"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={`Напишіть нашому ${expandedSection === "worker" ? "робітнику" : "менеджеру"}`}
+          placeholder={`Напишіть нашому ${expandedSection === "worker" ? "майстру" : "менеджеру"}`}
           disabled={isLoadingThreads || (expandedSection === "worker" && !orderThread)}
         />
       </form>

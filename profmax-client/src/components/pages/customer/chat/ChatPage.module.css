@@ -113,6 +113,9 @@
 .sectionToggleDisabled {
   color: var(--muted);
   cursor: not-allowed;
+  /* Іконка сама по собі завжди var(--muted) — без opacity недоступний
+     розділ виглядав так само, як звичайний, активний */
+  opacity: 0.45;
 }
 
 .sectionIcon {

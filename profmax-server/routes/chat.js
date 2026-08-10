@@ -18,6 +18,7 @@
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
+const { emitNewMessage } = require('../sockets/chat');
 
 // ─── Перевірка доступу користувача до треду ───────────────────
 async function loadThreadWithAccess(threadId, user) {
@@ -220,6 +221,9 @@ router.post('/threads/:threadId/messages', auth, async (req, res, next) => {
        RETURNING id, sender_id, sender_role, message, created_at`,
       [threadId, req.user.id, req.user.role, message.trim()]
     );
+
+    const io = req.app.get('io');
+    if (io) emitNewMessage(io, thread, rows[0]);
 
     res.status(201).json(rows[0]);
   } catch (err) {

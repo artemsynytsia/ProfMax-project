@@ -1,0 +1,61 @@
+// ============================================================
+//  sockets/chat.js — реалтайм-доставка повідомлень чату
+//
+//  REST (routes/chat.js) лишається єдиним джерелом правди — повідомлення
+//  завжди спершу пишуться в БД через звичайний POST. Socket.IO тут лише
+//  штовхає вже збережене повідомлення живим слухачам, замість того щоб
+//  вони раз на кілька секунд самі перепитували сервер (polling).
+//
+//  Кімнати:
+//    user:<role>:<id>  — особиста кімната кожного користувача
+//    role:manager       — менеджери бачать усі розмови, тож сидять тут усі разом
+// ============================================================
+
+const cookie = require('cookie');
+const jwt    = require('jsonwebtoken');
+const { Server } = require('socket.io');
+
+function userRoom(role, id) {
+  return `user:${role}:${id}`;
+}
+
+function initChatSocket(httpServer, corsOptions) {
+  const io = new Server(httpServer, { cors: corsOptions });
+
+  // ─── Авторизація хендшейку тим самим JWT, що й REST (cookie "token") ──
+  io.use((socket, next) => {
+    try {
+      const raw = socket.handshake.headers.cookie;
+      const token = raw ? cookie.parse(raw).token : null;
+      if (!token) return next(new Error('Не авторизований'));
+
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      socket.user = decoded; // { id, role, first_name }
+      next();
+    } catch {
+      next(new Error('Токен невалідний або термін дії вийшов'));
+    }
+  });
+
+  io.on('connection', (socket) => {
+    const { role, id } = socket.user;
+    socket.join(userRoom(role, id));
+    if (role === 'manager') socket.join('role:manager');
+  });
+
+  return io;
+}
+
+// ─── Розіслати нове повідомлення учасникам треду ──────────────────────
+// thread: рядок з chat_threads (customer_id, employee_id, thread_type)
+function emitNewMessage(io, thread, message) {
+  const rooms = new Set(['role:manager']);
+  if (thread.customer_id) rooms.add(userRoom('customer', thread.customer_id));
+  if (thread.employee_id) rooms.add(userRoom('worker', thread.employee_id));
+
+  for (const room of rooms) {
+    io.to(room).emit('chat:message', { threadId: thread.id, message });
+  }
+}
+
+module.exports = { initChatSocket, emitNewMessage };

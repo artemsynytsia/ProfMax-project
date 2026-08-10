@@ -2,6 +2,7 @@
 profmax-server/node_modules/
 profmax-server/.env
 profmax-server/uploads/
+profmax-server/*.log
 
 # Ігноруємо залежності та збірку фронтенду (коли створите папку profmax-client)
 profmax-client/node_modules/
