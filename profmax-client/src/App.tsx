@@ -2,6 +2,7 @@ import AppRoutes from './components/routes/AppRoutes';
 import { NotificationProvider } from './context/NotificationContext';
 import { ChatSocketProvider } from './context/ChatSocketContext';
 import { PushPrompt } from './components/shared/PushPrompt';
+import { LanguageProvider } from './context/LanguageContext';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import ReturnIcon from '../src/assets/icons/return.svg?react'
 
@@ -49,12 +50,14 @@ const AppCrashFallback = (
 
 export const App = () => (
   <ErrorBoundary fallback={AppCrashFallback}>
-    <NotificationProvider>
-      <ChatSocketProvider>
-        <AppRoutes />
-        <PushPrompt />
-      </ChatSocketProvider>
-    </NotificationProvider>
+    <LanguageProvider>
+      <NotificationProvider>
+        <ChatSocketProvider>
+          <AppRoutes />
+          <PushPrompt />
+        </ChatSocketProvider>
+      </NotificationProvider>
+    </LanguageProvider>
   </ErrorBoundary>
 );
 

@@ -1,6 +1,7 @@
 // components/ProductCard/ProductCard.tsx
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslated } from "../../context/LanguageContext";
 import styles from "./ProductCard.module.css";
 import CartIcon from "../../assets/icons/cart.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
@@ -43,6 +44,11 @@ const BADGE_LABELS: Record<ProductBadge, string> = {
 export default function ProductCard({ product, onAddToCart }: Props) {
   const [specsOpen, setSpecsOpen] = useState(false);
   const [added, setAdded] = useState(false);
+
+  // Дані товару приходять з БД українською, тому це саме той контент, для
+  // якого потрібен Translate API — статичні надписи кнопок беруться зі
+  // словників. Поки переклад їде, показуємо оригінал.
+  const [name, priceNote] = useTranslated([product.name, product.priceNote ?? ""]);
 
   // Попап характеристик рендеримо в body через портал. Всередині картки
   // він обрізався: ряд карток скролиться по горизонталі (overflow-x: auto),
@@ -104,7 +110,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
         )}
 
         {/* Назва */}
-        <h3 className={styles.name}>{product.name}</h3>
+        <h3 className={styles.name}>{name}</h3>
 
         {/* Характеристики та ціна — розгортка */}
         <div className={styles.specsWrapper}>
@@ -138,9 +144,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
                 </ul>
                 <p className={styles.price}>
                   {product.price.toLocaleString("uk-UA")} грн
-                  {product.priceNote && (
-                    <span className={styles.priceNote}> {product.priceNote}</span>
-                  )}
+                  {priceNote && <span className={styles.priceNote}> {priceNote}</span>}
                 </p>
               </div>,
               document.body,
@@ -161,7 +165,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
 
       {/* Права частина — фото */}
       <div className={styles.cardImage}>
-        <img src={product.imageUrl} alt={product.name} loading="lazy" />
+        <img src={product.imageUrl} alt={name} loading="lazy" />
       </div>
     </div>
   );

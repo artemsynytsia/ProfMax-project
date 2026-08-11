@@ -15,6 +15,7 @@ import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import { useNotifications } from '../../../context/NotificationContext';
 import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
 import { notifyAuthChanged } from '../../../hooks/useUser';
+import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
 
 
@@ -252,9 +253,9 @@ export const ProfilePage = ({
   const [address, setAddress] = useState<string | null>(null);
   const [isAddressSaved, setIsAddressSaved] = useState(false);
   const [localUser, setLocalUser] = useState<UserProfile | null>(readStoredProfile);
-  const [language, setLanguage] = useState<Language>(() =>
-    getStoredValue<Language>('profmax-language', 'uk'),
-  );
+  // Мова тепер спільна для всього застосунку (LanguageContext), а не
+  // локальний стан цієї сторінки — інакше перемикач змінював текст лише тут.
+  const { language, setLanguage } = useLanguage();
   const [theme, setTheme] = useState<ThemeMode>(() =>
     getStoredValue<ThemeMode>('profmax-theme', 'light'),
   );
@@ -266,10 +267,7 @@ export const ProfilePage = ({
   const text = COPY[language];
   const addressValue = address ?? currentUser?.address ?? '';
 
-  useEffect(() => {
-    window.localStorage.setItem('profmax-language', language);
-    document.documentElement.lang = language;
-  }, [language]);
+  // Збереження мови і document.lang робить LanguageProvider
 
  useEffect(() => {
   window.localStorage.setItem('profmax-theme', theme);
