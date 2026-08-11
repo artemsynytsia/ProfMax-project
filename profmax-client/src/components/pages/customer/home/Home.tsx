@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import styles from "./Home.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react"
 import NextArrowIcon from "../../../../assets/icons/next.svg?react";
+import OpenIcon from "../../../../assets/icons/open.svg?react";
 import InfoIcon from "../../../../assets/icons/info.svg?react";
 import CartStepIcon from "../../../../assets/icons/cart.svg?react";
 import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
@@ -123,10 +125,16 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
               Від заміру до встановлення — під ключ.{" "}
               Виїзд замірника безкоштовно.
             </h3>
-            <button className={styles.ctaButton} type="button">
-              Заявка на замір
-              <NextArrowIcon className={styles.nextArrow} />
-            </button>
+            <div className={styles.ctaRow}>
+              <button className={styles.ctaButton} type="button">
+                Заявка на замір
+                <NextArrowIcon className={styles.nextArrow} />
+              </button>
+              <Link to="/chat" className={styles.ctaSecondary}>
+                Написати нам
+                <OpenIcon className={styles.ctaSecondaryIcon} />
+              </Link>
+            </div>
           </div>
  
           {/* Анімований персонаж */}

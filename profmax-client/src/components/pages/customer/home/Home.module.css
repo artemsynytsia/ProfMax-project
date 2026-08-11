@@ -34,7 +34,11 @@
   align-items: center;
   gap: 24px;
   flex-wrap: wrap;
-  margin-left: 12%;
+  /* Було margin-left: 12% — блок тягнувся до правого краю екрана, і з
+     ім'ям користувача привітання розпливалося набагато далі, ніж контент
+     під ним. Тепер лого + привітання це одна відцентрована група. */
+  justify-content: center;
+  margin-inline: auto;
 }
 
 .logoRow {
@@ -50,7 +54,9 @@
 }
 
 .headingBlock {
-  flex: 1;
+  /* flex: 1 змушував блок займати весь залишок рядка — саме через це
+     привітання розтягувалося. Тепер він за розміром тексту. */
+  flex: 0 1 auto;
   padding-top: 24px;
 }
 
@@ -63,6 +69,8 @@
   line-height: 1.28;
   margin: 0;
   letter-spacing: 0;
+  /* Довге привітання (з ім'ям) переноситься, а не тягнеться по екрану */
+  max-width: 560px;
 }
 
 /* Ім'я користувача навмисно легше за привітання — акцент, що це не
@@ -81,7 +89,10 @@
 }
 
 .heroBottomLeft {
-  flex: 0 0 340px;
+  /* Було 340px — дві кнопки в рядок туди не вміщалися і переносились.
+     Абзац під заголовком має власний max-width, тому ширша колонка
+     розтягує саме рядок кнопок, а не текст. */
+  flex: 0 1 560px;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -101,6 +112,11 @@
 .ctaButton {
   display: inline-flex;
   align-items: center;
+  /* Спільна висота з .ctaSecondary. Рамка другорядної кнопки входить у
+     висоту (глобальний box-sizing: border-box), тому обидві виходять
+     рівно однакові, а не з різницею в товщину рамки. */
+  min-height: 54px;
+  line-height: 1.2;
   gap: 10px;
   padding: 13px 30px;
   background-color: var(--accent);   
@@ -135,6 +151,63 @@
   stroke: var(--btn-text);
   flex-shrink: 0;
   margin-left: 28px;
+}
+
+/* Дві кнопки в рядок; на вузьких екранах переносяться одна під одну */
+.ctaRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* Другорядна дія: обведення замість заливки, щоб не конкурувала
+   з головною кнопкою "Заявка на замір" */
+.ctaSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  line-height: 1.2;
+  gap: 10px;
+  padding: 13px 26px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50px;
+  background-color: transparent;
+  color: var(--accent);
+  font-family: "DM Sans", sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  width: max-content;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.ctaSecondaryIcon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  /* currentColor у самій іконці — тому вона перефарбовується разом з текстом */
+  color: inherit;
+}
+
+/* Заливка на ховері — лише там, де є справжній курсор. На тач-екранах
+   :hover "залипає" після тапу, тому там ефект вішаємо на :active. */
+@media (hover: hover) and (pointer: fine) {
+  .ctaSecondary:hover {
+    background-color: var(--accent);
+    color: var(--btn-text);
+    transform: translateY(-1px);
+  }
+}
+
+.ctaSecondary:active {
+  background-color: var(--accent);
+  color: var(--btn-text);
+  transform: translateY(0);
 }
 
 .heroBottomRight {
@@ -410,6 +483,22 @@
   .ctaButton {
     width: 100%;
     justify-content: center;
+    /* min-width 300px з десктопа вилазив за край вузьких екранів */
+    min-width: 0;
+  }
+
+  /* На мобільному кнопки на всю ширину, одна під одною */
+  .ctaRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .ctaSecondary {
+    width: 100%;
+    font-size: 18px;
+    padding: 12px 22px;
   }
 
   .heroBottomRight {

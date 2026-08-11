@@ -16,6 +16,11 @@ if ("caches" in window) {
   });
 }
 
+// iOS Safari не застосовує :active до елементів, поки на сторінці немає
+// жодного слухача дотиків. Без цього ефект натискання на кнопках
+// (наприклад "Написати нам") на iPhone просто не спрацьовував би.
+document.addEventListener("touchstart", () => {}, { passive: true });
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>

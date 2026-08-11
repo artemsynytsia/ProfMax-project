@@ -24,21 +24,21 @@ function CustomerLayout() {
       <header className={styles.header}>
         <div className={styles.headerContainer}>
           
-          {/* Ліва частина: Назад (якщо не на головній) + Каталог + Пошук завжди.
-              На головній кнопку "Назад" лишаємо в потоці, але приховуємо —
-              інакше її поява/зникнення зсувала б "Каталог" при переходах. */}
+          {/* Ліва частина: Назад (лише поза головною) + Каталог + Пошук завжди.
+              На головній кнопки немає і місце під неї не тримаємо — інакше
+              "Каталог" виглядає зсунутим, ніби там ще щось є. */}
           <div className={styles.leftSection}>
-            <button
-              className={`${styles.iconBtn} ${isHomePage ? styles.iconBtnHidden : ''}`}
-              type="button"
-              onClick={() => navigate('/')}
-              aria-label="На головну"
-              title="На головну"
-              aria-hidden={isHomePage}
-              tabIndex={isHomePage ? -1 : 0}
-            >
-              <BackIcon className={styles.svgIcon} />
-            </button>
+            {!isHomePage && (
+              <button
+                className={styles.iconBtn}
+                type="button"
+                onClick={() => navigate('/')}
+                aria-label="На головну"
+                title="На головну"
+              >
+                <BackIcon className={styles.svgIcon} />
+              </button>
+            )}
 
             <button className={styles.catalogBtn} type="button">
               Каталог

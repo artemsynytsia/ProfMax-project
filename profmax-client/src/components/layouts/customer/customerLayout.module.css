@@ -59,13 +59,6 @@
    opacity: 0.7;
 }
 
-/* Займає своє місце в потоці, але невидима — тримає розкладку хедера
-   однаковою на всіх сторінках */
-.iconBtnHidden {
-  visibility: hidden;
-  pointer-events: none;
-}
-
 
 .catalogBtn {
   background: transparent;
