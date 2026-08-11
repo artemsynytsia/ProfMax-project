@@ -14,6 +14,8 @@ import ChevronIcon from '../../../assets/icons/chevron.svg?react';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import { useNotifications } from '../../../context/NotificationContext';
 import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
+import { notifyAuthChanged } from '../../../hooks/useUser';
+import { unsubscribeFromPush } from '../../../lib/push';
 
 
 export interface UserProfile {
@@ -341,6 +343,8 @@ export const ProfilePage = ({
       onLoginCustomer(trimmedPhone, trimmedName);
       setAddress(null);
       setIsLoginModalOpen(false);
+      // Щоб привітання на головній підхопило ім'я одразу, без перезавантаження
+      notifyAuthChanged();
       notify(`Вхід виконано успішно. Раді бачити, ${profile.name}!`);
     } catch (err) {
       setCustomerLoginError(err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.");
@@ -381,15 +385,28 @@ export const ProfilePage = ({
     setIsAddressSaved(true);
   };
 
-  const handleLogout = () => {
-    if (localUser) {
-      window.localStorage.removeItem(PROFILE_STORAGE_KEY);
-      window.localStorage.removeItem('currentUser');
-      setLocalUser(null);
+  const handleLogout = async () => {
+    // Головне: закрити сесію на сервері. Без цього httpOnly-кука з JWT
+    // жила далі, і /api/auth/me продовжував повертати користувача —
+    // тому привітання на головній показувало ім'я вже після "виходу".
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Навіть якщо сервер не відповів — локально виходимо, інакше
+      // користувач застрягне в акаунті.
     }
+
+    // Прибираємо push-підписку: інакше людина, яка вийшла, продовжувала б
+    // отримувати сповіщення про чужі повідомлення.
+    unsubscribeFromPush().catch(() => {});
+
+    window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+    window.localStorage.removeItem('currentUser');
+    setLocalUser(null);
     setAddress(null);
     setIsAddressSaved(false);
     setIsLogoutConfirmOpen(false);
+    notifyAuthChanged();
     onLogout();
   };
 

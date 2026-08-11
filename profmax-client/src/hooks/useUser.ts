@@ -27,6 +27,18 @@ interface MeUser {
   role: "customer" | "manager" | "worker";
 }
 
+const AUTH_CHANGED_EVENT = "profmax-auth-changed";
+
+/**
+ * Повідомити застосунок, що сесія змінилася (вхід або вихід).
+ * ProfilePage веде власний стан у localStorage, а решта сторінок читає
+ * useUser() — без цього сигналу привітання на головній оновлювалося б
+ * лише після перезавантаження сторінки.
+ */
+export function notifyAuthChanged() {
+  window.dispatchEvent(new CustomEvent(AUTH_CHANGED_EVENT));
+}
+
 // Бекенд віддає роль малими літерами ('customer'), фронтенд історично
 // оперує великими ('CUSTOMER') — нормалізуємо один раз тут, на межі API.
 const normalizeRole = (role: MeUser["role"]): UserRole => role.toUpperCase() as UserRole;
@@ -61,6 +73,13 @@ export function useUser() {
 
   useEffect(() => {
     refetch();
+  }, [refetch]);
+
+  // Перепитуємо сервер після входу/виходу
+  useEffect(() => {
+    const handler = () => refetch();
+    window.addEventListener(AUTH_CHANGED_EVENT, handler);
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, handler);
   }, [refetch]);
 
   const isCustomer = user?.role === "CUSTOMER";

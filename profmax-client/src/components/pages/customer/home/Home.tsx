@@ -127,8 +127,8 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
             </h3>
             <div className={styles.ctaRow}>
               <button className={styles.ctaButton} type="button">
-                Заявка на замір
                 <NextArrowIcon className={styles.nextArrow} />
+                <span className={styles.ctaButtonLabel}>Заявка на замір</span>
               </button>
               <Link to="/chat" className={styles.ctaSecondary}>
                 Написати нам
