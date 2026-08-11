@@ -249,8 +249,10 @@
   .bottomNav {
     display: flex;
     position: fixed;
-    left: 12px;
-    right: 12px;
+    /* 18px — рівно як горизонтальний padding шапки, щоб нижній навбар
+       був однакової ширини з її контентом */
+    left: 18px;
+    right: 18px;
     bottom: 16px;
     z-index: 50;
     justify-content: space-between;

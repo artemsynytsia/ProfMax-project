@@ -775,8 +775,17 @@
     align-items: stretch;
   }
 
+  /* Було justify-content: space-between, але всередині три елементи
+     (іконка, підпис, select) — простір розкидало між усіма, тому іконка
+     відлітала до лівого краю окремо від слова "Мова". Тепер іконка з
+     підписом лишаються разом, а саме керування йде до правого краю. */
   .preferenceControl,
   .themeControl {
-    justify-content: space-between;
+    justify-content: flex-start;
+  }
+
+  .preferenceControl select,
+  .themeControl button {
+    margin-left: auto;
   }
 }
