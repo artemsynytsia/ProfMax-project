@@ -17,6 +17,8 @@ import { OrderMap }from "../../../map-google-api/mapSection";
 import type { Product } from "../../../../type/product";
 import { useTheme } from "../../../../hooks/useTheme";
 import { ErrorBoundary } from "../../../shared/ErrorBoundary";
+import { useLanguage } from "../../../../context/LanguageContext";
+import { HOME_COPY, getGreeting } from "./Home.copy";
 
 
 <style>
@@ -71,21 +73,15 @@ const topProducts: Product[] = [
   },
 ];
 
-function getGreeting(): string {
-  const h = new Date().getHours();
-  if (h >= 5  && h < 12) return "Доброго ранку,";
-  if (h >= 12 && h < 18) return "Доброго дня,";
-  if (h >= 18 && h < 23) return "Доброго вечора,";
-  return "Доброї ночі,";
-}
- 
 const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
  function Home() {
 
     const { user } = useUser();
-    const greeting = getGreeting();
+    const { language } = useLanguage();
+    const t = HOME_COPY[language];
+    const greeting = getGreeting(t);
     const theme = useTheme();
 
     const [flippedSteps, setFlippedSteps] = useState<Set<number>>(new Set());
@@ -113,7 +109,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
             <h1 className={styles.title}>
               {greeting}{' '}
               {user?.name && <span className={styles.userName}>{user.name}, </span>}
-              бажаєте щось замовити?
+              {t.greetingQuestion}
             </h1>
           </div>
         </div>
@@ -121,17 +117,14 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
         <div className={styles.heroBottomContent}>
           <div className={styles.heroBottomLeft}>
-            <h3 className={styles.subtitle}>
-              Від заміру до встановлення — під ключ.{" "}
-              Виїзд замірника безкоштовно.
-            </h3>
+            <h3 className={styles.subtitle}>{t.subtitle}</h3>
             <div className={styles.ctaRow}>
               <button className={styles.ctaButton} type="button">
                 <NextArrowIcon className={styles.nextArrow} />
-                <span className={styles.ctaButtonLabel}>Заявка на замір</span>
+                <span className={styles.ctaButtonLabel}>{t.ctaPrimary}</span>
               </button>
               <Link to="/chat" className={styles.ctaSecondary}>
-                Написати нам
+                {t.ctaSecondary}
                 <OpenIcon className={styles.ctaSecondaryIcon} />
               </Link>
             </div>
@@ -152,7 +145,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     
       <div className={styles.steps}> 
         <div className={styles.headerSteps}>
-          <h1>Як проходить замовлення ?</h1>
+          <h1>{t.stepsTitle}</h1>
         </div>
 
        <div className={styles.stepsContent}>
@@ -165,14 +158,11 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     <div className={styles.stepInner}>
       <div className={`${styles.stepFace} ${styles.stepFront}`}>
         <div className={styles.stepNumber}>01</div>
-        <div className={styles.stepDescription}>Ви додаєте товар до кошику</div>
+        <div className={styles.stepDescription}>{t.step1Front}</div>
       </div>
       <div className={`${styles.stepFace} ${styles.stepBack}`}>
         <CartStepIcon className={styles.stepIcon} />
-        <p className={styles.stepBackText}>
-          Оберіть вікна, двері чи ролети в каталозі та натисніть «В кошик» —
-          саме ту кнопку з іконкою кошика, яку ви бачите й на товарах вище.
-        </p>
+        <p className={styles.stepBackText}>{t.step1Back}</p>
       </div>
     </div>
   </div>
@@ -186,14 +176,11 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     <div className={styles.stepInner}>
       <div className={`${styles.stepFace} ${styles.stepFront}`}>
         <div className={styles.stepNumber}>02</div>
-        <div className={styles.stepDescription}>Натискаєте кнопку “Замовлення на замір</div>
+        <div className={styles.stepDescription}>{t.step2Front}</div>
       </div>
       <div className={`${styles.stepFace} ${styles.stepBack}`}>
         <NextArrowIcon className={styles.stepIcon} />
-        <p className={styles.stepBackText}>
-          Підтвердіть кошик і натисніть кнопку замовлення (та сама стрілка,
-          що й на кнопці «Зробити замовлення» вище) — заявка одразу піде нам.
-        </p>
+        <p className={styles.stepBackText}>{t.step2Back}</p>
       </div>
     </div>
   </div>
@@ -207,14 +194,11 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     <div className={styles.stepInner}>
       <div className={`${styles.stepFace} ${styles.stepFront}`}>
         <div className={styles.stepNumber}>03</div>
-        <div className={styles.stepDescription}>З вами зв’язується наш менеджер</div>
+        <div className={styles.stepDescription}>{t.step3Front}</div>
       </div>
       <div className={`${styles.stepFace} ${styles.stepBack}`}>
         <ChatStepIcon className={styles.stepIcon} />
-        <p className={styles.stepBackText}>
-          Менеджер зв'яжеться протягом дня — через дзвінок або чат (іконка чату
-          в шапці сайту), узгодить зручний час виїзду замірника.
-        </p>
+        <p className={styles.stepBackText}>{t.step3Back}</p>
       </div>
     </div>
   </div>
@@ -228,14 +212,11 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     <div className={styles.stepInner}>
       <div className={`${styles.stepFace} ${styles.stepFront}`}>
         <div className={styles.stepNumber}>04</div>
-        <div className={styles.stepDescription}>Після замірів , наш робітник  приїде  до вас та вмонтує ваш товар !</div>
+        <div className={styles.stepDescription}>{t.step4Front}</div>
       </div>
       <div className={`${styles.stepFace} ${styles.stepBack}`}>
         <ProfileStepIcon className={styles.stepIcon} />
-        <p className={styles.stepBackText}>
-          Наш майстер приїде у погоджений час, встановить товар і покаже,
-          як за ним доглядати. Статус замовлення завжди видно в кабінеті.
-        </p>
+        <p className={styles.stepBackText}>{t.step4Back}</p>
       </div>
     </div>
   </div>
@@ -244,7 +225,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
  
 
        <div className={styles.headerMapContent}>
-          <h1>Де ми знаходимося ?</h1>
+          <h1>{t.mapTitle}</h1>
         </div>
        <div className={styles.mapSection}>
       
@@ -254,7 +235,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           <ManagerCharacter width={300} height={240} />
           <div className={styles.mapAddressRow}>
             <MapMarkerIcon className={styles.mapMarkerIcon} />
-            <h2 className={styles.mapTitle}>м. Чернівці , ТЦ Проспект , магазин 140</h2>
+            <h2 className={styles.mapTitle}>{t.mapAddress}</h2>
           </div>
 
 
@@ -263,9 +244,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
          <ErrorBoundary
            fallback={
-             <div className={styles.mapFallback}>
-               Мапа тимчасово недоступна. Спробуйте оновити сторінку пізніше.
-             </div>
+             <div className={styles.mapFallback}>{t.mapUnavailable}</div>
            }
          >
            <OrderMap
