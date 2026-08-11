@@ -24,6 +24,7 @@ const managerRoutes  = require('./routes/manager');
 const workerRoutes   = require('./routes/worker');
 const priceRoutes    = require('./routes/prices');
 const statsRoutes    = require('./routes/stats');
+const pushRoutes     = require('./routes/push');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -67,6 +68,7 @@ app.use('/api/manager',  managerRoutes);  // ендпоінти тільки д�
 app.use('/api/worker',   workerRoutes);   // ендпоінти тільки для робітника
 app.use('/api/prices',   priceRoutes);    // ціни, націнки, xlsx імпорт
 app.use('/api/stats',    statsRoutes);    // статистика
+app.use('/api/push',     pushRoutes);     // підписка на push-сповіщення
 
 // Перевірка що сервер живий
 app.get('/', (req, res) => res.json({ status: 'ProfMax сервер працює ✅' }));

@@ -1,0 +1,118 @@
+/* Банер тримається над нижньою навігацією на мобільному і в тому ж
+   правому куті на десктопі. Тінь така сама, як у навбара й тостів —
+   щоб не з'являлася третя "мова" тіней у застосунку. */
+.prompt {
+  position: fixed;
+  z-index: 60;
+  right: 20px;
+  bottom: 20px;
+  width: min(360px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(26, 18, 8, 0.2);
+}
+
+:global(:root[data-theme='dark']) .prompt {
+  background: #242526;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #2c2a26;
+}
+
+.text {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6b6760;
+}
+
+:global(:root[data-theme='dark']) .title {
+  color: #e8e6e1;
+}
+
+:global(:root[data-theme='dark']) .text {
+  color: #9a9790;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.dismiss,
+.enable {
+  min-height: 40px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dismiss {
+  border: none;
+  background: transparent;
+  color: #6b6760;
+}
+
+.dismiss:hover {
+  color: #2c2a26;
+}
+
+:global(:root[data-theme='dark']) .dismiss {
+  color: #9a9790;
+}
+
+:global(:root[data-theme='dark']) .dismiss:hover {
+  color: #e8e6e1;
+}
+
+.enable {
+  border: none;
+  background: #3b4a3f;
+  color: #f5f0e8;
+}
+
+.enable:hover {
+  filter: brightness(1.08);
+}
+
+.enable:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:global(:root[data-theme='dark']) .enable {
+  background: #5a7a5f;
+}
+
+/* На мобільному підіймаємо банер над нижньою навігацією, щоб він її
+   не перекривав (навбар: bottom 16px + висота 64px) */
+@media (max-width: 640px) {
+  .prompt {
+    left: 12px;
+    right: 12px;
+    bottom: 92px;
+    width: auto;
+  }
+}

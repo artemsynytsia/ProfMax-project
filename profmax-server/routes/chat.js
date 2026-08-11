@@ -18,7 +18,8 @@
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
-const { emitNewMessage } = require('../sockets/chat');
+const { emitNewMessage, isUserOnline } = require('../sockets/chat');
+const { sendToUser } = require('../push');
 
 // ─── Перевірка доступу користувача до треду ───────────────────
 async function loadThreadWithAccess(threadId, user) {
@@ -201,6 +202,38 @@ router.get('/threads/:threadId/messages', auth, async (req, res, next) => {
   }
 });
 
+// ─── Push тим учасникам, яких немає онлайн ──────────────────────
+// Сокет уже доставив повідомлення всім, у кого відкритий застосунок.
+// Push потрібен лише для тих, хто його закрив — інакше людина отримає
+// і сповіщення в системі, і те саме повідомлення на екрані.
+async function notifyOfflineParticipants(io, thread, message, sender) {
+  const senderName = sender.first_name || 'ProfMax';
+  const payload = {
+    title: `Нове повідомлення від ${senderName}`,
+    body: message.message.length > 120 ? `${message.message.slice(0, 117)}...` : message.message,
+    url: '/chat',
+  };
+
+  // Кому це повідомлення адресоване: клієнт треду, призначений працівник
+  // і менеджери. Автора виключаємо.
+  const recipients = [];
+  if (thread.customer_id) recipients.push({ role: 'customer', id: thread.customer_id });
+  if (thread.employee_id) recipients.push({ role: 'worker', id: thread.employee_id });
+
+  const { rows: managers } = await pool.query(
+    "SELECT id FROM employee WHERE role = 'manager' AND is_active = TRUE",
+  );
+  managers.forEach((m) => recipients.push({ role: 'manager', id: m.id }));
+
+  await Promise.all(
+    recipients.map(async ({ role, id }) => {
+      if (role === sender.role && id === sender.id) return;
+      if (await isUserOnline(io, role, id)) return;
+      await sendToUser(role, id, payload);
+    }),
+  );
+}
+
 // ─── НАДІСЛАТИ ПОВІДОМЛЕННЯ ─────────────────────────────────────
 router.post('/threads/:threadId/messages', auth, async (req, res, next) => {
   try {
@@ -225,7 +258,16 @@ router.post('/threads/:threadId/messages', auth, async (req, res, next) => {
     const io = req.app.get('io');
     if (io) emitNewMessage(io, thread, rows[0]);
 
+    // Відповідь клієнту не чекає на push — інакше повільний push-сервіс
+    // гальмував би надсилання повідомлення.
     res.status(201).json(rows[0]);
+
+    if (io) {
+      notifyOfflineParticipants(io, thread, rows[0], req.user).catch((err) =>
+        console.error('❌ Не вдалося надіслати push:', err.message),
+      );
+    }
+    return;
   } catch (err) {
     next(err);
   }

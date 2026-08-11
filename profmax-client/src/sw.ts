@@ -70,11 +70,57 @@ registerRoute(
   }),
 );
 
-// ─── МІСЦЕ ДЛЯ WEB PUSH ───────────────────────────────────────
-// Коли додаватимемо пуш-сповіщення, обробники стануть сюди:
-//
-// self.addEventListener('push', (event) => { ... showNotification ... });
-// self.addEventListener('notificationclick', (event) => { ... openWindow ... });
-//
-// Для цього потрібні VAPID-ключі на бекенді та підписка через
-// registration.pushManager.subscribe() на клієнті.
+// ─── WEB PUSH ─────────────────────────────────────────────────
+// Ці обробники працюють, навіть коли застосунок закритий — саме тому
+// push і потрібен поруч із WebSocket.
+
+interface PushPayload {
+  title?: string;
+  body?: string;
+  url?: string;
+}
+
+self.addEventListener('push', (event) => {
+  let payload: PushPayload = {};
+  try {
+    payload = event.data ? (event.data.json() as PushPayload) : {};
+  } catch {
+    // Якщо прилетів не JSON — показуємо як звичайний текст
+    payload = { body: event.data?.text() };
+  }
+
+  const title = payload.title || 'ProfMax';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: payload.body || '',
+      icon: '/pwa-icon-192.png',
+      badge: '/pwa-icon-192.png',
+      // tag однаковий — нові повідомлення заміщують попереднє сповіщення,
+      // щоб не завалювати центр сповіщень десятком карточок
+      tag: 'profmax-chat',
+      renotify: true,
+      data: { url: payload.url || '/chat' },
+    } as NotificationOptions),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data?.url as string) || '/chat';
+
+  event.waitUntil(
+    (async () => {
+      const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      // Якщо застосунок уже відкритий — переводимо фокус на нього
+      // замість того, щоб плодити ще одну вкладку.
+      for (const client of clientList) {
+        if ('focus' in client) {
+          await client.focus();
+          if ('navigate' in client) await client.navigate(targetUrl);
+          return;
+        }
+      }
+      await self.clients.openWindow(targetUrl);
+    })(),
+  );
+});

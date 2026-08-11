@@ -58,4 +58,11 @@ function emitNewMessage(io, thread, message) {
   }
 }
 
-module.exports = { initChatSocket, emitNewMessage };
+// Чи є хоч одна відкрита вкладка цього користувача?
+// Використовуємо, щоб не надсилати push тому, хто й так бачить чат.
+async function isUserOnline(io, role, userId) {
+  const sockets = await io.in(userRoom(role, userId)).fetchSockets();
+  return sockets.length > 0;
+}
+
+module.exports = { initChatSocket, emitNewMessage, isUserOnline, userRoom };

@@ -1,6 +1,7 @@
 import AppRoutes from './components/routes/AppRoutes';
 import { NotificationProvider } from './context/NotificationContext';
 import { ChatSocketProvider } from './context/ChatSocketContext';
+import { PushPrompt } from './components/shared/PushPrompt';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import ReturnIcon from '../src/assets/icons/return.svg?react'
 
@@ -51,6 +52,7 @@ export const App = () => (
     <NotificationProvider>
       <ChatSocketProvider>
         <AppRoutes />
+        <PushPrompt />
       </ChatSocketProvider>
     </NotificationProvider>
   </ErrorBoundary>
