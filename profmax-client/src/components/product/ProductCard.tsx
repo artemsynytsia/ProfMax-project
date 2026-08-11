@@ -1,5 +1,6 @@
 // components/ProductCard/ProductCard.tsx
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import styles from "./ProductCard.module.css";
 import CartIcon from "../../assets/icons/cart.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
@@ -43,6 +44,48 @@ export default function ProductCard({ product, onAddToCart }: Props) {
   const [specsOpen, setSpecsOpen] = useState(false);
   const [added, setAdded] = useState(false);
 
+  // Попап характеристик рендеримо в body через портал. Всередині картки
+  // він обрізався: ряд карток скролиться по горизонталі (overflow-x: auto),
+  // а в CSS друга вісь тоді не може бути visible — тож будь-який
+  // absolute-блок, що виходить за картку, ріжеться.
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number; width: number } | null>(null);
+
+  // Перший замір — синхронно до відмальовки, щоб попап з'явився одразу на
+  // своєму місці, не чекаючи кадру rAF (а в фоновій вкладці кадрів немає).
+  useLayoutEffect(() => {
+    if (!specsOpen) return;
+    const rect = toggleRef.current?.getBoundingClientRect();
+    if (rect) setPopoverPos({ top: rect.bottom + 8, left: rect.left, width: rect.width });
+  }, [specsOpen]);
+
+  // Далі тримаємо попап рівно під кнопкою через rAF, а не через слухачі scroll:
+  // ряд карток скролиться сам, сторінка — окремо, плюс інерційний скрол на
+  // мобільних. Перевіряти позицію щокадру простіше й надійніше, ніж ловити
+  // всі можливі джерела руху. Луп працює лише поки попап відкритий.
+  useEffect(() => {
+    if (!specsOpen) return;
+
+    let frame = 0;
+    const tick = () => {
+      const rect = toggleRef.current?.getBoundingClientRect();
+      if (rect) {
+        const next = { top: rect.bottom + 8, left: rect.left, width: rect.width };
+        // Повертаємо той самий об'єкт, якщо нічого не змінилось —
+        // інакше setState щокадру ганяв би зайві перерендери.
+        setPopoverPos((prev) =>
+          prev && prev.top === next.top && prev.left === next.left && prev.width === next.width
+            ? prev
+            : next,
+        );
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [specsOpen]);
+
   const handleAddToCart = () => {
     onAddToCart(product);
     setAdded(true);
@@ -66,6 +109,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
         {/* Характеристики та ціна — розгортка */}
         <div className={styles.specsWrapper}>
           <button
+            ref={toggleRef}
             className={styles.specsToggle}
             onClick={() => setSpecsOpen((v) => !v)}
             type="button"
@@ -77,24 +121,30 @@ export default function ProductCard({ product, onAddToCart }: Props) {
             />
           </button>
 
-          {specsOpen && (
-            <div className={styles.specsBody}>
-              <ul className={styles.specsList}>
-                {product.specs.map((s) => (
-                  <li key={s.label} className={styles.specItem}>
-                    <span className={styles.specLabel}>{s.label}</span>
-                    <span className={styles.specValue}>{s.value}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className={styles.price}>
-                {product.price.toLocaleString("uk-UA")} грн
-                {product.priceNote && (
-                  <span className={styles.priceNote}> {product.priceNote}</span>
-                )}
-              </p>
-            </div>
-          )}
+          {specsOpen &&
+            popoverPos &&
+            createPortal(
+              <div
+                className={styles.specsBody}
+                style={{ top: popoverPos.top, left: popoverPos.left, width: popoverPos.width }}
+              >
+                <ul className={styles.specsList}>
+                  {product.specs.map((s) => (
+                    <li key={s.label} className={styles.specItem}>
+                      <span className={styles.specLabel}>{s.label}</span>
+                      <span className={styles.specValue}>{s.value}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className={styles.price}>
+                  {product.price.toLocaleString("uk-UA")} грн
+                  {product.priceNote && (
+                    <span className={styles.priceNote}> {product.priceNote}</span>
+                  )}
+                </p>
+              </div>,
+              document.body,
+            )}
         </div>
 
         {/* Кнопка В кошик */}
