@@ -22,7 +22,7 @@
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid #EDE8E0;
-  padding: 16px 0; 
+  padding: 8px 0;
 }
 
 .leftSection {
@@ -213,7 +213,7 @@
 @media (max-width: 640px) {
   .headerContainer {
     position: relative;
-    padding: 16px 18px;
+    padding: 8px 18px;
     border-bottom: none;
   }
 
@@ -273,16 +273,32 @@
      активний фон заповнює її повністю, до країв, а не крапку навколо іконки */
   .bottomNavItem {
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 3px;
     flex: 1;
-    height: 44px;
-    border-radius: 999px;
+    min-height: 52px;
+    border-radius: 26px;
+    text-decoration: none;
     transition: background-color 0.2s ease;
+  }
+
+  .bottomNavLabel {
+    font-family: "DM Sans", sans-serif;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 500;
+    color: #2C2A26;
+    letter-spacing: 0.01em;
   }
 
   .bottomNavActive {
     background-color: rgba(59, 74, 63, 0.16);
+  }
+
+  :global(:root[data-theme='dark']) .bottomNavLabel {
+    color: #E8E6E1;
   }
 }
 

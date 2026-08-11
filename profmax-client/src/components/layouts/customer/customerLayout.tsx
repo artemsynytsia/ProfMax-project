@@ -105,13 +105,16 @@ function CustomerLayout() {
           className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
           aria-label="Кошик"
         >
-          {({ isActive }) =>
-            isActive ? (
-              <BagActiveIcon className={styles.svgIcon} />
-            ) : (
-              <BagIcon className={styles.svgIcon} />
-            )
-          }
+          {({ isActive }) => (
+            <>
+              {isActive ? (
+                <BagActiveIcon className={styles.svgIcon} />
+              ) : (
+                <BagIcon className={styles.svgIcon} />
+              )}
+              <span className={styles.bottomNavLabel}>Кошик</span>
+            </>
+          )}
         </NavLink>
 
         <NavLink
@@ -120,14 +123,17 @@ function CustomerLayout() {
           aria-label="Чат / Підтримка"
         >
           {({ isActive }) => (
-            <span className={styles.iconBadgeWrap}>
-              {isActive ? (
-                <ChatActiveIcon className={styles.svgIcon} />
-              ) : (
-                <ChatIcon className={styles.svgIcon} />
-              )}
-              {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
-            </span>
+            <>
+              <span className={styles.iconBadgeWrap}>
+                {isActive ? (
+                  <ChatActiveIcon className={styles.svgIcon} />
+                ) : (
+                  <ChatIcon className={styles.svgIcon} />
+                )}
+                {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
+              </span>
+              <span className={styles.bottomNavLabel}>Чати</span>
+            </>
           )}
         </NavLink>
 
@@ -136,13 +142,16 @@ function CustomerLayout() {
           className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
           aria-label="Кабінет"
         >
-          {({ isActive }) =>
-            isActive ? (
-              <ProfileActiveIcon className={styles.svgIcon} />
-            ) : (
-              <ProfileIcon className={styles.svgIcon} />
-            )
-          }
+          {({ isActive }) => (
+            <>
+              {isActive ? (
+                <ProfileActiveIcon className={styles.svgIcon} />
+              ) : (
+                <ProfileIcon className={styles.svgIcon} />
+              )}
+              <span className={styles.bottomNavLabel}>Профіль</span>
+            </>
+          )}
         </NavLink>
       </nav>
     </div>

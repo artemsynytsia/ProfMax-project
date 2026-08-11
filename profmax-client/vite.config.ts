@@ -14,11 +14,17 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'autoUpdate',
-      // Дає перевірити встановлення застосунку одразу в "npm run dev",
-      // а не лише в проді після build.
-      devOptions: { enabled: true },
+      // В dev service worker ВИКЛЮЧЕНИЙ навмисно: він кешує index.html,
+      // і після кількох перезбірок віддає стару сторінку зі посиланнями на
+      // вже неактуальні JS-файли — застосунок тоді "не бачить" сервер.
+      // Встановлення PWA перевіряємо на "npm run build && npm run preview".
+      devOptions: { enabled: false },
       includeAssets: ['favicon.svg'],
       workbox: {
+        // Нова версія SW перебирає керування одразу, а не чекає, поки
+        // користувач закриє всі вкладки — інакше він сидить на старій.
+        clientsClaim: true,
+        skipWaiting: true,
         runtimeCaching: [
           {
             // Каталог і ціни — це те, що можна показати з кешу одразу, а
@@ -55,15 +61,13 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         icons: [
-          {
-            // Повний логотип (з текстом) — не квадратний глиф, тому
-            // "maskable" тут не підходить: ОС обріже його в коло/сквіркл
-            // так, що текст піде за межі. Лишаємо тільки "any".
-            src: '/pwa-icon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any',
-          },
+          // Chrome вважає застосунок встановлюваним лише коли є растрові
+          // іконки 192 і 512 px — з одним SVG кнопка "Встановити" може не
+          // з'явитися. PNG згенеровані з pwa-icon.svg, фон прозорий.
+          { src: '/pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          // SVG лишається для екранів, які вміють масштабувати без втрат.
+          { src: '/pwa-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
         ],
       },
     }),
