@@ -13,44 +13,22 @@ export default defineConfig({
       },
     }),
     VitePWA({
+      // Власний service worker (src/sw.ts) замість згенерованого:
+      // generateSW обов'язково прекешує index.html, через що після
+      // перезбірки віддавалася стара сторінка. А ще лише у власному SW
+      // можна тримати обробники web push.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
-      // В dev service worker ВИКЛЮЧЕНИЙ навмисно: він кешує index.html,
-      // і після кількох перезбірок віддає стару сторінку зі посиланнями на
-      // вже неактуальні JS-файли — застосунок тоді "не бачить" сервер.
-      // Встановлення PWA перевіряємо на "npm run build && npm run preview".
-      devOptions: { enabled: false },
+      // PWA працює і в dev — застосунок можна встановити й перевірити
+      // одразу, без окремої прод-збірки.
+      devOptions: { enabled: true, type: 'module' },
       includeAssets: ['favicon.svg'],
-      workbox: {
-        // Нова версія SW перебирає керування одразу, а не чекає, поки
-        // користувач закриє всі вкладки — інакше він сидить на старій.
-        clientsClaim: true,
-        skipWaiting: true,
-        runtimeCaching: [
-          {
-            // Каталог і ціни — це те, що можна показати з кешу одразу, а
-            // свіжі дані підтягнути у фоні. Логін/чат сюди НЕ входять
-            // навмисно: показати з кешу чужу сесію або застарілу
-            // переписку гірше, ніж трохи почекати.
-            urlPattern: /\/api\/(products|prices)/,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'profmax-catalog',
-              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 },
-              cacheableResponse: { statuses: [200] },
-            },
-          },
-          {
-            // Аватарки й фото товарів — незмінні файли з унікальними
-            // іменами, тому кеш надовго і без перевірок мережі.
-            urlPattern: /\/uploads\//,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'profmax-uploads',
-              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              cacheableResponse: { statuses: [200] },
-            },
-          },
-        ],
+      injectManifest: {
+        // HTML у прекеш НЕ потрапляє — сторінки віддає NetworkFirst
+        // у src/sw.ts, тому застаріла версія не може "застрягнути".
+        globPatterns: ['**/*.{js,css,svg,png,woff,woff2}'],
       },
       manifest: {
         name: 'ProfMax — вікна, двері, ролети',

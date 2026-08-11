@@ -23,5 +23,8 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Service worker перевіряється окремо (tsconfig.sw.json): йому потрібні
+  // типи WebWorker, а не DOM.
+  "exclude": ["src/sw.ts"]
 }
