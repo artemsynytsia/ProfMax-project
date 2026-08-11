@@ -123,7 +123,9 @@
   min-height: 54px;
   line-height: 1.2;
   gap: 10px;
-  padding: 13px 30px;
+  /* Ліворуч більше, ніж праворуч: стрілка тепер перша, і при однакових
+     відступах вона притискалася до краю */
+  padding: 13px 30px 13px 40px;
   background-color: var(--accent);   
   color: var(--btn-text);           
   border: none;
@@ -435,8 +437,8 @@
 .mapCoordinates {
   width: 600px;
   max-width: 100%;
-  border-radius: 32px;
-  overflow: hidden;
+  /* border-radius/overflow перенесені на .mapFrame у самій мапі:
+     тут вони конфліктували з горизонтальним padding на мобільному */
 }
 
 .mapFallback {

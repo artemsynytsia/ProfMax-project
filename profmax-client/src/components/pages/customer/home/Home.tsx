@@ -5,7 +5,6 @@ import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react"
 import NextArrowIcon from "../../../../assets/icons/next.svg?react";
 import OpenIcon from "../../../../assets/icons/open.svg?react";
-import InfoIcon from "../../../../assets/icons/info.svg?react";
 import CartStepIcon from "../../../../assets/icons/cart.svg?react";
 import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
 import ProfileStepIcon from "../../../../assets/icons/profile.svg?react";
@@ -143,12 +142,10 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           </div>
         </div>
        </div>
-       <div className={styles.infoBanner}>
-        <InfoIcon className={styles.infoIcon} />
-        <p className={styles.infoText}>
-          Вартість може відрізнятися залежно від замірів , тощо.
-        </p>
-       </div>
+       {/* Попередження про можливу різницю в ціні прибрано з головної:
+           на етапі "просто дивлюсь" воно лише насторожує, а клікнути по
+           ньому все одно не можна. Місце цього тексту — крок оформлення
+           заявки на замір, де ціна вже стає предметною. */}
        
        <ProductsTopSection products={topProducts} onAddToCart={() => {console.log("Товар додано до кошика");}} />
     

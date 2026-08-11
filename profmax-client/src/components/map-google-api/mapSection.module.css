@@ -123,3 +123,33 @@
     opacity: 0;
   }
 }
+
+/* Маркер магазину — іконка-будиночок замість пульсуючої точки.
+   Тінь потрібна, щоб іконка читалася і на світлій, і на темній карті. */
+.storeMarkerIcon {
+  width: 40px;
+  height: 40px;
+  display: block;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+  transition: transform 0.18s ease;
+}
+
+.storeMarkerIcon:hover {
+  transform: scale(1.08);
+}
+
+/* Скруглення живе тут, а не на батьківському контейнері: там разом із
+   radius стоїть горизонтальний padding, тому обрізання відбувалося по
+   зовнішній межі, а мапа лишалася з квадратними кутами всередині. */
+.mapFrame {
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: 3px 3px 20px 0 rgba(59, 74, 63, 0.4);
+}
+
+@media (max-width: 640px) {
+  .mapFrame {
+    border-radius: 24px;
+  }
+}

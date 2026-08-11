@@ -43,8 +43,7 @@ export interface OrderMapProps {
 }
 
 const STORE_LOCATION = {
-  imageUrl: "../../assets/icons/logo-light.svg",
-  lat: 48.2693, 
+  lat: 48.2693,
   lng: 25.9244,
   title: "Головний магазин ProfMax",
   address: "м. Чернівці, проспект Незалежності, 131 (ТЦ Проспект, магазин 140)",
@@ -63,7 +62,10 @@ const MapContent: React.FC<OrderMapProps> = ({
   initialCenter = DEFAULT_CENTER,
 }) => {
   const [selectedOrder, setSelectedOrder] = useState<OrderLocation | null>(null);
-  const [showStoreInfo, setShowStoreInfo] = useState<boolean>(true);
+  // Закрите за замовчуванням: раніше було true, тому адреса магазину
+  // розгорталася при кожному рендері й перекривала саму карту.
+  // Тепер видно лише будиночок, а картка з адресою — по кліку.
+  const [showStoreInfo, setShowStoreInfo] = useState<boolean>(false);
   const [pickedLocation, setPickedLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [pickedAddress, setPickedAddress] = useState<string>('');
   const [isGeocoding, setIsGeocoding] = useState<boolean>(false);
@@ -127,13 +129,14 @@ const MapContent: React.FC<OrderMapProps> = ({
       disableDefaultUI={false}
     >
       {/* 🏢 СТАЛИЙ МАРКЕР МАГАЗИНУ */}
-     <AdvancedMarker
-  position={{ lat: STORE_LOCATION.lat, lng: STORE_LOCATION.lng }}
-  onClick={() => setShowStoreInfo(true)}
->
-  <div className={styles.storeMarkerPulse}>
-  </div>
-</AdvancedMarker>
+      <AdvancedMarker
+        position={{ lat: STORE_LOCATION.lat, lng: STORE_LOCATION.lng }}
+        onClick={() => setShowStoreInfo((isOpen) => !isOpen)}
+        title={STORE_LOCATION.title}
+      >
+        {/* Той самий будиночок, що й іконка застосунку (public/favicon.svg) */}
+        <img src="/favicon.svg" alt={STORE_LOCATION.title} className={styles.storeMarkerIcon} />
+      </AdvancedMarker>
 
       {/* 🏢 ІНФО-ВІКНО МАГАЗИНУ */}
       {showStoreInfo && (
@@ -209,7 +212,10 @@ const MapContent: React.FC<OrderMapProps> = ({
 
 export const OrderMap: React.FC<OrderMapProps> = (props) => {
   return (
-    <div style={{ width: props.width || '600px', height: props.height || '300px',  overflow: 'hidden' ,     boxShadow: '3px 3px 20px 0px rgb(59, 74, 63, 0.4)' }}>
+    <div
+      className={styles.mapFrame}
+      style={{ width: props.width || '600px', height: props.height || '300px' }}
+    >
       <APIProvider apiKey={props.apiKey}>
         <MapContent {...props} />
       </APIProvider>
