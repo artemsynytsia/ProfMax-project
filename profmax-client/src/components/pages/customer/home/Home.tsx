@@ -5,6 +5,7 @@ import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react"
 import NextArrowIcon from "../../../../assets/icons/next.svg?react";
 import OpenIcon from "../../../../assets/icons/open.svg?react";
+import MapMarkerIcon from "../../../../assets/icons/mapMarker.svg?react";
 import CartStepIcon from "../../../../assets/icons/cart.svg?react";
 import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
 import ProfileStepIcon from "../../../../assets/icons/profile.svg?react";
@@ -251,7 +252,10 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
         <div className={styles.mapContent}>
 
           <ManagerCharacter width={300} height={240} />
-          <h2 className={styles.mapTitle}>м. Чернівці , ТЦ Проспект , магазин 140</h2>
+          <div className={styles.mapAddressRow}>
+            <MapMarkerIcon className={styles.mapMarkerIcon} />
+            <h2 className={styles.mapTitle}>м. Чернівці , ТЦ Проспект , магазин 140</h2>
+          </div>
 
 
         </div>

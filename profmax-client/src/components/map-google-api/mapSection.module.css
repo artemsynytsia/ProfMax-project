@@ -150,6 +150,6 @@
 
 @media (max-width: 640px) {
   .mapFrame {
-    border-radius: 24px;
+    border-radius: 14px;
   }
 }

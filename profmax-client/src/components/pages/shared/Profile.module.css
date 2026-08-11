@@ -110,7 +110,10 @@
 }
 
 .themeControl > span {
+  /* Ті самі відступи, що й у мовного блоку: 7px від краю та 8px до
+     значення — щоб іконка теми стояла в тому ж ритмі, що й іконка мови */
   padding-left: 7px;
+  padding-right: 8px;
   opacity: 0.8;
 }
 
@@ -131,8 +134,9 @@
 }
 
 .themeMode svg {
-  width: 16px;
-  height: 16px;
+  /* 18px — як .languageIcon, інакше іконка теми виглядала дрібнішою */
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 

@@ -36,7 +36,10 @@ const PORT = process.env.PORT || 5000;
 // порту — щоб можна було відкрити сайт з телефону в тій же мережі і не
 // впертися в CORS. В продакшн задай FRONTEND_URL — дозволений буде лише він.
 // credentials: true — обов'язково для роботи cookies
-const devOriginPattern = /^http:\/\/(localhost|(\d{1,3}\.){3}\d{1,3}):5173$/;
+// Порт НЕ фіксуємо: якщо 5173 зайнятий, Vite тихо піднімається на 5174/5175,
+// і тоді запити з браузера блокував CORS — у застосунку це виглядало як
+// "Не вдалося з'єднатися з сервером". У проді працює лише FRONTEND_URL.
+const devOriginPattern = /^http:\/\/(localhost|(\d{1,3}\.){3}\d{1,3}):\d{2,5}$/;
 
 const corsOptions = {
   origin: process.env.FRONTEND_URL
