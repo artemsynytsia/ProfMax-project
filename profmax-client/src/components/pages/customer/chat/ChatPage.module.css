@@ -23,8 +23,8 @@
      проміжок до підвалу складався з наших 24px і тих 48 — виходило 72.
      Той самий прийом, що й margin-right у ряді товарів на головній. */
   margin: 0 auto -48px;
-  /* Нижні 24px — увесь проміжок між полем вводу й підвалом сайту */
-  padding: 32px 0 24px;
+  /* Нижні 12px — увесь проміжок між полем вводу й підвалом сайту */
+  padding: 32px 0 12px;
   /* Саме height, а не min-height: поки висота не обмежена зверху,
      контейнер росте разом із розмовою, і overflow у .conversation ніколи
      не спрацьовує — замість стрічки прокручується вся сторінка разом із
@@ -64,13 +64,6 @@
   flex-shrink: 0;
 }
 
-.chatHeaderMain {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-width: 0;
-}
-
 .logo {
   width: 190px;
   height: auto;
@@ -103,19 +96,24 @@
   margin: 0;
 }
 
-.character {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
-/* ── Вкладки: Менеджер / Майстер ── */
+/* ── Ряд з лого та вкладками Менеджер / Майстер ── */
 .tabs {
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* Лого зліва, вкладки притиснуті вправо — між ними живий проміжок,
+     який і робить це одним рядком, а не двома блоками поспіль */
+  justify-content: space-between;
+  gap: 24px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
+}
+
+.tabsGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .tab {
@@ -590,9 +588,9 @@
 @media (max-width: 640px) {
   .chatPage {
     gap: 14px;
-    /* Знизу менше за десктопні 24px: там ще нижня навігація, і зайвий
-       відступ відсував би поле вводу від великого пальця */
-    padding: 18px 0 8px;
+    /* Знизу мінімум: там ще нижня навігація, і зайвий відступ відсував би
+       поле вводу від великого пальця */
+    padding: 18px 0 4px;
     /* На мобільному padding-bottom у <main> не скасовуємо: ці 96px
        тримають контент над фіксованою нижньою навігацією */
     margin: 0 auto;
@@ -601,18 +599,9 @@
     min-height: 380px;
   }
 
-  /* Лого й привітання складаються в стовпчик, персонаж лишається
-     праворуч від них — так він видимий і не з'їдає окремий рядок */
   .chatHeader {
     gap: 10px;
     padding-bottom: 14px;
-  }
-
-  .chatHeaderMain {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    flex: 1 1 auto;
   }
 
   /* 140px — рівно як .logoImage у профілі, щоб лого на телефоні мало
@@ -629,24 +618,17 @@
     font-size: 12px;
   }
 
-  /* Персонаж намальований під 150x112; на телефоні місця стільки немає,
-     тому масштабуємо його, а контейнер обрізаємо до нового розміру —
-     інакше під ним лишився б порожній прямокутник від вихідної висоти */
-  .character {
-    width: 96px;
-    height: 72px;
-    overflow: hidden;
-  }
-
-  .character > * {
-    transform: scale(0.64);
-    transform-origin: top left;
-  }
-
+  /* Лого й пара вкладок в один рядок не вміщаються на 375px, тому тут
+     вони переносяться: лого зверху, вкладки під ним по центру */
   .tabs {
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 6px;
+    gap: 10px;
     padding-bottom: 12px;
+  }
+
+  .tabsGroup {
+    gap: 6px;
   }
 
   .tab {

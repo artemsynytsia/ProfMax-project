@@ -5,7 +5,6 @@ import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react";
 import ManagerIcon from "../../../../assets/icons/manager.svg?react";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
 import SendIcon from "../../../../assets/icons/send.svg?react";
-import ManagerCharacter from "../../../animations/ManagerCharacter";
 import { useUser } from "../../../../hooks/useUser";
 import { useTheme } from "../../../../hooks/useTheme";
 import { API_BASE, apiFetch } from "../../../../lib/api";
@@ -394,35 +393,26 @@ export default function ChatPage() {
   return (
     <div className={styles.chatPage}>
       <header className={styles.chatHeader}>
-        {/* Лого й текст — одна група, щоб на телефоні вони склалися в
-            стовпчик, а персонаж лишився праворуч від них, а не поїхав під
-            них третім рядком */}
-        <div className={styles.chatHeaderMain}>
-          {theme === "dark" ? (
-            <LogoDarkIcon className={styles.logo} />
-          ) : (
-            <LogoLightIcon className={styles.logo} />
-          )}
-
-          <div className={styles.chatHeaderText}>
-            <h1 className={styles.title}>
-              Виникли запитання{user?.name ? `, ${user.name}` : ""}?
-            </h1>
-            <p className={styles.subtitle}>Наш працівник зв'яжеться з вами якомога швидше!</p>
-          </div>
-        </div>
-
-        {/* Менший за 180x140 з попередньої версії: персонаж стоїть у шапці,
-            і кожен його піксель висоти забирається в самої розмови. */}
-        <div className={styles.character}>
-          <ManagerCharacter width={150} height={112} />
+        <div className={styles.chatHeaderText}>
+          <h1 className={styles.title}>
+            Виникли запитання{user?.name ? `, ${user.name}` : ""}?
+          </h1>
+          <p className={styles.subtitle}>Наш працівник зв'яжеться з вами якомога швидше!</p>
         </div>
       </header>
 
-      {/* Розмови як один ряд вкладок, а не список, що розгортається:
-          їх завжди рівно дві, і показувати обидві стрічки водночас
-          немає сенсу — писати все одно можна лише в одну. */}
+      {/* Лого стоїть у одному рядку з вкладками, а не окремою шапкою:
+          персонаж звідси прибраний, і кожен вивільнений піксель висоти
+          дістається самій розмові — заради неї сюди й заходять.
+          Розмов завжди рівно дві, тому вони вкладками, а не списком. */}
       <nav className={styles.tabs} aria-label="Розмови">
+        {theme === "dark" ? (
+          <LogoDarkIcon className={styles.logo} />
+        ) : (
+          <LogoLightIcon className={styles.logo} />
+        )}
+
+        <div className={styles.tabsGroup}>
         <button
           type="button"
           className={`${styles.tab} ${activeTab === "manager" ? styles.tabActive : ""}`}
@@ -444,6 +434,7 @@ export default function ChatPage() {
           <WorkerIcon className={styles.tabIcon} aria-hidden="true" />
           <span>Майстер</span>
         </button>
+        </div>
       </nav>
 
       <div className={styles.conversation}>{renderConversation()}</div>
