@@ -190,17 +190,22 @@ export default function ChatPage() {
   return (
     <div className={styles.chatPage}>
       <header className={styles.chatHeader}>
-        {theme === "dark" ? (
-          <LogoDarkIcon className={styles.logo} />
-        ) : (
-          <LogoLightIcon className={styles.logo} />
-        )}
+        {/* Лого й текст — одна група, щоб на телефоні вони склалися в
+            стовпчик, а персонаж лишився праворуч від них, а не поїхав під
+            них третім рядком */}
+        <div className={styles.chatHeaderMain}>
+          {theme === "dark" ? (
+            <LogoDarkIcon className={styles.logo} />
+          ) : (
+            <LogoLightIcon className={styles.logo} />
+          )}
 
-        <div className={styles.chatHeaderText}>
-          <h1 className={styles.title}>
-            Виникли запитання{user?.name ? `, ${user.name}` : ""}?
-          </h1>
-          <p className={styles.subtitle}>Наш працівник зв'яжеться з вами якомога швидше!</p>
+          <div className={styles.chatHeaderText}>
+            <h1 className={styles.title}>
+              Виникли запитання{user?.name ? `, ${user.name}` : ""}?
+            </h1>
+            <p className={styles.subtitle}>Наш працівник зв'яжеться з вами якомога швидше!</p>
+          </div>
         </div>
 
         {/* Менший за 180x140 з попередньої версії: персонаж стоїть у шапці,

@@ -16,10 +16,15 @@
   max-width: 900px;
   margin: 0 auto;
   padding: 32px 0 24px;
-  /* Стрічка повідомлень має заповнювати екран, а не тулитися смужкою
-     вгорі. 166px — заміряна службова висота застосунку навколо сторінки:
-     шапка 57 + підвал 61 + нижній відступ main 48. */
-  min-height: calc(100vh - 166px);
+  /* Саме height, а не min-height: поки висота не обмежена зверху,
+     контейнер росте разом із розмовою, і overflow у .conversation ніколи
+     не спрацьовує — замість стрічки прокручується вся сторінка разом із
+     шапкою. 166px — заміряна службова висота застосунку навколо сторінки:
+     шапка 57 + підвал 61 + нижній відступ main 48.
+     min-height лишається запобіжником для низьких вікон: там сторінка
+     чесно прокрутиться, а не обріже вміст. */
+  height: calc(100vh - 166px);
+  min-height: 460px;
   background: var(--page);
   color: var(--text);
 }
@@ -41,6 +46,17 @@
   gap: 24px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--border);
+  /* Без цього flex стискав саме шапку, щойно в розмові побільшало
+     повідомлень — вигляд «контент з'їхав і зблизився». Стискатись має
+     лише стрічка розмови, вона для того й має overflow. */
+  flex-shrink: 0;
+}
+
+.chatHeaderMain {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
 }
 
 .logo {
@@ -87,6 +103,7 @@
   gap: 8px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .tab {
@@ -106,8 +123,16 @@
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.tab:hover:not(:disabled) {
-  background-color: rgba(59, 74, 63, 0.08);
+/* Ховер лише для справжнього курсора: на тачі він залипає після тапу і
+   за вагою селектора перекриває .tabActive */
+@media (hover: hover) and (pointer: fine) {
+  .tab:hover:not(:disabled) {
+    background-color: rgba(59, 74, 63, 0.08);
+  }
+
+  .tab:hover:not(:disabled) .tabIcon {
+    opacity: 1;
+  }
 }
 
 /* Той самий пігулковий активний стан, що й у категорій каталогу —
@@ -139,7 +164,6 @@
   stroke-opacity: 1;
 }
 
-.tab:hover:not(:disabled) .tabIcon,
 .tabActive .tabIcon {
   opacity: 1;
 }
@@ -187,13 +211,6 @@
   padding: 4px 0;
 }
 
-/* Нижня межа, щоб на низькому вікні стрічка не сплющувалась у смужку.
-   160px підібрано так, щоб при типовій висоті вікна сторінка ще не
-   починала прокручуватись цілком — прокрутка має бути всередині
-   стрічки, а не в усього чату разом із шапкою. */
-.conversation:not(:empty) {
-  min-height: 160px;
-}
 
 .emptyMessages {
   margin: auto;
@@ -259,6 +276,7 @@
   padding: 8px 8px 8px 22px;
   background: var(--surface-muted);
   border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .composerPlus {
@@ -327,39 +345,48 @@
     gap: 14px;
     padding: 18px 0 12px;
     /* Знизу ще й фіксований нижній навбар, тому вільної висоти менше */
-    min-height: calc(100vh - 240px);
+    height: calc(100vh - 240px);
+    min-height: 380px;
   }
 
-  /* Лого й привітання лишаються разом, а те, що не влазить, переноситься
-     й центрується — так само, як у шапці головної */
+  /* Лого й привітання складаються в стовпчик, персонаж лишається
+     праворуч від них — так він видимий і не з'їдає окремий рядок */
   .chatHeader {
-    flex-wrap: wrap;
-    justify-content: center;
-    text-align: center;
-    gap: 8px;
+    gap: 10px;
     padding-bottom: 14px;
   }
 
-  .logo {
-    width: 150px;
+  .chatHeaderMain {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    flex: 1 1 auto;
   }
 
-  .chatHeaderText {
-    align-items: center;
-    flex: 1 1 100%;
+  .logo {
+    width: 130px;
   }
 
   .title {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .subtitle {
     font-size: 12px;
   }
 
-  /* Персонаж на телефоні лише забирає висоту в самої розмови */
+  /* Персонаж намальований під 150x112; на телефоні місця стільки немає,
+     тому масштабуємо його, а контейнер обрізаємо до нового розміру —
+     інакше під ним лишився б порожній прямокутник від вихідної висоти */
   .character {
-    display: none;
+    width: 96px;
+    height: 72px;
+    overflow: hidden;
+  }
+
+  .character > * {
+    transform: scale(0.64);
+    transform-origin: top left;
   }
 
   .tabs {

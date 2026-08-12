@@ -41,8 +41,17 @@
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.tab:hover {
-  background-color: rgba(59, 74, 63, 0.08);
+/* Ховер лише там, де є справжній курсор. На тачскріні :hover «залипає»
+   після тапу, а за вагою селектора (псевдоклас рахується як клас) він
+   перекриває .tabActive — і щойно вибрана категорія втрачала підсвітку. */
+@media (hover: hover) and (pointer: fine) {
+  .tab:hover {
+    background-color: rgba(59, 74, 63, 0.08);
+  }
+
+  .tab:hover .icon {
+    opacity: 1;
+  }
 }
 
 .tabActive {
@@ -68,7 +77,6 @@
   stroke-opacity: 1;
 }
 
-.tab:hover .icon,
 .tabActive .icon {
   opacity: 1;
 }
@@ -89,15 +97,6 @@
     width: 18px;
     height: 20px;
   }
-
-  .tab:hover {
-    background-color: transparent;
-  }
-
-  .tabActive,
-  .tab:active {
-    background-color: rgba(59, 74, 63, 0.14);
-  }
 }
 
 /* ── Темна тема ── */
@@ -107,8 +106,10 @@
   color: #E8E6E1;
 }
 
-:global(:root[data-theme='dark']) .tab:hover {
-  background-color: rgba(124, 166, 132, 0.12);
+@media (hover: hover) and (pointer: fine) {
+  :global(:root[data-theme='dark']) .tab:hover {
+    background-color: rgba(124, 166, 132, 0.12);
+  }
 }
 
 :global(:root[data-theme='dark']) .tabActive {
@@ -128,13 +129,3 @@
   fill: #242526;
 }
 
-@media (max-width: 640px) {
-  :global(:root[data-theme='dark']) .tab:hover {
-    background-color: transparent;
-  }
-
-  :global(:root[data-theme='dark']) .tabActive,
-  :global(:root[data-theme='dark']) .tab:active {
-    background-color: rgba(124, 166, 132, 0.2);
-  }
-}

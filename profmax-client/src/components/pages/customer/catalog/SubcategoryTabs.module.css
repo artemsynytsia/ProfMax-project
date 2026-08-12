@@ -28,8 +28,13 @@
   transition: color 0.2s ease, border-color 0.2s ease;
 }
 
-.tab:hover {
-  color: #2C2A26;
+/* Лише для справжнього курсора: на тачі :hover залипає після тапу, а за
+   вагою селектора перекриває .tabActive — вибрана підкатегорія тоді
+   виглядала неактивною. */
+@media (hover: hover) and (pointer: fine) {
+  .tab:hover {
+    color: #2C2A26;
+  }
 }
 
 .tabActive {
@@ -46,14 +51,6 @@
   .tab {
     font-size: 15px;
   }
-
-  .tab:hover {
-    color: #6B6760;
-  }
-
-  .tabActive {
-    color: #2C2A26;
-  }
 }
 
 /* ── Темна тема ── */
@@ -61,17 +58,12 @@
   color: #9A9790;
 }
 
-:global(:root[data-theme='dark']) .tab:hover,
-:global(:root[data-theme='dark']) .tabActive {
-  color: #E8E6E1;
-}
-
-@media (max-width: 640px) {
+@media (hover: hover) and (pointer: fine) {
   :global(:root[data-theme='dark']) .tab:hover {
-    color: #9A9790;
-  }
-
-  :global(:root[data-theme='dark']) .tabActive {
     color: #E8E6E1;
   }
+}
+
+:global(:root[data-theme='dark']) .tabActive {
+  color: #E8E6E1;
 }
