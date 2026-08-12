@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import styles from './CatalogMenu.module.css';
 import CategoryTabs from '../../pages/customer/catalog/CategoryTabs';
+import { findCategory } from '../../pages/customer/catalog/catalog.taxonomy';
 
 // ============================================================
 //  CatalogMenu — кнопка «Каталог» у шапці з випадайкою категорій
@@ -29,6 +30,11 @@ export default function CatalogMenu({ triggerClassName, label }: Props) {
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const location = useLocation();
+
+  // Другий сегмент шляху — той самий спосіб, яким CatalogPage читає його
+  // з useParams(). Тут беремо напряму з pathname: цей компонент стоїть у
+  // шапці над Routes, а не всередині маршруту /catalog/:category.
+  const activeCategory = findCategory(location.pathname.split('/')[2])?.slug;
 
   const cancelClose = useCallback(() => {
     if (closeTimer.current) {
@@ -81,7 +87,7 @@ export default function CatalogMenu({ triggerClassName, label }: Props) {
           так вона плавно з'являється й водночас випадає з порядку
           табуляції, поки закрита (на відміну від самої лише прозорості) */}
       <div className={`${styles.panel} ${open ? styles.panelOpen : ''}`}>
-        <CategoryTabs variant="menu" onSelect={closeNow} />
+        <CategoryTabs variant="menu" activeCategory={activeCategory} onSelect={closeNow} />
       </div>
     </div>
   );

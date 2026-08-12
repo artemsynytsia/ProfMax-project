@@ -134,8 +134,10 @@ const MapContent: React.FC<OrderMapProps> = ({
         onClick={() => setShowStoreInfo((isOpen) => !isOpen)}
         title={STORE_LOCATION.title}
       >
-        {/* Той самий будиночок, що й іконка застосунку (public/favicon.svg) */}
-        <img src="/favicon.svg" alt={STORE_LOCATION.title} className={styles.storeMarkerIcon} />
+        {/* Той самий будиночок, що й у favicon, але суцільними кольорами:
+            бляклий favicon.svg (opacity 0.1-0.5) добре читається як іконка
+            вкладки, але губиться на світлій підкладці Google Maps. */}
+        <img src="/map-marker.svg" alt={STORE_LOCATION.title} className={styles.storeMarkerIcon} />
       </AdvancedMarker>
 
       {/* 🏢 ІНФО-ВІКНО МАГАЗИНУ */}

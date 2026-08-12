@@ -60,8 +60,9 @@
 
 .new {
   background: #E8F0EA;
-  color: currentColor;
- 
+  /* Раніше було currentColor — по дереву вгору колір ніде не заданий,
+     тож насправді підставлявся чорний UA-колір за замовчуванням */
+  color: #3B4A3F;
 }
 
 .sale {
@@ -247,6 +248,24 @@
   cursor: not-allowed;
 }
 
+/* Розмір і позиція кнопки без її кольору — під заглушку-скелетон:
+   власний фон Skeleton малює сам, а якби тут стояв клас .cartBtn,
+   його золоте тло перекривало б шиммер-анімацію повністю. */
+.cartBtnSkeleton {
+  display: block;
+  width: 100%;
+  max-width: 276px;
+  height: 55px;
+  margin-top: auto;
+}
+
+@media (max-width: 640px) {
+  .cartBtnSkeleton {
+    max-width: none;
+    height: 46px;
+  }
+}
+
 .cartBtnAdded {
   background: #5a8a5a !important;
 }
@@ -331,6 +350,13 @@
     padding: 8px 16px;
     font-size: 18px;
     gap: 10px;
+    /* На desktop margin-top:auto притискає кнопку до низу фіксованої
+       картки — на мобільному картка нижча за вміст лише на пару рядків,
+       і той самий auto-margin розтягувався в один великий проміжок між
+       характеристиками й кнопкою. Тут кнопка йде одразу за вмістом:
+       margin-top додається до gap:10px в .cardLeft, тому разом дають 16px —
+       трохи більше за звичайний міжрядковий проміжок, як і личить кнопці дії. */
+    margin-top: 6px;
   }
 
   .cartIcon {
@@ -404,6 +430,9 @@
 
 :global(:root[data-theme='dark']) .new {
   background: #1e2e20;
+  /* Той самий чорний текст, що й у світлій темі, тут майже зливається з
+     темним тлом — тому колір явно світлий, а не успадкований */
+  color: #7CA684;
 }
 
 :global(:root[data-theme='dark']) .cartBtn:disabled {

@@ -4,8 +4,7 @@ import type { CategorySlug, SortOption } from '../../../../type/catalog';
 import DoorsIcon from '../../../../assets/icons/cat-doors.svg?react';
 import WindowsIcon from '../../../../assets/icons/cat-windows.svg?react';
 import ShuttersIcon from '../../../../assets/icons/cat-shutters.svg?react';
-// Файл справді називається cat-nents.svg — описка в назві, не в імпорті.
-import NetsIcon from '../../../../assets/icons/cat-nents.svg?react';
+import NetsIcon from '../../../../assets/icons/cat-nets.svg?react';
 import HandlesIcon from '../../../../assets/icons/handles.svg?react';
 
 // ============================================================

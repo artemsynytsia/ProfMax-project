@@ -2,6 +2,8 @@ import Skeleton, { SkeletonTheme } from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import type { ReactNode } from 'react';
 import { useTheme } from '../../hooks/useTheme';
+import ProductCardSkeleton from '../product/ProductCardSkeleton';
+import gridStyles from '../pages/customer/catalog/ProductGrid.module.css';
 
 // Кольори підбираємо під фон карток застосунку, а не типові сірі —
 // інакше скелетон виглядає як чужий елемент на теплому фоні ProfMax.
@@ -21,20 +23,15 @@ export function AppSkeletonTheme({ children }: { children: ReactNode }) {
   );
 }
 
-/** Заглушка під сітку каталогу: прямокутники розміром з картку товару,
- *  щоб сітка не «стрибала» висотою, коли товари приїдуть. */
+/** Заглушка під сітку каталогу: картки у формі справжніх, а не просто
+ *  сірі прямокутники. Сітку бере той самий CSS-модуль, що й ProductGrid,
+ *  тому 3 → 2 → 1 колонка на звуженні лишається однаковою для обох. */
 export function ProductGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <AppSkeletonTheme>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
-          gap: 24,
-        }}
-      >
+      <div className={gridStyles.grid}>
         {Array.from({ length: count }).map((_, index) => (
-          <Skeleton key={index} height={388} borderRadius={20} />
+          <ProductCardSkeleton key={index} />
         ))}
       </div>
     </AppSkeletonTheme>

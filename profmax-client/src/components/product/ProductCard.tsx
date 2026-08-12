@@ -34,12 +34,30 @@ export default function ProductCard({ product, onAddToCart }: Props) {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [popoverPos, setPopoverPos] = useState<{ top: number; left: number; width: number } | null>(null);
 
+  // Попап на вузьких картках (ряд на головній — 280px, зі свого змісту
+  // виходить ~156px) інакше успадковував ширину самої кнопки-перемикача —
+  // рядки характеристик тоді стискались до нечитабельного вигляду. Тут
+  // ширина попапа не менша за розумний мінімум і не вилазить за екран.
+  const computePopoverRect = (rect: DOMRect) => {
+    const MIN_WIDTH = 260;
+    const viewportMargin = 16;
+    const width = Math.min(
+      Math.max(rect.width, MIN_WIDTH),
+      window.innerWidth - viewportMargin * 2,
+    );
+    const left = Math.min(
+      Math.max(rect.left, viewportMargin),
+      window.innerWidth - width - viewportMargin,
+    );
+    return { top: rect.bottom + 8, left, width };
+  };
+
   // Перший замір — синхронно до відмальовки, щоб попап з'явився одразу на
   // своєму місці, не чекаючи кадру rAF (а в фоновій вкладці кадрів немає).
   useLayoutEffect(() => {
     if (!specsOpen) return;
     const rect = toggleRef.current?.getBoundingClientRect();
-    if (rect) setPopoverPos({ top: rect.bottom + 8, left: rect.left, width: rect.width });
+    if (rect) setPopoverPos(computePopoverRect(rect));
   }, [specsOpen]);
 
   // Далі тримаємо попап рівно під кнопкою через rAF, а не через слухачі scroll:
@@ -53,7 +71,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
     const tick = () => {
       const rect = toggleRef.current?.getBoundingClientRect();
       if (rect) {
-        const next = { top: rect.bottom + 8, left: rect.left, width: rect.width };
+        const next = computePopoverRect(rect);
         // Повертаємо той самий об'єкт, якщо нічого не змінилось —
         // інакше setState щокадру ганяв би зайві перерендери.
         setPopoverPos((prev) =>
