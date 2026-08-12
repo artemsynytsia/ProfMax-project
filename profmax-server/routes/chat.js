@@ -18,6 +18,8 @@
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
+const uploadChat = require('../middleware/uploadChat');
+const { attachmentKind } = require('../middleware/uploadChat');
 const { emitNewMessage, isUserOnline } = require('../sockets/chat');
 const { sendToUser } = require('../push');
 
@@ -189,7 +191,8 @@ router.get('/threads/:threadId/messages', auth, async (req, res, next) => {
     if (!allowed) return res.status(403).json({ error: 'Доступ заборонено' });
 
     const { rows } = await pool.query(
-      `SELECT id, sender_id, sender_role, message, created_at
+      `SELECT id, sender_id, sender_role, message, created_at,
+              attachment_url, attachment_type
        FROM chat_message
        WHERE thread_id = $1 AND id > $2
        ORDER BY created_at ASC`,
@@ -208,9 +211,17 @@ router.get('/threads/:threadId/messages', auth, async (req, res, next) => {
 // і сповіщення в системі, і те саме повідомлення на екрані.
 async function notifyOfflineParticipants(io, thread, message, sender) {
   const senderName = sender.first_name || 'ProfMax';
+
+  // Вкладення можна надіслати без підпису, і тоді message порожній —
+  // у сповіщенні замість пустого рядка показуємо, що саме прийшло.
+  const ATTACHMENT_LABEL = { image: '📷 Фото', video: '🎥 Відео' };
+  const text = message.message?.trim()
+    || ATTACHMENT_LABEL[message.attachment_type]
+    || 'Вкладення';
+
   const payload = {
     title: `Нове повідомлення від ${senderName}`,
-    body: message.message.length > 120 ? `${message.message.slice(0, 117)}...` : message.message,
+    body: text.length > 120 ? `${text.slice(0, 117)}...` : text,
     url: '/chat',
   };
 
@@ -235,12 +246,17 @@ async function notifyOfflineParticipants(io, thread, message, sender) {
 }
 
 // ─── НАДІСЛАТИ ПОВІДОМЛЕННЯ ─────────────────────────────────────
-router.post('/threads/:threadId/messages', auth, async (req, res, next) => {
+// uploadChat.single проходить і для звичайного JSON — без multipart він
+// просто нічого не робить, тому окремого маршруту під текст не треба.
+router.post('/threads/:threadId/messages', auth, uploadChat.single('attachment'), async (req, res, next) => {
   try {
     const { threadId } = req.params;
     const { message } = req.body;
 
-    if (!message?.trim()) {
+    const text = message?.trim() || '';
+    // Порожнє повідомлення без файлу — нічого надсилати. З файлом підпис
+    // не обов'язковий: фото саме по собі вже зміст.
+    if (!text && !req.file) {
       return res.status(400).json({ error: 'Повідомлення не може бути порожнім' });
     }
 
@@ -248,11 +264,14 @@ router.post('/threads/:threadId/messages', auth, async (req, res, next) => {
     if (!thread) return res.status(404).json({ error: 'Розмову не знайдено' });
     if (!allowed) return res.status(403).json({ error: 'Доступ заборонено' });
 
+    const attachmentUrl = req.file ? `/uploads/chat/${req.file.filename}` : null;
+    const attachmentType = req.file ? attachmentKind(req.file.mimetype) : null;
+
     const { rows } = await pool.query(
-      `INSERT INTO chat_message (thread_id, sender_id, sender_role, message)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, sender_id, sender_role, message, created_at`,
-      [threadId, req.user.id, req.user.role, message.trim()]
+      `INSERT INTO chat_message (thread_id, sender_id, sender_role, message, attachment_url, attachment_type)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, sender_id, sender_role, message, created_at, attachment_url, attachment_type`,
+      [threadId, req.user.id, req.user.role, text, attachmentUrl, attachmentType]
     );
 
     const io = req.app.get('io');

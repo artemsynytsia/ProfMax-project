@@ -244,6 +244,17 @@
   opacity: 0.7;
 }
 
+/* Вкладення в бульбашці */
+.attachment {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+
 .bubbleMine {
   align-self: flex-end;
   background: var(--accent);
@@ -263,27 +274,111 @@
 }
 
 /* ── Поле вводу ── */
+/* Обгортка тримає чіп вкладення над самим полем; вона ж тепер несе
+   вирівнювання, яке раніше було на .composer */
+.composerArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+.fileInput {
+  display: none;
+}
+
+/* Чіп обраного, але ще не надісланого файлу */
+.attachmentChip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 6px 8px 6px 16px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.attachmentName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachmentRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.attachmentRemove:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--text);
+}
+
 .composer {
   display: flex;
   align-items: center;
   gap: 12px;
-  /* Вужче за саму колонку й по центру — як на макеті.
-     margin-top: auto притискає поле вводу до самого низу колонки, щоб
-     воно не «висіло» одразу під короткою розмовою. */
+  /* Вужче за саму колонку й по центру — як на макеті. Притискання до
+     низу тепер на .composerArea, бо разом із чіпом вкладення це один
+     блок, а не два незалежні. */
   width: 100%;
   max-width: 620px;
-  margin: auto auto 0;
-  padding: 8px 8px 8px 22px;
+  padding: 8px 8px 8px 14px;
   background: var(--surface-muted);
   border-radius: 999px;
   flex-shrink: 0;
 }
 
 .composerPlus {
-  font-size: 22px;
-  color: var(--muted);
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.composerPlus:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text);
+}
+
+.composerPlus:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+:global(:root[data-theme='dark']) .composerPlus:hover:not(:disabled),
+:global(:root[data-theme='dark']) .attachmentRemove:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .composer input {
@@ -425,8 +520,12 @@
 
   .composer {
     max-width: none;
-    padding: 6px 6px 6px 18px;
+    padding: 6px 6px 6px 10px;
     gap: 8px;
+  }
+
+  .attachmentChip {
+    align-self: stretch;
   }
 
   .sendButton {

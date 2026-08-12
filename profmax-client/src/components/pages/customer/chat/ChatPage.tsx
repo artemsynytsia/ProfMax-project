@@ -8,7 +8,7 @@ import SendIcon from "../../../../assets/icons/send.svg?react";
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import { useUser } from "../../../../hooks/useUser";
 import { useTheme } from "../../../../hooks/useTheme";
-import { apiFetch } from "../../../../lib/api";
+import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
 import { ChatMessagesSkeleton } from "../../../shared/Skeletons";
 
@@ -37,10 +37,12 @@ export default function ChatPage() {
   const [activeTab, setActiveTab] = useState<Section>("manager");
   const [messages, setMessages] = useState<Record<number, ChatMessage[]>>({});
   const [draft, setDraft] = useState("");
+  const [attachment, setAttachment] = useState<File | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isLoadingThreads, setIsLoadingThreads] = useState(true);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   // Курсор "after" тримаємо в ref, а не в стані — інакше setInterval
   // ловить застаріле замикання і кожен полінг тягне ті самі повідомлення.
   const afterIdsRef = useRef<Record<number, number>>({});
@@ -117,7 +119,8 @@ export default function ChatPage() {
   const handleSend = async (event: FormEvent) => {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || isSending) return;
+    // Файл сам по собі вже зміст — підпис до нього не обов'язковий
+    if ((!text && !attachment) || isSending) return;
 
     setIsSending(true);
     try {
@@ -133,12 +136,25 @@ export default function ChatPage() {
         else setOrderThread(thread);
       }
 
+      // З файлом ідемо через FormData — apiFetch тоді сам не чіпає
+      // Content-Type, щоб браузер проставив multipart boundary.
+      let body: BodyInit;
+      if (attachment) {
+        const form = new FormData();
+        form.append("message", text);
+        form.append("attachment", attachment);
+        body = form;
+      } else {
+        body = JSON.stringify({ message: text });
+      }
+
       await apiFetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, {
         method: "POST",
-        body: JSON.stringify({ message: text }),
+        body,
       });
 
       setDraft("");
+      clearAttachment();
       // Одне джерело правди для стану messages — сам polling/fetch,
       // а не ручне дописування щойно надісланого повідомлення.
       await loadMessages(thread.id);
@@ -147,6 +163,13 @@ export default function ChatPage() {
     } finally {
       setIsSending(false);
     }
+  };
+
+  const clearAttachment = () => {
+    setAttachment(null);
+    // Скидаємо і сам input: без цього повторний вибір того самого файлу
+    // не викликав би change, і прикріпити його вдруге було б неможливо.
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const isComposerDisabled = isLoadingThreads || (activeTab === "worker" && !orderThread);
@@ -176,7 +199,14 @@ export default function ChatPage() {
             key={m.id}
             className={`${styles.bubble} ${m.sender_role === "customer" ? styles.bubbleMine : styles.bubbleTheirs}`}
           >
-            <p>{m.message}</p>
+            {m.attachment_url && (
+              m.attachment_type === "video" ? (
+                <video className={styles.attachment} src={`${API_BASE}${m.attachment_url}`} controls />
+              ) : (
+                <img className={styles.attachment} src={`${API_BASE}${m.attachment_url}`} alt="" loading="lazy" />
+              )
+            )}
+            {m.message && <p>{m.message}</p>}
             <span className={styles.bubbleTime}>
               {new Date(m.created_at).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}
             </span>
@@ -244,32 +274,65 @@ export default function ChatPage() {
 
       <div className={styles.conversation}>{renderConversation()}</div>
 
-      <form className={styles.composer} onSubmit={handleSend}>
-        {/* Прикріплення файлів ще немає, тому це саме значок, а не кнопка:
-            клікабельний плюс, який нічого не робить, дратує більше, ніж
-            його відсутність. */}
-        <span className={styles.composerPlus} aria-hidden="true">+</span>
+      <div className={styles.composerArea}>
+        {/* Обране, але ще не надіслане вкладення. Показуємо його до поля
+            вводу, щоб було видно, що саме поїде разом із підписом. */}
+        {attachment && (
+          <div className={styles.attachmentChip}>
+            <span className={styles.attachmentName}>{attachment.name}</span>
+            <button
+              type="button"
+              className={styles.attachmentRemove}
+              onClick={clearAttachment}
+              aria-label="Прибрати вкладення"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
-        <input
-          type="text"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={`Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`}
-          disabled={isComposerDisabled}
-          aria-label={`Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`}
-        />
+        <form className={styles.composer} onSubmit={handleSend}>
+          <input
+            ref={fileInputRef}
+            type="file"
+            className={styles.fileInput}
+            accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+            onChange={(event) => setAttachment(event.target.files?.[0] ?? null)}
+            tabIndex={-1}
+          />
 
-        {/* Раніше кнопки не було зовсім — надіслати можна було лише Enter,
-            що на телефоні майже глухий кут. */}
-        <button
-          type="submit"
-          className={styles.sendButton}
-          disabled={isComposerDisabled || !draft.trim() || isSending}
-          aria-label="Надіслати"
-        >
-          <SendIcon className={styles.sendIcon} />
-        </button>
-      </form>
+          <button
+            type="button"
+            className={styles.composerPlus}
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isComposerDisabled}
+            aria-label="Прикріпити фото або відео"
+            title="Прикріпити фото або відео"
+          >
+            +
+          </button>
+
+          <input
+            type="text"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder={`Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`}
+            disabled={isComposerDisabled}
+            aria-label={`Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`}
+          />
+
+          {/* Раніше кнопки не було зовсім — надіслати можна було лише Enter,
+              що на телефоні майже глухий кут. */}
+          <button
+            type="submit"
+            className={styles.sendButton}
+            disabled={isComposerDisabled || (!draft.trim() && !attachment) || isSending}
+            aria-label="Надіслати"
+          >
+            <SendIcon className={styles.sendIcon} />
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

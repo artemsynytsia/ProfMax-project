@@ -9,6 +9,9 @@ export interface ChatMessagePayload {
   sender_role: "customer" | "manager" | "worker";
   message: string;
   created_at: string;
+  /** Шлях до фото чи відео; null у звичайного текстового повідомлення. */
+  attachment_url?: string | null;
+  attachment_type?: "image" | "video" | null;
 }
 
 type MessageHandler = (threadId: number, message: ChatMessagePayload) => void;
