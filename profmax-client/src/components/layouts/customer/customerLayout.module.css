@@ -60,7 +60,11 @@
 }
 
 
+/* Це посилання, а не кнопка: клік веде в каталог, а випадайка навколо
+   нього — лише додаткова навігація при наведенні */
 .catalogBtn {
+  display: inline-block;
+  text-decoration: none;
   background: transparent;
   border: none;
   padding: 0;

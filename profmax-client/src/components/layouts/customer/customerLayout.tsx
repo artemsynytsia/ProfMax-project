@@ -1,6 +1,9 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import styles from "./customerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
+import { useLanguage } from "../../../context/LanguageContext";
+import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
+import CatalogMenu from "./CatalogMenu";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
@@ -16,6 +19,7 @@ function CustomerLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { hasUnread } = useChatSocket();
+  const { language } = useLanguage();
 
   const isHomePage = location.pathname === '/';
 
@@ -40,10 +44,11 @@ function CustomerLayout() {
               </button>
             )}
 
-            <button className={styles.catalogBtn} type="button">
-              Каталог
-            </button>
-            
+            <CatalogMenu
+              triggerClassName={styles.catalogBtn}
+              label={CATALOG_COPY[language].pageTitle}
+            />
+
             <button className={styles.iconBtn} type="button" aria-label="Пошук">
               <SearchIcon className={styles.svgIcon} />
             </button>

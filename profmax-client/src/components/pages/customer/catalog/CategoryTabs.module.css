@@ -1,0 +1,140 @@
+/* CategoryTabs.module.css */
+
+.list {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+}
+
+/* На сторінці ряд може не вміститися на вузькому екрані — тоді він
+   прокручується вбік, як чіпи, а не переносить категорії на другий рядок */
+.page {
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+
+.page::-webkit-scrollbar {
+  display: none;
+}
+
+.menu {
+  flex-wrap: nowrap;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #2C2A26;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tab:hover {
+  background-color: rgba(59, 74, 63, 0.08);
+}
+
+.tabActive {
+  background-color: rgba(59, 74, 63, 0.14);
+  font-weight: 500;
+}
+
+/* Іконки категорій намальовані з різними способами заливки: частина
+   лініями (stroke), частина суцільною формою (fill). Тому неактивний стан
+   робимо прозорістю всього значка — це єдине, що працює однаково для
+   обох, на відміну від підміни кольору. */
+.icon {
+  width: 22px;
+  height: 24px;
+  flex-shrink: 0;
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+/* У cat-doors.svg прозорість лінії зашита в самому файлі — знімаємо її,
+   щоб усі п'ять іконок гасли й розгорались однаково */
+.icon path {
+  stroke-opacity: 1;
+}
+
+.tab:hover .icon,
+.tabActive .icon {
+  opacity: 1;
+}
+
+.label {
+  line-height: 1.2;
+}
+
+/* ── Мобільні ── */
+@media (max-width: 640px) {
+  .tab {
+    font-size: 16px;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+
+  .icon {
+    width: 18px;
+    height: 20px;
+  }
+
+  .tab:hover {
+    background-color: transparent;
+  }
+
+  .tabActive,
+  .tab:active {
+    background-color: rgba(59, 74, 63, 0.14);
+  }
+}
+
+/* ── Темна тема ── */
+/* Колір у цих іконках зашитий атрибутом, тому підмінюємо його адресно:
+   правило на клас тут не спрацювало б, бо fill/stroke задані на path */
+:global(:root[data-theme='dark']) .tab {
+  color: #E8E6E1;
+}
+
+:global(:root[data-theme='dark']) .tab:hover {
+  background-color: rgba(124, 166, 132, 0.12);
+}
+
+:global(:root[data-theme='dark']) .tabActive {
+  background-color: rgba(124, 166, 132, 0.2);
+}
+
+:global(:root[data-theme='dark']) .icon [stroke='#3B4A3F'] {
+  stroke: #7CA684;
+}
+
+:global(:root[data-theme='dark']) .icon [fill='#3B4A3F'] {
+  fill: #7CA684;
+}
+
+/* Скло у вікні зафарбоване білим — на темній панелі це світила б плямою */
+:global(:root[data-theme='dark']) .icon [fill='white'] {
+  fill: #242526;
+}
+
+@media (max-width: 640px) {
+  :global(:root[data-theme='dark']) .tab:hover {
+    background-color: transparent;
+  }
+
+  :global(:root[data-theme='dark']) .tabActive,
+  :global(:root[data-theme='dark']) .tab:active {
+    background-color: rgba(124, 166, 132, 0.2);
+  }
+}

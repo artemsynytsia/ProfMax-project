@@ -1,0 +1,99 @@
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
+import styles from './CatalogPage.module.css';
+import CategoryTabs from './CategoryTabs';
+import SubcategoryTabs from './SubcategoryTabs';
+import SortSelect from './SortSelect';
+import ProductGrid from './ProductGrid';
+import { CATALOG_COPY } from './Catalog.copy';
+import { findCategory, hasSubcategory, SORT_OPTIONS } from './catalog.taxonomy';
+import { useLanguage } from '../../../../context/LanguageContext';
+import { useCatalogSearch } from '../../../../hooks/useCatalogSearch';
+import { useCart } from '../../../../hooks/useCart';
+import type { SortOption } from '../../../../type/catalog';
+
+// ============================================================
+//  CatalogPage — сторінка каталогу
+//
+//  Стан зрізу живе в URL, а не в компоненті: категорія й підрозділ — це
+//  сегменти шляху, сортування — параметр запиту. Так працює кнопка
+//  «назад», а посилання на потрібний розділ можна кинути клієнту в чат.
+// ============================================================
+
+function parseSort(value: string | null): SortOption {
+  return SORT_OPTIONS.includes(value as SortOption) ? (value as SortOption) : 'popular';
+}
+
+export default function CatalogPage() {
+  const { category: categorySlug, subcategory: subcategorySlug } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { language } = useLanguage();
+  const copy = CATALOG_COPY[language];
+  const { addToCart } = useCart();
+
+  const category = findCategory(categorySlug);
+  const sort = parseSort(searchParams.get('sort'));
+
+  const {
+    products,
+    total,
+    loading,
+    loadingMore,
+    error,
+    hasMore,
+    loadMore,
+    retry,
+  } = useCatalogSearch({
+    category: category?.slug,
+    subcategory: subcategorySlug,
+    sort,
+  });
+
+  // Адресу могли набрати руками або зберегти до перейменування розділу.
+  // Замість порожньої сторінки повертаємо на найближчий існуючий рівень.
+  if (categorySlug && !category) return <Navigate to="/catalog" replace />;
+  if (category && subcategorySlug && !hasSubcategory(category, subcategorySlug)) {
+    return <Navigate to={`/catalog/${category.slug}`} replace />;
+  }
+
+  const handleSortChange = (next: SortOption) => {
+    // replace, а не push: інакше кнопка «назад» ходила б по історії
+    // сортувань замість того, щоб вивести з каталогу.
+    setSearchParams(next === 'popular' ? {} : { sort: next }, { replace: true });
+  };
+
+  return (
+    <div className={styles.page}>
+      <nav className={styles.categoryRow} aria-label={copy.pageTitle}>
+        <CategoryTabs variant="page" activeCategory={category?.slug} />
+      </nav>
+
+      {category && (
+        <nav className={styles.subcategoryRow} aria-label={copy.categories[category.slug]}>
+          <SubcategoryTabs category={category} activeSubcategory={subcategorySlug} />
+        </nav>
+      )}
+
+      <div className={styles.toolbar}>
+        <SortSelect value={sort} onChange={handleSortChange} />
+        {!loading && total > 0 && (
+          <span className={styles.total}>
+            {copy.totalLabel}: {total}
+          </span>
+        )}
+      </div>
+
+      <ProductGrid
+        products={products}
+        loading={loading}
+        loadingMore={loadingMore}
+        error={error}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
+        onRetry={retry}
+        // Кошик поки живе в стані самої сторінки: спільного сховища ще
+        // немає, і його поява — окрема задача.
+        onAddToCart={addToCart}
+      />
+    </div>
+  );
+}

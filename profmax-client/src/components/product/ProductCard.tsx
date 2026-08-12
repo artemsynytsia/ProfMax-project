@@ -5,30 +5,7 @@ import { useTranslated } from "../../context/LanguageContext";
 import styles from "./ProductCard.module.css";
 import CartIcon from "../../assets/icons/cart.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
-<style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
-</style>
-
-
-export type ProductBadge = "hit" | "new" | "sale";
-
-export interface ProductSpec {
-  label: string;
-  value: string;
-}
-
-export interface Product {
-  id: string;
-  name: string;
-  badge?: ProductBadge;
-  imageUrl: string;
-  specs: ProductSpec[];
-  price: number;
-  priceNote?: string;
-  inStock: boolean;
-  categoryId: string;
-}
+import type { Product, ProductBadge } from "../../type/product";
 
 interface Props {
   product: Product;
@@ -112,7 +89,15 @@ export default function ProductCard({ product, onAddToCart }: Props) {
         {/* Назва */}
         <h3 className={styles.name}>{name}</h3>
 
-        {/* Характеристики та ціна — розгортка */}
+        {/* Ціна стоїть на лицьовій стороні: раніше вона ховалась у попапі,
+            і щоб порівняти два товари в сітці, доводилось розкривати
+            характеристики в кожного */}
+        <p className={styles.price}>
+          {product.price.toLocaleString("uk-UA")} ₴
+          {priceNote && <span className={styles.priceNote}>{priceNote}</span>}
+        </p>
+
+        {/* Характеристики — розгортка */}
         <div className={styles.specsWrapper}>
           <button
             ref={toggleRef}
@@ -121,7 +106,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
             type="button"
             aria-expanded={specsOpen}
           >
-            <span>Характеристики та ціна</span>
+            <span>Всі характеристики</span>
             <ChevronIcon
               className={`${styles.chevron} ${specsOpen ? styles.chevronOpen : ""}`}
             />
@@ -142,10 +127,6 @@ export default function ProductCard({ product, onAddToCart }: Props) {
                     </li>
                   ))}
                 </ul>
-                <p className={styles.price}>
-                  {product.price.toLocaleString("uk-UA")} грн
-                  {priceNote && <span className={styles.priceNote}> {priceNote}</span>}
-                </p>
               </div>,
               document.body,
             )}

@@ -8,9 +8,15 @@
   border-radius: 20px;
   padding: 24px 0 24px 24px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
- min-width: 612px;
-  width: 6px;
-  height: 388px;
+  /* Ширину картка не задає взагалі — її диктує контейнер: у сітці
+     каталогу це колонка (grid-елемент розтягується сам), у ряді на
+     головній — правило .scrollContainer > *. Якби тут стояло width: 100%,
+     воно билося б із тим правилом за однакової ваги селекторів, і хто
+     переможе, залежало б від порядку файлів у збірці. */
+  min-width: 0;
+  /* min-height, а не height: у сітці колонки вужчі за ряд на головній,
+     і довга назва товару інакше вилазила б за межі картки */
+  min-height: 388px;
 
   position: relative;
   transition: box-shadow 0.2s ease;
@@ -29,6 +35,9 @@
   flex: 1;
   min-width: 0;
   padding-bottom: 4px;
+  /* Фото притиснуте до правого краю картки, тому власного відступу в
+     картки справа немає — його тримає ця колонка */
+  padding-right: 20px;
 }
 
 /* Бейдж */
@@ -64,34 +73,33 @@
 /* Назва */
 .name {
   font-size: 32px;
-  display: inline-block;
- 
+  display: block;
   font-family: "Playfair Display", serif;
   color: #1a1208;
   margin: 0;
   line-height: 1.25;
   padding-top: 18px;
   padding-bottom: 24px;
-  max-width: 276px; 
   border-bottom: 1px solid #e8e4dc;
 }
+
 /* Кнопка розгортки характеристик */
 .specsToggle {
   display: flex;
   align-items: center;
-
-  gap: 92px ; 
+  justify-content: space-between;
+  gap: 16px;
   background: transparent;
   border: none;
- 
   cursor: pointer;
-  font-size: 24px;
-    font-family: "DM Sans", sans-serif;
+  font-size: 18px;
+  font-family: "DM Sans", sans-serif;
   font-optical-sizing: auto;
   font-weight: 400;
   font-style: normal;
   color: #2C2A26;
-  width: 221px;
+  width: 100%;
+  padding: 0;
   text-align: left;
   line-height: 1.4;
 }
@@ -102,8 +110,6 @@
   stroke: #4a3820;
   flex-shrink: 0;
   transition: transform 0.2s ease;
-  margin-bottom: 28px ; 
-  left: 34% ;
 }
 .specsToggle:hover {
   color: #1a1208;
@@ -179,19 +185,25 @@
   color: #2a1e08;
 }
 
-/* Ціна */
+/* Ціна — головне число картки, тому вона набрана тим же шрифтом, що й
+   назва, і стоїть одразу під нею */
 .price {
-  font-size: 15px;
-  font-weight: 600;
-  font-family: "DM Sans", sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 30px;
+  font-weight: 500;
+  font-family: "Playfair Display", serif;
   color: #1a1208;
   margin: 0;
-  padding-top: 4px;
+  padding-top: 6px;
+  line-height: 1.1;
 }
 
 .priceNote {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
+  font-family: "DM Sans", sans-serif;
   color: #8a7a60;
 }
 
@@ -199,17 +211,19 @@
 .cartBtn {
   display: inline-flex;
   align-items: center;
-  gap: 22px;
-  padding: 10px 66px;
+  justify-content: center;
+  gap: 18px;
+  padding: 10px 24px;
   border-radius: 50px;
   border: none;
   background: #C8A96E;
   color: #F9F7F4;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 500;
   font-family: "DM Sans", sans-serif;
   cursor: pointer;
-  width: 276px;
+  width: 100%;
+  max-width: 276px;
   height: 55px;
   margin-top: auto;
   transition: background-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
@@ -266,9 +280,7 @@
 /* ── Мобільні розміри: менша картка, hover-ефект переїжджає на :active ── */
 @media (max-width: 640px) {
   .card {
-    min-width: 280px;
-    width: 280px;
-    height: 340px;
+    min-height: 340px;
     padding: 16px 0 16px 16px;
     border-radius: 16px;
   }
@@ -286,9 +298,12 @@
     padding: 2px 10px;
   }
 
+  .cardLeft {
+    padding-right: 12px;
+  }
+
   .name {
     font-size: 24px;
-    max-width: 100%;
     padding-top: 10px;
     padding-bottom: 12px;
   }
@@ -301,15 +316,17 @@
   }
 
   .price {
-    font-size: 13px;
+    font-size: 22px;
+    padding-top: 2px;
   }
 
   .priceNote {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .cartBtn {
     width: 100%;
+    max-width: none;
     height: 46px;
     padding: 8px 16px;
     font-size: 18px;

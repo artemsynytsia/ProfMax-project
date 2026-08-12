@@ -1,0 +1,96 @@
+import { Link } from 'react-router-dom';
+import styles from './ProductGrid.module.css';
+import ProductCard from '../../../product/ProductCard';
+import { ProductGridSkeleton } from '../../../shared/Skeletons';
+import { CATALOG_COPY } from './Catalog.copy';
+import { useLanguage } from '../../../../context/LanguageContext';
+import type { Product } from '../../../../type/product';
+
+// ============================================================
+//  ProductGrid — сітка товарів разом зі своїми станами
+//
+//  Завантаження, порожньо й помилка живуть тут, а не на сторінці:
+//  це три вигляди однієї й тієї ж області, і тримати їх поруч простіше,
+//  ніж розкидати умови по батьківському компоненту.
+// ============================================================
+
+interface Props {
+  products: Product[];
+  loading: boolean;
+  loadingMore: boolean;
+  error: boolean;
+  hasMore: boolean;
+  onLoadMore: () => void;
+  onRetry: () => void;
+  onAddToCart: (product: Product) => void;
+}
+
+export default function ProductGrid({
+  products,
+  loading,
+  loadingMore,
+  error,
+  hasMore,
+  onLoadMore,
+  onRetry,
+  onAddToCart,
+}: Props) {
+  const { language } = useLanguage();
+  const copy = CATALOG_COPY[language];
+
+  if (loading) return <ProductGridSkeleton />;
+
+  // Помилку показуємо, лише коли показувати більше нічого. Якщо частина
+  // товарів уже на екрані, забирати їх через невдале «Показати ще» —
+  // покарання за клік.
+  if (error && products.length === 0) {
+    return (
+      <div className={styles.state}>
+        <p className={styles.stateTitle}>{copy.errorTitle}</p>
+        <button className={styles.stateButton} type="button" onClick={onRetry}>
+          {copy.errorAction}
+        </button>
+      </div>
+    );
+  }
+
+  if (products.length === 0) {
+    return (
+      <div className={styles.state}>
+        <p className={styles.stateTitle}>{copy.emptyTitle}</p>
+        <Link className={styles.stateButton} to="/catalog">
+          {copy.emptyAction}
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className={styles.grid}>
+        {products.map((product) => (
+          <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} />
+        ))}
+      </div>
+
+      {error && (
+        <p className={styles.inlineError} role="status">
+          {copy.errorTitle}
+        </p>
+      )}
+
+      {hasMore && (
+        <div className={styles.loadMoreRow}>
+          <button
+            className={styles.loadMoreButton}
+            type="button"
+            onClick={onLoadMore}
+            disabled={loadingMore}
+          >
+            {loadingMore ? copy.loadingMore : copy.loadMore}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

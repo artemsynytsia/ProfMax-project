@@ -15,4 +15,7 @@ export interface Product {
   priceNote?: string;            // "від 4 200 грн / м²"
   inStock: boolean;
   categoryId: string;
+  /** Слаг підкатегорії. У базі лежить в product_characteristic.extra.subcategory,
+   *  тому поле опційне: старі товари можуть його не мати. */
+  subcategoryId?: string;
 }

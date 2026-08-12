@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import styles from './CatalogMenu.module.css';
+import CategoryTabs from '../../pages/customer/catalog/CategoryTabs';
+
+// ============================================================
+//  CatalogMenu — кнопка «Каталог» у шапці з випадайкою категорій
+//
+//  Панель показується при наведенні на десктопі. Мобільного варіанту в
+//  неї немає й не треба: без курсора наведення не існує, тому там
+//  «Каталог» лишається звичайним посиланням на /catalog — а це саме те,
+//  що потрібно пальцю.
+//
+//  Сама кнопка теж завжди посилання, а не перемикач: клік має вести в
+//  каталог і на телефоні, і на комп'ютері однаково.
+// ============================================================
+
+/** Скільки чекаємо перед закриттям після того, як курсор пішов.
+ *  Без цієї паузи меню гасне, поки курсор їде від кнопки до панелі. */
+const CLOSE_DELAY_MS = 150;
+
+interface Props {
+  /** Клас оформлення кнопки — типографіка шапки лишається за шапкою. */
+  triggerClassName: string;
+  label: string;
+}
+
+export default function CatalogMenu({ triggerClassName, label }: Props) {
+  const [open, setOpen] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const location = useLocation();
+
+  const cancelClose = useCallback(() => {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  }, []);
+
+  const openNow = useCallback(() => {
+    cancelClose();
+    setOpen(true);
+  }, [cancelClose]);
+
+  const closeSoon = useCallback(() => {
+    cancelClose();
+    closeTimer.current = setTimeout(() => setOpen(false), CLOSE_DELAY_MS);
+  }, [cancelClose]);
+
+  const closeNow = useCallback(() => {
+    cancelClose();
+    setOpen(false);
+  }, [cancelClose]);
+
+  useEffect(() => cancelClose, [cancelClose]);
+
+  // Перехід на іншу сторінку має прибирати панель: інакше вона висить
+  // поверх щойно відкритого розділу, поки курсор десь поруч.
+  useEffect(() => {
+    closeNow();
+  }, [location.pathname, location.search, closeNow]);
+
+  return (
+    <div
+      className={styles.wrapper}
+      onMouseEnter={openNow}
+      onMouseLeave={closeSoon}
+      // Фокус приходить з кнопки або з посилань усередині панелі — тому
+      // слухаємо на обгортці, а не на кожному елементі окремо.
+      onFocus={openNow}
+      onBlur={closeSoon}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') closeNow();
+      }}
+    >
+      <Link to="/catalog" className={triggerClassName}>
+        {label}
+      </Link>
+
+      {/* Панель лишається в розмітці й ховається через visibility —
+          так вона плавно з'являється й водночас випадає з порядку
+          табуляції, поки закрита (на відміну від самої лише прозорості) */}
+      <div className={`${styles.panel} ${open ? styles.panelOpen : ''}`}>
+        <CategoryTabs variant="menu" onSelect={closeNow} />
+      </div>
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ import CustomerLayout from '../layouts/customer/customerLayout';
 // Імпортуй свої сторінки, коли вони будуть готові (наприклад, HomePage)
 import Home from '../pages/customer/home/Home';
 import ChatPage from '../pages/customer/chat/ChatPage';
+import CatalogPage from '../pages/customer/catalog/CatalogPage';
 import {ProfilePage} from '../pages/shared/ProfilePage';
 
 export default function AppRoutes() {
@@ -21,9 +22,16 @@ export default function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage/>} />
-        {/* Сюди ти зможеш додавати інші сторінки покупця в майбутньому:
+
+        {/* Категорія й підрозділ — сегменти шляху, тому посилання на
+            /catalog/doors/interior можна надіслати клієнту як є.
+            Невідомі слаги сторінка сама зводить на рівень вище. */}
         <Route path="/catalog" element={<CatalogPage />} />
-        <Route path="/cart" element={<CartPage />} /> 
+        <Route path="/catalog/:category" element={<CatalogPage />} />
+        <Route path="/catalog/:category/:subcategory" element={<CatalogPage />} />
+
+        {/* Сюди ти зможеш додавати інші сторінки покупця в майбутньому:
+        <Route path="/cart" element={<CartPage />} />
         */}
       </Route>
 

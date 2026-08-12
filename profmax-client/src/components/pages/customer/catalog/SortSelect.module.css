@@ -1,0 +1,66 @@
+/* SortSelect.module.css */
+
+.wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  /* Місце під стрілку тримаємо padding'ом, бо вона лежить поверх */
+  padding: 6px 26px 6px 0;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  color: #6B6760;
+  transition: color 0.2s ease;
+}
+
+.select:hover {
+  color: #2C2A26;
+}
+
+.select:focus-visible {
+  outline: 2px solid #C8A96E;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* Розкритий список малює система, і на світлому тлі він має лишатись
+   читабельним, навіть коли сама кнопка прозора */
+.select option {
+  background: #ffffff;
+  color: #2C2A26;
+}
+
+.chevron {
+  position: absolute;
+  right: 4px;
+  width: 12px;
+  height: 8px;
+  stroke: #6B6760;
+  pointer-events: none;
+}
+
+/* ── Темна тема ── */
+:global(:root[data-theme='dark']) .select {
+  color: #9A9790;
+}
+
+:global(:root[data-theme='dark']) .select:hover {
+  color: #E8E6E1;
+}
+
+:global(:root[data-theme='dark']) .select option {
+  background: #242526;
+  color: #E8E6E1;
+}
+
+:global(:root[data-theme='dark']) .chevron {
+  stroke: #9A9790;
+}

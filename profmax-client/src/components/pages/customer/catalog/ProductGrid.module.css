@@ -1,0 +1,116 @@
+/* ProductGrid.module.css */
+
+.grid {
+  display: grid;
+  /* Кількість колонок не задана числом: сітка сама вирішує, скільки їх
+     вміститься. Так один і той самий код дає 3 колонки на моніторі,
+     2 на планшеті й 1 на телефоні. */
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+/* ── Порожньо / помилка ── */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 72px 24px;
+  text-align: center;
+}
+
+.stateTitle {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  color: #2C2A26;
+  margin: 0;
+}
+
+.stateButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 32px;
+  border: none;
+  border-radius: 50px;
+  background: #C8A96E;
+  color: #F9F7F4;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 2px 2px 10px 0 #C8A96E60;
+  transition: background-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+}
+
+.stateButton:hover {
+  background: #d4b97e;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 26px 0 #C8A96E70;
+}
+
+.stateButton:active {
+  transform: translateY(-1px);
+  box-shadow: 2px 2px 10px 0 #C8A96E60;
+}
+
+/* Помилка довантаження — товари на екрані лишаються, тому це рядок під
+   сіткою, а не екран замість неї */
+.inlineError {
+  margin: 24px 0 0;
+  text-align: center;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  color: #8a2020;
+}
+
+/* ── Показати ще ── */
+.loadMoreRow {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0 8px;
+}
+
+.loadMoreButton {
+  padding: 12px 40px;
+  border: 1px solid #C8A96E;
+  border-radius: 50px;
+  background: transparent;
+  color: #2C2A26;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.loadMoreButton:hover:not(:disabled) {
+  background: #C8A96E;
+  color: #F9F7F4;
+}
+
+.loadMoreButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ── Темна тема ── */
+:global(:root[data-theme='dark']) .stateTitle {
+  color: #E8E6E1;
+}
+
+:global(:root[data-theme='dark']) .loadMoreButton {
+  color: #E8E6E1;
+}
+
+:global(:root[data-theme='dark']) .inlineError {
+  color: #e08a8a;
+}

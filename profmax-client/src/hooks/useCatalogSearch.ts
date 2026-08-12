@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useState } from 'react';
+import { searchProducts } from '../lib/catalog.api';
+import { PAGE_SIZE } from '../type/catalog';
+import type { CategorySlug, SortOption } from '../type/catalog';
+import type { Product } from '../type/product';
+
+// ============================================================
+//  useCatalogSearch — завантаження товарів під поточний зріз каталогу
+//
+//  Приймає прості значення, а не об'єкт: об'єкт створювався б новим на
+//  кожен рендер сторінки й ганяв би ефект по колу.
+// ============================================================
+
+interface Params {
+  category?: CategorySlug;
+  subcategory?: string;
+  sort: SortOption;
+}
+
+interface Result {
+  products: Product[];
+  total: number;
+  /** Перше завантаження зрізу — показуємо скелетони замість сітки. */
+  loading: boolean;
+  /** Довантаження наступної сторінки — сітка лишається на місці. */
+  loadingMore: boolean;
+  error: boolean;
+  hasMore: boolean;
+  loadMore: () => void;
+  retry: () => void;
+}
+
+export function useCatalogSearch({ category, subcategory, sort }: Params): Result {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState(false);
+  // Змінюється на кнопці «Спробувати ще раз» — інших причин перезапустити
+  // ефект з тими самими параметрами немає.
+  const [attempt, setAttempt] = useState(0);
+
+  // Зміна зрізу починає список спочатку. Скидаємо offset прямо під час
+  // рендеру, а не в ефекті: ефект спрацював би вже після того, як
+  // завантаження встигло піти зі старим offset, і ми б дарма сходили на
+  // сервер за сторінкою, якої в новому розділі ніхто не просив.
+  const sliceKey = `${category ?? ''}/${subcategory ?? ''}/${sort}`;
+  const [renderedSlice, setRenderedSlice] = useState(sliceKey);
+  if (renderedSlice !== sliceKey) {
+    setRenderedSlice(sliceKey);
+    setOffset(0);
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const isFirstPage = offset === 0;
+
+    if (isFirstPage) setLoading(true);
+    else setLoadingMore(true);
+    setError(false);
+
+    searchProducts(
+      { category, subcategory, sort, limit: PAGE_SIZE, offset },
+      controller.signal,
+    )
+      .then((result) => {
+        if (controller.signal.aborted) return;
+
+        setTotal(result.total);
+        setProducts((previous) => {
+          if (isFirstPage) return result.products;
+
+          // Дублікати можливі і від повторного ефекту в StrictMode, і від
+          // товару, що зсунувся між сторінками, поки клієнт гортав.
+          const seen = new Set(previous.map((product) => product.id));
+          return [...previous, ...result.products.filter((product) => !seen.has(product.id))];
+        });
+      })
+      .catch(() => {
+        // Скасований запит — не помилка: користувач просто перемкнув розділ,
+        // і його відповідь зараз уже нікому не потрібна.
+        if (controller.signal.aborted) return;
+        setError(true);
+      })
+      .finally(() => {
+        if (controller.signal.aborted) return;
+        setLoading(false);
+        setLoadingMore(false);
+      });
+
+    return () => controller.abort();
+  }, [category, subcategory, sort, offset, attempt]);
+
+  const loadMore = useCallback(() => {
+    setOffset((previous) => previous + PAGE_SIZE);
+  }, []);
+
+  const retry = useCallback(() => {
+    setAttempt((previous) => previous + 1);
+  }, []);
+
+  return {
+    products,
+    total,
+    loading,
+    loadingMore,
+    error,
+    hasMore: products.length < total,
+    loadMore,
+    retry,
+  };
+}
