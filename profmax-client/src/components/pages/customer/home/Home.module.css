@@ -549,25 +549,29 @@
     max-width: 100%;
   }
 
-  /* Кнопки стоять одна навпроти одної і ділять ширину навпіл */
+  /* Кнопки стоять одна навпроти одної, а пара — по центру екрана */
   .ctaRow {
     flex-direction: row;
     align-items: stretch;
     flex-wrap: nowrap;
+    justify-content: center;
     gap: 8px;
     width: 100%;
   }
 
   .ctaButton,
   .ctaSecondary {
-    /* flex-basis: 0 — обидві однакової ширини незалежно від довжини
-       тексту, інакше довша кнопка перетягувала б простір на себе */
-    flex: 1 1 0;
+    /* Раніше було flex: 1 1 0 — кнопки розтягувалися на всю ширину, і
+       центрувати їх було нічим. Тепер вони за розміром вмісту, тому
+       justify-content на рядку ставить пару посередині. */
+    flex: 0 1 auto;
     width: auto;
     min-width: 0;
     justify-content: center;
     font-size: 16px;
-    padding: 12px 8px;
+    /* Менші внутрішні відступи: було 12px 8px + мінімальна висота 54px */
+    min-height: 46px;
+    padding: 9px 10px;
     gap: 6px;
   }
 
