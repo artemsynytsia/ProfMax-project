@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "./ChatPage.module.css";
-import ProfileIcon from "../../../../assets/icons/profile.svg?react";
-import ChevronIcon from "../../../../assets/icons/chevron.svg?react";
+import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
+import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react";
+import ManagerIcon from "../../../../assets/icons/manager.svg?react";
+import WorkerIcon from "../../../../assets/icons/worker.svg?react";
+import SendIcon from "../../../../assets/icons/send.svg?react";
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import { useUser } from "../../../../hooks/useUser";
+import { useTheme } from "../../../../hooks/useTheme";
 import { apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
 import { ChatMessagesSkeleton } from "../../../shared/Skeletons";
@@ -25,11 +29,12 @@ type Section = "manager" | "worker";
 
 export default function ChatPage() {
   const { user } = useUser();
+  const theme = useTheme();
   const { onMessage, markThreadRead } = useChatSocket();
 
   const [supportThread, setSupportThread] = useState<ChatThread | null>(null);
   const [orderThread, setOrderThread] = useState<ChatThread | null>(null);
-  const [expandedSection, setExpandedSection] = useState<Section>("manager");
+  const [activeTab, setActiveTab] = useState<Section>("manager");
   const [messages, setMessages] = useState<Record<number, ChatMessage[]>>({});
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -57,7 +62,7 @@ export default function ChatPage() {
     loadThreads();
   }, [loadThreads]);
 
-  const activeThread = expandedSection === "manager" ? supportThread : orderThread;
+  const activeThread = activeTab === "manager" ? supportThread : orderThread;
 
   // ── Підвантажуємо/опитуємо повідомлення активного треду ──
   const loadMessages = useCallback(async (threadId: number) => {
@@ -121,10 +126,10 @@ export default function ChatPage() {
       if (!thread) {
         const created = await apiFetch<{ threadId: number }>("/api/chat/threads", {
           method: "POST",
-          body: JSON.stringify(expandedSection === "worker" && orderThread?.order_id ? { orderId: orderThread.order_id } : {}),
+          body: JSON.stringify(activeTab === "worker" && orderThread?.order_id ? { orderId: orderThread.order_id } : {}),
         });
-        thread = { id: created.threadId, customer_id: null, order_id: null, thread_type: expandedSection === "manager" ? "support" : "order", status: "open", employee_id: null };
-        if (expandedSection === "manager") setSupportThread(thread);
+        thread = { id: created.threadId, customer_id: null, order_id: null, thread_type: activeTab === "manager" ? "support" : "order", status: "open", employee_id: null };
+        if (activeTab === "manager") setSupportThread(thread);
         else setOrderThread(thread);
       }
 
@@ -144,16 +149,26 @@ export default function ChatPage() {
     }
   };
 
-  const renderMessages = (threadId: number | undefined) => {
-    const list = threadId ? messages[threadId] ?? [] : [];
+  const isComposerDisabled = isLoadingThreads || (activeTab === "worker" && !orderThread);
+
+  const renderConversation = () => {
     // Поки треди ще їдуть з сервера, невідомо чи розмова порожня —
     // показувати "повідомлень немає" в цей момент було б брехнею.
-    if (isLoadingThreads) {
-      return <ChatMessagesSkeleton />;
+    if (isLoadingThreads) return <ChatMessagesSkeleton />;
+
+    if (activeTab === "worker" && !orderThread) {
+      return (
+        <p className={styles.emptyMessages}>
+          Розмова з майстром з'явиться, коли буде оформлено заявку на замір.
+        </p>
+      );
     }
+
+    const list = activeThread ? messages[activeThread.id] ?? [] : [];
     if (!list.length) {
       return <p className={styles.emptyMessages}>Повідомлень поки немає — напишіть перше!</p>;
     }
+
     return (
       <div className={styles.messageList}>
         {list.map((m) => (
@@ -174,70 +189,81 @@ export default function ChatPage() {
 
   return (
     <div className={styles.chatPage}>
-      <div className={styles.chatHeader}>
+      <header className={styles.chatHeader}>
+        {theme === "dark" ? (
+          <LogoDarkIcon className={styles.logo} />
+        ) : (
+          <LogoLightIcon className={styles.logo} />
+        )}
+
         <div className={styles.chatHeaderText}>
-          <div className={styles.logoRow}>
-            <span className={styles.logoIcon}>🏠</span>
-            <span className={styles.logoText}>
-              <span className={styles.logoAccentP}>P</span>rof<span className={styles.logoAccentM}>M</span>ax
-            </span>
-          </div>
           <h1 className={styles.title}>
             Виникли запитання{user?.name ? `, ${user.name}` : ""}?
           </h1>
           <p className={styles.subtitle}>Наш працівник зв'яжеться з вами якомога швидше!</p>
         </div>
-        <ManagerCharacter width={180} height={140} />
-      </div>
 
-      <div className={styles.sections}>
-        <div className={styles.section}>
-          <button
-            type="button"
-            className={styles.sectionToggle}
-            onClick={() => setExpandedSection("manager")}
-            aria-expanded={expandedSection === "manager"}
-          >
-            <ProfileIcon className={styles.sectionIcon} />
-            <span>Менеджер</span>
-            <ChevronIcon
-              className={`${styles.sectionChevron} ${expandedSection === "manager" ? styles.sectionChevronOpen : ""}`}
-            />
-          </button>
-          {expandedSection === "manager" && (
-            <div className={styles.sectionBody}>{renderMessages(supportThread?.id)}</div>
-          )}
+        {/* Менший за 180x140 з попередньої версії: персонаж стоїть у шапці,
+            і кожен його піксель висоти забирається в самої розмови. */}
+        <div className={styles.character}>
+          <ManagerCharacter width={150} height={112} />
         </div>
+      </header>
 
-        <div className={styles.section}>
-          <button
-            type="button"
-            className={`${styles.sectionToggle} ${!orderThread ? styles.sectionToggleDisabled : ""}`}
-            onClick={() => orderThread && setExpandedSection("worker")}
-            aria-expanded={expandedSection === "worker"}
-            disabled={!orderThread}
-          >
-            <ProfileIcon className={styles.sectionIcon} />
-            <span>Майстер</span>
-          </button>
-          {!orderThread && (
-            <p className={styles.sectionHint}>З'явиться, коли буде оформлено заявку на замір</p>
-          )}
-          {expandedSection === "worker" && orderThread && (
-            <div className={styles.sectionBody}>{renderMessages(orderThread.id)}</div>
-          )}
-        </div>
-      </div>
+      {/* Розмови як один ряд вкладок, а не список, що розгортається:
+          їх завжди рівно дві, і показувати обидві стрічки водночас
+          немає сенсу — писати все одно можна лише в одну. */}
+      <nav className={styles.tabs} aria-label="Розмови">
+        <button
+          type="button"
+          className={`${styles.tab} ${activeTab === "manager" ? styles.tabActive : ""}`}
+          onClick={() => setActiveTab("manager")}
+          aria-current={activeTab === "manager" ? "true" : undefined}
+        >
+          <ManagerIcon className={styles.tabIcon} aria-hidden="true" />
+          <span>Менеджер</span>
+        </button>
 
-      <form className={styles.messageBar} onSubmit={handleSend}>
-        <span className={styles.messageBarPlus}>+</span>
+        <button
+          type="button"
+          className={`${styles.tab} ${activeTab === "worker" ? styles.tabActive : ""}`}
+          onClick={() => setActiveTab("worker")}
+          aria-current={activeTab === "worker" ? "true" : undefined}
+          disabled={!orderThread}
+          title={orderThread ? undefined : "З'явиться, коли буде оформлено заявку на замір"}
+        >
+          <WorkerIcon className={styles.tabIcon} aria-hidden="true" />
+          <span>Майстер</span>
+        </button>
+      </nav>
+
+      <div className={styles.conversation}>{renderConversation()}</div>
+
+      <form className={styles.composer} onSubmit={handleSend}>
+        {/* Прикріплення файлів ще немає, тому це саме значок, а не кнопка:
+            клікабельний плюс, який нічого не робить, дратує більше, ніж
+            його відсутність. */}
+        <span className={styles.composerPlus} aria-hidden="true">+</span>
+
         <input
           type="text"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={`Напишіть нашому ${expandedSection === "worker" ? "майстру" : "менеджеру"}`}
-          disabled={isLoadingThreads || (expandedSection === "worker" && !orderThread)}
+          placeholder={`Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`}
+          disabled={isComposerDisabled}
+          aria-label={`Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`}
         />
+
+        {/* Раніше кнопки не було зовсім — надіслати можна було лише Enter,
+            що на телефоні майже глухий кут. */}
+        <button
+          type="submit"
+          className={styles.sendButton}
+          disabled={isComposerDisabled || !draft.trim() || isSending}
+          aria-label="Надіслати"
+        >
+          <SendIcon className={styles.sendIcon} />
+        </button>
       </form>
     </div>
   );
