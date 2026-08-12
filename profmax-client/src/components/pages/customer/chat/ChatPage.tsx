@@ -201,9 +201,18 @@ export default function ChatPage() {
           >
             {m.attachment_url && (
               m.attachment_type === "video" ? (
-                <video className={styles.attachment} src={`${API_BASE}${m.attachment_url}`} controls />
+                <video className={styles.attachmentVideo} src={`${API_BASE}${m.attachment_url}`} controls preload="metadata" />
               ) : (
-                <img className={styles.attachment} src={`${API_BASE}${m.attachment_url}`} alt="" loading="lazy" />
+                // Клік відкриває оригінал: у бульбашці фото стиснуте до
+                // 340px, а замір чи дефект часто треба роздивитись
+                <a
+                  className={styles.attachmentLink}
+                  href={`${API_BASE}${m.attachment_url}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <img className={styles.attachment} src={`${API_BASE}${m.attachment_url}`} alt="Вкладення" loading="lazy" />
+                </a>
               )
             )}
             {m.message && <p>{m.message}</p>}

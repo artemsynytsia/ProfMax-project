@@ -244,13 +244,31 @@
   opacity: 0.7;
 }
 
-/* Вкладення в бульбашці */
+/* Вкладення в бульбашці.
+   Ні width: 100%, ні object-fit: cover тут немає навмисно: перше
+   розтягувало б вертикальне фото, а друге — обрізало його під
+   прямокутник. Задаємо лише стелю, а пропорції лишаємо як у файлі. */
 .attachment {
   display: block;
-  width: 100%;
-  max-width: 280px;
-  max-height: 320px;
-  object-fit: cover;
+  max-width: 100%;
+  max-height: 340px;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+}
+
+/* Показане в бульбашці зображення — зменшена копія; клік відкриває
+   оригінал у повній роздільності */
+.attachmentLink {
+  display: block;
+  margin-bottom: 6px;
+  cursor: zoom-in;
+}
+
+.attachmentVideo {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
   border-radius: 10px;
   margin-bottom: 6px;
 }

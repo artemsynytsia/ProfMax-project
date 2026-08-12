@@ -18,8 +18,9 @@
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
-const uploadChat = require('../middleware/uploadChat');
-const { attachmentKind } = require('../middleware/uploadChat');
+const { attachmentKind, singleAttachment } = require('../middleware/uploadChat');
+const attachmentRateLimit = require('../middleware/attachmentRateLimit');
+const { recordUpload } = require('../middleware/attachmentRateLimit');
 const { emitNewMessage, isUserOnline } = require('../sockets/chat');
 const { sendToUser } = require('../push');
 
@@ -248,7 +249,9 @@ async function notifyOfflineParticipants(io, thread, message, sender) {
 // ─── НАДІСЛАТИ ПОВІДОМЛЕННЯ ─────────────────────────────────────
 // uploadChat.single проходить і для звичайного JSON — без multipart він
 // просто нічого не робить, тому окремого маршруту під текст не треба.
-router.post('/threads/:threadId/messages', auth, uploadChat.single('attachment'), async (req, res, next) => {
+// Порядок middleware важливий: auth дає req.user, ліміт спирається на
+// нього і відмовляє ще до запису файлу, і аж потім multer пише на диск.
+router.post('/threads/:threadId/messages', auth, attachmentRateLimit, singleAttachment, async (req, res, next) => {
   try {
     const { threadId } = req.params;
     const { message } = req.body;
@@ -273,6 +276,10 @@ router.post('/threads/:threadId/messages', auth, uploadChat.single('attachment')
        RETURNING id, sender_id, sender_role, message, created_at, attachment_url, attachment_type`,
       [threadId, req.user.id, req.user.role, text, attachmentUrl, attachmentType]
     );
+
+    // Слот ліміту витрачаємо лише коли файл справді записаний і рядок
+    // створений — невдала спроба квоту не з'їдає.
+    if (req.file) recordUpload(req.user);
 
     const io = req.app.get('io');
     if (io) emitNewMessage(io, thread, rows[0]);

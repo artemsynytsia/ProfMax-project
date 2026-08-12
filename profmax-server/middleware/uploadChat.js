@@ -36,9 +36,11 @@ const storage = multer.diskStorage({
   },
 });
 
+const MAX_MB = 50;
+
 const uploadChat = multer({
   storage,
-  limits: { fileSize: 50 * 1024 * 1024 },
+  limits: { fileSize: MAX_MB * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!attachmentKind(file.mimetype)) {
       return cb(new Error('Дозволені лише зображення (PNG, JPEG, WebP, GIF) та відео (MP4, WebM, MOV)'));
@@ -47,5 +49,26 @@ const uploadChat = multer({
   },
 });
 
+/**
+ * Обгортка над uploadChat.single, яка перекладає помилки multer.
+ *
+ * Без неї вони летять у глобальний обробник, а там немає ні err.status,
+ * ні української мови — клієнт отримував би 500 і "File too large"
+ * замість зрозумілого пояснення, що саме не так.
+ */
+function singleAttachment(req, res, next) {
+  uploadChat.single('attachment')(req, res, (err) => {
+    if (!err) return next();
+
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: `Файл завеликий — максимум ${MAX_MB} МБ` });
+    }
+    // fileFilter кидає звичайний Error із уже готовим текстом
+    return res.status(415).json({ error: err.message || 'Не вдалося прийняти файл' });
+  });
+}
+
 module.exports = uploadChat;
 module.exports.attachmentKind = attachmentKind;
+module.exports.singleAttachment = singleAttachment;
+module.exports.MAX_MB = MAX_MB;
