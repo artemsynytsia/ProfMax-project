@@ -6,6 +6,11 @@
   --accent: #3b4a3f;
   --surface: #ffffff;
   --surface-muted: #ede8e0;
+  /* Ті самі кольори, що й у форми входу співробітника: зелений акцент на
+     світлій підкладці для дії-підтвердження, цегляний — для руйнівної */
+  --tint: #e8f0ea;
+  --danger: #8a2020;
+  --danger-tint: rgba(138, 32, 32, 0.14);
 
   display: flex;
   flex-direction: column;
@@ -14,16 +19,20 @@
      змушував би водити очима через увесь екран заради 3-4 слів. */
   width: 100%;
   max-width: 900px;
-  margin: 0 auto;
+  /* Від'ємне поле знизу з'їдає padding-bottom: 48px у <main>. Без нього
+     проміжок до підвалу складався з наших 24px і тих 48 — виходило 72.
+     Той самий прийом, що й margin-right у ряді товарів на головній. */
+  margin: 0 auto -48px;
+  /* Нижні 24px — увесь проміжок між полем вводу й підвалом сайту */
   padding: 32px 0 24px;
   /* Саме height, а не min-height: поки висота не обмежена зверху,
      контейнер росте разом із розмовою, і overflow у .conversation ніколи
      не спрацьовує — замість стрічки прокручується вся сторінка разом із
-     шапкою. 166px — заміряна службова висота застосунку навколо сторінки:
-     шапка 57 + підвал 61 + нижній відступ main 48.
+     шапкою. 118px = шапка 57 + підвал 61; нижній відступ main тут не
+     віднімаємо, бо його вже скасовує від'ємне поле вище.
      min-height лишається запобіжником для низьких вікон: там сторінка
      чесно прокрутиться, а не обріже вміст. */
-  height: calc(100vh - 166px);
+  height: calc(100vh - 118px);
   min-height: 460px;
   background: var(--page);
   color: var(--text);
@@ -37,6 +46,9 @@
   --accent: #5a7a5f;
   --surface: #242526;
   --surface-muted: #242526;
+  --tint: #1e2e20;
+  --danger: #e08a8a;
+  --danger-tint: rgba(224, 138, 138, 0.16);
 }
 
 /* ── Шапка ── */
@@ -206,9 +218,16 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
   overflow-y: auto;
   padding: 4px 0;
+}
+
+/* Притискаємо стрічку до низу через auto-відступ, а не через
+   justify-content: flex-end на самому контейнері. З flex-end вміст, що
+   не вміщається, вилазить за ВЕРХНІЙ край, і доскролити до перших
+   повідомлень неможливо — вони просто недосяжні. */
+.messageList {
+  margin-top: auto;
 }
 
 
@@ -223,12 +242,100 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  /* flex-shrink: 0 — інакше стрічка стискається під контейнер замість
+     того, щоб виходити за нього й давати прокрутку */
+  flex-shrink: 0;
+}
+
+/* Обгортка бульбашки: тримає під нею меню дій і задає, з якого боку
+   стоїть саме повідомлення */
+.bubbleRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 72%;
+}
+
+.bubbleRowMine {
+  align-self: flex-end;
+  align-items: flex-end;
 }
 
 .bubble {
-  max-width: 72%;
+  max-width: 100%;
   padding: 10px 14px;
   border-radius: 16px;
+  /* Утримання пальцем не має виділяти текст і викликати системне меню
+     копіювання — інакше воно перекриє наше */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Повідомлення, яке зараз правиться, підсвічене — щоб було видно, до
+   чого саме стосується текст у полі вводу */
+.bubbleEditing {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.editedMark {
+  opacity: 0.85;
+}
+
+/* ── Меню дій над повідомленням ── */
+.messageActions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(26, 18, 8, 0.16);
+  animation: actionsPop 0.16s ease;
+}
+
+@keyframes actionsPop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.messageAction {
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+/* Кольори взяті з форми входу співробітника: підтверджувальна дія
+   зеленим акцентом, руйнівна — цегляним */
+.messageActionEdit {
+  background: var(--tint);
+  color: var(--accent);
+}
+
+.messageActionDelete {
+  border-color: var(--danger);
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .messageAction:hover {
+    filter: brightness(0.95);
+  }
+}
+
+:global(:root[data-theme='dark']) .messageActions {
+  background: #2e2f30;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
 .bubble p {
@@ -274,14 +381,12 @@
 }
 
 .bubbleMine {
-  align-self: flex-end;
   background: var(--accent);
   color: #f9f7f4;
   border-bottom-right-radius: 4px;
 }
 
 .bubbleTheirs {
-  align-self: flex-start;
   background: var(--surface-muted);
   color: var(--text);
   border-bottom-left-radius: 4px;
@@ -306,6 +411,35 @@
 
 .fileInput {
   display: none;
+}
+
+/* Смужка режиму редагування — той самий зелений акцент, що й у кнопці
+   «Редагувати», щоб зв'язок між ними читався одразу */
+.editingBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 620px;
+  padding: 8px 16px;
+  background: var(--tint);
+  border-radius: 12px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.editingCancel {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
 }
 
 /* Чіп обраного, але ще не надісланого файлу */
@@ -456,7 +590,12 @@
 @media (max-width: 640px) {
   .chatPage {
     gap: 14px;
-    padding: 18px 0 12px;
+    /* Знизу менше за десктопні 24px: там ще нижня навігація, і зайвий
+       відступ відсував би поле вводу від великого пальця */
+    padding: 18px 0 8px;
+    /* На мобільному padding-bottom у <main> не скасовуємо: ці 96px
+       тримають контент над фіксованою нижньою навігацією */
+    margin: 0 auto;
     /* Знизу ще й фіксований нижній навбар, тому вільної висоти менше */
     height: calc(100vh - 240px);
     min-height: 380px;
@@ -476,8 +615,10 @@
     flex: 1 1 auto;
   }
 
+  /* 140px — рівно як .logoImage у профілі, щоб лого на телефоні мало
+     однаковий розмір на обох сторінках */
   .logo {
-    width: 130px;
+    width: 140px;
   }
 
   .title {

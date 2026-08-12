@@ -9,19 +9,28 @@
 //               'support' — загальна підтримка клієнта (без замовлення)
 //               'internal'— робітник ↔ менеджер, без клієнта
 //
-//  GET  /api/chat/threads                — мої розмови (для менеджера — ВСІ)
-//  POST /api/chat/threads                — знайти або створити тред
-//  GET  /api/chat/threads/:id/messages   — повідомлення треду
-//  POST /api/chat/threads/:id/messages   — надіслати повідомлення
+//  GET    /api/chat/threads                        — мої розмови (менеджеру — ВСІ)
+//  POST   /api/chat/threads                        — знайти або створити тред
+//  GET    /api/chat/threads/:id/messages           — повідомлення треду
+//  POST   /api/chat/threads/:id/messages           — надіслати повідомлення
+//  PATCH  /api/chat/threads/:id/messages/:msgId    — змінити своє повідомлення
+//  DELETE /api/chat/threads/:id/messages/:msgId    — видалити своє повідомлення
 // ============================================================
 
 const router = require('express').Router();
+const fs     = require('fs');
+const path   = require('path');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const { attachmentKind, singleAttachment } = require('../middleware/uploadChat');
 const attachmentRateLimit = require('../middleware/attachmentRateLimit');
 const { recordUpload } = require('../middleware/attachmentRateLimit');
-const { emitNewMessage, isUserOnline } = require('../sockets/chat');
+const {
+  emitNewMessage,
+  emitMessageUpdated,
+  emitMessageDeleted,
+  isUserOnline,
+} = require('../sockets/chat');
 const { sendToUser } = require('../push');
 
 // ─── Перевірка доступу користувача до треду ───────────────────
@@ -193,7 +202,7 @@ router.get('/threads/:threadId/messages', auth, async (req, res, next) => {
 
     const { rows } = await pool.query(
       `SELECT id, sender_id, sender_role, message, created_at,
-              attachment_url, attachment_type
+              attachment_url, attachment_type, edited_at
        FROM chat_message
        WHERE thread_id = $1 AND id > $2
        ORDER BY created_at ASC`,
@@ -201,6 +210,91 @@ router.get('/threads/:threadId/messages', auth, async (req, res, next) => {
     );
 
     res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── Спільна перевірка для редагування та видалення ─────────────────
+// Правити й видаляти можна лише СВОЄ повідомлення. Менеджер має доступ
+// до всіх розмов, але це право читати чужу переписку, а не переписувати
+// її — інакше в клієнта не було б жодної гарантії, що показане на
+// екрані сказав саме він.
+async function loadOwnMessage(threadId, messageId, user) {
+  const { thread, allowed } = await loadThreadWithAccess(threadId, user);
+  if (!thread) return { error: { status: 404, message: 'Розмову не знайдено' } };
+  if (!allowed) return { error: { status: 403, message: 'Доступ заборонено' } };
+
+  const { rows } = await pool.query(
+    `SELECT * FROM chat_message WHERE id = $1 AND thread_id = $2`,
+    [messageId, threadId]
+  );
+  if (!rows.length) return { error: { status: 404, message: 'Повідомлення не знайдено' } };
+
+  const message = rows[0];
+  const isAuthor = message.sender_id === user.id && message.sender_role === user.role;
+  if (!isAuthor) return { error: { status: 403, message: 'Можна змінювати лише власні повідомлення' } };
+
+  return { thread, message };
+}
+
+// ─── РЕДАГУВАТИ ПОВІДОМЛЕННЯ ────────────────────────────────────────
+router.patch('/threads/:threadId/messages/:messageId', auth, async (req, res, next) => {
+  try {
+    const { threadId, messageId } = req.params;
+    const text = req.body?.message?.trim() || '';
+
+    const { thread, message, error } = await loadOwnMessage(threadId, messageId, req.user);
+    if (error) return res.status(error.status).json({ error: error.message });
+
+    // Текст можна прибрати повністю лише коли лишається вкладення —
+    // те саме правило, що й у CHECK на рівні бази.
+    if (!text && !message.attachment_url) {
+      return res.status(400).json({ error: 'Повідомлення не може бути порожнім' });
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE chat_message
+       SET message = $1, edited_at = now()
+       WHERE id = $2
+       RETURNING id, sender_id, sender_role, message, created_at,
+                 attachment_url, attachment_type, edited_at`,
+      [text, messageId]
+    );
+
+    const io = req.app.get('io');
+    if (io) emitMessageUpdated(io, thread, rows[0]);
+
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── ВИДАЛИТИ ПОВІДОМЛЕННЯ ──────────────────────────────────────────
+router.delete('/threads/:threadId/messages/:messageId', auth, async (req, res, next) => {
+  try {
+    const { threadId, messageId } = req.params;
+
+    const { thread, message, error } = await loadOwnMessage(threadId, messageId, req.user);
+    if (error) return res.status(error.status).json({ error: error.message });
+
+    await pool.query('DELETE FROM chat_message WHERE id = $1', [messageId]);
+
+    // Файл теж прибираємо: інакше на диску назавжди лишалося б відео,
+    // на яке вже ніщо не посилається.
+    if (message.attachment_url) {
+      const filePath = path.join(__dirname, '..', message.attachment_url.replace(/^\//, ''));
+      fs.promises.unlink(filePath).catch((err) => {
+        // Немає файлу — не привід валити видалення повідомлення
+        if (err.code !== 'ENOENT') console.error('❌ Не вдалося видалити вкладення:', err.message);
+      });
+    }
+
+    const io = req.app.get('io');
+    if (io) emitMessageDeleted(io, thread, Number(messageId));
+
+    res.json({ id: Number(messageId) });
   } catch (err) {
     next(err);
   }

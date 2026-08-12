@@ -30,7 +30,7 @@ type Section = "manager" | "worker";
 export default function ChatPage() {
   const { user } = useUser();
   const theme = useTheme();
-  const { onMessage, markThreadRead } = useChatSocket();
+  const { onMessage, onMessageUpdated, onMessageDeleted, markThreadRead } = useChatSocket();
 
   const [supportThread, setSupportThread] = useState<ChatThread | null>(null);
   const [orderThread, setOrderThread] = useState<ChatThread | null>(null);
@@ -41,8 +41,14 @@ export default function ChatPage() {
   const [isSending, setIsSending] = useState(false);
   const [isLoadingThreads, setIsLoadingThreads] = useState(true);
 
+  // Повідомлення, на якому зараз відкрите меню дій (утримання пальцем
+  // на мобільному, права кнопка миші на десктопі)
+  const [actionsForId, setActionsForId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Курсор "after" тримаємо в ref, а не в стані — інакше setInterval
   // ловить застаріле замикання і кожен полінг тягне ті самі повідомлення.
   const afterIdsRef = useRef<Record<number, number>>({});
@@ -111,13 +117,53 @@ export default function ChatPage() {
     });
   }, [activeThread, onMessage, markThreadRead]);
 
+  // Редагування й видалення приходять окремими подіями: звичайне
+  // опитування їх не побачить, бо тягне лише повідомлення з новішим id.
+  useEffect(() => {
+    const offUpdated = onMessageUpdated((threadId, updated) => {
+      setMessages((prev) => {
+        const existing = prev[threadId];
+        if (!existing) return prev;
+        return { ...prev, [threadId]: existing.map((m) => (m.id === updated.id ? updated : m)) };
+      });
+    });
+
+    const offDeleted = onMessageDeleted((threadId, messageId) => {
+      setMessages((prev) => {
+        const existing = prev[threadId];
+        if (!existing) return prev;
+        return { ...prev, [threadId]: existing.filter((m) => m.id !== messageId) };
+      });
+    });
+
+    return () => {
+      offUpdated();
+      offDeleted();
+    };
+  }, [onMessageUpdated, onMessageDeleted]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeThread && messages[activeThread.id]?.length]);
 
+  // Клік будь-де поза меню закриває його — окремої кнопки «закрити» не треба
+  useEffect(() => {
+    if (actionsForId === null) return;
+    const close = () => setActionsForId(null);
+    // Саме фаза спливання, без capture. React вішає свої обробники на
+    // кореневий контейнер, який лежить усередині document, тому
+    // stopPropagation у меню встигає спрацювати раніше й не дає закрити
+    // меню до того, як клік дійде до кнопки. З capture слухач document
+    // спрацьовував першим, і кнопки були недосяжні.
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [actionsForId]);
+
   // ── Надсилання повідомлення (створює тред, якщо його ще нема) ──
   const handleSend = async (event: FormEvent) => {
     event.preventDefault();
+    if (editingId !== null) return handleSaveEdit();
+
     const text = draft.trim();
     // Файл сам по собі вже зміст — підпис до нього не обов'язковий
     if ((!text && !attachment) || isSending) return;
@@ -165,6 +211,85 @@ export default function ChatPage() {
     }
   };
 
+  /** Утримання ~500 мс відкриває меню дій. Менше — і меню вискакувало б
+   *  під час звичайної прокрутки стрічки пальцем. */
+  const LONG_PRESS_MS = 500;
+
+  const startLongPress = (messageId: number) => {
+    cancelLongPress();
+    longPressTimer.current = setTimeout(() => setActionsForId(messageId), LONG_PRESS_MS);
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  useEffect(() => cancelLongPress, []);
+
+  const startEditing = (message: ChatMessage) => {
+    setActionsForId(null);
+    setEditingId(message.id);
+    setDraft(message.message);
+  };
+
+  const cancelEditing = () => {
+    setEditingId(null);
+    setDraft("");
+  };
+
+  const handleDelete = async (message: ChatMessage) => {
+    if (!activeThread) return;
+    setActionsForId(null);
+
+    // Прибираємо одразу, не чекаючи сервера: сокет-подія все одно
+    // прийде й підтвердить те саме, а затримка тут виглядає як зависання.
+    setMessages((prev) => ({
+      ...prev,
+      [activeThread.id]: (prev[activeThread.id] ?? []).filter((m) => m.id !== message.id),
+    }));
+    if (editingId === message.id) cancelEditing();
+
+    try {
+      await apiFetch(`/api/chat/threads/${activeThread.id}/messages/${message.id}`, {
+        method: "DELETE",
+      });
+    } catch {
+      // Не вийшло — повертаємо повідомлення на місце, у вихідному порядку
+      setMessages((prev) => ({
+        ...prev,
+        [activeThread.id]: [...(prev[activeThread.id] ?? []), message].sort((a, b) => a.id - b.id),
+      }));
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!activeThread || editingId === null) return;
+    const text = draft.trim();
+    const original = (messages[activeThread.id] ?? []).find((m) => m.id === editingId);
+    if (!original) return cancelEditing();
+    if (!text && !original.attachment_url) return;
+
+    setIsSending(true);
+    try {
+      const updated = await apiFetch<ChatMessage>(
+        `/api/chat/threads/${activeThread.id}/messages/${editingId}`,
+        { method: "PATCH", body: JSON.stringify({ message: text }) },
+      );
+      setMessages((prev) => ({
+        ...prev,
+        [activeThread.id]: (prev[activeThread.id] ?? []).map((m) => (m.id === updated.id ? updated : m)),
+      }));
+      cancelEditing();
+    } catch {
+      // Лишаємо режим редагування — текст користувача не зникає
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   const clearAttachment = () => {
     setAttachment(null);
     // Скидаємо і сам input: без цього повторний вибір того самого файлу
@@ -194,10 +319,25 @@ export default function ChatPage() {
 
     return (
       <div className={styles.messageList}>
-        {list.map((m) => (
+        {list.map((m) => {
+          // Правити й видаляти можна лише своє — сервер це теж перевіряє,
+          // тут просто не показуємо дій, яких усе одно не дозволять.
+          const isMine = m.sender_role === "customer";
+
+          return (
           <div
             key={m.id}
-            className={`${styles.bubble} ${m.sender_role === "customer" ? styles.bubbleMine : styles.bubbleTheirs}`}
+            className={`${styles.bubbleRow} ${isMine ? styles.bubbleRowMine : ""}`}
+          >
+          <div
+            className={`${styles.bubble} ${isMine ? styles.bubbleMine : styles.bubbleTheirs} ${
+              editingId === m.id ? styles.bubbleEditing : ""
+            }`}
+            onPointerDown={isMine ? () => startLongPress(m.id) : undefined}
+            onPointerUp={cancelLongPress}
+            onPointerLeave={cancelLongPress}
+            onPointerCancel={cancelLongPress}
+            onContextMenu={isMine ? (e) => { e.preventDefault(); setActionsForId(m.id); } : undefined}
           >
             {m.attachment_url && (
               m.attachment_type === "video" ? (
@@ -218,9 +358,34 @@ export default function ChatPage() {
             {m.message && <p>{m.message}</p>}
             <span className={styles.bubbleTime}>
               {new Date(m.created_at).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}
+              {m.edited_at && <span className={styles.editedMark}> · змінено</span>}
             </span>
           </div>
-        ))}
+
+          {actionsForId === m.id && (
+            // pointerdown зупиняємо, бо глобальний слухач закриття
+            // спрацьовує в фазі захоплення й інакше згорнув би меню
+            // раніше, ніж клік дійде до кнопки
+            <div className={styles.messageActions} onPointerDown={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className={`${styles.messageAction} ${styles.messageActionEdit}`}
+                onClick={() => startEditing(m)}
+              >
+                Редагувати
+              </button>
+              <button
+                type="button"
+                className={`${styles.messageAction} ${styles.messageActionDelete}`}
+                onClick={() => handleDelete(m)}
+              >
+                Видалити
+              </button>
+            </div>
+          )}
+          </div>
+          );
+        })}
         <div ref={messagesEndRef} />
       </div>
     );
@@ -284,6 +449,15 @@ export default function ChatPage() {
       <div className={styles.conversation}>{renderConversation()}</div>
 
       <div className={styles.composerArea}>
+        {editingId !== null && (
+          <div className={styles.editingBanner}>
+            <span>Редагування повідомлення</span>
+            <button type="button" className={styles.editingCancel} onClick={cancelEditing}>
+              Скасувати
+            </button>
+          </div>
+        )}
+
         {/* Обране, але ще не надіслане вкладення. Показуємо його до поля
             вводу, щоб було видно, що саме поїде разом із підписом. */}
         {attachment && (
@@ -310,11 +484,13 @@ export default function ChatPage() {
             tabIndex={-1}
           />
 
+          {/* Під час редагування вкладення не міняємо — правиться лише
+              текст, тому плюс тут був би оманливим */}
           <button
             type="button"
             className={styles.composerPlus}
             onClick={() => fileInputRef.current?.click()}
-            disabled={isComposerDisabled}
+            disabled={isComposerDisabled || editingId !== null}
             aria-label="Прикріпити фото або відео"
             title="Прикріпити фото або відео"
           >
@@ -325,9 +501,17 @@ export default function ChatPage() {
             type="text"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder={`Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`}
+            placeholder={
+              editingId !== null
+                ? "Змініть повідомлення"
+                : `Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`
+            }
             disabled={isComposerDisabled}
-            aria-label={`Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`}
+            aria-label={
+              editingId !== null
+                ? "Змініть повідомлення"
+                : `Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`
+            }
           />
 
           {/* Раніше кнопки не було зовсім — надіслати можна було лише Enter,

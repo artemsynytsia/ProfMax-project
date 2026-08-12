@@ -46,15 +46,36 @@ function initChatSocket(httpServer, corsOptions) {
   return io;
 }
 
-// ─── Розіслати нове повідомлення учасникам треду ──────────────────────
-// thread: рядок з chat_threads (customer_id, employee_id, thread_type)
-function emitNewMessage(io, thread, message) {
+// Кімнати всіх, кого стосується цей тред
+function roomsFor(thread) {
   const rooms = new Set(['role:manager']);
   if (thread.customer_id) rooms.add(userRoom('customer', thread.customer_id));
   if (thread.employee_id) rooms.add(userRoom('worker', thread.employee_id));
+  return rooms;
+}
 
-  for (const room of rooms) {
+// ─── Розіслати нове повідомлення учасникам треду ──────────────────────
+// thread: рядок з chat_threads (customer_id, employee_id, thread_type)
+function emitNewMessage(io, thread, message) {
+  for (const room of roomsFor(thread)) {
     io.to(room).emit('chat:message', { threadId: thread.id, message });
+  }
+}
+
+// ─── Змінене повідомлення ─────────────────────────────────────────────
+// Окрема подія, а не повторний chat:message: приймач має замінити
+// наявний рядок, а не додати ще один. Опитування сервера тут не
+// допоможе — воно тягне лише повідомлення з id більшим за курсор.
+function emitMessageUpdated(io, thread, message) {
+  for (const room of roomsFor(thread)) {
+    io.to(room).emit('chat:message-updated', { threadId: thread.id, message });
+  }
+}
+
+// ─── Видалене повідомлення ────────────────────────────────────────────
+function emitMessageDeleted(io, thread, messageId) {
+  for (const room of roomsFor(thread)) {
+    io.to(room).emit('chat:message-deleted', { threadId: thread.id, messageId });
   }
 }
 
@@ -65,4 +86,11 @@ async function isUserOnline(io, role, userId) {
   return sockets.length > 0;
 }
 
-module.exports = { initChatSocket, emitNewMessage, isUserOnline, userRoom };
+module.exports = {
+  initChatSocket,
+  emitNewMessage,
+  emitMessageUpdated,
+  emitMessageDeleted,
+  isUserOnline,
+  userRoom,
+};

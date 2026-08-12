@@ -12,13 +12,19 @@ export interface ChatMessagePayload {
   /** Шлях до фото чи відео; null у звичайного текстового повідомлення. */
   attachment_url?: string | null;
   attachment_type?: "image" | "video" | null;
+  /** Проставляється при редагуванні; null — повідомлення не змінювали. */
+  edited_at?: string | null;
 }
 
 type MessageHandler = (threadId: number, message: ChatMessagePayload) => void;
+type MessageDeletedHandler = (threadId: number, messageId: number) => void;
 
 interface ChatSocketContextValue {
   hasUnread: boolean;
   onMessage: (handler: MessageHandler) => () => void;
+  /** Повідомлення відредаговане автором — треба замінити наявне. */
+  onMessageUpdated: (handler: MessageHandler) => () => void;
+  onMessageDeleted: (handler: MessageDeletedHandler) => () => void;
   markThreadRead: (threadId: number) => void;
 }
 
@@ -30,6 +36,8 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
   // Обробники з ChatPage (поки відкрита сторінка чату) — у ref, бо
   // Set/callback не повинні тригерити переприв'язку сокета.
   const handlersRef = useRef<Set<MessageHandler>>(new Set());
+  const updatedHandlersRef = useRef<Set<MessageHandler>>(new Set());
+  const deletedHandlersRef = useRef<Set<MessageDeletedHandler>>(new Set());
 
   useEffect(() => {
     if (!user) return;
@@ -46,6 +54,17 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
       setUnreadThreadIds((prev) => new Set(prev).add(threadId));
     });
 
+    // Редагування й видалення не можна доганяти звичайним опитуванням:
+    // воно тягне лише повідомлення з id більшим за курсор, а тут
+    // змінюються вже отримані. Тому окремі події.
+    socket.on("chat:message-updated", ({ threadId, message }: { threadId: number; message: ChatMessagePayload }) => {
+      updatedHandlersRef.current.forEach((handler) => handler(threadId, message));
+    });
+
+    socket.on("chat:message-deleted", ({ threadId, messageId }: { threadId: number; messageId: number }) => {
+      deletedHandlersRef.current.forEach((handler) => handler(threadId, messageId));
+    });
+
     return () => {
       socket.disconnect();
     };
@@ -57,6 +76,14 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
       onMessage: (handler) => {
         handlersRef.current.add(handler);
         return () => handlersRef.current.delete(handler);
+      },
+      onMessageUpdated: (handler) => {
+        updatedHandlersRef.current.add(handler);
+        return () => updatedHandlersRef.current.delete(handler);
+      },
+      onMessageDeleted: (handler) => {
+        deletedHandlersRef.current.add(handler);
+        return () => deletedHandlersRef.current.delete(handler);
       },
       markThreadRead: (threadId) => {
         setUnreadThreadIds((prev) => {
