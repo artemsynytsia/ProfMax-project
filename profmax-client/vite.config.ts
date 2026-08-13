@@ -4,9 +4,11 @@ import svgr from 'vite-plugin-svgr';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  
   plugins: [
     react(),
     svgr({
+      
       svgrOptions: {
         // Дозволяє керувати кольором через CSS (fill / stroke)
         icon: true,
@@ -17,6 +19,7 @@ export default defineConfig({
       // generateSW обов'язково прекешує index.html, через що після
       // перезбірки віддавалася стара сторінка. А ще лише у власному SW
       // можна тримати обробники web push.
+      
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
@@ -51,3 +54,4 @@ export default defineConfig({
     }),
   ],
 });
+

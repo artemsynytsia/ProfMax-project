@@ -509,35 +509,37 @@
     padding: 24px 0;
   }
 
-  /* Лого й привітання лишаються в один рядок, поки вміщаються; коли
-     привітання не влазить поруч із лого, воно переносится нижче — і
-     обидва рядки center'уються, а не притискаються до лівого краю. */
-  .heroTopContent {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    margin-left: 0;
-    margin-top: 28px;
-    gap: 8px;
-  }
+/* Лого й привітання лишаються в один рядок, поки вміщаються; коли
+   привітання не влазить поруч із лого, воно переноситься нижче — і
+   обидва рядки центруються. */
+.heroTopContent {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-left: 0;
+  margin-top: 28px;
+  gap: 0;
+  width: 100%;
+}
 
-  .headingBlock {
-    padding-top: 0;
-    text-align: center;
-  }
+.logo {
+  width: 220px;
+  height: auto;
+  aspect-ratio: 340 / 110;
+  flex-shrink: 0; /* Гарантує, що логотип зберігатиме свій розмір */
+}
 
-  .logo {
-    width: 220px;
-    height: auto;
-    /* SVG без власних width/height — без aspect-ratio "height: auto"
-       трактується як квадрат замість пропорції viewBox (340:110), і
-       малюнок логотипа "провалюється" в порожній квадратний бокс. */
-    aspect-ratio: 340 / 110;
-    /* Компенсації лівого краю тут більше немає: вона вирівнювала лого з
-       текстом під ним по лівому краю, а тепер обидва центруються разом. */
-  }
+/* Контейнер привітання/тексту поруч із логотипом */
+.headingBlock {
+  padding-top: 0;
+  text-align: center;
+  /* Якщо текст переноситься на новий рядок, він розтягується і центрується */
+  flex-grow: 1;
+  min-width: min-content; 
+}
 
   .title {
     font-size: 29px;
@@ -553,6 +555,7 @@
 
   .subtitle {
     max-width: 100%;
+    text-align: center;
   }
 
   /* Кнопки стоять одна навпроти одної, а пара — по центру екрана */

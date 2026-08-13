@@ -24,7 +24,7 @@
      Той самий прийом, що й margin-right у ряді товарів на головній. */
   margin: 0 auto -48px;
   /* Нижні 12px — увесь проміжок між полем вводу й підвалом сайту */
-  padding: 32px 0 12px;
+  padding: 18px 0 12px;
   /* Саме height, а не min-height: поки висота не обмежена зверху,
      контейнер росте разом із розмовою, і overflow у .conversation ніколи
      не спрацьовує — замість стрічки прокручується вся сторінка разом із
@@ -105,7 +105,7 @@
   justify-content: space-between;
   gap: 24px;
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
+ 
   flex-shrink: 0;
 }
 
@@ -404,9 +404,14 @@
   gap: 8px;
   width: 100%;
   margin-top: auto;
+  margin-bottom: 24px;
   flex-shrink: 0;
 }
 
+.emptyCharacter{
+  width: 250px;
+  height: 250px;
+}
 .fileInput {
   display: none;
 }
@@ -595,7 +600,7 @@
        тримають контент над фіксованою нижньою навігацією */
     margin: 0 auto;
     /* Знизу ще й фіксований нижній навбар, тому вільної висоти менше */
-    height: calc(100vh - 240px);
+    height: calc(100vh - 170px);
     min-height: 380px;
   }
 
@@ -621,7 +626,7 @@
   /* Лого й пара вкладок в один рядок не вміщаються на 375px, тому тут
      вони переносяться: лого зверху, вкладки під ним по центру */
   .tabs {
-    flex-wrap: wrap;
+    display: flex;
     justify-content: center;
     gap: 10px;
     padding-bottom: 12px;
@@ -664,7 +669,10 @@
     padding: 6px 6px 6px 10px;
     gap: 8px;
   }
-
+  .composeArea{
+    margin-bottom: none;
+    margin-top: 30%;
+  }
   .attachmentChip {
     align-self: stretch;
   }

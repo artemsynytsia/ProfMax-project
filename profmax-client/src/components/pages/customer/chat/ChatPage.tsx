@@ -3,7 +3,10 @@ import styles from "./ChatPage.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react";
 import ManagerIcon from "../../../../assets/icons/manager.svg?react";
+import ManagerActiveIcon from '../../../../assets/icons/manager-active.svg?react'
+import ManagerCharacter from "../../../animations/ManagerCharacter";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
+import WorkerActiveIcon from '../../../../assets/icons/worker-active.svg?react'
 import SendIcon from "../../../../assets/icons/send.svg?react";
 import { useUser } from "../../../../hooks/useUser";
 import { useTheme } from "../../../../hooks/useTheme";
@@ -313,9 +316,23 @@ export default function ChatPage() {
 
     const list = activeThread ? messages[activeThread.id] ?? [] : [];
     if (!list.length) {
-      return <p className={styles.emptyMessages}>Повідомлень поки немає — напишіть перше!</p>;
+      return  <p className={styles.emptyMessages}>Повідомлень поки немає — напишіть перше!</p>; 
     }
-
+    if (!list.length){
+       <span> <ManagerCharacter/> </span> ;
+    }
+if (!list.length) {
+  return (
+    <div className={styles.emptyStateContainer}>
+      <span className={styles.emptyCharacter}>
+        <ManagerCharacter />
+      </span>
+      <p className={styles.emptyMessages}>
+        Повідомлень поки немає — напишіть перше!
+      </p>
+    </div>
+  );
+}
     return (
       <div className={styles.messageList}>
         {list.map((m) => {
@@ -392,14 +409,7 @@ export default function ChatPage() {
 
   return (
     <div className={styles.chatPage}>
-      <header className={styles.chatHeader}>
-        <div className={styles.chatHeaderText}>
-          <h1 className={styles.title}>
-            Виникли запитання{user?.name ? `, ${user.name}` : ""}?
-          </h1>
-          <p className={styles.subtitle}>Наш працівник зв'яжеться з вами якомога швидше!</p>
-        </div>
-      </header>
+      
 
       {/* Лого стоїть у одному рядку з вкладками, а не окремою шапкою:
           персонаж звідси прибраний, і кожен вивільнений піксель висоти
@@ -413,27 +423,35 @@ export default function ChatPage() {
         )}
 
         <div className={styles.tabsGroup}>
-        <button
-          type="button"
-          className={`${styles.tab} ${activeTab === "manager" ? styles.tabActive : ""}`}
-          onClick={() => setActiveTab("manager")}
-          aria-current={activeTab === "manager" ? "true" : undefined}
-        >
-          <ManagerIcon className={styles.tabIcon} aria-hidden="true" />
-          <span>Менеджер</span>
-        </button>
+       <button
+  type="button"
+  className={`${styles.tab} ${activeTab === "manager" ? styles.tabActive : ""}`}
+  onClick={() => setActiveTab("manager")}
+  aria-current={activeTab === "manager" ? "true" : undefined}
+>
+  {activeTab === "manager" ? (
+    <ManagerActiveIcon className={styles.tabIcon} aria-hidden="true" />
+  ) : (
+    <ManagerIcon className={styles.tabIcon} aria-hidden="true" />
+  )}
+  <span>Менеджер</span>
+</button>
 
         <button
-          type="button"
-          className={`${styles.tab} ${activeTab === "worker" ? styles.tabActive : ""}`}
-          onClick={() => setActiveTab("worker")}
-          aria-current={activeTab === "worker" ? "true" : undefined}
-          disabled={!orderThread}
-          title={orderThread ? undefined : "З'явиться, коли буде оформлено заявку на замір"}
-        >
-          <WorkerIcon className={styles.tabIcon} aria-hidden="true" />
-          <span>Майстер</span>
-        </button>
+  type="button"
+  className={`${styles.tab} ${activeTab === "worker" ? styles.tabActive : ""}`}
+  onClick={() => setActiveTab("worker")}
+  aria-current={activeTab === "worker" ? "true" : undefined}
+  disabled={!orderThread}
+  title={orderThread ? undefined : "З'явиться, коли буде оформлено заявку на замір"}
+>
+  {activeTab === "worker" ? (
+    <WorkerActiveIcon className={styles.tabIcon} aria-hidden="true" />
+  ) : (
+    <WorkerIcon className={styles.tabIcon} aria-hidden="true" />
+  )}
+  <span>Майстер</span>
+</button>
         </div>
       </nav>
 
