@@ -31,6 +31,7 @@ function ManagerLayout() {
   const { language } = useLanguage();
   const copy = MANAGER_COPY[language];
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isSpinning, setIsSpinning] = useState(false);
 
   return (
     <div className={styles.layout}>
@@ -45,11 +46,19 @@ function ManagerLayout() {
             <button
               className={shared.iconBtn}
               type="button"
-              onClick={() => setIsImportOpen(true)}
+              onClick={() => {
+                setIsSpinning(true);
+                setIsImportOpen(true);
+              }}
               aria-label={copy.uploadPrices}
               title={copy.uploadPrices}
             >
-              <UpdateIcon className={shared.svgIcon} />
+              <UpdateIcon
+                className={`${shared.svgIcon} ${styles.updateIcon} ${isSpinning ? styles.updateIconSpin : ''}`}
+                // Знімаємо клас після завершення, інакше повторне
+                // натискання не програло б анімацію вдруге
+                onAnimationEnd={() => setIsSpinning(false)}
+              />
             </button>
 
             <button className={shared.iconBtn} type="button" aria-label={copy.search}>

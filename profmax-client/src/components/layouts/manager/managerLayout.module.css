@@ -8,6 +8,31 @@
   background-color: #F9F7F4;
 }
 
+/* Значок оновлення робить один оберт при відкритті модалки. Це не
+   індикатор завантаження — він показує, що натискання почуте, і
+   зупиняється сам. Тому саме один оберт, а не нескінченне кручення:
+   інакше він обіцяв би процес, якого ще не відбувається. */
+.updateIcon {
+  transition: transform 0.2s ease;
+}
+
+.updateIconSpin {
+  animation: spinOnce 0.6s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
+@keyframes spinOnce {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Повага до системного налаштування: для тих, кому рух заважає,
+   лишається миттєвий перехід без обертання */
+@media (prefers-reduced-motion: reduce) {
+  .updateIconSpin {
+    animation: none;
+  }
+}
+
 .mainContent {
   flex: 1;
   width: 100%;
