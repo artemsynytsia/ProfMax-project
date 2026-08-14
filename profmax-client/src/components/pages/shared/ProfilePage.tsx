@@ -15,7 +15,7 @@ import ChevronIcon from '../../../assets/icons/chevron.svg?react';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import { useNotifications } from '../../../context/NotificationContext';
 import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
-import { notifyAuthChanged } from '../../../hooks/useUser';
+import { notifyAuthChanged, useUser } from '../../../hooks/useUser';
 import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
 
@@ -268,8 +268,28 @@ export const ProfilePage = ({
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { notify, history: notificationHistory } = useNotifications();
+  const { user: session, isLoading: isSessionLoading } = useUser();
 
-  const currentUser = user ?? localUser;
+  // Хто ви — вирішує сервер, а не localStorage. Раніше тут стояло
+  // `user ?? localUser`, де user — проп, якого AppRoutes не передає; тобто
+  // сторінка спиралася виключно на власний ключ у сховищі. Достатньо було
+  // відкрити застосунок у чистому браузері — і вона показувала «Гість»,
+  // хоча кука сесії була справна, а /api/auth/me повертав менеджера.
+  //
+  // localStorage лишається кешем: він дає ім'я й аватар одразу, поки
+  // /api/auth/me ще летить, щоб сторінка не блимала порожнім профілем.
+  const sessionUser: UserProfile | null = session
+    ? {
+        id: String(session.id),
+        name: session.name,
+        phone: session.phone ?? '',
+        address: session.address ?? '',
+        avatarUrl: session.avatarUrl ?? undefined,
+        role: session.role,
+      }
+    : null;
+
+  const currentUser = user ?? sessionUser ?? (isSessionLoading ? localUser : null);
   const isGuest = !currentUser;
   const text = COPY[language];
   const addressValue = address ?? currentUser?.address ?? '';

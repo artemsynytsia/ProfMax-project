@@ -30,6 +30,10 @@ export interface ManagerCopy {
   account: string;
   hasUnread: string;
   comingSoon: string;
+  /** Короткі підписи для нижньої навігації на телефоні */
+  navigation: string;
+  chats: string;
+  profile: string;
 }
 
 export const MANAGER_COPY = {
@@ -56,6 +60,9 @@ export const MANAGER_COPY = {
     account: "Кабінет",
     hasUnread: "Є нові повідомлення",
     comingSoon: "скоро",
+    navigation: "Навігація",
+    chats: "Чати",
+    profile: "Профіль",
   },
   en: {
     greetings: {
@@ -80,5 +87,8 @@ export const MANAGER_COPY = {
     account: "Account",
     hasUnread: "New messages",
     comingSoon: "coming soon",
+    navigation: "Navigation",
+    chats: "Chats",
+    profile: "Profile",
   },
 } as const satisfies Record<Language, ManagerCopy>;

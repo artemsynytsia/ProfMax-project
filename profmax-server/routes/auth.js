@@ -90,10 +90,11 @@ router.post('/login', async (req, res, next) => {
        WHERE login IS NOT NULL AND lower(login) = lower($1) AND is_active = TRUE`,
       [login]
     );
+   
     if (employeeResult.rows.length !== 1) {
       return res.status(401).json({ error: 'Невірний логін або пароль' });
     }
-
+   
     const user = employeeResult.rows[0];
     const role = user.role === 'manager' ? 'manager' : 'worker';
 

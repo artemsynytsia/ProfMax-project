@@ -169,4 +169,89 @@
     width: 100%;
     gap: 12px;
   }
+
+  /* Пошук притиснутий до правого краю, «Каталог» лишається зліва */
+  .leftSection > :last-child {
+    margin-left: auto;
+  }
+
+  /* Права секція переїжджає в нижню навігацію */
+  .rightSection {
+    display: none;
+  }
+}
+
+/* ── Нижня навігація (тільки мобільні) ──
+   Спільна для клієнта й менеджера: у клієнта там кошик, у менеджера —
+   сповіщення, решта однакова. */
+.bottomNav {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .bottomNav {
+    display: flex;
+    position: fixed;
+    /* 18px — рівно як горизонтальний padding шапки, щоб нижній навбар був
+       однакової ширини з її контентом */
+    left: 18px;
+    right: 18px;
+    bottom: 16px;
+    z-index: 50;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    background-color: #ffffff;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(26, 18, 8, 0.2);
+  }
+
+  /* Кожна іконка має власну рівну «клітинку» на всю висоту бару —
+     активний фон заповнює її повністю, а не крапкою навколо іконки */
+  .bottomNavItem {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex: 1;
+    min-height: 52px;
+    border: none;
+    background: transparent;
+    border-radius: 26px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .bottomNavItem:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .bottomNavLabel {
+    font-family: "DM Sans", sans-serif;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 500;
+    color: #2C2A26;
+    letter-spacing: 0.01em;
+  }
+
+  .bottomNavActive {
+    background-color: rgba(59, 74, 63, 0.16);
+  }
+
+  :global(:root[data-theme='dark']) .bottomNavLabel {
+    color: #E8E6E1;
+  }
+}
+
+:global(:root[data-theme='dark']) .bottomNav {
+  background-color: #242526;
+}
+
+:global(:root[data-theme='dark']) .bottomNavActive {
+  background-color: rgba(90, 122, 95, 0.22);
 }

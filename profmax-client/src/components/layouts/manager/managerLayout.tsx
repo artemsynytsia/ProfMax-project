@@ -57,6 +57,8 @@ function ManagerLayout() {
             </button>
           </div>
 
+          {/* Сповіщення стоять поруч із профілем — у правій секції, як і
+              решта особистих речей менеджера */}
           <div className={shared.rightSection}>
             <button
               className={shared.iconBtn}
@@ -103,6 +105,59 @@ function ManagerLayout() {
           <p>© 2026 ProfMax. Всі права захищені.</p>
         </div>
       </footer>
+
+      {/* Нижня навігація — тільки мобільні, дублює праву секцію шапки.
+          Той самий приклад, що й у клієнта; різниця лише в тому, що
+          замість кошика тут сповіщення. */}
+      <nav className={shared.bottomNav} aria-label={copy.navigation}>
+        <button
+          type="button"
+          className={shared.bottomNavItem}
+          disabled
+          aria-label={copy.notifications}
+          title={`${copy.notifications} — ${copy.comingSoon}`}
+        >
+          <NotificationIcon className={shared.svgIcon} />
+          <span className={shared.bottomNavLabel}>{copy.notifications}</span>
+        </button>
+
+        <NavLink
+          to="/chat"
+          className={({ isActive }) => `${shared.bottomNavItem} ${isActive ? shared.bottomNavActive : ''}`}
+          aria-label={copy.chat}
+        >
+          {({ isActive }) => (
+            <>
+              <span className={shared.iconBadgeWrap}>
+                {isActive ? (
+                  <ChatActiveIcon className={shared.svgIcon} />
+                ) : (
+                  <ChatIcon className={shared.svgIcon} />
+                )}
+                {hasUnread && <span className={shared.unreadDot} aria-label={copy.hasUnread} />}
+              </span>
+              <span className={shared.bottomNavLabel}>{copy.chats}</span>
+            </>
+          )}
+        </NavLink>
+
+        <NavLink
+          to="/profile"
+          className={({ isActive }) => `${shared.bottomNavItem} ${isActive ? shared.bottomNavActive : ''}`}
+          aria-label={copy.account}
+        >
+          {({ isActive }) => (
+            <>
+              {isActive ? (
+                <ProfileActiveIcon className={shared.svgIcon} />
+              ) : (
+                <ProfileIcon className={shared.svgIcon} />
+              )}
+              <span className={shared.bottomNavLabel}>{copy.profile}</span>
+            </>
+          )}
+        </NavLink>
+      </nav>
     </div>
   );
 }
