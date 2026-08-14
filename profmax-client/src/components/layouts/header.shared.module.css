@@ -1,0 +1,172 @@
+/* ============================================================
+   header.shared.module.css — спільні частини шапок
+
+   Шапка клієнта й шапка менеджера відрізняються складом кнопок, але
+   самі кнопки, іконки та індикатор непрочитаного в них однакові. Тримаємо
+   їх тут, щоб зміна вигляду іконки не вимагала правити два файли й не
+   давала різних шапок на різних сторінках.
+   ============================================================ */
+
+.header {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  background-color: #F9F7F4;
+}
+
+.headerContainer {
+  width: 100%;
+  max-width: 1450px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #EDE8E0;
+  padding: 8px 0;
+}
+
+.leftSection,
+.rightSection {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 50%;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+  overflow: hidden;
+}
+
+.iconBtn:hover:not(:disabled) {
+  opacity: 0.7;
+}
+
+/* Кнопки функцій, яких ще немає, лишаються видимими, але явно
+   непрацездатними: на макеті вони є, і прибирати їх — брехати про
+   майбутній вигляд, а робити клікабельними — брехати про сьогоднішній */
+.iconBtn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.svgIcon {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
+  display: block;
+  flex-shrink: 0;
+  color: #3B4A3F;
+}
+
+.iconBadgeWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.unreadDot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #E0954A;
+  box-shadow: 0 0 0 2px #F9F7F4;
+  animation: unreadPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes unreadPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.55; transform: scale(0.85); }
+}
+
+/* Кнопка «Каталог» — посилання, а не кнопка: клік веде в каталог, а
+   випадайка навколо нього лише додаткова навігація при наведенні */
+.catalogBtn {
+  display: inline-block;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 34px;
+  color: #2C2A26;
+  font-family: "DM Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  transition: opacity 0.15s ease;
+}
+
+.catalogBtn:hover {
+  opacity: 0.85;
+}
+
+/* ── Темна тема ── */
+:global(:root[data-theme='dark']) .header {
+  background-color: #18191A;
+}
+
+:global(:root[data-theme='dark']) .headerContainer {
+  border-bottom-color: #2E2F30;
+}
+
+:global(:root[data-theme='dark']) .unreadDot {
+  box-shadow: 0 0 0 2px #18191A;
+}
+
+:global(:root[data-theme='dark']) .catalogBtn {
+  /* #5A7A5F дає контраст ~3.76:1 і не проходить WCAG AA (треба 4.5:1).
+     Світліший відтінок того ж зеленого — ~6.4:1, і колір лишається
+     «своїм», а не переходить у чистий білий. */
+  color: #7CA684;
+}
+
+:global(:root[data-theme='dark']) .svgIcon,
+:global(:root[data-theme='dark']) .svgIcon * {
+  color: #5A7A5F !important;
+}
+
+@media (max-width: 640px) {
+  .headerContainer {
+    position: relative;
+    padding: 8px 18px;
+    border-bottom: none;
+  }
+
+  /* Лінія межі не тягнеться в упор до країв екрана, як у футері */
+  .headerContainer::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 1px;
+    background-color: #EDE8E0;
+  }
+
+  :global(:root[data-theme='dark']) .headerContainer::after {
+    background-color: #2E2F30;
+  }
+
+  .leftSection {
+    width: 100%;
+    gap: 12px;
+  }
+}

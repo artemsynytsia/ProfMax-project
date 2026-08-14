@@ -1,0 +1,40 @@
+/* StatsPie.module.css */
+
+.pie {
+  display: block;
+  flex-shrink: 0;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Усі сектори одного латунного кольору, розділені лініями кольору тла —
+   так, як на макеті. Різні відтінки тут не потрібні: підписи всередині
+   вже кажуть, де що, а строкатість зашумила б спокійну палітру. */
+.sector {
+  fill: #C8A96E;
+  stroke: #F9F7F4;
+  stroke-width: 2;
+}
+
+.value {
+  fill: #F9F7F4;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  /* Курсор над діаграмою показує назву показника через <title>; текст
+     не має його перехоплювати */
+  pointer-events: none;
+}
+
+/* ── Темна тема ── */
+/* Розділювачі беруть колір картки, а не сторінки: діаграма лежить саме
+   на картці, і лінії мають зливатися з нею */
+:global(:root[data-theme='dark']) .sector {
+  stroke: #242526;
+}
+
+:global(:root[data-theme='dark']) .value {
+  fill: #18191A;
+}

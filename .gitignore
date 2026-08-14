@@ -10,6 +10,11 @@ profmax-client/dist/
 profmax-client/build/
 profmax-client/.env
 
+# Сторонній інструмент (@colbymchenry/codegraph), розпакований усередині
+# дерева джерел. Це не код застосунку — у репозиторій він не потрібен,
+# а важить близько 140 МБ.
+codegraph-main/
+
 # Загальні системні файли
 .DS_Store
 Thumbs.db

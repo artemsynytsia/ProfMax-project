@@ -1,0 +1,229 @@
+/* ManagerHome.module.css */
+
+.page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 0 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* ── Привітання ── */
+.greetingRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.logo {
+  width: 190px;
+  height: auto;
+  /* SVG без власних width/height: без aspect-ratio "height: auto"
+     трактується як квадрат замість пропорції viewBox. */
+  aspect-ratio: 340 / 110;
+  flex-shrink: 0;
+}
+
+.greeting {
+  font-family: "Playfair Display", serif;
+  font-size: clamp(20px, 2.2vw, 30px);
+  font-weight: 700;
+  color: #2C2A26;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.character {
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Картки ── */
+.card {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 32px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.cardHint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  color: #6B6760;
+}
+
+.cardIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+/* ── Статистика ── */
+.statsBody {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  margin-top: 36px;
+  flex-wrap: wrap;
+}
+
+.metricList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Пункт списку — кнопка, бо він перемикає діаграму. Вигляд лишається
+   текстовим: рамка й фон тут відволікали б від самих чисел. */
+.metricItem {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  color: #6B6760;
+  cursor: pointer;
+  text-align: left;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .metricItem:hover {
+    color: #2C2A26;
+  }
+}
+
+.metricActive {
+  color: #2C2A26;
+  font-weight: 500;
+  border-bottom-color: #C8A96E;
+}
+
+.chartWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.noData {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: #8a7a60;
+}
+
+/* ── Крапки ── */
+.pager {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #d8cfc0;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.dotActive {
+  background: #6B6760;
+  transform: scale(1.15);
+}
+
+/* ── Мобільні ── */
+@media (max-width: 640px) {
+  .page {
+    padding: 16px 0 28px;
+    gap: 20px;
+  }
+
+  .logo {
+    width: 140px;
+  }
+
+  .greeting {
+    font-size: 18px;
+    text-align: center;
+  }
+
+  .card {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+
+  .cardHint {
+    font-size: 13px;
+    text-align: left;
+  }
+
+  /* Список над діаграмою, а не поруч: на 375px вони поруч не вміщаються */
+  .statsBody {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+    margin-top: 24px;
+  }
+
+  .chartWrap {
+    align-self: center;
+  }
+}
+
+/* ── Темна тема ── */
+:global(:root[data-theme='dark']) .greeting {
+  color: #E8E6E1;
+}
+
+:global(:root[data-theme='dark']) .card {
+  background: #242526;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+:global(:root[data-theme='dark']) .cardHint,
+:global(:root[data-theme='dark']) .noData {
+  color: #9A9790;
+}
+
+:global(:root[data-theme='dark']) .metricItem {
+  color: #9A9790;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(:root[data-theme='dark']) .metricItem:hover {
+    color: #E8E6E1;
+  }
+}
+
+:global(:root[data-theme='dark']) .metricActive {
+  color: #E8E6E1;
+}
+
+:global(:root[data-theme='dark']) .dot {
+  background: #3a3b3c;
+}
+
+:global(:root[data-theme='dark']) .dotActive {
+  background: #9A9790;
+}

@@ -8,7 +8,6 @@ import ManagerCharacter from "../../../animations/ManagerCharacter";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
 import WorkerActiveIcon from '../../../../assets/icons/worker-active.svg?react'
 import SendIcon from "../../../../assets/icons/send.svg?react";
-import { useUser } from "../../../../hooks/useUser";
 import { useTheme } from "../../../../hooks/useTheme";
 import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
@@ -30,7 +29,6 @@ type ChatMessage = ChatMessagePayload;
 type Section = "manager" | "worker";
 
 export default function ChatPage() {
-  const { user } = useUser();
   const theme = useTheme();
   const { onMessage, onMessageUpdated, onMessageDeleted, markThreadRead } = useChatSocket();
 

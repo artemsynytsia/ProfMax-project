@@ -1,0 +1,63 @@
+/* managerLayout.module.css — лише те, що не спільне з шапкою клієнта */
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width: 100%;
+  background-color: #F9F7F4;
+}
+
+.mainContent {
+  flex: 1;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  padding: 0 48px 48px;
+}
+
+.footer {
+  position: relative;
+  width: 100%;
+  background-color: #F9F7F4;
+  padding: 16px 0;
+}
+
+.footer::before {
+  content: "";
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: 0;
+  height: 1px;
+  background-color: #EDE8E0;
+}
+
+.footerContainer p {
+  font-size: 14px;
+  color: #6B6760;
+  text-align: center;
+  margin: 0 0 8px;
+}
+
+/* У менеджера немає нижньої навігації — на телефоні лишається просто
+   вужчий відступ, без місця під панель, якої тут не буде */
+@media (max-width: 640px) {
+  .mainContent {
+    padding: 0 12px 32px;
+  }
+}
+
+/* ── Темна тема ── */
+:global(:root[data-theme='dark']) .layout,
+:global(:root[data-theme='dark']) .footer {
+  background-color: #18191A;
+}
+
+:global(:root[data-theme='dark']) .footer::before {
+  background-color: #2E2F30;
+}
+
+:global(:root[data-theme='dark']) .footerContainer p {
+  color: #E8E6E1;
+}

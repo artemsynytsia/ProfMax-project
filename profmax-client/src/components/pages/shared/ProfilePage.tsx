@@ -1,4 +1,5 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import logoDark from '../../../assets/icons/logo-dark.svg';
 import logoLight from '../../../assets/icons/logo-light.svg';
 import styles from './Profile.module.css';
@@ -32,7 +33,6 @@ interface ProfileProps {
   user?: UserProfile | null;
   /** The phone remains the first argument to keep the login integration simple. */
   onLoginCustomer?: (phone: string, name: string) => void;
-  onLoginStaff?: (login: string, password: string) => boolean | void;
   onLogout?: () => void;
   onUpdateAvatar?: (file: File) => void;
   onUpdateAddress?: (address: string) => void;
@@ -223,6 +223,10 @@ interface BackendUser {
   email?: string | null;
   address?: string | null;
   avatar_url?: string | null;
+  /** Приходить лише при вході співробітника. */
+  login?: string | null;
+  /** Клієнтський /register ролі не повертає — там вона завжди customer. */
+  role?: 'customer' | 'manager' | 'worker';
 }
 
 // Бекенд повертає лише шлях (/uploads/avatars/...) — він завжди на іншому
@@ -233,18 +237,21 @@ const resolveAvatarUrl = (avatarUrl?: string | null) =>
 export const ProfilePage = ({
   user = null,
   onLoginCustomer = () => {},
-  onLoginStaff = () => {},
   onLogout = () => {},
   onUpdateAvatar = () => {},
   onUpdateAddress = () => {},
 }: ProfileProps) => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('settings');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [isStaffFormOpen, setIsStaffFormOpen] = useState(false);
   const [staffLogin, setStaffLogin] = useState('');
   const [staffPassword, setStaffPassword] = useState('');
-  const [staffLoginStatus, setStaffLoginStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [staffLoginStatus, setStaffLoginStatus] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  // Текст відмови від сервера — показуємо його під формою, бо сама кнопка
+  // вміщує лише слово «Помилка», а причина буває різна
+  const [staffLoginError, setStaffLoginError] = useState<string | null>(null);
   const [notificationsExpanded, setNotificationsExpanded] = useState(false);
   const [customerLoginError, setCustomerLoginError] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -351,25 +358,57 @@ export const ProfilePage = ({
     }
   };
 
-  const handleStaffLoginSubmit = (event: FormEvent<HTMLFormElement>) => {
+  // Раніше ця форма нічого не надсилала: вона викликала проп onLoginStaff,
+  // якого ніхто не передавав, а заглушка повертала undefined — і код читав
+  // усе, крім явного false, як успіх. Тобто вхід «вдавався» з будь-яким
+  // паролем, не створюючи сесії. Тепер запит іде на сервер, як і в клієнта.
+  const handleStaffLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedLogin = staffLogin.trim();
-    if (!trimmedLogin || !staffPassword) return;
+    if (!trimmedLogin || !staffPassword || staffLoginStatus === 'pending') return;
 
-    const result = onLoginStaff(trimmedLogin, staffPassword);
-    const isSuccess = result !== false;
-    setStaffLoginStatus(isSuccess ? 'success' : 'error');
+    setStaffLoginStatus('pending');
+    setStaffLoginError(null);
 
-    setTimeout(() => {
-      setStaffLoginStatus('idle');
-      if (isSuccess) {
+    try {
+      const res = await apiFetch<{ user: BackendUser }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ login: trimmedLogin, password: staffPassword }),
+      });
+
+      const profile: UserProfile = {
+        id: String(res.user.id),
+        name: res.user.first_name || trimmedLogin,
+        phone: res.user.phone,
+        address: '',
+        avatarUrl: res.user.avatar_url ?? undefined,
+        role: res.user.role === 'manager' ? 'MANAGER' : 'WORKER',
+      };
+
+      updateLocalUser(profile);
+      setStaffLoginStatus('success');
+      notifyAuthChanged();
+
+      // Пауза, щоб встиг прочитатися зелений стан успіху — усталена
+      // поведінка цієї форми, лишаємо як було.
+      setTimeout(() => {
+        setStaffLoginStatus('idle');
         setStaffLogin('');
         setStaffPassword('');
         setIsStaffFormOpen(false);
         setIsLoginModalOpen(false);
-        notify(`Вхід співробітника виконано успішно. Логін: ${trimmedLogin}.`);
-      }
-    }, 1300);
+        notify(`Вітаємо, ${profile.name}!`);
+        // Майстра ведемо на головну: його панелі ще немає, і кидати
+        // людину на неіснуючий маршрут гірше, ніж на робочу сторінку.
+        navigate(res.user.role === 'manager' ? '/manager' : '/');
+      }, 1300);
+    } catch (err) {
+      setStaffLoginStatus('error');
+      setStaffLoginError(
+        err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.",
+      );
+      setTimeout(() => setStaffLoginStatus('idle'), 1300);
+    }
   };
 
   const handleAddressSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -746,6 +785,15 @@ export const ProfilePage = ({
                       ? text.staffError
                       : text.staffContinue}
                 </button>
+
+                {/* Причина відмови: на кнопці вміщується лише слово
+                    «Помилка», а знати, що саме не так, — суттєво */}
+                {staffLoginError && (
+                  <p className={styles.customerLoginErrorMessage} role="alert">
+                    <InfoIcon className={styles.customerLoginErrorIcon} />
+                    {staffLoginError}
+                  </p>
+                )}
               </form>
             )}
           </section>

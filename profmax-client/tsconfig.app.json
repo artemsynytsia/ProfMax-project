@@ -24,7 +24,13 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  // Service worker перевіряється окремо (tsconfig.sw.json): йому потрібні
-  // типи WebWorker, а не DOM.
-  "exclude": ["src/sw.ts"]
+  "exclude": [
+    // Service worker перевіряється окремо (tsconfig.sw.json): йому потрібні
+    // типи WebWorker, а не DOM.
+    "src/sw.ts",
+    // Сторонній інструмент, розпакований усередині дерева джерел. Він має
+    // власний tsconfig і власні залежності, тому в нашій збірці давав
+    // тисячі помилок про типи, яких у нас немає й не має бути.
+    "**/codegraph-main/**"
+  ]
 }

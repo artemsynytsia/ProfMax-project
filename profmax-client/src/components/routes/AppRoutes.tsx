@@ -8,6 +8,9 @@ import Home from '../pages/customer/home/Home';
 import ChatPage from '../pages/customer/chat/ChatPage';
 import CatalogPage from '../pages/customer/catalog/CatalogPage';
 import {ProfilePage} from '../pages/shared/ProfilePage';
+import ManagerLayout from '../layouts/manager/managerLayout';
+import ManagerHome from '../pages/manager/ManagerHome';
+import RequireRole from './RequireRole';
 
 export default function AppRoutes() {
   return (
@@ -33,6 +36,15 @@ export default function AppRoutes() {
         {/* Сюди ти зможеш додавати інші сторінки покупця в майбутньому:
         <Route path="/cart" element={<CartPage />} />
         */}
+      </Route>
+
+      {/* Панель менеджера. RequireRole тримає гостя й чужу роль назовні,
+          але поки летить /api/auth/me — показує скелетон, а не редірект:
+          інакше менеджера викидало б звідси при кожному оновленні. */}
+      <Route element={<RequireRole role="MANAGER" />}>
+        <Route element={<ManagerLayout />}>
+          <Route path="/manager" element={<ManagerHome />} />
+        </Route>
       </Route>
 
       {/* Дефолтний редірект, якщо сторінку не знайдено */}

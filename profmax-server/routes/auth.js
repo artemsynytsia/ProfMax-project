@@ -72,17 +72,26 @@ router.post('/register', async (req, res, next) => {
 // Клієнти не логіняться паролем — для них є лише /register вище.
 router.post('/login', async (req, res, next) => {
   try {
-    const { phone, password } = req.body;
+    const { login, password } = req.body;
 
-    if (!phone || !password) {
-      return res.status(400).json({ error: 'Телефон і пароль обов\'язкові' });
+    if (!login || !password) {
+      return res.status(400).json({ error: 'Логін і пароль обов\'язкові' });
     }
 
+    // Регістр не має значення: логіни в базі змішані (DemianTkachyk), і
+    // вимагати від людини пам'ятати, де там велика літера — марна вимога.
+    //
+    // Унікальний індекс у базі стоїть на самому login, а не на lower(login),
+    // тому теоретично можуть існувати 'Manager' і 'manager' одночасно. Тоді
+    // незрозуміло, кого пускати, — і ми не пускаємо нікого. Це надійніше за
+    // мовчазний вибір першого-ліпшого запису.
     const employeeResult = await pool.query(
-      'SELECT * FROM employee WHERE phone = $1 AND is_active = TRUE', [phone]
+      `SELECT * FROM employee
+       WHERE login IS NOT NULL AND lower(login) = lower($1) AND is_active = TRUE`,
+      [login]
     );
-    if (!employeeResult.rows.length) {
-      return res.status(401).json({ error: 'Невірний телефон або пароль' });
+    if (employeeResult.rows.length !== 1) {
+      return res.status(401).json({ error: 'Невірний логін або пароль' });
     }
 
     const user = employeeResult.rows[0];
@@ -90,7 +99,9 @@ router.post('/login', async (req, res, next) => {
 
     const passwordOk = await bcrypt.compare(password, user.password_hash);
     if (!passwordOk) {
-      return res.status(401).json({ error: 'Невірний телефон або пароль' });
+      // Той самий текст, що й для неіснуючого логіна: різні повідомлення
+      // підказували б сторонньому, які логіни в системі існують.
+      return res.status(401).json({ error: 'Невірний логін або пароль' });
     }
 
     setTokenCookie(res, { id: user.id, role, first_name: user.full_name });
@@ -99,6 +110,7 @@ router.post('/login', async (req, res, next) => {
       user: {
         id:         user.id,
         first_name: user.full_name,
+        login:      user.login,
         phone:      user.phone,
         avatar_url: user.avatar_url,
         role,

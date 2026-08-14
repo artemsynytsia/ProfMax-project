@@ -1,4 +1,5 @@
 import type { Language } from "../../../../context/LanguageContext";
+import { pickGreeting } from "../../../../lib/greeting";
 
 // ============================================================
 //  Home.copy.ts — надписи головної сторінки
@@ -72,11 +73,13 @@ export const HOME_COPY = {
 
 export type HomeCopy = (typeof HOME_COPY)[Language];
 
-/** Привітання за часом доби — беремо з того самого словника. */
+/** Привітання за часом доби. Саме правило вибору живе в lib/greeting.ts —
+ *  його ділять головна сторінка й панель менеджера. */
 export function getGreeting(copy: HomeCopy): string {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return copy.greetingMorning;
-  if (hour >= 12 && hour < 18) return copy.greetingDay;
-  if (hour >= 18 && hour < 23) return copy.greetingEvening;
-  return copy.greetingNight;
+  return pickGreeting({
+    morning: copy.greetingMorning,
+    day: copy.greetingDay,
+    evening: copy.greetingEvening,
+    night: copy.greetingNight,
+  });
 }
