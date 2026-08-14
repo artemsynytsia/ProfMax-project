@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import ImportModal from "../../pages/manager/ImportModal";
 import shared from "../header.shared.module.css";
 import styles from "./managerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
@@ -28,6 +30,7 @@ function ManagerLayout() {
   const { hasUnread } = useChatSocket();
   const { language } = useLanguage();
   const copy = MANAGER_COPY[language];
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   return (
     <div className={styles.layout}>
@@ -39,15 +42,12 @@ function ManagerLayout() {
               label={CATALOG_COPY[language].pageTitle}
             />
 
-            {/* Завантаження прайсів. Підсистеми розбору Excel ще немає,
-                тому кнопка на місці, але явно неактивна — так макет
-                виглядає як задумано, і ніхто не тисне в порожнечу. */}
             <button
               className={shared.iconBtn}
               type="button"
-              disabled
+              onClick={() => setIsImportOpen(true)}
               aria-label={copy.uploadPrices}
-              title={`${copy.uploadPrices} — ${copy.comingSoon}`}
+              title={copy.uploadPrices}
             >
               <UpdateIcon className={shared.svgIcon} />
             </button>
@@ -158,6 +158,8 @@ function ManagerLayout() {
           )}
         </NavLink>
       </nav>
+
+      {isImportOpen && <ImportModal onClose={() => setIsImportOpen(false)} />}
     </div>
   );
 }

@@ -199,6 +199,34 @@ router.get('/customers', async (req, res, next) => {
   }
 });
 
+// ─── СПИСОК ПОСТАЧАЛЬНИКІВ ───────────────────────────────────
+// Кожен постачальник — окреме джерело прайсів. Поле code визначає, який
+// саме адаптер читатиме його файл: будова таблиці в кожного своя.
+// last_import — коли востаннє щось завантажували, щоб менеджер бачив,
+// наскільки свіжі ціни, не відкриваючи журнал.
+router.get('/suppliers', async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT s.id, s.name, s.code, s.markup_percent,
+              l.finished_at AS last_import_at,
+              l.status      AS last_import_status,
+              l.rows_created, l.rows_updated
+       FROM supplier s
+       LEFT JOIN LATERAL (
+         SELECT finished_at, status, rows_created, rows_updated
+         FROM price_import_log
+         WHERE supplier_id = s.id
+         ORDER BY started_at DESC
+         LIMIT 1
+       ) l ON TRUE
+       ORDER BY s.name`
+    );
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ─── СПИСОК РОБІТНИКІВ ───────────────────────────────────────
 router.get('/workers', async (req, res, next) => {
   try {

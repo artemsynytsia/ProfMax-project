@@ -34,6 +34,20 @@ export interface ManagerCopy {
   navigation: string;
   chats: string;
   profile: string;
+
+  /** Модалка імпорту прайсів */
+  importSupplier: string;
+  importLoading: string;
+  importLoadFailed: string;
+  importNever: string;
+  importNoAdapter: string;
+  importDropHere: string;
+  importFormats: string;
+  importWrongType: string;
+  importTooBig: string;
+  importStart: string;
+  importClose: string;
+  importNotWired: string;
 }
 
 export const MANAGER_COPY = {
@@ -63,6 +77,19 @@ export const MANAGER_COPY = {
     navigation: "Навігація",
     chats: "Чати",
     profile: "Профіль",
+
+    importSupplier: "Постачальник",
+    importLoading: "Завантажуємо…",
+    importLoadFailed: "Не вдалося отримати список постачальників",
+    importNever: "ще не завантажували",
+    importNoAdapter: "формат ще не підтримується",
+    importDropHere: "Перетягніть файл або натисніть, щоб обрати",
+    importFormats: "Excel: .xls або .xlsx, до 25 МБ",
+    importWrongType: "Потрібен файл Excel — .xls або .xlsx",
+    importTooBig: "Файл завеликий: максимум 25 МБ",
+    importStart: "Імпортувати",
+    importClose: "Закрити",
+    importNotWired: "Розбір файлу ще в роботі — поки що готовий лише вибір",
   },
   en: {
     greetings: {
@@ -90,5 +117,18 @@ export const MANAGER_COPY = {
     navigation: "Navigation",
     chats: "Chats",
     profile: "Profile",
+
+    importSupplier: "Supplier",
+    importLoading: "Loading…",
+    importLoadFailed: "Could not load the supplier list",
+    importNever: "never imported",
+    importNoAdapter: "format not supported yet",
+    importDropHere: "Drop a file here, or click to choose one",
+    importFormats: "Excel: .xls or .xlsx, up to 25 MB",
+    importWrongType: "An Excel file is required — .xls or .xlsx",
+    importTooBig: "File too large: 25 MB maximum",
+    importStart: "Import",
+    importClose: "Close",
+    importNotWired: "Parsing is still being built — only the picker works for now",
   },
 } as const satisfies Record<Language, ManagerCopy>;
