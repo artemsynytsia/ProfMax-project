@@ -10,8 +10,8 @@ import ManagerCharacter from "../../animations/ManagerCharacter";
 
 import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
-import ClockIcon from "../../../assets/icons/return.svg?react";
-import ChartIcon from "../../../assets/icons/open.svg?react";
+import ClockIcon from "../../../assets/icons/clock.svg?react";
+import ChartIcon from "../../../assets/icons/analytics.svg?react";
 
 // ============================================================
 //  ManagerHome — головний екран менеджера
@@ -55,7 +55,7 @@ export default function ManagerHome() {
 
       <section className={styles.card}>
         <p className={styles.cardHint}>
-          <ClockIcon className={styles.cardIcon} aria-hidden="true" />
+          <ClockIcon className={`${styles.cardIcon} ${styles.cardIconStroke}`} aria-hidden="true" />
           {copy.ordersEmpty}
         </p>
       </section>

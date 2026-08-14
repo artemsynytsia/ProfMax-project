@@ -62,10 +62,32 @@
 }
 
 .cardIcon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
-  opacity: 0.6;
+}
+
+/* У clock.svg колір лінії зашитий як stroke="black" — на світлому тлі це
+   надто різко, а в темній темі значок просто зникав би. Підмінюємо
+   адресно: правило на клас тут не спрацює, бо stroke заданий на path. */
+.cardIcon [stroke='black'] {
+  stroke: #6B6760;
+}
+
+:global(:root[data-theme='dark']) .cardIcon [stroke='black'] {
+  stroke: #9A9790;
+}
+
+/* analytics.svg — растрова картинка всередині <pattern>, перефарбувати її
+   не можна в принципі. На темному тлі освітлюємо фільтром: це єдиний
+   спосіб, який працює для растру. */
+:global(:root[data-theme='dark']) .cardIcon {
+  filter: brightness(0) invert(0.65);
+}
+
+/* ...але годинник ми вже перефарбували штрихом, тож фільтр йому зайвий */
+:global(:root[data-theme='dark']) .cardIconStroke {
+  filter: none;
 }
 
 /* ── Статистика ── */
