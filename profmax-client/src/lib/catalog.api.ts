@@ -1,6 +1,5 @@
 import { apiFetch } from './api';
-import { CATALOG_FIXTURES } from './catalog.fixtures';
-import type { CatalogQuery, CatalogResult, CategorySlug } from '../type/catalog';
+import type { CatalogQuery, CatalogResult } from '../type/catalog';
 import type { Product, ProductSpec } from '../type/product';
 
 // ============================================================
@@ -13,26 +12,6 @@ import type { Product, ProductSpec } from '../type/product';
 //  ProductSpec — це просто два рядки, тож картка переживе будь-який
 //  набір полів, і додавання нової характеристики не вимагає коду.
 // ============================================================
-
-/**
- * Звідки беремо товари: `mock` — з catalog.fixtures.ts, `api` — з бекенду.
- *
- * Фолбеку з api на mock немає навмисно. Якби він був, впалий бекенд
- * виглядав би як робочий каталог, і ми б дізналися про поломку від
- * клієнта, а не з екрана помилки.
- */
-const SOURCE: 'mock' | 'api' =
-  import.meta.env.VITE_CATALOG_SOURCE === 'api' ? 'api' : 'mock';
-
-/**
- * Слаг категорії → id у таблиці `category`.
- *
- * Поки база не наповнена, мапа порожня: запит тоді просто не передає
- * category_id. Заповнювати разом із сідером, стежачи, щоб `category.type`
- * у базі збігався зі слагами таксономії — на зворотному шляху
- * (`category_type` → categoryId) ми покладаємось саме на цю рівність.
- */
-const CATEGORY_DB_ID: Partial<Record<CategorySlug, number>> = {};
 
 /** Підписи до відомих колонок характеристик. */
 const SPEC_LABELS = {
@@ -50,6 +29,7 @@ interface ServerProductRow {
   sale_price: number | string;
   image_url?: string | null;
   category_type?: string | null;
+  price_unit?: string | null;
   height_mm?: number | null;
   width_mm?: number | null;
   material?: string | null;
@@ -68,6 +48,14 @@ interface ServerSearchResponse {
 function humanizeKey(key: string): string {
   const spaced = key.replace(/[_-]+/g, ' ').trim();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+/** 'm2' → «за м²». Ціни з прайсів постачальників часто за площею, і без
+ *  цього підпису число читалося б як ціна за цілий виріб. */
+function priceNoteFor(unit: string | null | undefined): string | undefined {
+  if (unit === 'm2') return 'за м²';
+  if (unit === 'lm') return 'за пог. м';
+  return undefined;
 }
 
 function toSpecs(row: ServerProductRow): ProductSpec[] {
@@ -96,9 +84,12 @@ function toProduct(row: ServerProductRow): Product {
   return {
     id: String(row.id),
     name: row.name,
+    // Порожній рядок, а не заглушка: чи малювати щось замість фото —
+    // вирішує картка, і саме вона знає, як це має виглядати
     imageUrl: row.image_url ?? '',
     specs: toSpecs(row),
     price: Number(row.sale_price) || 0,
+    priceNote: priceNoteFor(row.price_unit),
     // Наявність і бейджі бекенд поки не віддає — колонок під них немає.
     // До їх появи вважаємо товар доступним і бейдж не ставимо.
     inStock: true,
@@ -107,12 +98,18 @@ function toProduct(row: ServerProductRow): Product {
   };
 }
 
-async function searchViaApi(query: CatalogQuery, signal?: AbortSignal): Promise<CatalogResult> {
+export async function searchProducts(
+  query: CatalogQuery,
+  signal?: AbortSignal,
+): Promise<CatalogResult> {
   const response = await apiFetch<ServerSearchResponse>('/api/products/search', {
     method: 'POST',
     signal,
     body: JSON.stringify({
-      category_id: query.category ? CATEGORY_DB_ID[query.category] : undefined,
+      // Слаг категорії, а не числовий id: слаг видно в URL каталогу, і
+      // тримати на клієнті ще й таблицю відповідності означало б два
+      // джерела правди, які рано чи пізно розійдуться
+      category_type: query.category,
       subcategory: query.subcategory,
       sort: query.sort,
       limit: query.limit,
@@ -124,41 +121,4 @@ async function searchViaApi(query: CatalogQuery, signal?: AbortSignal): Promise<
     products: response.products.map(toProduct),
     total: response.total,
   };
-}
-
-function searchViaFixtures(query: CatalogQuery): CatalogResult {
-  let products = CATALOG_FIXTURES.filter((product) => {
-    if (query.category && product.categoryId !== query.category) return false;
-    if (query.subcategory && product.subcategoryId !== query.subcategory) return false;
-    return true;
-  });
-
-  switch (query.sort) {
-    case 'price_asc':
-      products = [...products].sort((a, b) => a.price - b.price);
-      break;
-    case 'price_desc':
-      products = [...products].sort((a, b) => b.price - a.price);
-      break;
-    case 'new':
-      // Дати створення у фікстурах немає, тому «новинками» вважаємо ті,
-      // що позначені відповідним бейджем.
-      products = [...products].sort(
-        (a, b) => Number(b.badge === 'new') - Number(a.badge === 'new'),
-      );
-      break;
-    case 'popular':
-    default:
-      break;
-  }
-
-  return {
-    products: products.slice(query.offset, query.offset + query.limit),
-    total: products.length,
-  };
-}
-
-export function searchProducts(query: CatalogQuery, signal?: AbortSignal): Promise<CatalogResult> {
-  if (SOURCE === 'api') return searchViaApi(query, signal);
-  return Promise.resolve(searchViaFixtures(query));
 }

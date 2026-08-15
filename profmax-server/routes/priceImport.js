@@ -73,7 +73,7 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
 
     const { rows: logRow } = await client.query(
       `INSERT INTO price_import_log (supplier_id, employee_id, file_name, status, rows_total, started_at)
-       VALUES ($1, $2, $3, 'running', $4, NOW()) RETURNING id`,
+       VALUES ($1, $2, $3, 'processing', $4, NOW()) RETURNING id`,
       [supplierId, req.user.id, req.file.originalname, parsed.rows.length],
     );
     logId = logRow[0].id;
@@ -187,7 +187,7 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
        SET status = $1, rows_created = $2, rows_updated = $3, rows_failed = $4,
            error_log = $5, finished_at = NOW()
        WHERE id = $6`,
-      [failures.length ? 'partial' : 'success', created, updated, failures.length,
+      [failures.length && created + updated === 0 ? 'failed' : 'completed', created, updated, failures.length,
        failures.length ? JSON.stringify(failures.slice(0, 50)) : null, logId],
     );
 

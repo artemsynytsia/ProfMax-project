@@ -5,6 +5,7 @@ import { useTranslated } from "../../context/LanguageContext";
 import styles from "./ProductCard.module.css";
 import CartIcon from "../../assets/icons/cart.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
+import ImagePlaceholderIcon from "../../assets/icons/windowsill.svg?react";
 import type { Product, ProductBadge } from "../../type/product";
 
 interface Props {
@@ -162,9 +163,19 @@ export default function ProductCard({ product, onAddToCart }: Props) {
         </button>
       </div>
 
-      {/* Права частина — фото */}
+      {/* Права частина — фото. Прайси постачальників приходять без
+          зображень, тому порожнє поле тут звичайна річ, а не збій.
+          Показуємо спокійну заглушку, а не вічний скелетон: скелетон
+          означає «зараз завантажиться», і коли фото немає взагалі,
+          він читався б як зависання. */}
       <div className={styles.cardImage}>
-        <img src={product.imageUrl} alt={name} loading="lazy" />
+        {product.imageUrl ? (
+          <img src={product.imageUrl} alt={name} loading="lazy" />
+        ) : (
+          <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
+            <ImagePlaceholderIcon className={styles.placeholderIcon} aria-hidden="true" />
+          </div>
+        )}
       </div>
     </div>
   );

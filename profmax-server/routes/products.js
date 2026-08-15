@@ -68,6 +68,10 @@ router.post('/search', async (req, res, next) => {
     };
 
     addFilter(category_id,  'p.category_id = ?');
+    // Клієнт оперує слагами ('shutters'), а не числовими id: слаг видно в
+    // URL каталогу, і тримати на фронтенді ще й таблицю відповідності
+    // означало б мати два джерела правди, які рано чи пізно розійдуться.
+    addFilter(req.body.category_type, 'c.type = ?');
     addFilter(height_mm,    'pc.height_mm = ?');
     addFilter(width_mm,     'pc.width_mm = ?');
     addFilter(material,     'pc.material ILIKE ?'); // ILIKE = без урахування регістру
@@ -96,6 +100,7 @@ router.post('/search', async (req, res, next) => {
         p.description,
         p.sale_price,
         p.image_url,
+        p.price_unit,
         c.display_name AS category_name,
         c.type         AS category_type,
         pc.height_mm,
@@ -113,12 +118,22 @@ router.post('/search', async (req, res, next) => {
     `;
 
     // Рахуємо загальну кількість для пагінації
+    // JOIN category обов'язковий і тут: фільтр за слагом посилається на
+    // c.type, і без цього приєднання підрахунок падав би з помилкою про
+    // невідомий псевдонім — але тільки коли фільтр застосовано, тобто
+    // поломка вилізла б не одразу.
     const countSql = `
       SELECT COUNT(*) AS total
       FROM product p
+      JOIN category c ON c.id = p.category_id
       LEFT JOIN product_characteristic pc ON pc.product_id = p.id
-      WHERE ${conditions.slice(0, -2).join(' AND ')}
+      WHERE ${conditions.join(' AND ')}
     `;
+    // conditions беремо ПОВНІСТЮ. Тут стояло slice(0, -2) — ніби треба
+    // відкинути limit і offset, але їх у conditions ніколи й не було:
+    // вони лише в params. Через це підрахунок втрачав два справжні
+    // фільтри, а кількість параметрів переставала збігатися з кількістю
+    // плейсхолдерів — запит падав, щойно з'являвся хоч один фільтр.
 
     const [productsResult, countResult] = await Promise.all([
       pool.query(sql, params),
