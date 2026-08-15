@@ -6,7 +6,11 @@
   align-items: stretch;
   background: #ffffff;
   border-radius: 20px;
-  padding: 24px 0 24px 24px;
+  /* Відступ однаковий з усіх боків. Праворуч тут стояв 0, бо фото
+     притискалося до краю картки — тепер воно повноцінний елемент
+     усередині, тож і поле справа має бути таке саме, як зліва. */
+  padding: 24px;
+  gap: 20px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   /* Ширину картка не задає взагалі — її диктує контейнер: у сітці
      каталогу це колонка (grid-елемент розтягується сам), у ряді на
@@ -35,9 +39,8 @@
   flex: 1;
   min-width: 0;
   padding-bottom: 4px;
-  /* Фото притиснуте до правого краю картки, тому власного відступу в
-     картки справа немає — його тримає ця колонка */
-  padding-right: 20px;
+  /* Відступ до фото дає gap картки — власного padding-right тут більше
+     не треба, інакше проміжок подвоївся б */
 }
 
 /* Бейдж */
@@ -292,11 +295,18 @@
   flex-shrink: 0;
 }
 /* Фото */
+/* Фото — рівноправний елемент картки, а не приклеєна до краю смуга:
+   скруглене з усіх боків, як сама картка, і по висоті рівне текстовій
+   колонці поруч (align-self: stretch у flex-ряду).
+
+   Ширина не задана числом навмисно: пропорції фото в постачальників
+   різні, тож блок займає частку вільного місця, але не менше мінімуму —
+   інакше на вузькій колонці він стиснувся б у смужку. */
 .cardImage {
-  width: 160px;
-  flex-shrink: 0;
+  flex: 0 1 180px;
+  min-width: 140px;
   align-self: stretch;
-  border-radius: 0 20px 20px 0;
+  border-radius: 16px;
   overflow: hidden;
 }
 
@@ -311,18 +321,26 @@
   background: #EDE8E0;
 }
 
+/* noimage.svg залитий чорним (fill="#000000") — на світлій підкладці це
+   надто різко, тому пригашуємо кольором, а не самою прозорістю */
 .placeholderIcon {
-  width: 34px;
-  height: 38px;
-  opacity: 0.32;
+  width: 40px;
+  height: 40px;
+  opacity: 0.55;
+}
+
+.placeholderIcon path,
+.placeholderIcon [fill='#000000'] {
+  fill: #8a7a60;
+}
+
+:global(:root[data-theme='dark']) .placeholderIcon path,
+:global(:root[data-theme='dark']) .placeholderIcon [fill='#000000'] {
+  fill: #6a6f6b;
 }
 
 :global(:root[data-theme='dark']) .imagePlaceholder {
   background: #2E2F30;
-}
-
-:global(:root[data-theme='dark']) .placeholderIcon [stroke='#3B4A3F'] {
-  stroke: #7CA684;
 }
 
 .cardImage img {
@@ -340,7 +358,8 @@
        порожню смугу, коли характеристик у товару мало. */
     min-height: 0;
     padding: 14px;
-    padding: 16px 0 16px 16px;
+    padding: 14px;
+    gap: 12px;
     border-radius: 16px;
   }
 
@@ -355,10 +374,6 @@
   .badge {
     font-size: 14px;
     padding: 2px 10px;
-  }
-
-  .cardLeft {
-    padding-right: 12px;
   }
 
   .name {
@@ -405,13 +420,12 @@
   }
 
   .cardImage {
-    /* Фото скруглене з усіх боків, як сама картка, і не притиснуте до
-       краю: раніше воно розтягувалося на всю висоту й через квадратні
-       ліві кути виглядало наліпленим збоку. */
-    width: 104px;
-    align-self: center;
-    height: auto;
-    aspect-ratio: 3 / 4;
+    /* На телефоні фото теж по висоті текстової колонки — так картка
+       читається як єдиний блок, а не як текст із наліпленою збоку
+       картинкою */
+    flex: 0 1 116px;
+    min-width: 96px;
+    align-self: stretch;
     border-radius: 14px;
     margin-left: 12px;
   }
