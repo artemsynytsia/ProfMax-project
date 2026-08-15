@@ -26,6 +26,7 @@ const priceRoutes    = require('./routes/prices');
 const statsRoutes    = require('./routes/stats');
 const pushRoutes     = require('./routes/push');
 const translateRoutes = require('./routes/translate');
+const priceImportRoutes = require('./routes/priceImport');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -68,6 +69,9 @@ app.use('/api/products', productRoutes);  // каталог, пошук, кар�
 app.use('/api/orders',   orderRoutes);    // замовлення, заміри, монтаж
 app.use('/api/chat',     chatRoutes);     // чат між покупцем і робітником
 app.use('/api/map',      mapRoutes);      // карта магазину і замовлень
+// Вужчий шлях монтуємо ПЕРШИМ: інакше запит спершу пройшов би крізь
+// managerRoutes і покладався б на те, що той його не перехопить
+app.use('/api/manager/import', priceImportRoutes); // завантаження прайсів
 app.use('/api/manager',  managerRoutes);  // ендпоінти тільки для менеджера
 app.use('/api/worker',   workerRoutes);   // ендпоінти тільки для робітника
 app.use('/api/prices',   priceRoutes);    // ціни, націнки, xlsx імпорт
