@@ -8,7 +8,13 @@ import type { Product } from './product';
 //  вже могли зберегти. Підписи до них живуть окремо, у Catalog.copy.ts.
 // ============================================================
 
-export type CategorySlug = 'doors' | 'windows' | 'shutters' | 'nets' | 'handles';
+export type CategorySlug =
+  | 'doors'
+  | 'windows'
+  | 'shutters'
+  | 'nets'
+  | 'handles'
+  | 'windowsills';
 
 export type SortOption = 'popular' | 'price_asc' | 'price_desc' | 'new';
 

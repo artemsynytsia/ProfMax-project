@@ -44,6 +44,7 @@ export const CATALOG_COPY = {
       shutters: 'Ролети',
       nets: 'Сітки',
       handles: 'Ручки',
+      windowsills: 'Підвіконники',
     },
 
     subcategories: {
@@ -79,6 +80,12 @@ export const CATALOG_COPY = {
         locks: 'Замки та циліндри',
         hinges: 'Петлі',
       },
+      windowsills: {
+        pvc: 'ПВХ',
+        stone: 'Штучний камінь',
+        wood: "Дерев'яні",
+        outer: 'Зовнішні відливи',
+      },
     },
 
     sort: {
@@ -110,6 +117,7 @@ export const CATALOG_COPY = {
       shutters: 'Shutters',
       nets: 'Insect screens',
       handles: 'Handles',
+      windowsills: 'Windowsills',
     },
 
     subcategories: {
@@ -144,6 +152,12 @@ export const CATALOG_COPY = {
         window: 'Window handles',
         locks: 'Locks and cylinders',
         hinges: 'Hinges',
+      },
+      windowsills: {
+        pvc: 'PVC',
+        stone: 'Engineered stone',
+        wood: 'Wooden',
+        outer: 'Outer sills',
       },
     },
 

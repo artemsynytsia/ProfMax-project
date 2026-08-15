@@ -6,6 +6,7 @@ import WindowsIcon from '../../../../assets/icons/cat-windows.svg?react';
 import ShuttersIcon from '../../../../assets/icons/cat-shutters.svg?react';
 import NetsIcon from '../../../../assets/icons/cat-nets.svg?react';
 import HandlesIcon from '../../../../assets/icons/handles.svg?react';
+import WindowsillsIcon from '../../../../assets/icons/windowsill.svg?react';
 
 // ============================================================
 //  catalog.taxonomy.ts — структура каталогу в одному місці
@@ -49,6 +50,11 @@ export const CATEGORIES: readonly CatalogCategory[] = [
     slug: 'handles',
     Icon: HandlesIcon,
     subcategories: ['door', 'window', 'locks', 'hinges'],
+  },
+  {
+    slug: 'windowsills',
+    Icon: WindowsillsIcon,
+    subcategories: ['pvc', 'stone', 'wood', 'outer'],
   },
 ] as const;
 
