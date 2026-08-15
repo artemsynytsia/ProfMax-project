@@ -37,6 +37,32 @@ const SHEETS = {
   'жалюзі алюм':        { category: 'shutters', subcategory: 'blinds', kind: 'blocks', title: 'Алюмінієві жалюзі' },
 };
 
+/**
+ * Підкатегорія визначається за САМИМ ТОВАРОМ, а не за аркушем.
+ *
+ * Аркуш «ролети» містить і звичайні ролети, і тканини «День-Ніч» (коди
+ * DN…) — це різні речі для покупця, і в таксономії каталогу для них різні
+ * розділи. Раніше підкатегорія бралася з аркуша, тож 137 позицій
+ * «День-Ніч» лежали серед звичайних ролет.
+ *
+ * Порядок правил має значення: перше, що збіглося, виграє.
+ */
+const SUBCATEGORY_RULES = [
+  // Тканина з кодом DN — «день-ніч», незалежно від системи
+  { when: (r) => /^dn\s/i.test(r.fabric), subcategory: 'day-night' },
+  // Скрін-системи: сонцезахисна сітка, окремий тип виробу
+  { when: (r) => /скрін|screen/i.test(r.system) || /^scr\s/i.test(r.fabric), subcategory: 'protective' },
+  // Плісе позначені як «Тип N», жалюзі мають це слово в назві
+  { when: (r) => /^тип\s|^типи\s/i.test(r.system), subcategory: 'blinds' },
+  { when: (r) => /жалюзі/i.test(r.title), subcategory: 'blinds' },
+];
+
+function pickSubcategory({ system = '', fabric = '', title = '' }, fallback) {
+  const probe = { system: String(system), fabric: String(fabric), title: String(title) };
+  const rule = SUBCATEGORY_RULES.find((r) => r.when(probe));
+  return rule ? rule.subcategory : fallback;
+}
+
 /** Колонки допустимих розмірів — це не кольори, хоч і стоять у тому ж рядку. */
 const SIZE_HEADERS = { 'max ширина': 'maxWidth', 'max висота': 'maxHeight', 'max площа': 'maxArea' };
 
@@ -157,7 +183,7 @@ function readMatrixSheet(grid, meta, sheetName, rows) {
           sku: `valko/${sheetName}/${system}/${fabric}/${colour}`.toLowerCase(),
           name: `${meta.title} ${system}`,
           category: meta.category,
-          subcategory: meta.subcategory,
+          subcategory: pickSubcategory({ system, fabric, title: meta.title }, meta.subcategory),
           costOriginal: price,
           currency: 'EUR',
           priceUnit: 'm2',
@@ -202,7 +228,7 @@ function readBlockSheet(grid, meta, sheetName, rows) {
       sku: `valko/${sheetName}/${signature}`.toLowerCase(),
       name: `${meta.title}${system ? ' ' + system.replace(/^система\s*/i, '') : ''}`,
       category: meta.category,
-      subcategory: meta.subcategory,
+      subcategory: pickSubcategory({ system: system || '', title: meta.title }, meta.subcategory),
       costOriginal: row[priceCol],
       currency: 'EUR',
       priceUnit: 'm2',
@@ -255,7 +281,7 @@ function readListSheet(grid, meta, sheetName, rows) {
       sku: `valko/${sheetName}/${group ?? ''}/${label}`.toLowerCase(),
       name: `${meta.title}${group ? ' ' + group : ''}`,
       category: meta.category,
-      subcategory: meta.subcategory,
+      subcategory: pickSubcategory({ system: group || '', title: meta.title }, meta.subcategory),
       costOriginal: price,
       currency: 'EUR',
       priceUnit,
