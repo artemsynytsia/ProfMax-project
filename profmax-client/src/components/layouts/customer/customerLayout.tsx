@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import styles from "./customerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
+import { useUser } from "../../../hooks/useUser";
 import { useLanguage } from "../../../context/LanguageContext";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import CatalogMenu from "./CatalogMenu";
@@ -20,8 +21,15 @@ function CustomerLayout() {
   const navigate = useNavigate();
   const { hasUnread } = useChatSocket();
   const { language } = useLanguage();
+  const { user } = useUser();
 
-  const isHomePage = location.pathname === '/';
+  // Для менеджера «додому» — це його панель, а не вітрина для покупців.
+  // Раніше кнопка вела всіх на /, і менеджер потрапляв на клієнтську
+  // головну з привітанням «бажаєте щось замовити?» — виглядало так,
+  // ніби його викинуло з системи, хоча сесія була ціла.
+  const homePath = user?.role === "MANAGER" ? "/manager" : "/";
+
+  const isHomePage = location.pathname === homePath;
 
   return (
     <div className={styles.layout}>
@@ -36,7 +44,7 @@ function CustomerLayout() {
               <button
                 className={styles.iconBtn}
                 type="button"
-                onClick={() => navigate('/')}
+                onClick={() => navigate(homePath)}
                 aria-label="На головну"
                 title="На головну"
               >
