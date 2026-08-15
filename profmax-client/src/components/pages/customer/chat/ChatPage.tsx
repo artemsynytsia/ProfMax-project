@@ -23,6 +23,10 @@ interface ChatThread {
   thread_type: ThreadType;
   status: string;
   employee_id: number | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  last_message?: string | null;
+  last_message_at?: string | null;
 }
 
 type ChatMessage = ChatMessagePayload;
@@ -34,6 +38,9 @@ export default function ChatPage() {
   const theme = useTheme();
   const { onMessage, onMessageUpdated, onMessageDeleted, markThreadRead } = useChatSocket();
 
+  // Менеджер бачить усі розмови — сервер віддає їх без фільтра за роллю
+  const [allThreads, setAllThreads] = useState<ChatThread[]>([]);
+  const [selectedThreadId, setSelectedThreadId] = useState<number | null>(null);
   const [supportThread, setSupportThread] = useState<ChatThread | null>(null);
   const [orderThread, setOrderThread] = useState<ChatThread | null>(null);
   const [activeTab, setActiveTab] = useState<Section>("manager");
@@ -59,6 +66,8 @@ export default function ChatPage() {
   const loadThreads = useCallback(async () => {
     try {
       const threads = await apiFetch<ChatThread[]>("/api/chat/threads");
+      setAllThreads(threads);
+      setAllThreads(threads);
       setSupportThread(threads.find((t) => t.thread_type === "support") ?? null);
       setOrderThread(threads.find((t) => t.thread_type === "order") ?? null);
     } catch {
@@ -72,7 +81,19 @@ export default function ChatPage() {
     loadThreads();
   }, [loadThreads]);
 
-  const activeThread = activeTab === "manager" ? supportThread : orderThread;
+  const isManager = user?.role === "MANAGER";
+
+  // У менеджера вкладки означають інше: не «з ким я говорю», а «чиї
+  // розмови показати». Сам співрозмовник обирається зі списку нижче.
+  const managerThreads = allThreads.filter((t) =>
+    activeTab === "manager" ? t.customer_id !== null : t.customer_id === null,
+  );
+
+  const activeThread = isManager
+    ? allThreads.find((t) => t.id === selectedThreadId) ?? null
+    : activeTab === "manager"
+      ? supportThread
+      : orderThread;
 
   // ── Підвантажуємо/опитуємо повідомлення активного треду ──
   const loadMessages = useCallback(async (threadId: number) => {
@@ -299,14 +320,48 @@ export default function ChatPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const isComposerDisabled = isLoadingThreads || (activeTab === "worker" && !orderThread);
+  // Менеджер не може писати, поки не обрав співрозмовника зі списку
+  const isComposerDisabled = isLoadingThreads || (isManager ? !activeThread : activeTab === "worker" && !orderThread);
 
   const renderConversation = () => {
     // Поки треди ще їдуть з сервера, невідомо чи розмова порожня —
     // показувати "повідомлень немає" в цей момент було б брехнею.
     if (isLoadingThreads) return <ChatMessagesSkeleton />;
 
-    if (activeTab === "worker" && !orderThread) {
+    // Менеджер спершу обирає, з ким говорити
+    if (isManager && !activeThread) {
+      if (!managerThreads.length) {
+        return (
+          <p className={styles.emptyMessages}>
+            {activeTab === "manager"
+              ? "Розмови з'являться тут, щойно клієнт напише або залишить заявку."
+              : "Тут будуть внутрішні розмови з майстрами."}
+          </p>
+        );
+      }
+      return (
+        <ul className={styles.threadList}>
+          {managerThreads.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                className={styles.threadItem}
+                onClick={() => setSelectedThreadId(t.id)}
+              >
+                <span className={styles.threadName}>
+                  {t.customer_name?.trim() || t.customer_phone || `Розмова #${t.id}`}
+                </span>
+                <span className={styles.threadLast}>
+                  {t.last_message?.trim() || 'Вкладення'}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      );
+    }
+
+    if (!isManager && activeTab === "worker" && !orderThread) {
       return (
         <p className={styles.emptyMessages}>
           Розмова з майстром з'явиться, коли буде оформлено заявку на замір.
@@ -442,7 +497,7 @@ if (!list.length) {
   ) : (
     <ManagerIcon className={styles.tabIcon} aria-hidden="true" />
   )}
-  <span>Менеджер</span>
+  <span>{isManager ? "Клієнти" : "Менеджер"}</span>
 </button>
 
         <button
@@ -450,7 +505,7 @@ if (!list.length) {
   className={`${styles.tab} ${activeTab === "worker" ? styles.tabActive : ""}`}
   onClick={() => setActiveTab("worker")}
   aria-current={activeTab === "worker" ? "true" : undefined}
-  disabled={!orderThread}
+  disabled={!isManager && !orderThread}
   title={orderThread ? undefined : "З'явиться, коли буде оформлено заявку на замір"}
 >
   {activeTab === "worker" ? (
@@ -458,10 +513,22 @@ if (!list.length) {
   ) : (
     <WorkerIcon className={styles.tabIcon} aria-hidden="true" />
   )}
-  <span>Майстер</span>
+  <span>{isManager ? "Майстри" : "Майстер"}</span>
 </button>
         </div>
       </nav>
+
+      {/* Менеджер зайшов у конкретну розмову — даємо шлях назад до списку.
+          Без цього єдиним способом повернутись було б перезавантаження. */}
+      {isManager && activeThread && (
+        <button
+          type="button"
+          className={styles.backToList}
+          onClick={() => setSelectedThreadId(null)}
+        >
+          ← {activeThread.customer_name?.trim() || activeThread.customer_phone || 'До списку'}
+        </button>
+      )}
 
       <div className={styles.conversation}>{renderConversation()}</div>
 

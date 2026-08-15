@@ -228,6 +228,73 @@
   margin-top: auto;
 }
 
+/* ── Список розмов (вигляд менеджера) ──
+   Стрічка притискається донизу через margin-top: auto, а список навпаки
+   має починатися згори — інакше при двох розмовах вони висіли б унизу. */
+.threadList {
+  list-style: none;
+  margin: 0 auto 0 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: flex-start;
+}
+
+.threadItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .threadItem:hover {
+    border-color: var(--accent);
+  }
+}
+
+.threadName {
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* Останнє повідомлення в один рядок: у списку важливо впізнати розмову,
+   а не прочитати її */
+.threadLast {
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backToList {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 
 .emptyMessages {
   margin: auto;
