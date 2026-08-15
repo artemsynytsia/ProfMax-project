@@ -140,9 +140,11 @@
      одиниці, тому їх завжди можна показати повністю. */
   max-height: none;
   overflow: visible;
+  /* Ширина по вмісту. min-width: 100% тут стояти не може: елемент
+     position: fixed, і 100% для нього — це ширина ЕКРАНА, а не картки. */
   width: max-content;
-  min-width: 100%;
-  max-width: min(340px, calc(100vw - 32px));
+  /* max-width приходить інлайном з компонента — він знає, скільки місця
+     лишилось до краю вікна */
   /* Той самий фон, що й у картки товару: раніше тут був #EDE8E0, і в
      темній темі попап відрізнявся від картки відчутним відтінком */
   background: #ffffff;
@@ -171,11 +173,14 @@
   gap: 8px;
 }
 
+/* Підпис і значення стоять поруч, а не по краях рядка. Зі space-between
+   вони розліталися в різні кінці, щойно попап ставав ширшим за текст —
+   і рядок читався як «Матеріал ............ МДФ». */
 .specItem {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-size: 12px;
   font-family: "DM Sans", sans-serif;
   color: #5a4a30;

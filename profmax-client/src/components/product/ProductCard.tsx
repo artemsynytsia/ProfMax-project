@@ -33,24 +33,25 @@ export default function ProductCard({ product, onAddToCart }: Props) {
   // а в CSS друга вісь тоді не може бути visible — тож будь-який
   // absolute-блок, що виходить за картку, ріжеться.
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number; maxWidth: number } | null>(null);
 
-  // Попап на вузьких картках (ряд на головній — 280px, зі свого змісту
-  // виходить ~156px) інакше успадковував ширину самої кнопки-перемикача —
-  // рядки характеристик тоді стискались до нечитабельного вигляду. Тут
-  // ширина попапа не менша за розумний мінімум і не вилазить за екран.
+  // Ширину попапа задає його вміст, а не кнопка-перемикач. Раніше сюди
+  // йшла ширина кнопки, і на широкій картці попап розтягувався разом із
+  // нею: рядок «Матеріал ......... МДФ» розганяло в різні кінці, бо
+  // .specItem розкладає підпис і значення по краях.
+  //
+  // Звідси лишається тільки МЕЖА ширини — щоб попап не вийшов за екран.
+  // Саму ширину обирає CSS через width: max-content.
   const computePopoverRect = (rect: DOMRect) => {
-    const MIN_WIDTH = 260;
     const viewportMargin = 16;
-    const width = Math.min(
-      Math.max(rect.width, MIN_WIDTH),
-      window.innerWidth - viewportMargin * 2,
-    );
+    const maxWidth = Math.min(340, window.innerWidth - viewportMargin * 2);
+    // Праворуч місця може не вистачити — тоді зсуваємо попап уліво рівно
+    // настільки, щоб він вмістився
     const left = Math.min(
       Math.max(rect.left, viewportMargin),
-      window.innerWidth - width - viewportMargin,
+      window.innerWidth - maxWidth - viewportMargin,
     );
-    return { top: rect.bottom + 8, left, width };
+    return { top: rect.bottom + 8, left, maxWidth };
   };
 
   // Перший замір — синхронно до відмальовки, щоб попап з'явився одразу на
@@ -76,7 +77,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
         // Повертаємо той самий об'єкт, якщо нічого не змінилось —
         // інакше setState щокадру ганяв би зайві перерендери.
         setPopoverPos((prev) =>
-          prev && prev.top === next.top && prev.left === next.left && prev.width === next.width
+          prev && prev.top === next.top && prev.left === next.left && prev.maxWidth === next.maxWidth
             ? prev
             : next,
         );
@@ -136,7 +137,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
             createPortal(
               <div
                 className={styles.specsBody}
-                style={{ top: popoverPos.top, left: popoverPos.left, width: popoverPos.width }}
+                style={{ top: popoverPos.top, left: popoverPos.left, maxWidth: popoverPos.maxWidth }}
               >
                 <ul className={styles.specsList}>
                   {product.specs.map((s) => (
