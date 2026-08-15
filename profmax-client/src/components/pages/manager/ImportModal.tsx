@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import styles from "./ImportModal.module.css";
 import { MANAGER_COPY } from "./Manager.copy";
 import { useLanguage } from "../../../context/LanguageContext";
-import { apiFetch } from "../../../lib/api";
+import { apiFetch, ApiError } from "../../../lib/api";
 
 import UpdateIcon from "../../../assets/icons/update.svg?react";
 import ApprovedIcon from "../../../assets/icons/approved.svg?react";
@@ -31,6 +31,18 @@ export interface Supplier {
   rows_updated: number | null;
 }
 
+export interface ImportResult {
+  supplier: string;
+  mode: 'replace' | 'add';
+  total: number;
+  created: number;
+  updated: number;
+  hidden: number;
+  failed: number;
+  perSheet: Record<string, number>;
+  skippedSheets: string[];
+}
+
 interface Props {
   onClose: () => void;
 }
@@ -54,6 +66,11 @@ export default function ImportModal({ onClose }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'replace' | 'add'>('replace');
+  const [isBusy, setIsBusy] = useState(false);
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleted, setDeleted] = useState<{ removedSupplierLinks: number; deletedProducts: number; keptBecauseOrdered: number } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   // Лічильник, а не прапорець: dragleave стріляє і коли курсор переходить
@@ -96,7 +113,51 @@ export default function ImportModal({ onClose }: Props) {
   };
 
   const selected = suppliers.find((s) => s.id === selectedId);
-  const canImport = Boolean(file && selected?.code);
+  const canImport = Boolean(file && selected?.code && !isBusy);
+
+  const handleImport = async () => {
+    if (!file || !selectedId) return;
+    setIsBusy(true);
+    setError(null);
+    setResult(null);
+
+    const form = new FormData();
+    form.append('file', file);
+    form.append('mode', mode);
+
+    try {
+      const res = await apiFetch<ImportResult>(`/api/manager/import/${selectedId}`, {
+        method: 'POST',
+        body: form,
+      });
+      setResult(res);
+      setFile(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedId) return;
+    setIsBusy(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ removedSupplierLinks: number; deletedProducts: number; keptBecauseOrdered: number }>(
+        `/api/manager/import/${selectedId}/products`,
+        { method: 'DELETE' },
+      );
+      setResult(null);
+      setConfirmDelete(false);
+      setError(null);
+      setDeleted(res);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.");
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
   return (
     <div className={styles.overlay} onClick={onClose} role="presentation">
@@ -212,12 +273,80 @@ export default function ImportModal({ onClose }: Props) {
               </p>
             )}
 
-            {/* Розбір файлу ще не готовий, тому кнопка чесно вимкнена:
-                вона показує, куди все йде, але нічого не вдає */}
-            <button type="button" className={styles.submit} disabled={!canImport} title={copy.comingSoon}>
-              {copy.importStart}
+            {/* Режим. «Замінити» стоїть за замовчуванням, бо прайс
+                зазвичай надсилають повністю: позиції, що зникли з нового
+                файлу, мають зникнути й з продажу. */}
+            <div className={styles.modes}>
+              {(['replace', 'add'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`${styles.mode} ${mode === m ? styles.modeActive : ''}`}
+                  onClick={() => setMode(m)}
+                  disabled={isBusy}
+                >
+                  {m === 'replace' ? copy.importModeReplace : copy.importModeAdd}
+                </button>
+              ))}
+            </div>
+            <p className={styles.muted}>
+              {mode === 'replace' ? copy.importModeReplaceHint : copy.importModeAddHint}
+            </p>
+
+            <button type="button" className={styles.submit} disabled={!canImport} onClick={handleImport}>
+              {isBusy ? copy.importRunning : copy.importStart}
             </button>
-            <p className={styles.muted}>{copy.importNotWired}</p>
+
+            {result && (
+              <div className={styles.result} role="status">
+                <ApprovedIcon className={styles.resultIcon} aria-hidden="true" />
+                <div>
+                  <p className={styles.resultTitle}>
+                    {copy.importDone}: {result.created + result.updated} / {result.total}
+                  </p>
+                  <p className={styles.resultLine}>
+                    {copy.importCreated}: {result.created} · {copy.importUpdated}: {result.updated}
+                    {result.hidden > 0 && ` · ${copy.importHidden}: ${result.hidden}`}
+                    {result.failed > 0 && ` · ${copy.importFailed}: ${result.failed}`}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {deleted && (
+              <div className={styles.result} role="status">
+                <ApprovedIcon className={styles.resultIcon} aria-hidden="true" />
+                <div>
+                  <p className={styles.resultTitle}>{copy.importDeleted}</p>
+                  <p className={styles.resultLine}>
+                    {copy.importDeletedProducts}: {deleted.deletedProducts}
+                    {deleted.keptBecauseOrdered > 0 && ` · ${copy.importKept}: ${deleted.keptBecauseOrdered}`}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Видалення — руйнівна дія, тому в два кроки */}
+            {confirmDelete ? (
+              <div className={styles.confirmRow}>
+                <span className={styles.confirmText}>{copy.importDeleteConfirm}</span>
+                <button type="button" className={styles.dangerBtn} onClick={handleDelete} disabled={isBusy}>
+                  {copy.importDeleteYes}
+                </button>
+                <button type="button" className={styles.cancelBtn} onClick={() => setConfirmDelete(false)} disabled={isBusy}>
+                  {copy.importClose}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className={styles.dangerLink}
+                onClick={() => { setConfirmDelete(true); setDeleted(null); }}
+                disabled={isBusy || !selected?.code}
+              >
+                {copy.importDelete}
+              </button>
+            )}
           </div>
         </div>
       </section>

@@ -269,6 +269,168 @@
   text-align: center;
 }
 
+/* ── Режим імпорту ── */
+.modes {
+  display: flex;
+  gap: 8px;
+}
+
+.mode {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid #EDE8E0;
+  border-radius: 12px;
+  background: transparent;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: #6B6760;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.modeActive {
+  border-color: #3B4A3F;
+  background: #e8f0ea;
+  color: #3B4A3F;
+  font-weight: 500;
+}
+
+.mode:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Результат: той самий зелений, що й «Вхід успішний» ── */
+.result {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #3B4A3F;
+  border-radius: 12px;
+  background: #e8f0ea;
+  color: #3B4A3F;
+}
+
+.resultIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.resultTitle {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.resultLine {
+  margin: 2px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+/* ── Видалення ── */
+.dangerLink {
+  align-self: center;
+  border: none;
+  background: transparent;
+  padding: 4px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: #8a2020;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dangerLink:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.confirmRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 12px;
+  border: 1px solid #8a2020;
+  border-radius: 12px;
+  background: rgba(138, 32, 32, 0.14);
+}
+
+.confirmText {
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: #8a2020;
+}
+
+.dangerBtn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: #8a2020;
+  color: #F9F7F4;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cancelBtn {
+  padding: 8px 14px;
+  border: 1px solid #8a2020;
+  border-radius: 999px;
+  background: transparent;
+  color: #8a2020;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dangerBtn:disabled,
+.cancelBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+:global(:root[data-theme='dark']) .mode {
+  border-color: #2E2F30;
+  color: #9A9790;
+}
+
+:global(:root[data-theme='dark']) .modeActive {
+  border-color: #5A7A5F;
+  background: #1e2e20;
+  color: #7CA684;
+}
+
+:global(:root[data-theme='dark']) .result {
+  border-color: #5A7A5F;
+  background: #1e2e20;
+  color: #7CA684;
+}
+
+:global(:root[data-theme='dark']) .dangerLink,
+:global(:root[data-theme='dark']) .confirmText,
+:global(:root[data-theme='dark']) .cancelBtn {
+  color: #e08a8a;
+}
+
+:global(:root[data-theme='dark']) .confirmRow {
+  border-color: #e08a8a;
+  background: rgba(224, 138, 138, 0.16);
+}
+
+:global(:root[data-theme='dark']) .dangerBtn {
+  background: #a33;
+}
+
 /* ── Мобільні: список над зоною, одна колонка ── */
 @media (max-width: 640px) {
   .overlay {

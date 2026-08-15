@@ -48,6 +48,22 @@ export interface ManagerCopy {
   importStart: string;
   importClose: string;
   importNotWired: string;
+  importModeReplace: string;
+  importModeAdd: string;
+  importModeReplaceHint: string;
+  importModeAddHint: string;
+  importRunning: string;
+  importDone: string;
+  importCreated: string;
+  importUpdated: string;
+  importHidden: string;
+  importFailed: string;
+  importDelete: string;
+  importDeleteConfirm: string;
+  importDeleteYes: string;
+  importDeleted: string;
+  importDeletedProducts: string;
+  importKept: string;
 }
 
 export const MANAGER_COPY = {
@@ -89,7 +105,23 @@ export const MANAGER_COPY = {
     importTooBig: "Файл завеликий: максимум 25 МБ",
     importStart: "Імпортувати",
     importClose: "Закрити",
-    importNotWired: "Розбір файлу ще в роботі — поки що готовий лише вибір",
+    importNotWired: "",
+    importModeReplace: "Замінити",
+    importModeAdd: "Додати",
+    importModeReplaceHint: "Позиції, яких немає в новому файлі, приберуться з продажу",
+    importModeAddHint: "Нічого не приховується — лише додаються й оновлюються позиції",
+    importRunning: "Завантажуємо…",
+    importDone: "Завантажено",
+    importCreated: "нових",
+    importUpdated: "оновлено",
+    importHidden: "прибрано з продажу",
+    importFailed: "з помилкою",
+    importDelete: "Видалити все від цього постачальника",
+    importDeleteConfirm: "Видалити всі позиції?",
+    importDeleteYes: "Так, видалити",
+    importDeleted: "Видалено",
+    importDeletedProducts: "товарів прибрано",
+    importKept: "залишено (є в замовленнях)",
   },
   en: {
     greetings: {
@@ -129,6 +161,22 @@ export const MANAGER_COPY = {
     importTooBig: "File too large: 25 MB maximum",
     importStart: "Import",
     importClose: "Close",
-    importNotWired: "Parsing is still being built — only the picker works for now",
+    importNotWired: "",
+    importModeReplace: "Replace",
+    importModeAdd: "Add",
+    importModeReplaceHint: "Positions missing from the new file are withdrawn from sale",
+    importModeAddHint: "Nothing is hidden — positions are only added and updated",
+    importRunning: "Uploading…",
+    importDone: "Imported",
+    importCreated: "new",
+    importUpdated: "updated",
+    importHidden: "withdrawn",
+    importFailed: "failed",
+    importDelete: "Delete everything from this supplier",
+    importDeleteConfirm: "Delete all positions?",
+    importDeleteYes: "Yes, delete",
+    importDeleted: "Deleted",
+    importDeletedProducts: "products removed",
+    importKept: "kept (used in orders)",
   },
 } as const satisfies Record<Language, ManagerCopy>;
