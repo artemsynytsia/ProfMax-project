@@ -8,6 +8,7 @@ import ManagerCharacter from "../../../animations/ManagerCharacter";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
 import WorkerActiveIcon from '../../../../assets/icons/worker-active.svg?react'
 import SendIcon from "../../../../assets/icons/send.svg?react";
+import { useUser } from "../../../../hooks/useUser";
 import { useTheme } from "../../../../hooks/useTheme";
 import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
@@ -29,6 +30,7 @@ type ChatMessage = ChatMessagePayload;
 type Section = "manager" | "worker";
 
 export default function ChatPage() {
+  const { user } = useUser();
   const theme = useTheme();
   const { onMessage, onMessageUpdated, onMessageDeleted, markThreadRead } = useChatSocket();
 
@@ -336,7 +338,15 @@ if (!list.length) {
         {list.map((m) => {
           // Правити й видаляти можна лише своє — сервер це теж перевіряє,
           // тут просто не показуємо дій, яких усе одно не дозволять.
-          const isMine = m.sender_role === "customer";
+          // Порівнюємо з тим, хто ЗАРАЗ увійшов, а не з роллю «customer».
+          // Раніше своїм вважалося будь-яке повідомлення від клієнта, тому
+          // менеджер бачив власні репліки як чужі, а клієнтські як свої —
+          // і міг «редагувати» те, чого не писав (сервер, на щастя, такі
+          // спроби відхиляв 403-ю).
+          const isMine =
+            !!user &&
+            m.sender_id === Number(user.id) &&
+            m.sender_role === user.role.toLowerCase();
 
           return (
           <div
