@@ -291,6 +291,17 @@ export const ProfilePage = ({
 
   const currentUser = user ?? sessionUser ?? (isSessionLoading ? localUser : null);
   const isGuest = !currentUser;
+
+  // Поки модалка відкрита, сторінка під нею не прокручується. Без цього
+  // смуг було дві поруч: власна смуга модалки й смуга самої сторінки,
+  // місце під яку зарезервоване завжди (scrollbar-gutter у index.css).
+  const isAnyModalOpen = isLoginModalOpen || isLogoutConfirmOpen;
+  useEffect(() => {
+    if (!isAnyModalOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [isAnyModalOpen]);
   const text = COPY[language];
   const addressValue = address ?? currentUser?.address ?? '';
 
