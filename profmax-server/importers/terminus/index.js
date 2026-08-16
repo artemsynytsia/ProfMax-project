@@ -11,6 +11,7 @@
 const XLSX = require('xlsx');
 const { createCollector } = require('./collector');
 const { readTwinPanels } = require('./twinPanels');
+const { matchPhotos } = require('./photos');
 
 const READERS = {
   twinPanels: readTwinPanels,
@@ -67,4 +68,4 @@ function parse(buffer) {
   };
 }
 
-module.exports = { parse, SHEETS };
+module.exports = { parse, matchPhotos, SHEETS };
