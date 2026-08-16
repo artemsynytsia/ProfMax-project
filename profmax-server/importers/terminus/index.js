@@ -12,11 +12,13 @@ const XLSX = require('xlsx');
 const { createCollector } = require('./collector');
 const { readTwinPanels } = require('./twinPanels');
 const { readSideBySide } = require('./sideBySide');
+const { readDecorList } = require('./decorList');
 const { matchPhotos } = require('./photos');
 
 const READERS = {
   twinPanels: readTwinPanels,
   sideBySide: readSideBySide,
+  decorList: readDecorList,
 };
 
 /** До якої категорії каталогу належить аркуш і як його читати. */
@@ -46,6 +48,15 @@ const SHEETS = {
     category: 'doors', subcategory: 'interior', kinds: ['sideBySide'], title: 'Двері MODERN',
     carry: null, variant: { col: 1, label: 'Декор' }, extra: { col: 2, label: 'Тип скла' },
     dealerCol: 3, retailCol: 4,
+  },
+
+  'Classic': {
+    category: 'doors', subcategory: 'interior', kinds: ['decorList'], title: 'Двері CLASSIC',
+    modelCol: 0, decorCol: 3, unitCol: 6, dealerCol: 7, retailCol: 8,
+  },
+  'Caro': {
+    category: 'doors', subcategory: 'interior', kinds: ['decorList'], title: 'Двері CARO',
+    modelCol: 0, decorCol: 3, unitCol: 6, dealerCol: 7, retailCol: 8,
   },
 };
 
