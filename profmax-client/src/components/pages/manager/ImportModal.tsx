@@ -312,6 +312,7 @@ export default function ImportModal({ onClose }: Props) {
             
             >
               
+              <ImportIcon className={styles.submitIcon} aria-hidden="true" />
               {isBusy ? copy.importRunning : copy.importStart}
             </button>
 
@@ -335,7 +336,6 @@ export default function ImportModal({ onClose }: Props) {
               <div className={styles.result} role="status">
                 <ApprovedIcon className={styles.resultIcon} aria-hidden="true" />
                 <div>
-                 <span> <DeleteIcon/></span>
                   <p className={styles.resultTitle}>{copy.importDeleted}</p>
                   <p className={styles.resultLine}>
                     {copy.importDeletedProducts}: {deleted.deletedProducts}
@@ -363,6 +363,7 @@ export default function ImportModal({ onClose }: Props) {
                 onClick={() => { setConfirmDelete(true); setDeleted(null); }}
                 disabled={isBusy || !selected?.code}
               >
+                <DeleteIcon className={styles.dangerIcon} aria-hidden="true" />
                 {copy.importDelete}
               </button>
             )}

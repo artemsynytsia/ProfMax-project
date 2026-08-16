@@ -44,7 +44,10 @@ export default function ProductCard({ product, onAddToCart }: Props) {
   // Саму ширину обирає CSS через width: max-content.
   const computePopoverRect = (rect: DOMRect) => {
     const viewportMargin = 16;
-    const maxWidth = Math.min(340, window.innerWidth - viewportMargin * 2);
+    // Ширина по кнопці — а вона рівно така сама, як лінія під назвою
+    // товару. Так попап стає продовженням картки, а не вужчим клаптиком
+    // усередині неї. Обмеження за екраном лишається.
+    const maxWidth = Math.min(rect.width, window.innerWidth - viewportMargin * 2);
     // Праворуч місця може не вистачити — тоді зсуваємо попап уліво рівно
     // настільки, щоб він вмістився
     const left = Math.min(
@@ -137,7 +140,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
             createPortal(
               <div
                 className={styles.specsBody}
-                style={{ top: popoverPos.top, left: popoverPos.left, maxWidth: popoverPos.maxWidth }}
+                style={{ top: popoverPos.top, left: popoverPos.left, width: popoverPos.maxWidth }}
               >
                 <ul className={styles.specsList}>
                   {product.specs.map((s) => (

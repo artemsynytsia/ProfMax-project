@@ -1,4 +1,4 @@
-import { apiFetch } from './api';
+import { apiFetch, API_BASE } from './api';
 import type { CatalogQuery, CatalogResult } from '../type/catalog';
 import type { Product, ProductSpec } from '../type/product';
 
@@ -86,7 +86,10 @@ function toProduct(row: ServerProductRow): Product {
     name: row.name,
     // Порожній рядок, а не заглушка: чи малювати щось замість фото —
     // вирішує картка, і саме вона знає, як це має виглядати
-    imageUrl: row.image_url ?? '',
+    // Шлях із бази відносний («/uploads/catalog/…»), а роздає його
+    // бекенд на іншому порту. Без цього префікса браузер шукав картинку
+    // в самого себе й отримував HTML сторінки замість зображення.
+    imageUrl: row.image_url ? `${API_BASE}${row.image_url}` : '',
     specs: toSpecs(row),
     price: Number(row.sale_price) || 0,
     priceNote: priceNoteFor(row.price_unit),

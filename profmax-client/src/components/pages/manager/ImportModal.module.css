@@ -237,7 +237,23 @@
   flex-shrink: 0;
 }
 
+.submitIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.dangerIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
 .submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   padding: 13px 24px;
   border: none;
   border-radius: 50px;
@@ -336,6 +352,9 @@
 /* ── Видалення ── */
 .dangerLink {
   align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border: none;
   background: transparent;
   padding: 4px;

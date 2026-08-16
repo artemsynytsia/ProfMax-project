@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 // Імпортуємо наш Layout
-import CustomerLayout from '../layouts/customer/customerLayout';
+import RoleLayout from '../layouts/RoleLayout';
 
 // Імпортуй свої сторінки, коли вони будуть готові (наприклад, HomePage)
 import Home from '../pages/customer/home/Home';
@@ -20,7 +20,7 @@ export default function AppRoutes() {
         Усі дочірні маршрути усередині цього Route будуть 
         автоматично відображатися всередині <Outlet /> у CustomerLayout!
       */}
-      <Route element={<CustomerLayout />}>
+      <Route element={<RoleLayout />}>
         {/* Головна сторінка */}
         <Route path="/" element={<Home />} />
         <Route path="/chat" element={<ChatPage />} />
