@@ -44,6 +44,15 @@ export interface ImportResult {
   failed: number;
   perSheet: Record<string, number>;
   skippedSheets: string[];
+  /** Рядки, що не стали товарами, з причиною. Порожньо — усе прочитано. */
+  skipped: Array<{ sheet: string; reason: string; count: number }>;
+  /** Скільки моделей отримали фото. null — адаптер фото не розбирає. */
+  photoCoverage: {
+    models: number;
+    withPhoto: number;
+    imagesTotal: number;
+    imagesUnassigned: number;
+  } | null;
 }
 
 interface Props {
@@ -328,6 +337,27 @@ export default function ImportModal({ onClose }: Props) {
                     {result.hidden > 0 && ` · ${copy.importHidden}: ${result.hidden}`}
                     {result.failed > 0 && ` · ${copy.importFailed}: ${result.failed}`}
                   </p>
+
+                  {/* Фото — половина сенсу імпорту, тому показуємо охоплення
+                      числом. «Завантажено 2351» саме по собі не каже, чи
+                      з'явилися картинки, чи каталог знову без них. */}
+                  {result.photoCoverage && (
+                    <p className={styles.resultLine}>
+                      {copy.importPhotos}: {result.photoCoverage.withPhoto} / {result.photoCoverage.models}
+                    </p>
+                  )}
+
+                  {/* Без цього переліку зниклі позиції видно лише в логах,
+                      а менеджер вважав би, що прочиталося все */}
+                  {result.skipped?.length > 0 && (
+                    <ul className={styles.resultLine}>
+                      {result.skipped.map((item) => (
+                        <li key={`${item.sheet}-${item.reason}`}>
+                          {copy.importSkipped}: {item.sheet} — {item.reason} ({item.count})
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             )}

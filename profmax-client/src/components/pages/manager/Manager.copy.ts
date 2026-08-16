@@ -58,6 +58,8 @@ export interface ManagerCopy {
   importUpdated: string;
   importHidden: string;
   importFailed: string;
+  importSkipped: string;
+  importPhotos: string;
   importDelete: string;
   importDeleteConfirm: string;
   importDeleteYes: string;
@@ -117,6 +119,8 @@ export const MANAGER_COPY = {
     importUpdated: "оновлено",
     importHidden: "прибрано з продажу",
     importFailed: "з помилкою",
+    importSkipped: "пропущено",
+    importPhotos: "фото",
     importDelete: "Видалити все від цього постачальника",
     importDeleteConfirm: "Видалити всі позиції?",
     importDeleteYes: "Так, видалити",
@@ -174,6 +178,8 @@ export const MANAGER_COPY = {
     importUpdated: "updated",
     importHidden: "withdrawn",
     importFailed: "failed",
+    importSkipped: "skipped",
+    importPhotos: "photos",
     importDelete: "Delete everything from this supplier",
     importDeleteConfirm: "Delete all positions?",
     importDeleteYes: "Yes, delete",
