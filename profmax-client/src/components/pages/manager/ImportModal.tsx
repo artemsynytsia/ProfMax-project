@@ -3,11 +3,14 @@ import styles from "./ImportModal.module.css";
 import { MANAGER_COPY } from "./Manager.copy";
 import { useLanguage } from "../../../context/LanguageContext";
 import { apiFetch, ApiError } from "../../../lib/api";
-
+import ReloadIcon from "../../../assets/icons/reload.svg?react";
+import DeleteIcon from "../../../assets/icons/delete.svg?react";
+import UploadIcon from "../../../assets/icons/upload.svg?react";
 import UpdateIcon from "../../../assets/icons/update.svg?react";
 import ApprovedIcon from "../../../assets/icons/approved.svg?react";
+import ImportIcon from "../../../assets/icons/import.svg?react";
 import InfoIcon from "../../../assets/icons/info.svg?react";
-
+import AddIcon from "../../../assets/icons/add.svg?react"
 // ============================================================
 //  ImportModal — завантаження прайсів постачальників
 //
@@ -259,7 +262,7 @@ export default function ImportModal({ onClose }: Props) {
                 </>
               ) : (
                 <>
-                  <UpdateIcon className={styles.dropIcon} aria-hidden="true" />
+                  <UploadIcon className={styles.dropIcon} aria-hidden="true" />
                   <p className={styles.dropTitle}>{copy.importDropHere}</p>
                   <p className={styles.dropHint}>{copy.importFormats}</p>
                 </>
@@ -277,23 +280,38 @@ export default function ImportModal({ onClose }: Props) {
                 зазвичай надсилають повністю: позиції, що зникли з нового
                 файлу, мають зникнути й з продажу. */}
             <div className={styles.modes}>
-              {(['replace', 'add'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`${styles.mode} ${mode === m ? styles.modeActive : ''}`}
-                  onClick={() => setMode(m)}
-                  disabled={isBusy}
-                >
-                  {m === 'replace' ? copy.importModeReplace : copy.importModeAdd}
-                </button>
-              ))}
-            </div>
+  {(['replace', 'add'] as const).map((m) => (
+    <button
+      key={m}
+      type="button"
+      className={`${styles.mode} ${mode === m ? styles.modeActive : ''}`}
+      onClick={() => setMode(m)}
+      disabled={isBusy}
+    >
+      {m === 'replace' ? (
+        <>
+       <span className={styles.importModeIcons}><ReloadIcon /></span> 
+          {copy.importModeReplace}
+          
+        </>
+      ) : (
+        <>
+        <span className={styles.importModeIcons}><AddIcon /> </span>
+          {copy.importModeAdd}
+          
+        </>
+      )}
+    </button>
+  ))}
+</div>
             <p className={styles.muted}>
               {mode === 'replace' ? copy.importModeReplaceHint : copy.importModeAddHint}
             </p>
 
-            <button type="button" className={styles.submit} disabled={!canImport} onClick={handleImport}>
+            <button type="button" className={styles.submit} disabled={!canImport} onClick={handleImport}
+            
+            >
+              
               {isBusy ? copy.importRunning : copy.importStart}
             </button>
 
@@ -317,6 +335,7 @@ export default function ImportModal({ onClose }: Props) {
               <div className={styles.result} role="status">
                 <ApprovedIcon className={styles.resultIcon} aria-hidden="true" />
                 <div>
+                 <span> <DeleteIcon/></span>
                   <p className={styles.resultTitle}>{copy.importDeleted}</p>
                   <p className={styles.resultLine}>
                     {copy.importDeletedProducts}: {deleted.deletedProducts}

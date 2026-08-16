@@ -392,7 +392,9 @@
   font-size: 13px;
   cursor: pointer;
 }
-
+.deleteIconSvg{
+  top: 50%
+}
 .dangerBtn:disabled,
 .cancelBtn:disabled {
   opacity: 0.5;

@@ -88,6 +88,11 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     const seenSkus = [];
 
     for (const row of parsed.rows) {
+      // Точка збереження на кожен рядок. Без неї перша ж невдача робила
+      // всю транзакцію непридатною: Postgres відхиляє геть усі наступні
+      // команди до кінця блоку, і замість «один рядок не пройшов» ми
+      // отримували «перервана транзакція» на всьому імпорті.
+      await client.query('SAVEPOINT row_sp');
       try {
         const catId = categoryId[row.category];
         if (!catId) throw new Error(`Немає категорії «${row.category}»`);
@@ -163,8 +168,10 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
            row.currency === 'UAH' ? null : rate, row.priceUnit],
         );
 
+        await client.query('RELEASE SAVEPOINT row_sp');
         seenSkus.push(row.sku);
       } catch (err) {
+        await client.query('ROLLBACK TO SAVEPOINT row_sp');
         failures.push({ sku: row.sku, error: err.message });
       }
     }
