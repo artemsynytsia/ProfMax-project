@@ -1,0 +1,136 @@
+// ============================================================
+//  routes/catalogQuery.js — побудова запиту каталогу
+//
+//  Винесено з products.js окремо, бо тут легко зробити помилку, яку не
+//  видно оком: у цьому запиті вже жив баг, коли підрахунок для пагінації
+//  отримував інший набір параметрів, ніж сам запит, і каталог падав від
+//  будь-якого фільтра. Тепер обидва набори будуються поруч і перевіряються
+//  тестом.
+//
+//  ГРУПУВАННЯ. Один товар у каталозі — це одна модель, а не кожен її
+//  декор. Після імпорту Terminus у базі 2351 позиція за 228 назвами: 19
+//  карток «ПК-01» поспіль з тим самим фото не показують асортименту, вони
+//  його ховають.
+//
+//  Згортання робиться ТУТ, а не при імпорті: «ПК-01» у категорії покриття
+//  «Кат.1» коштує 2640, у «Кат.3» — 3190. Якби згортав адаптер, ця
+//  різниця зникла б із бази, і замовлення з дорогим декором рахувалося б
+//  за найдешевшим.
+//
+//  Фільтри застосовуються ДО групування. Тому фільтр за декором звужує
+//  групу, і показана ціна — найдешевша серед відібраних варіантів, а не
+//  серед усіх.
+// ============================================================
+
+/** Поля, які віддає каталог. Однакові в обох гілках запиту. */
+const COLUMNS = `
+        p.id,
+        p.name,
+        p.description,
+        p.sale_price,
+        p.image_url,
+        p.price_unit,
+        p.created_at,
+        c.display_name AS category_name,
+        c.type         AS category_type,
+        pc.height_mm,
+        pc.width_mm,
+        pc.material,
+        pc.color,
+        pc.fittings,
+        pc.extra`;
+
+const FROM = `
+      FROM product p
+      JOIN category c ON c.id = p.category_id
+      LEFT JOIN product_characteristic pc ON pc.product_id = p.id`;
+
+// Сортування посилається на колонки ЗГОРНУТОГО набору: після CTE
+// псевдоніма «p» більше не існує, і «p.sale_price» тут впало б.
+const ORDER = {
+  popular:    'id ASC',
+  price_asc:  'sale_price ASC',
+  price_desc: 'sale_price DESC',
+  new:        'created_at DESC',
+};
+
+function buildSearchQuery(body = {}) {
+  const {
+    category_id,
+    category_type,
+    subcategory,
+    min_price = 0,
+    max_price = 9999999,
+    height_mm,
+    width_mm,
+    material,
+    sort = 'popular',
+    limit = 12,
+    offset = 0,
+  } = body;
+
+  const conditions = ['p.is_active = TRUE', 'p.sale_price >= $1', 'p.sale_price <= $2'];
+  const params = [min_price, max_price];
+
+  const addFilter = (value, sql) => {
+    if (value !== undefined && value !== null && value !== '') {
+      params.push(value);
+      conditions.push(sql.replace('?', `$${params.length}`));
+    }
+  };
+
+  addFilter(category_id, 'p.category_id = ?');
+  // Клієнт оперує слагами ('shutters'), а не числовими id: слаг видно в
+  // URL каталогу, і тримати на фронтенді ще й таблицю відповідності
+  // означало б мати два джерела правди, які рано чи пізно розійдуться.
+  addFilter(category_type, 'c.type = ?');
+  addFilter(height_mm, 'pc.height_mm = ?');
+  addFilter(width_mm, 'pc.width_mm = ?');
+  addFilter(material, 'pc.material ILIKE ?');
+
+  if (subcategory) {
+    params.push(`%${subcategory}%`);
+    conditions.push(`(pc.extra->>'subcategory' ILIKE $${params.length})`);
+  }
+
+  const where = conditions.join(' AND ');
+
+  // Знімок ДО limit/offset: підрахунок не має їх бачити, інакше кількість
+  // параметрів розійдеться з плейсхолдерами
+  const countParams = [...params];
+
+  params.push(Number(limit), Number(offset));
+  const limitIdx = params.length - 1;
+  const offsetIdx = params.length;
+
+  const sql = `
+    WITH matched AS (
+      SELECT${COLUMNS},
+        (COUNT(*) OVER w)::int   AS variants,
+        MAX(p.sale_price) OVER w AS price_max${FROM}
+      WHERE ${where}
+      WINDOW w AS (PARTITION BY p.name, COALESCE(p.image_url, ''))
+    ),
+    grouped AS (
+      SELECT DISTINCT ON (name, COALESCE(image_url, '')) *
+      FROM matched
+      ORDER BY name, COALESCE(image_url, ''), sale_price ASC, id ASC
+    )
+    SELECT * FROM grouped
+    ORDER BY ${ORDER[sort] || ORDER.popular}
+    LIMIT $${limitIdx} OFFSET $${offsetIdx}
+  `;
+
+  // Рахуємо ГРУПИ, а не рядки: інакше пагінація обіцяла б 2351 товар і
+  // сотні порожніх сторінок.
+  const countSql = `
+    SELECT COUNT(*) AS total FROM (
+      SELECT DISTINCT p.name, COALESCE(p.image_url, '')${FROM}
+      WHERE ${where}
+    ) t
+  `;
+
+  return { sql, countSql, params, countParams };
+}
+
+module.exports = { buildSearchQuery };

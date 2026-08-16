@@ -36,6 +36,10 @@ interface ServerProductRow {
   color?: string | null;
   fittings?: string | null;
   extra?: Record<string, unknown> | null;
+  /** Скільки позицій згорнуто в цю картку — рахує запит каталогу. */
+  variants?: number | null;
+  /** Найдорожча ціна групи; сама sale_price — найдешевша з неї. */
+  price_max?: number | string | null;
 }
 
 interface ServerSearchResponse {
@@ -98,6 +102,10 @@ function toProduct(row: ServerProductRow): Product {
     inStock: true,
     categoryId: row.category_type ?? '',
     subcategoryId: typeof subcategory === 'string' ? subcategory : undefined,
+    variants: row.variants ?? undefined,
+    // «від» ставимо лише коли в групі справді є дорожчі варіанти.
+    // Одна модель у п'ятнадцяти декорах за однією ціною — це не «від».
+    priceFrom: Number(row.price_max ?? 0) > (Number(row.sale_price) || 0),
   };
 }
 

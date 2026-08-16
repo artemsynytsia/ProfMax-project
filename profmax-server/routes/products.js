@@ -10,6 +10,7 @@
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
+const { buildSearchQuery } = require('./catalogQuery');
 
 // ─── КАТЕГОРІЇ ───────────────────────────────────────────────
 router.get('/categories', async (req, res, next) => {
@@ -42,109 +43,18 @@ router.get('/categories', async (req, res, next) => {
 // }
 router.post('/search', async (req, res, next) => {
   try {
-    const {
-      category_id,
-      subcategory,
-      min_price = 0,
-      max_price = 9999999,
-      height_mm,
-      width_mm,
-      material,
-      sort   = 'popular',
-      limit  = 12,
-      offset = 0,
-    } = req.body;
-
-    // Будуємо умови WHERE динамічно
-    // $1 і $2 вже зарезервовані для min_price і max_price
-    const conditions = ['p.is_active = TRUE', 'p.sale_price >= $1', 'p.sale_price <= $2'];
-    const params     = [min_price, max_price];
-
-    const addFilter = (value, sql) => {
-      if (value !== undefined && value !== null && value !== '') {
-        params.push(value);
-        conditions.push(sql.replace('?', `$${params.length}`));
-      }
-    };
-
-    addFilter(category_id,  'p.category_id = ?');
-    // Клієнт оперує слагами ('shutters'), а не числовими id: слаг видно в
-    // URL каталогу, і тримати на фронтенді ще й таблицю відповідності
-    // означало б мати два джерела правди, які рано чи пізно розійдуться.
-    addFilter(req.body.category_type, 'c.type = ?');
-    addFilter(height_mm,    'pc.height_mm = ?');
-    addFilter(width_mm,     'pc.width_mm = ?');
-    addFilter(material,     'pc.material ILIKE ?'); // ILIKE = без урахування регістру
-
-    // Підкатегорія зберігається в extra JSON полі характеристик
-    if (subcategory) {
-      params.push(`%${subcategory}%`);
-      conditions.push(`(pc.extra->>'subcategory' ILIKE $${params.length})`);
-    }
-
-    const orderMap = {
-      popular:    'p.id ASC',
-      price_asc:  'p.sale_price ASC',
-      price_desc: 'p.sale_price DESC',
-      new:        'p.created_at DESC',
-    };
-
-    params.push(Number(limit), Number(offset));
-    const limitIdx  = params.length - 1;
-    const offsetIdx = params.length;
-
-    const sql = `
-      SELECT
-        p.id,
-        p.name,
-        p.description,
-        p.sale_price,
-        p.image_url,
-        p.price_unit,
-        c.display_name AS category_name,
-        c.type         AS category_type,
-        pc.height_mm,
-        pc.width_mm,
-        pc.material,
-        pc.color,
-        pc.fittings,
-        pc.extra
-      FROM product p
-      JOIN category c ON c.id = p.category_id
-      LEFT JOIN product_characteristic pc ON pc.product_id = p.id
-      WHERE ${conditions.join(' AND ')}
-      ORDER BY ${orderMap[sort] || orderMap.popular}
-      LIMIT $${limitIdx} OFFSET $${offsetIdx}
-    `;
-
-    // Рахуємо загальну кількість для пагінації
-    // JOIN category обов'язковий і тут: фільтр за слагом посилається на
-    // c.type, і без цього приєднання підрахунок падав би з помилкою про
-    // невідомий псевдонім — але тільки коли фільтр застосовано, тобто
-    // поломка вилізла б не одразу.
-    const countSql = `
-      SELECT COUNT(*) AS total
-      FROM product p
-      JOIN category c ON c.id = p.category_id
-      LEFT JOIN product_characteristic pc ON pc.product_id = p.id
-      WHERE ${conditions.join(' AND ')}
-    `;
-    // conditions беремо ПОВНІСТЮ. Тут стояло slice(0, -2) — ніби треба
-    // відкинути limit і offset, але їх у conditions ніколи й не було:
-    // вони лише в params. Через це підрахунок втрачав два справжні
-    // фільтри, а кількість параметрів переставала збігатися з кількістю
-    // плейсхолдерів — запит падав, щойно з'являвся хоч один фільтр.
+    const { sql, countSql, params, countParams } = buildSearchQuery(req.body);
 
     const [productsResult, countResult] = await Promise.all([
       pool.query(sql, params),
-      pool.query(countSql, params.slice(0, -2)),
+      pool.query(countSql, countParams),
     ]);
 
     res.json({
       products: productsResult.rows,
       total:    parseInt(countResult.rows[0].total),
-      limit:    Number(limit),
-      offset:   Number(offset),
+      limit:    Number(req.body?.limit ?? 12),
+      offset:   Number(req.body?.offset ?? 0),
     });
   } catch (err) {
     next(err);

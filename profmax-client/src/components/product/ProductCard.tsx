@@ -19,6 +19,16 @@ const BADGE_LABELS: Record<ProductBadge, string> = {
   sale: "Акція",
 };
 
+/** «2 варіанти», але «5 варіантів» і «21 варіант». */
+function variantsLabel(count: number): string {
+  const tens = count % 100;
+  const ones = count % 10;
+  if (tens >= 11 && tens <= 14) return `${count} варіантів`;
+  if (ones === 1) return `${count} варіант`;
+  if (ones >= 2 && ones <= 4) return `${count} варіанти`;
+  return `${count} варіантів`;
+}
+
 export default function ProductCard({ product, onAddToCart }: Props) {
   const [specsOpen, setSpecsOpen] = useState(false);
   const [added, setAdded] = useState(false);
@@ -115,9 +125,16 @@ export default function ProductCard({ product, onAddToCart }: Props) {
         {/* Ціна стоїть на лицьовій стороні: раніше вона ховалась у попапі,
             і щоб порівняти два товари в сітці, доводилось розкривати
             характеристики в кожного */}
+        {/* «від» — коли картка згортає кілька варіантів однієї моделі й
+            серед них є дорожчі. Якщо всі коштують однаково, приставка
+            була б неправдою, тому вона не безумовна. */}
         <p className={styles.price}>
+          {product.priceFrom && "від "}
           {product.price.toLocaleString("uk-UA")} ₴
           {priceNote && <span className={styles.priceNote}>{priceNote}</span>}
+          {product.variants && product.variants > 1 && (
+            <span className={styles.priceNote}>{variantsLabel(product.variants)}</span>
+          )}
         </p>
 
         {/* Характеристики — розгортка */}
