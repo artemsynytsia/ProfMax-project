@@ -92,6 +92,43 @@ test('комірка з кількома декорами дає кілька т
   assert.notEqual(brown.sku, diamond.sku);
 });
 
+test('нижче «ПОГОНАЖНІ ВИРОБИ» товари йдуть у розділ коробів', () => {
+  const grid = gridFixture();
+  grid.push(['ПОГОНАЖНІ ВИРОБИ', null, null, null, null, null, null, null, null, null, null, null, null]);
+  grid.push(['Добір телескопічний 50х10х2070', null, null, null, null, null, null, null, null, null, null, null, null]);
+  grid.push([null, 'Кат.1 (еко-шпон)', 'Дуб Перлинний', null, 140, 189, null,
+             null, null, null, null, null, null]);
+
+  const { rows } = run(grid);
+  const trim = rows.find((r) => r.specs['Модель'] === 'Добір телескопічний 50х10х2070');
+  assert.equal(trim.subcategory, 'frames');
+  assert.equal(trim.costOriginal, 140);
+
+  const door = rows.find((r) => r.specs['Модель'] === 'ПК-01');
+  assert.equal(door.subcategory, 'interior', 'двері вище заголовка не мають стати погонажем');
+});
+
+test('заголовок погонажу діє на обидві панелі, навіть коли стоїть лише в лівій', () => {
+  const grid = gridFixture();
+  grid.push(['ПОГОНАЖНІ ВИРОБИ', null, null, null, null, null, null, null, null, null, null, null, null]);
+  grid.push([null, null, null, null, null, null, null, 'Лиштва пласка телескопічна', null, null, null, null, null]);
+  grid.push([null, null, null, null, null, null, null,
+             null, 'Кат.1 (еко-шпон)', 'Дуб Перлинний', null, 210, 279]);
+
+  const { rows } = run(grid);
+  const right = rows.find((r) => r.specs['Модель'] === 'Лиштва пласка телескопічна');
+  assert.equal(right.photo.panelCol, 7);
+  assert.equal(right.subcategory, 'frames');
+});
+
+test('прочерк не стає характеристикою', () => {
+  const grid = gridFixture();
+  grid[3][3] = '-----';      // тип скла
+  const { rows } = run(grid);
+  const row = rows.find((r) => r.specs['Модель'] === 'ПК-01' && r.specs['Декор'] === 'Дуб Перлинний');
+  assert.equal('Тип скла' in row.specs, false);
+});
+
 test('без дилерської ціни береться роздрібна, і націнка обнуляється', () => {
   const grid = gridFixture();
   grid[3][4] = null;

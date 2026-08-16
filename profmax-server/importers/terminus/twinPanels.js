@@ -21,13 +21,25 @@
 // ============================================================
 
 const { clean, isNum, shortenSku } = require('../shared');
-const { pickPrice, splitDecors, findPanelStarts } = require('./cell');
+const { pickPrice, splitDecors, findPanelStarts, isMissing } = require('./cell');
 
 /** Зміщення колонок у межах однієї панелі. */
 const COL = { group: 1, decor: 2, glass: 3, dealer: 4, retail: 5 };
 
 /** Написи, що стоять у колонці ФОТО, але моделями не є. */
-const NOT_A_MODEL = /^фото$|прайс|колекц|полотна/i;
+const NOT_A_MODEL = /^фото$|прайс|колекц|полотна|^погонажні вироби$/i;
+
+/**
+ * Нижче цього заголовка йдуть уже не двері, а короби, лиштва й добори —
+ * у тій самій розкладці, але це інший розділ каталогу. Заголовок є в
+ * усіх п'яти аркушах, проте не завжди в обох панелях, тому рядок його
+ * появи шукається по всій сітці, а не в колонці своєї панелі.
+ */
+const TRIM_MARKER = /^погонажні вироби/i;
+
+function findTrimStart(grid) {
+  return grid.findIndex((row) => row.some((cell) => TRIM_MARKER.test(clean(cell))));
+}
 
 /**
  * Заголовок моделі — це рядок, де в колонці ФОТО стоїть текст, а решта
@@ -44,6 +56,8 @@ function isModelHeader(row, start) {
 function readTwinPanels(grid, meta, sheetName, out) {
   const panels = findPanelStarts(grid, /^фото$/i);
   if (!panels.length) return;
+
+  const trimStart = findTrimStart(grid);
 
   for (const start of panels) {
     let model = null;
@@ -66,10 +80,10 @@ function readTwinPanels(grid, meta, sheetName, out) {
       if (!model) continue;
 
       const groupText = clean(row[start + COL.group]);
-      if (groupText) group = groupText;
+      if (groupText && !isMissing(groupText)) group = groupText;
 
       const glassText = clean(row[start + COL.glass]);
-      if (glassText) glass = glassText;
+      if (glassText && !isMissing(glassText)) glass = glassText;
 
       const dealer = row[start + COL.dealer];
       const retail = row[start + COL.retail];
@@ -101,7 +115,7 @@ function readTwinPanels(grid, meta, sheetName, out) {
           sku: shortenSku(`terminus/${sheetName}/${model}/${group ?? ''}/${decor}`.toLowerCase()),
           name: `${meta.title} ${model}`,
           category: meta.category,
-          subcategory: meta.subcategory,
+          subcategory: trimStart !== -1 && r >= trimStart ? 'frames' : meta.subcategory,
           costOriginal: price.cost,
           currency: 'UAH',
           priceUnit: 'item',

@@ -27,6 +27,16 @@ function pickPrice(dealer, retail) {
 }
 
 /**
+ * «Варіанта не існує» — саме це означають прочерк і слово «неможливо»
+ * на місці ціни. Такі позначки трапляються й у сусідніх колонках, і
+ * жодна з них не є ані декором, ані характеристикою: «Тип скла: -----»
+ * у картці товару виглядає як зіпсовані дані.
+ */
+const MISSING = /^[-—–]+$|^не\s?можливо$/i;
+
+const isMissing = (value) => MISSING.test(clean(value));
+
+/**
  * Одна комірка нерідко містить кілька декорів з однією ціною:
  * «Дуб Браун; Дуб Даймонд, Дуб Пряний, Дуб Меланж». Кожен із них —
  * окремий товар, як кожен колір системи у VALKO.
@@ -41,7 +51,7 @@ function splitDecors(value) {
   return String(value ?? '')
     .split(/[;,\n]/)
     .map((part) => clean(part))
-    .filter((part) => part.length >= 2);
+    .filter((part) => part.length >= 2 && !isMissing(part));
 }
 
 /**
@@ -60,4 +70,4 @@ function findPanelStarts(grid, pattern) {
   return [];
 }
 
-module.exports = { pickPrice, splitDecors, findPanelStarts };
+module.exports = { pickPrice, splitDecors, findPanelStarts, isMissing };
