@@ -31,6 +31,11 @@ export default function ManagerHome() {
   // Який із трьох показників зараз малює діаграма
   const [activeMetric, setActiveMetric] = useState(0);
 
+  // Замовлень поки немає — список підключимо окремою задачею. Змінна
+  // потрібна вже зараз, бо саме від неї залежить, чи показувати
+  // персонажа: він і є порожнім станом цієї картки.
+  const orders: unknown[] = [];
+
   // Даних ще немає, тому всі значення null — діаграма сама покаже рівні
   // сектори з «%» замість чисел
   const segments = copy.metrics.map((label) => ({ label, value: null }));
@@ -49,15 +54,21 @@ export default function ManagerHome() {
         </h1>
       </header>
 
-      <div className={styles.character}>
-        <ManagerCharacter width={260} height={214} />
-      </div>
-
+      {/* Персонаж живе всередині картки замовлень: він тут не прикраса, а
+          сам порожній стан. Щойно з'явиться перше замовлення, список
+          займе його місце — тримати обидва не потрібно, бо порожній стан
+          на те й порожній. */}
       <section className={styles.card}>
         <p className={styles.cardHint}>
           <ClockIcon className={`${styles.cardIcon} ${styles.cardIconStroke}`} aria-hidden="true" />
           {copy.ordersEmpty}
         </p>
+
+        {orders.length === 0 && (
+          <div className={styles.character}>
+            <ManagerCharacter width={260} height={214} />
+          </div>
+        )}
       </section>
 
       <section className={styles.card}>

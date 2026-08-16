@@ -64,6 +64,7 @@ export interface ManagerCopy {
   importDeleted: string;
   importDeletedProducts: string;
   importKept: string;
+  toPanel: string;
 }
 
 export const MANAGER_COPY = {
@@ -122,6 +123,7 @@ export const MANAGER_COPY = {
     importDeleted: "Видалено",
     importDeletedProducts: "товарів прибрано",
     importKept: "залишено (є в замовленнях)",
+    toPanel: "До панелі",
   },
   en: {
     greetings: {
@@ -178,5 +180,6 @@ export const MANAGER_COPY = {
     importDeleted: "Deleted",
     importDeletedProducts: "products removed",
     importKept: "kept (used in orders)",
+    toPanel: "Back to panel",
   },
 } as const satisfies Record<Language, ManagerCopy>;

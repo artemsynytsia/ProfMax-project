@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import ImportModal from "../../pages/manager/ImportModal";
 import shared from "../header.shared.module.css";
 import styles from "./managerLayout.module.css";
@@ -10,6 +10,7 @@ import { MANAGER_COPY } from "../../pages/manager/Manager.copy";
 import CatalogMenu from "../customer/CatalogMenu";
 
 // Іконки
+import BackIcon from "../../../assets/icons/back.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import UpdateIcon from "../../../assets/icons/update.svg?react";
 import NotificationIcon from "../../../assets/icons/notification.svg?react";
@@ -32,12 +33,30 @@ function ManagerLayout() {
   const copy = MANAGER_COPY[language];
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // «Додому» для менеджера — його панель. На ній самій кнопки немає й
+  // місця під неї не тримаємо, інакше «Каталог» виглядав би зсунутим.
+  const isPanelHome = location.pathname === '/manager';
 
   return (
     <div className={styles.layout}>
       <header className={shared.header}>
         <div className={shared.headerContainer}>
           <div className={shared.leftSection}>
+            {!isPanelHome && (
+              <button
+                className={shared.iconBtn}
+                type="button"
+                onClick={() => navigate('/manager')}
+                aria-label={copy.toPanel}
+                title={copy.toPanel}
+              >
+                <BackIcon className={shared.svgIcon} />
+              </button>
+            )}
+
             <CatalogMenu
               triggerClassName={shared.catalogBtn}
               label={CATALOG_COPY[language].pageTitle}
