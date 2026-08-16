@@ -11,10 +11,12 @@
 const XLSX = require('xlsx');
 const { createCollector } = require('./collector');
 const { readTwinPanels } = require('./twinPanels');
+const { readSideBySide } = require('./sideBySide');
 const { matchPhotos } = require('./photos');
 
 const READERS = {
   twinPanels: readTwinPanels,
+  sideBySide: readSideBySide,
 };
 
 /** До якої категорії каталогу належить аркуш і як його читати. */
@@ -24,6 +26,27 @@ const SHEETS = {
   'NF':   { category: 'doors', subcategory: 'interior', kinds: ['twinPanels'], title: 'Двері NANOFLEX' },
   'ELIT': { category: 'doors', subcategory: 'interior', kinds: ['twinPanels'], title: 'Двері ELIT' },
   'NEO':  { category: 'doors', subcategory: 'interior', kinds: ['twinPanels'], title: 'Двері NEO' },
+
+  'SOLID 1': {
+    category: 'doors', subcategory: 'interior', kinds: ['sideBySide'], title: 'Двері SOLID',
+    carry: { col: 1, label: 'Схема відкривання' }, variant: { col: 2, label: 'Кромка' },
+    extra: null, dealerCol: 3, retailCol: 4,
+  },
+  'SOLID 2': {
+    category: 'doors', subcategory: 'interior', kinds: ['sideBySide'], title: 'Двері SOLID',
+    carry: { col: 1, label: 'Схема відкривання' }, variant: { col: 2, label: 'Кромка' },
+    extra: null, dealerCol: 3, retailCol: 4,
+  },
+  'SOLID WOOD': {
+    category: 'doors', subcategory: 'interior', kinds: ['sideBySide'], title: 'Двері SOLID WOOD',
+    carry: { col: 1, label: 'Схема відкривання' }, variant: { col: 2, label: 'Кромка' },
+    extra: null, dealerCol: 3, retailCol: 4,
+  },
+  'Modern': {
+    category: 'doors', subcategory: 'interior', kinds: ['sideBySide'], title: 'Двері MODERN',
+    carry: null, variant: { col: 1, label: 'Декор' }, extra: { col: 2, label: 'Тип скла' },
+    dealerCol: 3, retailCol: 4,
+  },
 };
 
 /**
