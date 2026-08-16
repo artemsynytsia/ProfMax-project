@@ -38,6 +38,7 @@ test('нижче «ПОГОНАЖНІ ВИРОБИ» товари йдуть у 
   const frame = rows.find((r) => r.specs['Модель'].startsWith('Дверний короб'));
   assert.equal(frame.subcategory, 'frames');
   assert.equal(frame.costOriginal, 770);
+  assert.equal(frame.name, 'Дверний короб Плаский телескоп. (80*36*2100)', 'без прefiксу «Двері CLASSIC»');
 
   const brown = rows.find((r) => r.specs['Декор'] === 'Дуб Браун');
   assert.equal(brown.subcategory, 'frames');
@@ -67,6 +68,14 @@ test('комірка з переліком декорів дає товар на
 test('заголовок серії моделлю не стає', () => {
   const { rows } = run(gridFixture());
   assert.equal(rows.some((r) => r.specs['Модель'].startsWith('Серія')), false);
+});
+
+test('усі декори однієї моделі мають спільний якір фото', () => {
+  const { rows } = run(gridFixture());
+  const doors = rows.filter((r) => r.specs['Модель'] === '03 ПГ (глухе)');
+  assert.equal(doors.length, 2);
+  assert.equal(doors[0].photo.modelRow, 2, 'якір — рядок, де стоїть назва моделі');
+  assert.equal(doors[1].photo.modelRow, 2, 'а не власний рядок декора');
 });
 
 test('одиниця виміру зберігається як характеристика', () => {

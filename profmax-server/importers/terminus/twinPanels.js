@@ -105,6 +105,8 @@ function readTwinPanels(grid, meta, sheetName, out) {
         continue;
       }
 
+      const isTrim = trimStart !== -1 && r >= trimStart;
+
       for (const decor of decors) {
         const specs = { 'Серія': meta.title, 'Модель': model, 'Декор': decor };
         if (group) specs['Категорія покриття'] = group;
@@ -113,9 +115,12 @@ function readTwinPanels(grid, meta, sheetName, out) {
         out.rows.push({
           sheet: sheetName,
           sku: shortenSku(`terminus/${sheetName}/${model}/${group ?? ''}/${decor}`.toLowerCase()),
-          name: `${meta.title} ${model}`,
+          // Погонаж зветься власним іменем: «Двері LITE Стійка дверного
+          // короба» — це не двері, і в каталозі виглядає як помилка.
+          // Серія лишається в характеристиках.
+          name: isTrim ? model : `${meta.title} ${model}`,
           category: meta.category,
-          subcategory: trimStart !== -1 && r >= trimStart ? 'frames' : meta.subcategory,
+          subcategory: isTrim ? 'frames' : meta.subcategory,
           costOriginal: price.cost,
           currency: 'UAH',
           priceUnit: 'item',

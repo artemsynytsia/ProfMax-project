@@ -103,6 +103,8 @@ test('нижче «ПОГОНАЖНІ ВИРОБИ» товари йдуть у 
   const trim = rows.find((r) => r.specs['Модель'] === 'Добір телескопічний 50х10х2070');
   assert.equal(trim.subcategory, 'frames');
   assert.equal(trim.costOriginal, 140);
+  assert.equal(trim.name, 'Добір телескопічний 50х10х2070', 'короб не називається «Двері LITE …»');
+  assert.equal(trim.specs['Серія'], 'Двері LITE', 'серія лишається в характеристиках');
 
   const door = rows.find((r) => r.specs['Модель'] === 'ПК-01');
   assert.equal(door.subcategory, 'interior', 'двері вище заголовка не мають стати погонажем');

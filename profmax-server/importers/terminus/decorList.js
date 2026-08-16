@@ -20,6 +20,10 @@ const NOT_A_MODEL = /^серія|^зміст|прайс|^дверні полот
 
 function readDecorList(grid, meta, sheetName, out) {
   let model = null;
+  // Рядок, де стоїть НАЗВА моделі, а не поточний: усі декори під нею
+  // дивляться на одне фото. Інакше кожен декор став би окремою моделлю,
+  // і охоплення фото рахувалося б від вигаданої кількості.
+  let modelRow = -1;
   let subcategory = meta.subcategory;
 
   for (let r = 0; r < grid.length; r++) {
@@ -30,11 +34,13 @@ function readDecorList(grid, meta, sheetName, out) {
       // Далі йде погонаж: короби, лиштва, добори
       subcategory = 'frames';
       model = null;
+      modelRow = -1;
       continue;
     }
 
     if (label && !NOT_A_MODEL.test(label)) {
       model = label;
+      modelRow = r;
     }
     if (!model) continue;
 
@@ -56,7 +62,8 @@ function readDecorList(grid, meta, sheetName, out) {
       out.rows.push({
         sheet: sheetName,
         sku: shortenSku(`terminus/${sheetName}/${model}/${decor}`.toLowerCase()),
-        name: `${meta.title} ${model}`,
+        // Погонаж зветься власним іменем, без «Двері CLASSIC» попереду
+        name: subcategory === 'frames' ? model : `${meta.title} ${model}`,
         category: meta.category,
         subcategory,
         costOriginal: picked.cost,
@@ -67,7 +74,7 @@ function readDecorList(grid, meta, sheetName, out) {
         maxWidthMm: null,
         maxHeightMm: null,
         maxAreaM2: null,
-        photo: { modelRow: r, panelCol: 0 },
+        photo: { modelRow, panelCol: 0 },
         sourceRow: r,
       });
     }
