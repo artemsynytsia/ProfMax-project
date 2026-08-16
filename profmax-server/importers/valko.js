@@ -25,16 +25,7 @@
 // ============================================================
 
 const XLSX = require('xlsx');
-const crypto = require('crypto');
-
-const SKU_MAX = 100;
-
-/** Ключ у межах varchar(100), детермінований і без злиття різних назв. */
-function shortenSku(sku) {
-  if (sku.length <= SKU_MAX) return sku;
-  const hash = crypto.createHash('sha1').update(sku).digest('hex').slice(0, 8);
-  return sku.slice(0, SKU_MAX - hash.length - 1) + '~' + hash;
-}
+const { clean, isNum, shortenSku } = require('./shared');
 
 /** До якої категорії й підрозділу каталогу належить аркуш. */
 const SHEETS = {
@@ -83,9 +74,6 @@ function pickSubcategory({ system = '', fabric = '', title = '' }, fallback) {
 
 /** Колонки допустимих розмірів — це не кольори, хоч і стоять у тому ж рядку. */
 const SIZE_HEADERS = { 'max ширина': 'maxWidth', 'max висота': 'maxHeight', 'max площа': 'maxArea' };
-
-const clean = (v) => (v === null || v === undefined ? '' : String(v).replace(/\s+/g, ' ').trim());
-const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /** «2,4 м» → 2400 мм; «8 м²» → 8 */
 function parseSize(text) {
