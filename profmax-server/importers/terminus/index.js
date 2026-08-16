@@ -13,12 +13,14 @@ const { createCollector } = require('./collector');
 const { readTwinPanels } = require('./twinPanels');
 const { readSideBySide } = require('./sideBySide');
 const { readDecorList } = require('./decorList');
+const { readPartsBlock } = require('./partsBlock');
 const { matchPhotos } = require('./photos');
 
 const READERS = {
   twinPanels: readTwinPanels,
   sideBySide: readSideBySide,
   decorList: readDecorList,
+  partsBlock: readPartsBlock,
 };
 
 /** До якої категорії каталогу належить аркуш і як його читати. */
@@ -57,6 +59,17 @@ const SHEETS = {
   'Caro': {
     category: 'doors', subcategory: 'interior', kinds: ['decorList'], title: 'Двері CARO',
     modelCol: 0, decorCol: 3, unitCol: 6, dealerCol: 7, retailCol: 8,
+  },
+
+  'INV - Silver': {
+    category: 'doors', subcategory: 'hidden', kinds: ['partsBlock'],
+    title: 'Двері прихованого монтажу INVISIBLE SILVER',
+    labelCol: 2, dealerCol: 7, retailCol: 8,
+  },
+  'INV - Black': {
+    category: 'doors', subcategory: 'hidden', kinds: ['partsBlock'],
+    title: 'Двері прихованого монтажу INVISIBLE BLACK',
+    labelCol: 2, dealerCol: 7, retailCol: 8,
   },
 };
 
