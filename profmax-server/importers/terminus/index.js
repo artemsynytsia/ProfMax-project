@@ -16,6 +16,7 @@ const { readDecorList } = require('./decorList');
 const { readPartsBlock } = require('./partsBlock');
 const { readTransposed } = require('./transposed');
 const { readNumberedList } = require('./numberedList');
+const { readTrim } = require('./trim');
 const { matchPhotos } = require('./photos');
 
 const READERS = {
@@ -25,6 +26,7 @@ const READERS = {
   partsBlock: readPartsBlock,
   transposed: readTransposed,
   numberedList: readNumberedList,
+  trim: readTrim,
 };
 
 /** До якої категорії каталогу належить аркуш і як його читати. */
@@ -36,19 +38,22 @@ const SHEETS = {
   'NEO':  { category: 'doors', subcategory: 'interior', kinds: ['twinPanels'], title: 'Двері NEO' },
 
   'SOLID 1': {
-    category: 'doors', subcategory: 'interior', kinds: ['sideBySide'], title: 'Двері SOLID',
+    category: 'doors', subcategory: 'interior', kinds: ['sideBySide', 'trim'], title: 'Двері SOLID',
     carry: { col: 1, label: 'Схема відкривання' }, variant: { col: 2, label: 'Кромка' },
     extra: null, dealerCol: 3, retailCol: 4,
+    trimPanels: [0, 6], trimNameCol: 0, trimDealerCol: 3, trimRetailCol: 4,
   },
   'SOLID 2': {
-    category: 'doors', subcategory: 'interior', kinds: ['sideBySide'], title: 'Двері SOLID',
+    category: 'doors', subcategory: 'interior', kinds: ['sideBySide', 'trim'], title: 'Двері SOLID',
     carry: { col: 1, label: 'Схема відкривання' }, variant: { col: 2, label: 'Кромка' },
     extra: null, dealerCol: 3, retailCol: 4,
+    trimPanels: [0, 6], trimNameCol: 0, trimDealerCol: 3, trimRetailCol: 4,
   },
   'SOLID WOOD': {
-    category: 'doors', subcategory: 'interior', kinds: ['sideBySide'], title: 'Двері SOLID WOOD',
+    category: 'doors', subcategory: 'interior', kinds: ['sideBySide', 'trim'], title: 'Двері SOLID WOOD',
     carry: { col: 1, label: 'Схема відкривання' }, variant: { col: 2, label: 'Кромка' },
     extra: null, dealerCol: 3, retailCol: 4,
+    trimPanels: [0, 6], trimNameCol: 0, trimDealerCol: 3, trimRetailCol: 4,
   },
   'Modern': {
     category: 'doors', subcategory: 'interior', kinds: ['sideBySide'], title: 'Двері MODERN',
