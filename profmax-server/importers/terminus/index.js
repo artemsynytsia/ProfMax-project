@@ -1,0 +1,70 @@
+// ============================================================
+//  importers/terminus/index.js — адаптер прайсу Terminus
+//
+//  Terminus продає міжкімнатні двері. У файлі 17 аркушів і сім різних
+//  розкладок, тому кожній відповідає свій читач у цій же папці, а тут
+//  лежить лише карта «аркуш → читач» і збірка результату.
+//
+//  Ціни всюди в гривнях, тож курс євро цьому постачальнику не потрібен.
+// ============================================================
+
+const XLSX = require('xlsx');
+const { createCollector } = require('./collector');
+const { readTwinPanels } = require('./twinPanels');
+
+const READERS = {
+  twinPanels: readTwinPanels,
+};
+
+/** До якої категорії каталогу належить аркуш і як його читати. */
+const SHEETS = {
+  'LITE': { category: 'doors', subcategory: 'interior', kinds: ['twinPanels'], title: 'Двері LITE' },
+  'UD':   { category: 'doors', subcategory: 'interior', kinds: ['twinPanels'], title: 'Двері UKRAINIAN DOORS' },
+  'NF':   { category: 'doors', subcategory: 'interior', kinds: ['twinPanels'], title: 'Двері NANOFLEX' },
+  'ELIT': { category: 'doors', subcategory: 'interior', kinds: ['twinPanels'], title: 'Двері ELIT' },
+  'NEO':  { category: 'doors', subcategory: 'interior', kinds: ['twinPanels'], title: 'Двері NEO' },
+};
+
+/**
+ * Читає буфер файлу й повертає нормалізовані рядки.
+ * Кидає помилку, якщо жодного знайомого аркуша немає: краще зупинитись
+ * і сказати про це, ніж мовчки завантажити нуль товарів.
+ */
+function parse(buffer) {
+  const wb = XLSX.read(buffer, { type: 'buffer' });
+  const known = wb.SheetNames.filter((name) => SHEETS[name]);
+
+  if (known.length === 0) {
+    throw Object.assign(
+      new Error('Це не схоже на прайс Terminus: жодного знайомого аркуша не знайдено'),
+      { status: 422 },
+    );
+  }
+
+  const out = createCollector();
+  const perSheet = {};
+
+  for (const name of known) {
+    const meta = SHEETS[name];
+    const grid = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, blankrows: false, defval: null });
+    const before = out.rows.length;
+
+    for (const kind of meta.kinds) READERS[kind](grid, meta, name, out);
+
+    perSheet[name] = out.rows.length - before;
+  }
+
+  // Той самий ключ може трапитись двічі, якщо постачальник продублював
+  // блок. Лишаємо останнє значення — воно нижче у файлі, тобто свіжіше.
+  const unique = new Map();
+  for (const row of out.rows) unique.set(row.sku, row);
+
+  return {
+    rows: [...unique.values()],
+    perSheet,
+    skipped: out.skipped(),
+    skippedSheets: wb.SheetNames.filter((name) => !SHEETS[name]),
+  };
+}
+
+module.exports = { parse, SHEETS };
