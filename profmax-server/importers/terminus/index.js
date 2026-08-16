@@ -14,6 +14,7 @@ const { readTwinPanels } = require('./twinPanels');
 const { readSideBySide } = require('./sideBySide');
 const { readDecorList } = require('./decorList');
 const { readPartsBlock } = require('./partsBlock');
+const { readTransposed } = require('./transposed');
 const { matchPhotos } = require('./photos');
 
 const READERS = {
@@ -21,6 +22,7 @@ const READERS = {
   sideBySide: readSideBySide,
   decorList: readDecorList,
   partsBlock: readPartsBlock,
+  transposed: readTransposed,
 };
 
 /** До якої категорії каталогу належить аркуш і як його читати. */
@@ -70,6 +72,13 @@ const SHEETS = {
     category: 'doors', subcategory: 'hidden', kinds: ['partsBlock'],
     title: 'Двері прихованого монтажу INVISIBLE BLACK',
     labelCol: 2, dealerCol: 7, retailCol: 8,
+  },
+
+  'FREZZATO - BRANDU': {
+    category: 'doors', subcategory: 'interior', kinds: ['transposed'],
+    title: 'Двері FREZZATO', labelCol: 1, firstModelCol: 2, noteCol: 7,
+    // Назв кольорів у клітинках немає — вони намальовані поверх аркуша
+    colours: 'Біла емаль, Crema емаль, Сіра емаль',
   },
 };
 
