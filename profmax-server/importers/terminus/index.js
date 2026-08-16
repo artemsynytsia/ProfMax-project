@@ -15,6 +15,7 @@ const { readSideBySide } = require('./sideBySide');
 const { readDecorList } = require('./decorList');
 const { readPartsBlock } = require('./partsBlock');
 const { readTransposed } = require('./transposed');
+const { readNumberedList } = require('./numberedList');
 const { matchPhotos } = require('./photos');
 
 const READERS = {
@@ -23,6 +24,7 @@ const READERS = {
   decorList: readDecorList,
   partsBlock: readPartsBlock,
   transposed: readTransposed,
+  numberedList: readNumberedList,
 };
 
 /** До якої категорії каталогу належить аркуш і як його читати. */
@@ -79,6 +81,11 @@ const SHEETS = {
     title: 'Двері FREZZATO', labelCol: 1, firstModelCol: 2, noteCol: 7,
     // Назв кольорів у клітинках немає — вони намальовані поверх аркуша
     colours: 'Біла емаль, Crema емаль, Сіра емаль',
+  },
+
+  'ФУРНІТУРА': {
+    category: 'handles', subcategory: 'hinges', kinds: ['numberedList'], title: 'Фурнітура Terminus',
+    numCol: 0, nameCol: 1, modelCol: 4, colourCol: 6, unitCol: 7, dealerCol: 9, retailCol: 10,
   },
 };
 
