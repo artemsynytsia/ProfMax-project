@@ -209,6 +209,7 @@ function readMatrixSheet(grid, meta, sheetName, rows) {
           maxWidthMm: limits.maxWidth ? Math.round(limits.maxWidth * 1000) : null,
           maxHeightMm: limits.maxHeight ? Math.round(limits.maxHeight * 1000) : null,
           maxAreaM2: limits.maxArea ?? null,
+          sourceRow: d,
         });
       }
     }
@@ -220,7 +221,7 @@ function readBlockSheet(grid, meta, sheetName, rows) {
   let header = null;
   let priceCol = -1;
 
-  for (const row of grid) {
+  for (const [rowIndex, row] of grid.entries()) {
     const label = row.find((c) => clean(c));
     const text = clean(label);
 
@@ -254,6 +255,7 @@ function readBlockSheet(grid, meta, sheetName, rows) {
       maxWidthMm: null,
       maxHeightMm: null,
       maxAreaM2: null,
+      sourceRow: rowIndex,
     });
   }
 }
@@ -402,6 +404,7 @@ function readWidthGroupBlock(grid, meta, sheetName, rows, headerRow, blockEnd, w
         maxWidthMm: null,
         maxHeightMm: null,
         maxAreaM2: null,
+        sourceRow: r,
       });
     }
   }
@@ -416,7 +419,7 @@ function readPriceColourSheet(grid, meta, sheetName, rows) {
   let priceCol = -1;
   let colourCol = -1;
 
-  for (const row of grid) {
+  for (const [rowIndex, row] of grid.entries()) {
     const cells = row.map(clean);
     const first = cells.find(Boolean) ?? '';
 
@@ -452,6 +455,7 @@ function readPriceColourSheet(grid, meta, sheetName, rows) {
       maxWidthMm: null,
       maxHeightMm: null,
       maxAreaM2: null,
+      sourceRow: rowIndex,
     });
   }
 }
@@ -474,6 +478,10 @@ function parse(buffer) {
 
   const rows = [];
   const perSheet = {};
+  // Текстові клітинки з номерами рядків. Потрібні, щоб прив'язати фото
+  // за підписом поруч із ним, а не лише за координатою — саме так
+  // працюватиме окремий файл «код тканини + фото».
+  const captions = {};
 
   for (const name of known) {
     const meta = SHEETS[name];
@@ -487,6 +495,13 @@ function parse(buffer) {
     else readBlockSheet(grid, meta, name, rows);
 
     perSheet[name] = rows.length - before;
+
+    // Підписи: усе, що є текстом, із номером свого рядка
+    captions[name] = [];
+    grid.forEach((r, i) => r.forEach((c) => {
+      const t = clean(c);
+      if (t && !isNum(c) && t.length <= 60) captions[name].push({ row: i, text: t });
+    }));
   }
 
   // supplier_sku у базі — varchar(100), а назви типів у VALKO бувають
@@ -501,7 +516,7 @@ function parse(buffer) {
   const unique = new Map();
   for (const row of rows) unique.set(row.sku, row);
 
-  return { rows: [...unique.values()], perSheet, skippedSheets: wb.SheetNames.filter((n) => !SHEETS[n]) };
+  return { rows: [...unique.values()], perSheet, captions, skippedSheets: wb.SheetNames.filter((n) => !SHEETS[n]) };
 }
 
 module.exports = { parse, SHEETS };

@@ -22,6 +22,8 @@ const auth = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const uploadPrice = require('../middleware/uploadPrice');
 const { getAdapter } = require('../importers');
+const { extractImages, saveImage } = require('../importers/sheetImages');
+const { matchPhotos } = require('../importers/photoMatch');
 
 router.use(auth, requireRole('manager'));
 
@@ -58,6 +60,17 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     const parsed = adapter.parse(req.file.buffer);
     if (!parsed.rows.length) {
       return res.status(422).json({ error: 'У файлі не знайдено жодної позиції з ціною' });
+    }
+
+    // Зображення дістаємо ДО транзакції: розбір zip бази не чіпає, а
+    // впасти він може на будь-якому нестандартному файлі. Невдача тут не
+    // має зривати завантаження цін — товар без фото кращий за жоден.
+    let photos = new Map();
+    try {
+      const images = extractImages(req.file.buffer);
+      photos = matchPhotos(parsed.rows, images, parsed.captions ?? {});
+    } catch (err) {
+      console.warn('Зображення не вдалося прочитати:', err.message);
     }
 
     await client.query('BEGIN');
@@ -101,6 +114,10 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
           ? row.costOriginal
           : Math.round(row.costOriginal * rate * 100) / 100;
 
+        // Фото з файлу, якщо для цього товару воно знайшлося
+        const photo = photos.get(row.sku);
+        const photoUrl = photo ? saveImage(photo.buffer, photo.file) : null;
+
         // Чи є вже товар від цього постачальника з таким ключем
         const { rows: existing } = await client.query(
           `SELECT product_id FROM supplier_product WHERE supplier_id = $1 AND supplier_sku = $2`,
@@ -110,24 +127,26 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
         let productId;
         if (existing.length) {
           productId = existing[0].product_id;
-          // Фото не чіпаємо: його могли додати другим файлом або руками,
-          // і оновлення цін не має його стирати
+          // COALESCE на image_url: нове фото дописується, а наявне не
+          // стирається порожнім — саме це дозволяє кинути спершу прайс,
+          // а потім окремий файл із фотографіями
           await client.query(
             `UPDATE product
              SET name = $1, category_id = $2, price_unit = $3,
                  max_width_mm = COALESCE($4, max_width_mm),
                  max_height_mm = COALESCE($5, max_height_mm),
                  max_area_m2 = COALESCE($6, max_area_m2),
+                 image_url = COALESCE($8, image_url),
                  is_active = TRUE, updated_at = NOW()
              WHERE id = $7`,
-            [row.name, catId, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2, productId],
+            [row.name, catId, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2, productId, photoUrl],
           );
           updated++;
         } else {
           const { rows: pr } = await client.query(
-            `INSERT INTO product (category_id, name, price_unit, max_width_mm, max_height_mm, max_area_m2, is_active)
-             VALUES ($1, $2, $3, $4, $5, $6, TRUE) RETURNING id`,
-            [catId, row.name, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2],
+            `INSERT INTO product (category_id, name, price_unit, max_width_mm, max_height_mm, max_area_m2, image_url, is_active)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE) RETURNING id`,
+            [catId, row.name, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2, photoUrl],
           );
           productId = pr[0].id;
           created++;
