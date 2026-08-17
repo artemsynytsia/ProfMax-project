@@ -25,6 +25,7 @@
 // ============================================================
 
 const XLSX = require('xlsx');
+const { clean, isNum, shortenSku } = require('./shared');
 
 /** До якої категорії й підрозділу каталогу належить аркуш. */
 const SHEETS = {
@@ -35,6 +36,14 @@ const SHEETS = {
   'вертикальні жалюзі': { category: 'shutters', subcategory: 'blinds', kind: 'list',   title: 'Вертикальні жалюзі' },
   "дерев'яні жалюзі":   { category: 'shutters', subcategory: 'blinds', kind: 'matrix', title: "Дерев'яні жалюзі" },
   'жалюзі алюм':        { category: 'shutters', subcategory: 'blinds', kind: 'blocks', title: 'Алюмінієві жалюзі' },
+
+  // ── Друга лінійка VALKO (окремий файл, ціни вже в гривнях) ──
+  // Аркуші тут інші, тому обидва прайси треба вантажити в режимі
+  // «Додати»: у режимі «Замінити» кожен ховав би позиції іншого.
+  'підвіконня':        { category: 'windowsills', subcategory: 'pvc',   kind: 'widthGroups', title: 'Підвіконня', currency: 'UAH', unit: 'item' },
+  'водозливи':         { category: 'windowsills', subcategory: 'outer', kind: 'widthGroups', title: 'Водозлив',   currency: 'UAH', unit: 'lm' },
+  'москітки ВІКОННІ':  { category: 'nets',        subcategory: 'frame', kind: 'priceColour', title: 'Москітна сітка віконна', currency: 'UAH', unit: 'lm' },
+  'москітки ДВЕРНІ':   { category: 'nets',        subcategory: 'frame', kind: 'priceColour', title: 'Москітна сітка дверна',  currency: 'UAH', unit: 'm2' },
 };
 
 /**
@@ -65,9 +74,6 @@ function pickSubcategory({ system = '', fabric = '', title = '' }, fallback) {
 
 /** Колонки допустимих розмірів — це не кольори, хоч і стоять у тому ж рядку. */
 const SIZE_HEADERS = { 'max ширина': 'maxWidth', 'max висота': 'maxHeight', 'max площа': 'maxArea' };
-
-const clean = (v) => (v === null || v === undefined ? '' : String(v).replace(/\s+/g, ' ').trim());
-const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /** «2,4 м» → 2400 мм; «8 м²» → 8 */
 function parseSize(text) {
@@ -191,6 +197,7 @@ function readMatrixSheet(grid, meta, sheetName, rows) {
           maxWidthMm: limits.maxWidth ? Math.round(limits.maxWidth * 1000) : null,
           maxHeightMm: limits.maxHeight ? Math.round(limits.maxHeight * 1000) : null,
           maxAreaM2: limits.maxArea ?? null,
+          sourceRow: d,
         });
       }
     }
@@ -202,7 +209,7 @@ function readBlockSheet(grid, meta, sheetName, rows) {
   let header = null;
   let priceCol = -1;
 
-  for (const row of grid) {
+  for (const [rowIndex, row] of grid.entries()) {
     const label = row.find((c) => clean(c));
     const text = clean(label);
 
@@ -236,6 +243,7 @@ function readBlockSheet(grid, meta, sheetName, rows) {
       maxWidthMm: null,
       maxHeightMm: null,
       maxAreaM2: null,
+      sourceRow: rowIndex,
     });
   }
 }
@@ -294,6 +302,153 @@ function readListSheet(grid, meta, sheetName, rows) {
 }
 
 /**
+ * Аркуші з паралельними групами колонок: кілька брендів або серій поряд,
+ * у кожної своя трійка «Ширина | Ціна | Колір». Так побудовані
+ * «підвіконня» й «водозливи».
+ *
+ * Колір тут НЕ належить рядку: це перелік доступних кольорів серії, який
+ * просто надрукований збоку. Тому він іде в характеристики серії, а не в
+ * ключ товару — інакше 150-та ширина «білий камінь» і та сама ширина
+ * «сланець» стали б різними товарами з однаковою ціною.
+ */
+function readWidthGroupsSheet(grid, meta, sheetName, rows) {
+  const width = grid.reduce((m, r) => Math.max(m, r.length), 0);
+
+  // Аркуш містить КІЛЬКА таблиць одна під одною, кожну зі своєю шапкою.
+  // Тому збираємо всі шапки й читаємо кожен блок до наступної — раніше
+  // цикл ішов до кінця аркуша, підхоплював чужі рядки, і при однаковому
+  // ключі остання таблиця перезаписувала ціну першої: підвіконня 150 мм
+  // отримувало 224.85 замість 1451.9.
+  const headerRows = [];
+  for (let r = 0; r < grid.length; r++) {
+    const cells = grid[r].map(clean);
+    if (cells.some((c) => /^ширина/i.test(c)) && cells.some((c) => /^ціна/i.test(c))) {
+      headerRows.push(r);
+    }
+  }
+  if (!headerRows.length) return;
+
+  headerRows.forEach((headerRow, blockIndex) => {
+    const blockEnd = headerRows[blockIndex + 1] ?? grid.length;
+    readWidthGroupBlock(grid, meta, sheetName, rows, headerRow, blockEnd, width);
+  });
+}
+
+/** Одна таблиця в межах аркуша: від своєї шапки до наступної. */
+function readWidthGroupBlock(grid, meta, sheetName, rows, headerRow, blockEnd, width) {
+  // Назва серії стоїть вище шапки; беремо найближчий непорожній рядок,
+  // протягнутий праворуч так само, як назви систем у матриці
+  const seriesRow = headerRow >= 2 ? spreadRight(grid[headerRow - 2], width) : [];
+  const brandRow = headerRow >= 1 ? spreadRight(grid[headerRow - 1], width) : [];
+
+  // Знаходимо, у яких колонках лежать ширина, ціна й колір
+  const groups = [];
+  const head = grid[headerRow].map(clean);
+  for (let c = 0; c < width; c++) {
+    if (!/^ширина/i.test(head[c])) continue;
+    const priceCol = head.findIndex((h, i) => i > c && /^ціна/i.test(h));
+    if (priceCol === -1) continue;
+    const colourCol = head.findIndex((h, i) => i > priceCol && /^колір/i.test(h));
+    groups.push({ widthCol: c, priceCol, colourCol, series: seriesRow[c] || meta.title });
+  }
+
+  // Кольори серії — все, що надруковано в її колонці кольорів
+  const colours = {};
+  groups.forEach((g, gi) => {
+    if (g.colourCol === -1) return;
+    const list = [];
+    for (let r = headerRow + 1; r < blockEnd; r++) {
+      const v = clean(grid[r][g.colourCol]);
+      if (v && !isNum(grid[r][g.colourCol])) list.push(v);
+    }
+    colours[gi] = list;
+  });
+
+  for (const [gi, g] of groups.entries()) {
+    for (let r = headerRow + 1; r < blockEnd; r++) {
+      const w = grid[r][g.widthCol];
+      const price = grid[r][g.priceCol];
+      // «−» на місці ціни означає, що такої ширини в серії немає
+      if (!isNum(price) || !isNum(w)) continue;
+
+      const series = clean(g.series);
+      const brand = clean(brandRow[g.widthCol]);
+      const specs = { 'Серія': series, 'Ширина': `${w} мм` };
+      if (brand && brand !== series && !/^водозлив|^підвіконн/i.test(brand)) specs['Виробник'] = brand;
+      if (colours[gi]?.length) specs['Доступні кольори'] = colours[gi].join(', ');
+
+      rows.push({
+        // Колонка входить у ключ навмисно: у «водозливах» дві групи
+        // звуться однаково STANDART і різняться лише кольором, тож без
+        // неї друга затирала першу — 80 мм показувало 52 замість 49.4
+        sku: `valko/${sheetName}/${series}/${headerRow}/${g.widthCol}/${w}`.toLowerCase(),
+        name: `${meta.title} ${series}`,
+        category: meta.category,
+        subcategory: meta.subcategory,
+        costOriginal: price,
+        currency: meta.currency ?? 'EUR',
+        priceUnit: meta.unit ?? 'm2',
+        specs,
+        maxWidthMm: null,
+        maxHeightMm: null,
+        maxAreaM2: null,
+        sourceRow: r,
+      });
+    }
+  }
+}
+
+/**
+ * Аркуші москітних сіток: блок «назва типу» → шапка «ціна … | колір» →
+ * рядки «число | колір». Тут колір НАЛЕЖИТЬ рядку — у кожного своя ціна.
+ */
+function readPriceColourSheet(grid, meta, sheetName, rows) {
+  let type = null;
+  let priceCol = -1;
+  let colourCol = -1;
+
+  for (const [rowIndex, row] of grid.entries()) {
+    const cells = row.map(clean);
+    const first = cells.find(Boolean) ?? '';
+
+    const pIdx = cells.findIndex((c) => /^ціна/i.test(c));
+    if (pIdx !== -1) {
+      priceCol = pIdx;
+      colourCol = cells.findIndex((c, i) => i > pIdx && /^колір/i.test(c));
+      continue;
+    }
+
+    // Рядок без чисел — це назва типу сітки або примітка про площу
+    if (!row.some(isNum)) {
+      if (first && !/^s\s*[≥>]/i.test(first)) type = first;
+      continue;
+    }
+
+    if (priceCol === -1 || !isNum(row[priceCol])) continue;
+
+    const colour = colourCol !== -1 ? clean(row[colourCol]) : '';
+    const specs = {};
+    if (type) specs['Тип'] = type;
+    if (colour) specs['Колір'] = colour;
+
+    rows.push({
+      sku: `valko/${sheetName}/${type ?? ''}/${colour}`.toLowerCase(),
+      name: `${meta.title}${type ? ' ' + type : ''}`,
+      category: meta.category,
+      subcategory: meta.subcategory,
+      costOriginal: row[priceCol],
+      currency: meta.currency ?? 'EUR',
+      priceUnit: meta.unit ?? 'm2',
+      specs,
+      maxWidthMm: null,
+      maxHeightMm: null,
+      maxAreaM2: null,
+      sourceRow: rowIndex,
+    });
+  }
+}
+
+/**
  * Читає буфер файлу й повертає нормалізовані рядки.
  * Кидає помилку, якщо жодного знайомого аркуша немає: краще зупинитись
  * і сказати про це, ніж мовчки завантажити нуль товарів.
@@ -311,6 +466,10 @@ function parse(buffer) {
 
   const rows = [];
   const perSheet = {};
+  // Текстові клітинки з номерами рядків. Потрібні, щоб прив'язати фото
+  // за підписом поруч із ним, а не лише за координатою — саме так
+  // працюватиме окремий файл «код тканини + фото».
+  const captions = {};
 
   for (const name of known) {
     const meta = SHEETS[name];
@@ -319,17 +478,33 @@ function parse(buffer) {
 
     if (meta.kind === 'matrix') readMatrixSheet(grid, meta, name, rows);
     else if (meta.kind === 'list') readListSheet(grid, meta, name, rows);
+    else if (meta.kind === 'widthGroups') readWidthGroupsSheet(grid, meta, name, rows);
+    else if (meta.kind === 'priceColour') readPriceColourSheet(grid, meta, name, rows);
     else readBlockSheet(grid, meta, name, rows);
 
     perSheet[name] = rows.length - before;
+
+    // Підписи: усе, що є текстом, із номером свого рядка
+    captions[name] = [];
+    grid.forEach((r, i) => r.forEach((c) => {
+      const t = clean(c);
+      if (t && !isNum(c) && t.length <= 60) captions[name].push({ row: i, text: t });
+    }));
   }
+
+  // supplier_sku у базі — varchar(100), а назви типів у VALKO бувають
+  // довгими («розрахунок вартість слайдеру…»). Обрізаємо, дописуючи
+  // короткий хеш повного ключа: так він лишається в межах колонки й
+  // водночас стабільним між завантаженнями, а різні довгі назви не
+  // зливаються в один товар.
+  for (const row of rows) row.sku = shortenSku(row.sku);
 
   // Той самий ключ може трапитись двічі, якщо постачальник продублював
   // блок. Лишаємо останнє значення — воно нижче в файлі, тобто свіжіше.
   const unique = new Map();
   for (const row of rows) unique.set(row.sku, row);
 
-  return { rows: [...unique.values()], perSheet, skippedSheets: wb.SheetNames.filter((n) => !SHEETS[n]) };
+  return { rows: [...unique.values()], perSheet, captions, skippedSheets: wb.SheetNames.filter((n) => !SHEETS[n]) };
 }
 
 module.exports = { parse, SHEETS };

@@ -19,9 +19,11 @@
   flex-wrap: wrap;
 }
 
+/* Розміри й типографіка один в один із головною клієнта: це та сама
+   пара «лого + привітання», і різнитись вони не мають. */
 .logo {
-  width: 190px;
-  height: auto;
+  width: 340px;
+  height: 110px;
   /* SVG без власних width/height: без aspect-ratio "height: auto"
      трактується як квадрат замість пропорції viewBox. */
   aspect-ratio: 340 / 110;
@@ -30,16 +32,22 @@
 
 .greeting {
   font-family: "Playfair Display", serif;
-  font-size: clamp(20px, 2.2vw, 30px);
+  font-size: clamp(20px, 2.6vw, 40px);
+  font-optical-sizing: auto;
   font-weight: 700;
   color: #2C2A26;
   margin: 0;
-  line-height: 1.25;
+  line-height: 1.28;
+  letter-spacing: 0;
 }
 
+/* Персонаж усередині картки замовлень — власного фону не має, бо картка
+   вже біла. Відступ зверху відділяє його від підпису. */
 .character {
   display: flex;
   justify-content: center;
+  align-items: center;
+  margin-top: 20px;
 }
 
 /* ── Картки ── */

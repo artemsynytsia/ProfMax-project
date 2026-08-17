@@ -10,9 +10,11 @@
 // ============================================================
 
 const valko = require('./valko');
+const terminus = require('./terminus');
 
 const ADAPTERS = {
   valko,
+  terminus,
 };
 
 /** Адаптер за кодом постачальника; null — такого ще немає. */

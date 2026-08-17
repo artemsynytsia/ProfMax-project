@@ -19,6 +19,16 @@ const BADGE_LABELS: Record<ProductBadge, string> = {
   sale: "Акція",
 };
 
+/** «2 варіанти», але «5 варіантів» і «21 варіант». */
+function variantsLabel(count: number): string {
+  const tens = count % 100;
+  const ones = count % 10;
+  if (tens >= 11 && tens <= 14) return `${count} варіантів`;
+  if (ones === 1) return `${count} варіант`;
+  if (ones >= 2 && ones <= 4) return `${count} варіанти`;
+  return `${count} варіантів`;
+}
+
 export default function ProductCard({ product, onAddToCart }: Props) {
   const [specsOpen, setSpecsOpen] = useState(false);
   const [added, setAdded] = useState(false);
@@ -44,7 +54,10 @@ export default function ProductCard({ product, onAddToCart }: Props) {
   // Саму ширину обирає CSS через width: max-content.
   const computePopoverRect = (rect: DOMRect) => {
     const viewportMargin = 16;
-    const maxWidth = Math.min(340, window.innerWidth - viewportMargin * 2);
+    // Ширина по кнопці — а вона рівно така сама, як лінія під назвою
+    // товару. Так попап стає продовженням картки, а не вужчим клаптиком
+    // усередині неї. Обмеження за екраном лишається.
+    const maxWidth = Math.min(rect.width, window.innerWidth - viewportMargin * 2);
     // Праворуч місця може не вистачити — тоді зсуваємо попап уліво рівно
     // настільки, щоб він вмістився
     const left = Math.min(
@@ -112,9 +125,16 @@ export default function ProductCard({ product, onAddToCart }: Props) {
         {/* Ціна стоїть на лицьовій стороні: раніше вона ховалась у попапі,
             і щоб порівняти два товари в сітці, доводилось розкривати
             характеристики в кожного */}
+        {/* «від» — коли картка згортає кілька варіантів однієї моделі й
+            серед них є дорожчі. Якщо всі коштують однаково, приставка
+            була б неправдою, тому вона не безумовна. */}
         <p className={styles.price}>
+          {product.priceFrom && "від "}
           {product.price.toLocaleString("uk-UA")} ₴
           {priceNote && <span className={styles.priceNote}>{priceNote}</span>}
+          {product.variants && product.variants > 1 && (
+            <span className={styles.priceNote}>{variantsLabel(product.variants)}</span>
+          )}
         </p>
 
         {/* Характеристики — розгортка */}
@@ -137,7 +157,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
             createPortal(
               <div
                 className={styles.specsBody}
-                style={{ top: popoverPos.top, left: popoverPos.left, maxWidth: popoverPos.maxWidth }}
+                style={{ top: popoverPos.top, left: popoverPos.left, width: popoverPos.maxWidth }}
               >
                 <ul className={styles.specsList}>
                   {product.specs.map((s) => (
@@ -152,7 +172,9 @@ export default function ProductCard({ product, onAddToCart }: Props) {
             )}
         </div>
 
-        {/* Кнопка В кошик */}
+        {/* Кнопка додавання до замовлення. «Кошик» тут навмисно не
+            вживається: покупець замовляє вікна й двері з заміром і
+            монтажем, а не складає продукти в супермаркеті. */}
         <button
           className={`${styles.cartBtn} ${added ? styles.cartBtnAdded : ""}`}
           onClick={handleAddToCart}
@@ -160,7 +182,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
           type="button"
         >
           <CartIcon className={styles.cartIcon} />
-          {added ? "Додано!" : product.inStock ? "В кошик" : "Немає в наявності"}
+          {added ? "Додано!" : product.inStock ? "До замовлення" : "Немає в наявності"}
         </button>
       </div>
 

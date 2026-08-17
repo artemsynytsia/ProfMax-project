@@ -41,6 +41,21 @@
   width: 22px;
   height: 22px;
   flex-shrink: 0;
+  color: #3B4A3F;
+}
+
+:global(:root[data-theme='dark']) .headIcon {
+  color: #7CA684;
+}
+
+/* update.svg має власну зелену заливку, не currentColor — у темній темі
+   освітлюємо її окремо */
+:global(:root[data-theme='dark']) .headIcon [fill='#3B4A3F'] {
+  fill: #7CA684;
+}
+
+:global(:root[data-theme='dark']) .dropIcon {
+  color: #9A9790;
 }
 
 .title {
@@ -237,7 +252,23 @@
   flex-shrink: 0;
 }
 
+.submitIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.dangerIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
 .submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   padding: 13px 24px;
   border: none;
   border-radius: 50px;
@@ -336,6 +367,9 @@
 /* ── Видалення ── */
 .dangerLink {
   align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border: none;
   background: transparent;
   padding: 4px;
@@ -392,7 +426,9 @@
   font-size: 13px;
   cursor: pointer;
 }
-
+.deleteIconSvg{
+  top: 50%
+}
 .dangerBtn:disabled,
 .cancelBtn:disabled {
   opacity: 0.5;
@@ -446,6 +482,31 @@
   .drop {
     min-height: 160px;
   }
+}
+
+/* ── Іконки ──
+   reload / delete / upload / import / add намальовані з зашитим чорним
+   (fill або stroke = #000000). На світлому тлі це надто різко, а в
+   темній темі вони просто зникали б. Клас на елементі тут не допоможе:
+   колір заданий атрибутом на самому path, тож підмінюємо адресно. */
+.card svg [fill='#000000'],
+.card svg[fill='#000000'] {
+  fill: currentColor;
+}
+
+.card svg [stroke='#000000'] {
+  stroke: currentColor;
+}
+
+/* Кнопки з власним кольором тексту передають його іконці через
+   currentColor — окремо фарбувати не треба */
+.submitIcon,
+.dangerIcon,
+.dropIcon,
+.headIcon,
+.errorIcon,
+.resultIcon {
+  color: inherit;
 }
 
 /* ── Темна тема ── */

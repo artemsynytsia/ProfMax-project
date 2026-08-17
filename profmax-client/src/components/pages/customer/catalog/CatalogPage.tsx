@@ -48,6 +48,13 @@ export default function CatalogPage() {
     sort,
   });
 
+  // Відкрили категорію без підрозділу — одразу переходимо на перший.
+  // Інакше другий ряд виглядав як напис, а не як перемикач: жоден пункт
+  // не підсвічений, і незрозуміло, що по них можна клікати.
+  if (category && !subcategorySlug && category.subcategories.length) {
+    return <Navigate to={`/catalog/${category.slug}/${category.subcategories[0]}`} replace />;
+  }
+
   // Адресу могли набрати руками або зберегти до перейменування розділу.
   // Замість порожньої сторінки повертаємо на найближчий існуючий рівень.
   if (categorySlug && !category) return <Navigate to="/catalog" replace />;

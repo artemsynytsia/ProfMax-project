@@ -3,11 +3,14 @@ import styles from "./ImportModal.module.css";
 import { MANAGER_COPY } from "./Manager.copy";
 import { useLanguage } from "../../../context/LanguageContext";
 import { apiFetch, ApiError } from "../../../lib/api";
-
+import ReloadIcon from "../../../assets/icons/reload.svg?react";
+import DeleteIcon from "../../../assets/icons/delete.svg?react";
+import UploadIcon from "../../../assets/icons/upload.svg?react";
 import UpdateIcon from "../../../assets/icons/update.svg?react";
 import ApprovedIcon from "../../../assets/icons/approved.svg?react";
+import ImportIcon from "../../../assets/icons/import.svg?react";
 import InfoIcon from "../../../assets/icons/info.svg?react";
-
+import AddIcon from "../../../assets/icons/add.svg?react"
 // ============================================================
 //  ImportModal — завантаження прайсів постачальників
 //
@@ -41,6 +44,15 @@ export interface ImportResult {
   failed: number;
   perSheet: Record<string, number>;
   skippedSheets: string[];
+  /** Рядки, що не стали товарами, з причиною. Порожньо — усе прочитано. */
+  skipped: Array<{ sheet: string; reason: string; count: number }>;
+  /** Скільки моделей отримали фото. null — адаптер фото не розбирає. */
+  photoCoverage: {
+    models: number;
+    withPhoto: number;
+    imagesTotal: number;
+    imagesUnassigned: number;
+  } | null;
 }
 
 interface Props {
@@ -259,7 +271,7 @@ export default function ImportModal({ onClose }: Props) {
                 </>
               ) : (
                 <>
-                  <UpdateIcon className={styles.dropIcon} aria-hidden="true" />
+                  <UploadIcon className={styles.dropIcon} aria-hidden="true" />
                   <p className={styles.dropTitle}>{copy.importDropHere}</p>
                   <p className={styles.dropHint}>{copy.importFormats}</p>
                 </>
@@ -277,23 +289,39 @@ export default function ImportModal({ onClose }: Props) {
                 зазвичай надсилають повністю: позиції, що зникли з нового
                 файлу, мають зникнути й з продажу. */}
             <div className={styles.modes}>
-              {(['replace', 'add'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`${styles.mode} ${mode === m ? styles.modeActive : ''}`}
-                  onClick={() => setMode(m)}
-                  disabled={isBusy}
-                >
-                  {m === 'replace' ? copy.importModeReplace : copy.importModeAdd}
-                </button>
-              ))}
-            </div>
+  {(['replace', 'add'] as const).map((m) => (
+    <button
+      key={m}
+      type="button"
+      className={`${styles.mode} ${mode === m ? styles.modeActive : ''}`}
+      onClick={() => setMode(m)}
+      disabled={isBusy}
+    >
+      {m === 'replace' ? (
+        <>
+       <span className={styles.importModeIcons}><ReloadIcon /></span> 
+          {copy.importModeReplace}
+          
+        </>
+      ) : (
+        <>
+        <span className={styles.importModeIcons}><AddIcon /> </span>
+          {copy.importModeAdd}
+          
+        </>
+      )}
+    </button>
+  ))}
+</div>
             <p className={styles.muted}>
               {mode === 'replace' ? copy.importModeReplaceHint : copy.importModeAddHint}
             </p>
 
-            <button type="button" className={styles.submit} disabled={!canImport} onClick={handleImport}>
+            <button type="button" className={styles.submit} disabled={!canImport} onClick={handleImport}
+            
+            >
+              
+              <ImportIcon className={styles.submitIcon} aria-hidden="true" />
               {isBusy ? copy.importRunning : copy.importStart}
             </button>
 
@@ -309,6 +337,27 @@ export default function ImportModal({ onClose }: Props) {
                     {result.hidden > 0 && ` · ${copy.importHidden}: ${result.hidden}`}
                     {result.failed > 0 && ` · ${copy.importFailed}: ${result.failed}`}
                   </p>
+
+                  {/* Фото — половина сенсу імпорту, тому показуємо охоплення
+                      числом. «Завантажено 2351» саме по собі не каже, чи
+                      з'явилися картинки, чи каталог знову без них. */}
+                  {result.photoCoverage && (
+                    <p className={styles.resultLine}>
+                      {copy.importPhotos}: {result.photoCoverage.withPhoto} / {result.photoCoverage.models}
+                    </p>
+                  )}
+
+                  {/* Без цього переліку зниклі позиції видно лише в логах,
+                      а менеджер вважав би, що прочиталося все */}
+                  {result.skipped?.length > 0 && (
+                    <ul className={styles.resultLine}>
+                      {result.skipped.map((item) => (
+                        <li key={`${item.sheet}-${item.reason}`}>
+                          {copy.importSkipped}: {item.sheet} — {item.reason} ({item.count})
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             )}
@@ -344,6 +393,7 @@ export default function ImportModal({ onClose }: Props) {
                 onClick={() => { setConfirmDelete(true); setDeleted(null); }}
                 disabled={isBusy || !selected?.code}
               >
+                <DeleteIcon className={styles.dangerIcon} aria-hidden="true" />
                 {copy.importDelete}
               </button>
             )}

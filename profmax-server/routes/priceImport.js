@@ -22,6 +22,8 @@ const auth = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const uploadPrice = require('../middleware/uploadPrice');
 const { getAdapter } = require('../importers');
+const { extractImages, saveImage } = require('../importers/sheetImages');
+const { matchPhotos } = require('../importers/photoMatch');
 
 router.use(auth, requireRole('manager'));
 
@@ -60,6 +62,26 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
       return res.status(422).json({ error: 'У файлі не знайдено жодної позиції з ціною' });
     }
 
+    // Зображення дістаємо ДО транзакції: розбір zip бази не чіпає, а
+    // впасти він може на будь-якому нестандартному файлі. Невдача тут не
+    // має зривати завантаження цін — товар без фото кращий за жоден.
+    let photos = new Map();
+    let photoCoverage = null;
+    try {
+      const images = extractImages(req.file.buffer);
+      if (adapter.matchPhotos) {
+        // Адаптер знає будову свого аркуша — де межа між панелями і які
+        // товари належать одній моделі. Спільний матчер цього не знає.
+        const matched = adapter.matchPhotos(parsed.rows, images);
+        photos = matched.photos;
+        photoCoverage = matched.coverage;
+      } else {
+        photos = matchPhotos(parsed.rows, images, parsed.captions ?? {});
+      }
+    } catch (err) {
+      console.warn('Зображення не вдалося прочитати:', err.message);
+    }
+
     await client.query('BEGIN');
 
     const rate = await getEurRate(client);
@@ -88,6 +110,11 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     const seenSkus = [];
 
     for (const row of parsed.rows) {
+      // Точка збереження на кожен рядок. Без неї перша ж невдача робила
+      // всю транзакцію непридатною: Postgres відхиляє геть усі наступні
+      // команди до кінця блоку, і замість «один рядок не пройшов» ми
+      // отримували «перервана транзакція» на всьому імпорті.
+      await client.query('SAVEPOINT row_sp');
       try {
         const catId = categoryId[row.category];
         if (!catId) throw new Error(`Немає категорії «${row.category}»`);
@@ -96,33 +123,48 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
           ? row.costOriginal
           : Math.round(row.costOriginal * rate * 100) / 100;
 
+        // Фото з файлу, якщо для цього товару воно знайшлося
+        const photo = photos.get(row.sku);
+        const photoUrl = photo ? saveImage(photo.buffer, photo.file) : null;
+
         // Чи є вже товар від цього постачальника з таким ключем
         const { rows: existing } = await client.query(
           `SELECT product_id FROM supplier_product WHERE supplier_id = $1 AND supplier_sku = $2`,
           [supplierId, row.sku],
         );
 
+        // markup_percent пишемо ЯВНО, а не через COALESCE: імпорт —
+        // джерело правди для цінників постачальника. Якщо в новому файлі
+        // з'явилася дилерська ціна там, де раніше була лише роздрібна,
+        // нульова націнка мусить зникнути, інакше товар назавжди
+        // лишиться продаватись по собівартості.
+        const markupPercent = row.markupPercent ?? null;
+
         let productId;
         if (existing.length) {
           productId = existing[0].product_id;
-          // Фото не чіпаємо: його могли додати другим файлом або руками,
-          // і оновлення цін не має його стирати
+          // COALESCE на image_url: нове фото дописується, а наявне не
+          // стирається порожнім — саме це дозволяє кинути спершу прайс,
+          // а потім окремий файл із фотографіями
           await client.query(
             `UPDATE product
              SET name = $1, category_id = $2, price_unit = $3,
                  max_width_mm = COALESCE($4, max_width_mm),
                  max_height_mm = COALESCE($5, max_height_mm),
                  max_area_m2 = COALESCE($6, max_area_m2),
+                 image_url = COALESCE($8, image_url),
+                 markup_percent = $9,
                  is_active = TRUE, updated_at = NOW()
              WHERE id = $7`,
-            [row.name, catId, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2, productId],
+            [row.name, catId, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2, productId, photoUrl,
+             markupPercent],
           );
           updated++;
         } else {
           const { rows: pr } = await client.query(
-            `INSERT INTO product (category_id, name, price_unit, max_width_mm, max_height_mm, max_area_m2, is_active)
-             VALUES ($1, $2, $3, $4, $5, $6, TRUE) RETURNING id`,
-            [catId, row.name, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2],
+            `INSERT INTO product (category_id, name, price_unit, max_width_mm, max_height_mm, max_area_m2, image_url, markup_percent, is_active)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE) RETURNING id`,
+            [catId, row.name, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2, photoUrl, markupPercent],
           );
           productId = pr[0].id;
           created++;
@@ -163,8 +205,10 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
            row.currency === 'UAH' ? null : rate, row.priceUnit],
         );
 
+        await client.query('RELEASE SAVEPOINT row_sp');
         seenSkus.push(row.sku);
       } catch (err) {
+        await client.query('ROLLBACK TO SAVEPOINT row_sp');
         failures.push({ sku: row.sku, error: err.message });
       }
     }
@@ -203,6 +247,8 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
       failed: failures.length,
       perSheet: parsed.perSheet,
       skippedSheets: parsed.skippedSheets,
+      skipped: parsed.skipped ?? [],
+      photoCoverage,
       errors: failures.slice(0, 10),
     });
   } catch (err) {

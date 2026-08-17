@@ -1,4 +1,4 @@
-import { apiFetch } from './api';
+import { apiFetch, API_BASE } from './api';
 import type { CatalogQuery, CatalogResult } from '../type/catalog';
 import type { Product, ProductSpec } from '../type/product';
 
@@ -36,6 +36,10 @@ interface ServerProductRow {
   color?: string | null;
   fittings?: string | null;
   extra?: Record<string, unknown> | null;
+  /** Скільки позицій згорнуто в цю картку — рахує запит каталогу. */
+  variants?: number | null;
+  /** Найдорожча ціна групи; сама sale_price — найдешевша з неї. */
+  price_max?: number | string | null;
 }
 
 interface ServerSearchResponse {
@@ -86,7 +90,10 @@ function toProduct(row: ServerProductRow): Product {
     name: row.name,
     // Порожній рядок, а не заглушка: чи малювати щось замість фото —
     // вирішує картка, і саме вона знає, як це має виглядати
-    imageUrl: row.image_url ?? '',
+    // Шлях із бази відносний («/uploads/catalog/…»), а роздає його
+    // бекенд на іншому порту. Без цього префікса браузер шукав картинку
+    // в самого себе й отримував HTML сторінки замість зображення.
+    imageUrl: row.image_url ? `${API_BASE}${row.image_url}` : '',
     specs: toSpecs(row),
     price: Number(row.sale_price) || 0,
     priceNote: priceNoteFor(row.price_unit),
@@ -95,6 +102,10 @@ function toProduct(row: ServerProductRow): Product {
     inStock: true,
     categoryId: row.category_type ?? '',
     subcategoryId: typeof subcategory === 'string' ? subcategory : undefined,
+    variants: row.variants ?? undefined,
+    // «від» ставимо лише коли в групі справді є дорожчі варіанти.
+    // Одна модель у п'ятнадцяти декорах за однією ціною — це не «від».
+    priceFrom: Number(row.price_max ?? 0) > (Number(row.sale_price) || 0),
   };
 }
 
