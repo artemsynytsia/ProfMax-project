@@ -105,11 +105,16 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
               <LogoLightIcon className={styles.logo} />
             )}
           </div>
+          {/* Привітання розбите на дві частини навмисно: на телефоні перша
+              стоїть у рядку з лого, а друга переходить на свій рядок.
+              На ширших екранах вони знову читаються як один текст. */}
           <div className={styles.headingBlock}>
             <h1 className={styles.title}>
-              {greeting}{' '}
-              {user?.name && <span className={styles.userName}>{user.name}, </span>}
-              {t.greetingQuestion}
+              <span className={styles.greetingLead}>{greeting}</span>{' '}
+              <span className={styles.greetingRest}>
+                {user?.name && <span className={styles.userName}>{user.name}, </span>}
+                {t.greetingQuestion}
+              </span>
             </h1>
           </div>
         </div>
