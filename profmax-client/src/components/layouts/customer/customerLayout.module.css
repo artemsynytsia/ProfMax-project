@@ -34,7 +34,10 @@
 .rightSection {
   display: flex;
   align-items: center;
-  gap: 30px;
+  /* 30px розраховувалися на самі іконки. Тепер кожен пункт це «іконка +
+     слово», тому при тому ж проміжку підпис одного розділу стояв майже
+     впритул до іконки наступного, і рядок читався як суцільна стрічка. */
+  gap: 44px;
 }
 
 .iconBtn {
@@ -63,14 +66,23 @@
 /* Це посилання, а не кнопка: клік веде в каталог, а випадайка навколо
    нього — лише додаткова навігація при наведенні */
 .catalogBtn {
-  display: inline-block;
+  /* inline-flex замість inline-block: усередині тепер іконка й підпис, і
+     їх треба вирівняти між собою так само, як у розділах праворуч.
+     Проміжок 8px — той самий, що в .navItem, щоб «Каталог» не виглядав
+     тіснішим за сусідів. */
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   text-decoration: none;
   background: transparent;
   border: none;
   padding: 0;
   cursor: pointer;
   font-size: 22px;
-  line-height: 34px;
+  /* line-height 34px залишав під текстом кілька пікселів порожнечі, і
+     підпис здавався зсунутим угору відносно іконки. Одиниця робить
+     коробку тексту по його ж висоті, тому центрування точне. */
+  line-height: 1;
   color: #2C2A26;
   font-family: "DM Sans", sans-serif;
   font-optical-sizing: auto;
@@ -110,7 +122,9 @@
 
 .navLabel {
   font-size: 22px;
-  line-height: 34px;
+  /* Те саме, що в .catalogBtn: 34px лишали порожнечу під текстом, і
+     підпис читався зсунутим угору відносно іконки. */
+  line-height: 1;
   color: #2C2A26;
   font-family: "DM Sans", sans-serif;
   font-optical-sizing: auto;
@@ -118,6 +132,35 @@
   font-style: normal;
   letter-spacing: 0.01em;
   white-space: nowrap;
+}
+
+/* ── Точки в іконці чату ──
+   В активній іконці чату бульбашка залита currentColor, а три точки
+   поверх неї намальовані з жорстко зашитим stroke="white". Поки іконки
+   були зеленими, білі точки давали контраст. Щойно в темній темі іконка
+   стала майже білою, точки злилися з бульбашкою.
+
+   Тому точки беруть колір ПОВЕРХНІ, на якій лежить іконка, — а вона
+   різна в шапці й у нижній навігації, тож задається змінною поруч із
+   фоном кожної з них. */
+.header {
+  --icon-hole: #F9F7F4;
+}
+
+.bottomNav {
+  --icon-hole: #FFFFFF;
+}
+
+:global(:root[data-theme='dark']) .header {
+  --icon-hole: #18191A;
+}
+
+:global(:root[data-theme='dark']) .bottomNav {
+  --icon-hole: #242526;
+}
+
+.svgIcon path[stroke='white'] {
+  stroke: var(--icon-hole) !important;
 }
 
 .iconBadgeWrap {

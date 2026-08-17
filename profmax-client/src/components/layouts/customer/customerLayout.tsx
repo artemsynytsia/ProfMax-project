@@ -56,6 +56,7 @@ function CustomerLayout() {
 
             <CatalogMenu
               triggerClassName={styles.catalogBtn}
+              iconClassName={styles.svgIcon}
               label={CATALOG_COPY[language].pageTitle}
             />
 
