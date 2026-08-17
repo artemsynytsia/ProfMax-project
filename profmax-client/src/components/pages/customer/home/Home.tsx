@@ -10,7 +10,7 @@ import CartStepIcon from "../../../../assets/icons/cart.svg?react";
 import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
 import ProfileStepIcon from "../../../../assets/icons/profile.svg?react";
 import {useUser} from "../../../../hooks/useUser"; 
-import HandymanCharacter from "../../../animations/Handymancharacter";
+import photoAreaUrl from "../../../../assets/photoarea/photoarea.png";
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import ProductsTopSection from "../../../product/Productstopsection";
 import { OrderMap }from "../../../map-google-api/mapSection";
@@ -130,9 +130,21 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
             </div>
           </div>
  
-          {/* Анімований персонаж */}
+          {/* Двері та вікно — головний візуал секції */}
           <div className={styles.heroBottomRight}>
-            <HandymanCharacter width={260} height={208} />
+            {/* width/height — СПРАВЖНІ розміри файлу, а не бажані на екрані:
+                вони лише резервують місце, щоб сторінка не стрибала при
+                завантаженні картинки. Показний розмір задає CSS. При
+                оголошених 600×500 зображення стискалося по горизонталі
+                приблизно на 4%, бо файл має співвідношення 1126×973. */}
+            <img
+              className={styles.heroPhoto}
+              src={photoAreaUrl}
+              alt="Двері та вікно Profmax"
+              width={1126}
+              height={973}
+              decoding="async"
+            />
           </div>
         </div>
        </div>
