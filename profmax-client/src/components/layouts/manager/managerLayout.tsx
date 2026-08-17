@@ -16,8 +16,10 @@ import UpdateIcon from "../../../assets/icons/update.svg?react";
 import NotificationIcon from "../../../assets/icons/notification.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
 import ChatActiveIcon from "../../../assets/icons/chat-active.svg?react";
-import ProfileIcon from "../../../assets/icons/profile.svg?react";
-import ProfileActiveIcon from "../../../assets/icons/profile-active.svg?react";
+// У менеджера власна іконка кабінету: worker, а не загальний профіль
+// покупця — у навбарі має бути видно, що це робоче місце співробітника.
+import WorkerIcon from "../../../assets/icons/worker.svg?react";
+import WorkerActiveIcon from "../../../assets/icons/worker-active.svg?react";
 
 // ============================================================
 //  managerLayout — оболонка сторінок менеджера
@@ -87,38 +89,49 @@ function ManagerLayout() {
 
           {/* Сповіщення стоять поруч із профілем — у правій секції, як і
               решта особистих речей менеджера */}
+          {/* Поруч з іконками стоять підписи — так само, як у шапці
+              покупця. Самі іконки сповіщення, чату й кабінету
+              впізнаються не всіма однаково, а місця в рядку достатньо.
+              На телефоні підписи вже дає нижня навігація, тому там ця
+              секція ховається цілком. */}
           <div className={shared.rightSection}>
             <button
-              className={shared.iconBtn}
+              className={shared.navItem}
               type="button"
               disabled
-              aria-label={copy.notifications}
               title={`${copy.notifications} — ${copy.comingSoon}`}
             >
               <NotificationIcon className={shared.svgIcon} />
+              <span className={shared.navLabel}>{copy.notifications}</span>
             </button>
 
-            <NavLink to="/chat" className={shared.iconBtn} aria-label={copy.chat}>
+            <NavLink to="/chat" className={shared.navItem}>
               {({ isActive }) => (
-                <span className={shared.iconBadgeWrap}>
-                  {isActive ? (
-                    <ChatActiveIcon className={shared.svgIcon} />
-                  ) : (
-                    <ChatIcon className={shared.svgIcon} />
-                  )}
-                  {hasUnread && <span className={shared.unreadDot} aria-label={copy.hasUnread} />}
-                </span>
+                <>
+                  <span className={shared.iconBadgeWrap}>
+                    {isActive ? (
+                      <ChatActiveIcon className={shared.svgIcon} />
+                    ) : (
+                      <ChatIcon className={shared.svgIcon} />
+                    )}
+                    {hasUnread && <span className={shared.unreadDot} aria-label={copy.hasUnread} />}
+                  </span>
+                  <span className={shared.navLabel}>{copy.chat}</span>
+                </>
               )}
             </NavLink>
 
-            <NavLink to="/profile" className={shared.iconBtn} aria-label={copy.account}>
-              {({ isActive }) =>
-                isActive ? (
-                  <ProfileActiveIcon className={shared.svgIcon} />
-                ) : (
-                  <ProfileIcon className={shared.svgIcon} />
-                )
-              }
+            <NavLink to="/profile" className={shared.navItem}>
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <WorkerActiveIcon className={shared.svgIcon} />
+                  ) : (
+                    <WorkerIcon className={shared.svgIcon} />
+                  )}
+                  <span className={shared.navLabel}>{copy.account}</span>
+                </>
+              )}
             </NavLink>
           </div>
         </div>
@@ -177,9 +190,9 @@ function ManagerLayout() {
           {({ isActive }) => (
             <>
               {isActive ? (
-                <ProfileActiveIcon className={shared.svgIcon} />
+                <WorkerActiveIcon className={shared.svgIcon} />
               ) : (
-                <ProfileIcon className={shared.svgIcon} />
+                <WorkerIcon className={shared.svgIcon} />
               )}
               <span className={shared.bottomNavLabel}>{copy.profile}</span>
             </>
