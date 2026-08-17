@@ -4,6 +4,7 @@ import { useChatSocket } from "../../../context/ChatSocketContext";
 import { useUser } from "../../../hooks/useUser";
 import { useLanguage } from "../../../context/LanguageContext";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
+import { NAV_COPY } from "./customerLayout.copy";
 import CatalogMenu from "./CatalogMenu";
 
 // Іконки
@@ -22,6 +23,7 @@ function CustomerLayout() {
   const { hasUnread } = useChatSocket();
   const { language } = useLanguage();
   const { user } = useUser();
+  const nav = NAV_COPY[language];
 
   // Для менеджера «додому» — це його панель, а не вітрина для покупців.
   // Раніше кнопка вела всіх на /, і менеджер потрапляв на клієнтську
@@ -45,8 +47,8 @@ function CustomerLayout() {
                 className={styles.iconBtn}
                 type="button"
                 onClick={() => navigate(homePath)}
-                aria-label="На головну"
-                title="На головну"
+                aria-label={nav.home}
+                title={nav.home}
               >
                 <BackIcon className={styles.svgIcon} />
               </button>
@@ -57,44 +59,57 @@ function CustomerLayout() {
               label={CATALOG_COPY[language].pageTitle}
             />
 
-            <button className={styles.iconBtn} type="button" aria-label="Пошук">
+            <button className={styles.iconBtn} type="button" aria-label={nav.search}>
               <SearchIcon className={styles.svgIcon} />
             </button>
           </div>
 
-          {/* Права частина: Кошик, Чат, Профіль (десктоп/планшет) */}
+          {/* Права частина: Замовлення, Чат, Кабінет (десктоп/планшет).
+              Поруч з іконками стоїть підпис — самі іконки сумки, чату й
+              профілю впізнаються не всіма однаково, а місця в цьому рядку
+              достатньо. На телефоні підписи вже є в нижній навігації,
+              тому тут вони приховані. */}
           <div className={styles.rightSection}>
-            <NavLink to="/cart" className={styles.iconBtn} aria-label="Кошик">
-              {({ isActive }) =>
-                isActive ? (
-                  <BagActiveIcon className={styles.svgIcon} />
-                ) : (
-                  <BagIcon className={styles.svgIcon} />
-                )
-              }
-            </NavLink>
-
-            <NavLink to="/chat" className={styles.iconBtn} aria-label="Чат / Підтримка">
+            <NavLink to="/cart" className={styles.navItem}>
               {({ isActive }) => (
-                <span className={styles.iconBadgeWrap}>
+                <>
                   {isActive ? (
-                    <ChatActiveIcon className={styles.svgIcon} />
+                    <BagActiveIcon className={styles.svgIcon} />
                   ) : (
-                    <ChatIcon className={styles.svgIcon} />
+                    <BagIcon className={styles.svgIcon} />
                   )}
-                  {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
-                </span>
+                  <span className={styles.navLabel}>{nav.orders}</span>
+                </>
               )}
             </NavLink>
 
-            <NavLink to="/profile" className={styles.iconBtn} aria-label="Кабінет">
-              {({ isActive }) =>
-                isActive ? (
-                  <ProfileActiveIcon className={styles.svgIcon} />
-                ) : (
-                  <ProfileIcon className={styles.svgIcon} />
-                )
-              }
+            <NavLink to="/chat" className={styles.navItem}>
+              {({ isActive }) => (
+                <>
+                  <span className={styles.iconBadgeWrap}>
+                    {isActive ? (
+                      <ChatActiveIcon className={styles.svgIcon} />
+                    ) : (
+                      <ChatIcon className={styles.svgIcon} />
+                    )}
+                    {hasUnread && <span className={styles.unreadDot} aria-label={nav.unread} />}
+                  </span>
+                  <span className={styles.navLabel}>{nav.chat}</span>
+                </>
+              )}
+            </NavLink>
+
+            <NavLink to="/profile" className={styles.navItem}>
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <ProfileActiveIcon className={styles.svgIcon} />
+                  ) : (
+                    <ProfileIcon className={styles.svgIcon} />
+                  )}
+                  <span className={styles.navLabel}>{nav.profile}</span>
+                </>
+              )}
             </NavLink>
           </div>
 
@@ -112,11 +127,13 @@ function CustomerLayout() {
       </footer>
 
       {/* Нижня навігація — тільки на мобільних, дублює праву секцію хедера */}
-      <nav className={styles.bottomNav} aria-label="Навігація">
+      <nav className={styles.bottomNav} aria-label={nav.navigation}>
+        {/* aria-label на посиланнях не потрібен: підпис видно текстом
+            усередині, і атрибут лише перекривав би його для читача
+            екрана — до того ж українською навіть в англійській версії. */}
         <NavLink
           to="/cart"
           className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
-          aria-label="Кошик"
         >
           {({ isActive }) => (
             <>
@@ -125,7 +142,7 @@ function CustomerLayout() {
               ) : (
                 <BagIcon className={styles.svgIcon} />
               )}
-              <span className={styles.bottomNavLabel}>Кошик</span>
+              <span className={styles.bottomNavLabel}>{nav.orders}</span>
             </>
           )}
         </NavLink>
@@ -133,7 +150,6 @@ function CustomerLayout() {
         <NavLink
           to="/chat"
           className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
-          aria-label="Чат / Підтримка"
         >
           {({ isActive }) => (
             <>
@@ -143,9 +159,9 @@ function CustomerLayout() {
                 ) : (
                   <ChatIcon className={styles.svgIcon} />
                 )}
-                {hasUnread && <span className={styles.unreadDot} aria-label="Є нові повідомлення" />}
+                {hasUnread && <span className={styles.unreadDot} aria-label={nav.unread} />}
               </span>
-              <span className={styles.bottomNavLabel}>Чати</span>
+              <span className={styles.bottomNavLabel}>{nav.chat}</span>
             </>
           )}
         </NavLink>
@@ -153,7 +169,6 @@ function CustomerLayout() {
         <NavLink
           to="/profile"
           className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
-          aria-label="Кабінет"
         >
           {({ isActive }) => (
             <>
@@ -162,7 +177,7 @@ function CustomerLayout() {
               ) : (
                 <ProfileIcon className={styles.svgIcon} />
               )}
-              <span className={styles.bottomNavLabel}>Профіль</span>
+              <span className={styles.bottomNavLabel}>{nav.profile}</span>
             </>
           )}
         </NavLink>

@@ -83,6 +83,43 @@
 .catalogBtn:hover {
   opacity: 0.85;
 }
+
+/* ── Розділи праворуч: іконка + підпис ──
+   Іконки сумки, чату й профілю впізнаються не всіма однаково, а місця в
+   рядку достатньо, тому поруч стоїть слово. Підпис має ті самі шрифт і
+   колір, що «Каталог» ліворуч, щоб рядок читався як один набір розділів,
+   а не як текст, приклеєний до кнопок.
+
+   На телефоні ця секція ховається цілком (див. .rightSection у медіа-
+   запиті нижче), а підписи там дає нижня навігація. */
+.navItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.navItem:hover {
+  opacity: 0.85;
+}
+
+.navLabel {
+  font-size: 22px;
+  line-height: 34px;
+  color: #2C2A26;
+  font-family: "DM Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
 .iconBadgeWrap {
   position: relative;
   display: inline-flex;
@@ -184,22 +221,26 @@
     background-color: #2E2F30;
   }
 }
-:global(:root[data-theme='dark']) .catalogBtn {
-  /* Було #5A7A5F — контраст ~3.76:1, не проходить WCAG AA (потрібно
-     4.5:1). Світліший відтінок того ж зеленого — контраст ~6.4:1,
-     і колір лишається "своїм", а не переходить у чистий білий. */
-  color: #7CA684;
+/* Навігація в темній темі має колір привітання на головній (--text,
+   #E8E6E1), а не зелений.
+
+   Історія така: спершу тут стояв #5A7A5F — контраст 3.76:1, не проходив
+   WCAG AA. Його замінили на світліший #7CA684 (6.4:1), і формально це
+   було правильно, але зелень у темряві однаково читалася глухо. Тепер
+   усі розділи одного кольору з привітанням — і «Каталог», і підписи, і
+   самі іконки. */
+:global(:root[data-theme='dark']) .catalogBtn,
+:global(:root[data-theme='dark']) .navLabel {
+  color: #E8E6E1;
 }
 
 :global(:root[data-theme='dark']) .footerContainer p {
   color: #E8E6E1;
 }
 
-/* CustomerLayout.module.css */
-:global(:root[data-theme='dark']) .svgIcon,
 :global(:root[data-theme='dark']) .svgIcon,
 :global(:root[data-theme='dark']) .svgIcon * {
-  color: #5A7A5F !important;
+  color: #E8E6E1 !important;
 }
 
 /* Нижня навігація — прихована за замовчуванням, вмикається на мобільних */
