@@ -155,7 +155,9 @@ export default function ProductCard({ product, onAddToCart }: Props) {
             )}
         </div>
 
-        {/* Кнопка В кошик */}
+        {/* Кнопка додавання до замовлення. «Кошик» тут навмисно не
+            вживається: покупець замовляє вікна й двері з заміром і
+            монтажем, а не складає продукти в супермаркеті. */}
         <button
           className={`${styles.cartBtn} ${added ? styles.cartBtnAdded : ""}`}
           onClick={handleAddToCart}
@@ -163,7 +165,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
           type="button"
         >
           <CartIcon className={styles.cartIcon} />
-          {added ? "Додано!" : product.inStock ? "В кошик" : "Немає в наявності"}
+          {added ? "Додано!" : product.inStock ? "До замовлення" : "Немає в наявності"}
         </button>
       </div>
 
