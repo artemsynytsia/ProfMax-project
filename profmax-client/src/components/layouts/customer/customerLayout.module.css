@@ -173,6 +173,12 @@
   stroke: var(--icon-hole) !important;
 }
 
+/* Те саме для смужок, намальованих заливкою, а не штрихом:
+   так зроблено в активній іконці каталогу. */
+.svgIcon path[fill='white'] {
+  fill: var(--icon-hole) !important;
+}
+
 .iconBadgeWrap {
   position: relative;
   display: inline-flex;

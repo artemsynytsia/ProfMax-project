@@ -1,8 +1,7 @@
 <svg width="340" height="110" viewBox="0 0 340 110" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g clip-path="url(#clip0_653_4841)">
-<path d="M324 0H16C7.16344 0 0 7.16344 0 16V94C0 102.837 7.16344 110 16 110H324C332.837 110 340 102.837 340 94V16C340 7.16344 332.837 0 324 0Z" fill="#F9F7F4"/>
-<path d="M49 42L25 58V60H29V80H69V60H73V58L49 42Z" fill="black" fill-opacity="0.13" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M49 42L25 58H73L49 42Z" fill="#3B4A3F" fill-opacity="0.25" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M49 42L25 58V60H29V80H69V60H73V58L49 42Z" fill="black" fill-opacity="0.7" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M49 42L25 58H73L49 42Z" fill="black" fill-opacity="0.3" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
 <path d="M45.5 62H36.5C35.6716 62 35 62.6716 35 63.5V74.5C35 75.3284 35.6716 76 36.5 76H45.5C46.3284 76 47 75.3284 47 74.5V63.5C47 62.6716 46.3284 62 45.5 62Z" fill="#C88228" fill-opacity="0.22" stroke="#C8820A" stroke-width="1.4"/>
 <path d="M41 62V76" stroke="#C8820A"/>
 <path d="M35 69H47" stroke="#C8820A"/>
