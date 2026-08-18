@@ -78,7 +78,7 @@ const topProducts: Product[] = [
 
 const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
-const [isLoaded, setIsLoaded] = useState(false);
+
 
  function Home() {
 
@@ -87,7 +87,7 @@ const [isLoaded, setIsLoaded] = useState(false);
     const t = HOME_COPY[language];
     const greeting = getGreeting(t);
     const theme = useTheme();
-
+    const [isLoaded, setIsLoaded] = useState(false);
     const [flippedSteps, setFlippedSteps] = useState<Set<number>>(new Set());
     const toggleStep = (id: number) => {
       setFlippedSteps((prev) => {
