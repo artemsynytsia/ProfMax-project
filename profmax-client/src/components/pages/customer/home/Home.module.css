@@ -613,7 +613,11 @@
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  align-items: center;
+  /* end, а не center: лого 49px заввишки, а текст привітання 26px, і
+     при центруванні текст висів на 11px вище низу рядка. Саме цей
+     проміжок читався як завеликий відступ до продовження — від лого
+     до нього було 2px, а від самого тексту 11px. */
+  align-items: end;
   justify-content: center;
   text-align: center;
   margin-left: 0;
