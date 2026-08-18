@@ -8,7 +8,10 @@ import LanguageIcon from '../../../assets/icons/language.svg?react';
 import SignInIcon from '../../../assets/icons/signIn.svg?react';
 import DarkMode from '../../../assets/icons/dark-theme-icon.svg?react';
 import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
+// Замок закритий, поки форма входу співробітника згорнута, і відкритий,
+// коли вона розгорнута: іконка показує стан, а не просто позначає розділ.
 import StaffIcon from '../../../assets/icons/blocked.svg?react';
+import StaffOpenIcon from '../../../assets/icons/unblocked.svg?react';
 import ApprovedIcon from '../../../assets/icons/approved.svg?react';
 import InfoIcon from '../../../assets/icons/info.svg?react';
 import ChevronIcon from '../../../assets/icons/chevron.svg?react';
@@ -765,7 +768,11 @@ export const ProfilePage = ({
               onClick={() => setIsStaffFormOpen((v) => !v)}
               aria-expanded={isStaffFormOpen}
             >
-              <StaffIcon className={styles.staffLoginIcon} />
+              {isStaffFormOpen ? (
+                <StaffOpenIcon className={styles.staffLoginIcon} />
+              ) : (
+                <StaffIcon className={styles.staffLoginIcon} />
+              )}
               {text.staffLogin}
             </button>
 

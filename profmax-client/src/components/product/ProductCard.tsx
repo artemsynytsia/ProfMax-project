@@ -182,7 +182,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
           type="button"
         >
           <CartIcon className={styles.cartIcon} />
-          {added ? "Додано!" : product.inStock ? "До замовлення" : "Немає в наявності"}
+          {added ? "Додано!" : product.inStock ? "Купити" : "Немає в наявності"}
         </button>
       </div>
 

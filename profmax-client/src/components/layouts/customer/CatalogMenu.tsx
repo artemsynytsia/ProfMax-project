@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import styles from './CatalogMenu.module.css';
 import CategoryTabs from '../../pages/customer/catalog/CategoryTabs';
 import { findCategory } from '../../pages/customer/catalog/catalog.taxonomy';
+import CatalogIcon from '../../../assets/icons/catalog.svg?react';
+import CatalogActiveIcon from '../../../assets/icons/catalog-active.svg?react';
 
 // ============================================================
 //  CatalogMenu — кнопка «Каталог» у шапці з випадайкою категорій
@@ -23,10 +25,12 @@ const CLOSE_DELAY_MS = 150;
 interface Props {
   /** Клас оформлення кнопки — типографіка шапки лишається за шапкою. */
   triggerClassName: string;
+  /** Клас іконки, той самий, що в решти розділів шапки. */
+  iconClassName?: string;
   label: string;
 }
 
-export default function CatalogMenu({ triggerClassName, label }: Props) {
+export default function CatalogMenu({ triggerClassName, iconClassName, label }: Props) {
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const location = useLocation();
@@ -69,6 +73,7 @@ export default function CatalogMenu({ triggerClassName, label }: Props) {
   return (
     <div
       className={styles.wrapper}
+     
       onMouseEnter={openNow}
       onMouseLeave={closeSoon}
       // Фокус приходить з кнопки або з посилань усередині панелі — тому
@@ -79,7 +84,16 @@ export default function CatalogMenu({ triggerClassName, label }: Props) {
         if (event.key === 'Escape') closeNow();
       }}
     >
+      {/* Іконка активна, поки ми в каталозі — так само, як решта розділів
+          у шапці. Порівнюємо початок шляху, а не рівність: усередині
+          каталогу адреса має ще категорію й підрозділ
+          (/catalog/doors/interior), і на них розділ теж активний. */}
       <Link to="/catalog" className={triggerClassName}>
+        {location.pathname.startsWith('/catalog') ? (
+          <CatalogActiveIcon className={iconClassName} />
+        ) : (
+          <CatalogIcon className={iconClassName} />
+        )}
         {label}
       </Link>
 

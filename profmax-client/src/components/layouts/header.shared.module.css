@@ -24,11 +24,19 @@
   padding: 8px 0;
 }
 
-.leftSection,
-.rightSection {
+.leftSection {
   display: flex;
   align-items: center;
   gap: 30px;
+}
+
+.rightSection {
+  display: flex;
+  align-items: center;
+  /* 30px розраховувалися на самі іконки. Тепер кожен пункт це «іконка +
+     слово», і при тому ж проміжку підпис одного розділу стояв майже
+     впритул до іконки наступного. */
+  gap: 44px;
 }
 
 .iconBtn {
@@ -118,6 +126,56 @@
   opacity: 0.85;
 }
 
+/* ── Розділи праворуч: іконка + підпис ──
+   Іконки сповіщень, чату й кабінету впізнаються не всіма однаково, а
+   місця в рядку достатньо. На телефоні ця секція ховається цілком, і
+   підписи там дає нижня навігація. */
+.navItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.navItem:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+/* Функції, яких ще немає, лишаються видимими, але явно непрацездатними —
+   те саме правило, що для .iconBtn */
+.navItem:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.navLabel {
+  font-size: 22px;
+  /* Одиниця, а не 34px: інакше під текстом лишається порожнеча, і підпис
+     здається зсунутим угору відносно іконки */
+  line-height: 1;
+  color: #2C2A26;
+  font-family: "DM Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Іконки поруч із підписом підняті на 2px. Геометрично центри рамок
+   збігаються точно, але іконка 24px поряд із великими літерами ~15px
+   читається важчою і здається осілою — це оптична поправка, а не
+   виправлення розрахунку. */
+.navItem .svgIcon,
+.catalogBtn .svgIcon {
+  transform: translateY(-2px);
+}
+
+
 /* ── Темна тема ── */
 :global(:root[data-theme='dark']) .header {
   background-color: #18191A;
@@ -131,16 +189,47 @@
   box-shadow: 0 0 0 2px #18191A;
 }
 
-:global(:root[data-theme='dark']) .catalogBtn {
-  /* #5A7A5F дає контраст ~3.76:1 і не проходить WCAG AA (треба 4.5:1).
-     Світліший відтінок того ж зеленого — ~6.4:1, і колір лишається
-     «своїм», а не переходить у чистий білий. */
-  color: #7CA684;
+/* У темній темі шапка світла: іконки й підписи білі.
+   Було #5A7A5F для іконок — контраст 3.76:1, не проходить WCAG AA — і
+   #7CA684 для «Каталогу», що проходив (6.4:1), але зелень у темряві
+   читалася глухо. Тепер усе одного кольору з текстом інтерфейсу. */
+:global(:root[data-theme='dark']) .catalogBtn,
+:global(:root[data-theme='dark']) .navLabel {
+  color: #E8E6E1;
 }
 
 :global(:root[data-theme='dark']) .svgIcon,
 :global(:root[data-theme='dark']) .svgIcon * {
-  color: #5A7A5F !important;
+  color: #E8E6E1 !important;
+}
+
+/* Точки в активній іконці чату намальовані з зашитим stroke="white".
+   Поки іконки були зеленими, це давало контраст; на білій бульбашці
+   вони зникають. Тому беруть колір поверхні під собою. */
+.header {
+  --icon-hole: #F9F7F4;
+}
+
+.bottomNav {
+  --icon-hole: #FFFFFF;
+}
+
+:global(:root[data-theme='dark']) .header {
+  --icon-hole: #18191A;
+}
+
+:global(:root[data-theme='dark']) .bottomNav {
+  --icon-hole: #242526;
+}
+
+.svgIcon path[stroke='white'] {
+  stroke: var(--icon-hole) !important;
+}
+
+/* Те саме для смужок, намальованих заливкою, а не штрихом:
+   так зроблено в активній іконці каталогу. */
+.svgIcon path[fill='white'] {
+  fill: var(--icon-hole) !important;
 }
 
 @media (max-width: 640px) {

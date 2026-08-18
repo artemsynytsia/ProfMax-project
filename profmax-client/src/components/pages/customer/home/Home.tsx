@@ -19,6 +19,9 @@ import { useTheme } from "../../../../hooks/useTheme";
 import { ErrorBoundary } from "../../../shared/ErrorBoundary";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { HOME_COPY, getGreeting } from "./Home.copy";
+import PhotoAreaSkeleton from "./PhotoAreaSkeleton";
+
+
 
 
 <style>
@@ -76,6 +79,7 @@ const topProducts: Product[] = [
 const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
+
  function Home() {
 
     const { user } = useUser();
@@ -83,7 +87,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     const t = HOME_COPY[language];
     const greeting = getGreeting(t);
     const theme = useTheme();
-
+    const [isLoaded, setIsLoaded] = useState(false);
     const [flippedSteps, setFlippedSteps] = useState<Set<number>>(new Set());
     const toggleStep = (id: number) => {
       setFlippedSteps((prev) => {
@@ -136,20 +140,26 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           </div>
  
           {/* Двері та вікно — головний візуал секції */}
-          <div className={styles.heroBottomRight}>
+      
             {/* width/height — СПРАВЖНІ розміри файлу, а не бажані на екрані:
                 вони лише резервують місце, щоб сторінка не стрибала при
                 завантаженні картинки. Показний розмір задає CSS. При
                 оголошених 600×500 зображення стискалося по горизонталі
                 приблизно на 4%, бо файл має співвідношення 1126×973. */}
-            <img
-              className={styles.heroPhoto}
-              src={photoAreaUrl}
-              alt="Двері та вікно Profmax"
-              width={1126}
-              height={973}
-              decoding="async"
-            />
+            <div className={styles.heroBottomRight}>
+     
+      {!isLoaded && <PhotoAreaSkeleton />}
+
+      <img
+        className={`${styles.heroPhoto} ${!isLoaded ? styles.hidden : ''}`}
+        src={photoAreaUrl}
+        alt="Двері та вікно Profmax"
+        width={1126}
+        height={973}
+        decoding="async"
+        onLoad={() => setIsLoaded(true)}
+      />
+    
           </div>
         </div>
        </div>

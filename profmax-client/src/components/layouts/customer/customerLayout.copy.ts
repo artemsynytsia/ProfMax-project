@@ -34,7 +34,7 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     orders: 'Замовлення',
     ordersPage: 'Мої замовлення',
     chat: 'Чат',
-    profile: 'Кабінет',
+    profile: 'Профіль',
     search: 'Пошук',
     home: 'На головну',
     unread: 'Є нові повідомлення',
