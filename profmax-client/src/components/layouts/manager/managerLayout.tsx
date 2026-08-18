@@ -18,8 +18,8 @@ import ChatIcon from "../../../assets/icons/chat.svg?react";
 import ChatActiveIcon from "../../../assets/icons/chat-active.svg?react";
 // У менеджера власна іконка кабінету: worker, а не загальний профіль
 // покупця — у навбарі має бути видно, що це робоче місце співробітника.
-import WorkerIcon from "../../../assets/icons/worker.svg?react";
-import WorkerActiveIcon from "../../../assets/icons/worker-active.svg?react";
+import ManagerIcon from "../../../assets/icons/manager.svg?react";
+import ManagerActiveIcon from "../../../assets/icons/manager-active.svg?react";
 
 // ============================================================
 //  managerLayout — оболонка сторінок менеджера
@@ -125,9 +125,9 @@ function ManagerLayout() {
               {({ isActive }) => (
                 <>
                   {isActive ? (
-                    <WorkerActiveIcon className={shared.svgIcon} />
+                    <ManagerActiveIcon className={shared.svgIcon} />
                   ) : (
-                    <WorkerIcon className={shared.svgIcon} />
+                    <ManagerIcon className={shared.svgIcon} />
                   )}
                   <span className={shared.navLabel}>{copy.account}</span>
                 </>
@@ -190,9 +190,9 @@ function ManagerLayout() {
           {({ isActive }) => (
             <>
               {isActive ? (
-                <WorkerActiveIcon className={shared.svgIcon} />
+                <ManagerActiveIcon className={shared.svgIcon} />
               ) : (
-                <WorkerIcon className={shared.svgIcon} />
+                <ManagerIcon className={shared.svgIcon} />
               )}
               <span className={shared.bottomNavLabel}>{copy.profile}</span>
             </>
