@@ -27,6 +27,20 @@ export interface NavCopy {
   unread: string;
   /** Доступна назва самого блоку нижньої навігації. */
   navigation: string;
+  /** Підказка в порожньому полі пошуку. */
+  searchPlaceholder: string;
+  /** Підпис кнопки, що стирає введене. */
+  searchClear: string;
+  /** Порожня видача — це стан, а не помилка. */
+  searchEmpty: string;
+  /** Останній рядок випадайки: перехід до повної сторінки результатів. */
+  searchShowAll: string;
+  /** Пошук не вдався — мережа або сервер. */
+  searchFailed: string;
+  /** Заголовок вікна пошуку на телефоні. */
+  searchTitle: string;
+  /** Закрити вікно пошуку на телефоні. */
+  searchClose: string;
 }
 
 export const NAV_COPY: Record<Language, NavCopy> = {
@@ -39,6 +53,13 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     home: 'На головну',
     unread: 'Є нові повідомлення',
     navigation: 'Навігація',
+    searchPlaceholder: 'Пошук товарів',
+    searchClear: 'Очистити',
+    searchEmpty: 'Нічого не знайдено',
+    searchShowAll: 'Показати всі результати',
+    searchFailed: 'Пошук не вдався. Спробуйте ще раз',
+    searchTitle: 'Пошук',
+    searchClose: 'Закрити пошук',
   },
   en: {
     orders: 'Orders',
@@ -49,5 +70,12 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     home: 'Home',
     unread: 'New messages',
     navigation: 'Navigation',
+    searchPlaceholder: 'Search products',
+    searchClear: 'Clear',
+    searchEmpty: 'Nothing found',
+    searchShowAll: 'Show all results',
+    searchFailed: 'Search failed. Please try again',
+    searchTitle: 'Search',
+    searchClose: 'Close search',
   },
 };

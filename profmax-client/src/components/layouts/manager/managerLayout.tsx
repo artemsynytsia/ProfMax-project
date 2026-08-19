@@ -8,10 +8,10 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { MANAGER_COPY } from "../../pages/manager/Manager.copy";
 import CatalogMenu from "../customer/CatalogMenu";
+import SearchBox from "../customer/SearchBox";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
-import SearchIcon from "../../../assets/icons/search.svg?react";
 import UpdateIcon from "../../../assets/icons/update.svg?react";
 import NotificationIcon from "../../../assets/icons/notification.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
@@ -59,8 +59,14 @@ function ManagerLayout() {
               </button>
             )}
 
+            {/* iconClassName не позначений обов'язковим, але без нього
+                іконка каталогу лишається поза .svgIcon — а це і розмір
+                24px, і колір іконок, і правило темної теми. У шапці
+                менеджера вона через це виходила меншою за сусідні й
+                брала колір тексту кнопки замість кольору іконки. */}
             <CatalogMenu
               triggerClassName={shared.catalogBtn}
+              iconClassName={shared.svgIcon}
               label={CATALOG_COPY[language].pageTitle}
             />
 
@@ -82,9 +88,7 @@ function ManagerLayout() {
               />
             </button>
 
-            <button className={shared.iconBtn} type="button" aria-label={copy.search}>
-              <SearchIcon className={shared.svgIcon} />
-            </button>
+            <SearchBox />
           </div>
 
           {/* Сповіщення стоять поруч із профілем — у правій секції, як і

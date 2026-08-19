@@ -32,6 +32,9 @@ export default function CatalogPage() {
 
   const category = findCategory(categorySlug);
   const sort = parseSort(searchParams.get('sort'));
+  // Запит пошуку живе в URL нарівні із сортуванням: сторінку результатів
+  // можна зберегти, надіслати в чат і повернутися до неї кнопкою «назад».
+  const query = searchParams.get('q') ?? '';
 
   const {
     products,
@@ -45,6 +48,7 @@ export default function CatalogPage() {
   } = useCatalogSearch({
     category: category?.slug,
     subcategory: subcategorySlug,
+    q: query,
     sort,
   });
 
@@ -63,9 +67,16 @@ export default function CatalogPage() {
   }
 
   const handleSortChange = (next: SortOption) => {
+    // Запит пошуку переживає зміну сортування: складати його заново
+    // параметрами означало б стерти «q» і мовчки показати весь каталог
+    // замість знайденого.
+    const params: Record<string, string> = {};
+    if (query) params.q = query;
+    if (next !== 'popular') params.sort = next;
+
     // replace, а не push: інакше кнопка «назад» ходила б по історії
     // сортувань замість того, щоб вивести з каталогу.
-    setSearchParams(next === 'popular' ? {} : { sort: next }, { replace: true });
+    setSearchParams(params, { replace: true });
   };
 
   return (

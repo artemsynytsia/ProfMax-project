@@ -6,10 +6,10 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { NAV_COPY } from "./customerLayout.copy";
 import CatalogMenu from "./CatalogMenu";
+import SearchBox from "./SearchBox";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
-import SearchIcon from "../../../assets/icons/search.svg?react";
 import BagIcon from "../../../assets/icons/cart.svg?react";
 import BagActiveIcon from "../../../assets/icons/cart-active.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
@@ -60,9 +60,7 @@ function CustomerLayout() {
               label={CATALOG_COPY[language].pageTitle}
             />
 
-            <button className={styles.iconBtn} type="button" aria-label={nav.search}>
-              <SearchIcon className={styles.svgIcon} />
-            </button>
+            <SearchBox />
           </div>
 
           {/* Права частина: Замовлення, Чат, Кабінет (десктоп/планшет).

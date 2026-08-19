@@ -18,7 +18,12 @@ export const HOME_COPY = {
     greetingNight: "Доброї ночі,",
     greetingQuestion: "бажаєте щось замовити?",
 
-    subtitle: "Від заміру до встановлення — під ключ. Виїзд замірника безкоштовно.",
+    // Два рядки, а не один текст із переносом: вони різні за роллю —
+    // перший називає товар, другий обіцяє послугу. Покластися на
+    // природний перенос не можна, бо місце розриву гуляло б із шириною
+    // екрана й мовою.
+    subtitleLead: "Двері, вікна.",
+    subtitleRest: "Від заміру до встановлення.",
     ctaPrimary: "Заявка на замір",
     ctaSecondary: "Написати нам",
 
@@ -47,7 +52,8 @@ export const HOME_COPY = {
     greetingNight: "Good night,",
     greetingQuestion: "would you like to place an order?",
 
-    subtitle: "From measuring to installation — turnkey. The surveyor's visit is free.",
+    subtitleLead: "Doors, windows.",
+    subtitleRest: "From measuring to installation.",
     ctaPrimary: "Request a measurement",
     ctaSecondary: "Message us",
 

@@ -14,6 +14,8 @@ import type { Product } from '../type/product';
 interface Params {
   category?: CategorySlug;
   subcategory?: string;
+  /** Текст із поля пошуку; порожній рядок означає «без пошуку». */
+  q?: string;
   sort: SortOption;
 }
 
@@ -30,7 +32,7 @@ interface Result {
   retry: () => void;
 }
 
-export function useCatalogSearch({ category, subcategory, sort }: Params): Result {
+export function useCatalogSearch({ category, subcategory, q, sort }: Params): Result {
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -45,7 +47,10 @@ export function useCatalogSearch({ category, subcategory, sort }: Params): Resul
   // рендеру, а не в ефекті: ефект спрацював би вже після того, як
   // завантаження встигло піти зі старим offset, і ми б дарма сходили на
   // сервер за сторінкою, якої в новому розділі ніхто не просив.
-  const sliceKey = `${category ?? ''}/${subcategory ?? ''}/${sort}`;
+  // Запит входить у ключ нарівні з категорією: новий текст пошуку — це
+  // інший зріз каталогу, і показувати його з offset попереднього
+  // означало б відкрити результати з другої сторінки.
+  const sliceKey = `${category ?? ''}/${subcategory ?? ''}/${q ?? ''}/${sort}`;
   const [renderedSlice, setRenderedSlice] = useState(sliceKey);
   if (renderedSlice !== sliceKey) {
     setRenderedSlice(sliceKey);
@@ -61,7 +66,7 @@ export function useCatalogSearch({ category, subcategory, sort }: Params): Resul
     setError(false);
 
     searchProducts(
-      { category, subcategory, sort, limit: PAGE_SIZE, offset },
+      { category, subcategory, q, sort, limit: PAGE_SIZE, offset },
       controller.signal,
     )
       .then((result) => {
@@ -90,7 +95,7 @@ export function useCatalogSearch({ category, subcategory, sort }: Params): Resul
       });
 
     return () => controller.abort();
-  }, [category, subcategory, sort, offset, attempt]);
+  }, [category, subcategory, q, sort, offset, attempt]);
 
   const loadMore = useCallback(() => {
     setOffset((previous) => previous + PAGE_SIZE);

@@ -126,7 +126,10 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
         <div className={styles.heroBottomContent}>
           <div className={styles.heroBottomLeft}>
-            <h3 className={styles.subtitle}>{t.subtitle}</h3>
+            <h3 className={styles.subtitle}>
+              <span className={styles.subtitleLead}>{t.subtitleLead}</span>
+              <span className={styles.subtitleRest}>{t.subtitleRest}</span>
+            </h3>
             <div className={styles.ctaRow}>
               <button className={styles.ctaButton} type="button">
                 <NextArrowIcon className={styles.nextArrow} />

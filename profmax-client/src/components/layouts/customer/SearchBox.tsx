@@ -1,0 +1,266 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import styles from './SearchBox.module.css';
+import SearchIcon from '../../../assets/icons/search.svg?react';
+import ClearIcon from '../../../assets/icons/clear.svg?react';
+import { useLanguage } from '../../../context/LanguageContext';
+import { NAV_COPY } from './customerLayout.copy';
+import { useSearchSuggestions } from '../../../hooks/useSearchSuggestions';
+
+// ============================================================
+//  SearchBox — пошук товарів у шапці
+//
+//  Два різні інтерфейси, а не один адаптивний. На комп'ютері поле живе
+//  просто в шапці: місця вистачає, і випадайка з підказками лягає під
+//  нього. На телефоні шапка завузька для поля, у якому щось видно, тому
+//  там лишається іконка, а сам пошук відкривається окремим вікном на
+//  весь екран — так само, як розділи профілю.
+//
+//  Ширина визначається у JS, а не лише в CSS: різниця тут не в тому, як
+//  елементи виглядають, а в тому, які з них узагалі існують. Ховати
+//  вікно пошуку через display:none означало б тримати в дереві другий
+//  <input> із тим самим призначенням і ловити фокус то в одному, то в
+//  іншому.
+// ============================================================
+
+/** Нижче цієї ширини пошук відкривається окремим вікном. */
+const PHONE_QUERY = '(max-width: 640px)';
+
+function useIsPhone(): boolean {
+  const [isPhone, setIsPhone] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(PHONE_QUERY).matches,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE_QUERY);
+    const onChange = () => setIsPhone(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return isPhone;
+}
+
+/** Ctrl на Windows і Linux, ⌘ на Mac — підпис має збігатися з клавішею. */
+function isMac(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+}
+
+export default function SearchBox() {
+  const navigate = useNavigate();
+  const { language } = useLanguage();
+  const nav = NAV_COPY[language];
+  const isPhone = useIsPhone();
+
+  // Поле показує запит, за яким відкрита сторінка результатів. Інакше
+  // людина бачить 253 знайдені товари над порожнім полем і не має за що
+  // зачепитися, щоб уточнити пошук.
+  const location = useLocation();
+  const urlQuery = new URLSearchParams(location.search).get('q') ?? '';
+
+  // Початкове значення береться з адреси ОДРАЗУ, а не доганяється потім:
+  // при окремій ініціалізації порожнім рядком перше порівняння нижче вже
+  // збігалося б, і поле лишалося б порожнім на завантаженій за
+  // посиланням сторінці результатів.
+  const [value, setValue] = useState(urlQuery);
+  const [focused, setFocused] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
+
+  // Дальші зміни адреси підхоплюються під час рендеру, а не в ефекті:
+  // ефект спрацював би вже після того, як старий текст намалювався.
+  const [syncedQuery, setSyncedQuery] = useState(urlQuery);
+  if (syncedQuery !== urlQuery) {
+    setSyncedQuery(urlQuery);
+    setValue(urlQuery);
+  }
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const { products, total, loading, error, idle } = useSearchSuggestions(value);
+
+  const close = useCallback(() => {
+    setFocused(false);
+    setPhoneOpen(false);
+    inputRef.current?.blur();
+  }, []);
+
+  const openSearch = useCallback(() => {
+    if (isPhone) setPhoneOpen(true);
+    else inputRef.current?.focus();
+  }, [isPhone]);
+
+  // ── Гаряча клавіша ──
+  // Ctrl/⌘ + K ловиться на всій сторінці. Браузер сам нічого на неї не
+  // вішає, тому перехоплення нічого не ламає.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        openSearch();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openSearch]);
+
+  // Фокус у вікні пошуку ставимо ПІСЛЯ появи в дереві, інакше
+  // фокусувати ще нічого.
+  useEffect(() => {
+    if (phoneOpen) inputRef.current?.focus();
+  }, [phoneOpen]);
+
+  // Клік повз поле згортає випадайку. Слухаємо саме pointerdown:
+  // на click випадайка встигала б зникнути до того, як спрацює вибір
+  // рядка, і клік по підказці не долітав би.
+  useEffect(() => {
+    if (!focused || isPhone) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setFocused(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [focused, isPhone]);
+
+  /** Перехід до повної сторінки результатів. */
+  const submit = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    navigate(`/catalog?q=${encodeURIComponent(trimmed)}`);
+    close();
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      // Перша Escape стирає текст, друга закриває: інакше випадкове
+      // натискання на півдорозі втрачало б і набране, і саме вікно.
+      if (value) setValue('');
+      else close();
+    }
+  };
+
+  const showSuggestions = (focused || phoneOpen) && !idle;
+
+  const field = (
+    <form
+      className={styles.field}
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit(value);
+      }}
+    >
+      <SearchIcon className={styles.fieldIcon} aria-hidden="true" />
+
+      <input
+        ref={inputRef}
+        className={styles.input}
+        type="search"
+        value={value}
+        placeholder={nav.searchPlaceholder}
+        aria-label={nav.search}
+        autoComplete="off"
+        onChange={(event) => setValue(event.target.value)}
+        onFocus={() => setFocused(true)}
+        onKeyDown={onKeyDown}
+      />
+
+      {/* Хрестик і підказка клавіші займають одне місце й ніколи не
+          стоять разом: поле від їхньої заміни не змінює розміру. */}
+      {value ? (
+        <button
+          type="button"
+          className={styles.clearBtn}
+          aria-label={nav.searchClear}
+          title={nav.searchClear}
+          onClick={() => {
+            setValue('');
+            inputRef.current?.focus();
+          }}
+        >
+          <ClearIcon className={styles.clearIcon} aria-hidden="true" />
+        </button>
+      ) : (
+        !isPhone && <kbd className={styles.hotkey}>{isMac() ? '⌘ K' : 'CTRL + K'}</kbd>
+      )}
+    </form>
+  );
+
+  const results = (
+    <div className={styles.results} role="listbox" aria-label={nav.search}>
+      {loading && <p className={styles.status}>…</p>}
+
+      {!loading && error && <p className={styles.status}>{nav.searchFailed}</p>}
+
+      {!loading && !error && products.length === 0 && (
+        <p className={styles.status}>{nav.searchEmpty}</p>
+      )}
+
+      {!loading && !error && products.map((product) => (
+        <button
+          key={product.id}
+          type="button"
+          role="option"
+          aria-selected="false"
+          className={styles.result}
+          // Клік веде в каталог із назвою цього товару: сторінки окремого
+          // товару в маршрутах ще немає, а картка каталогу вже згортає всі
+          // його варіанти в одну позицію.
+          onClick={() => submit(product.name)}
+        >
+          {product.imageUrl ? (
+            <img className={styles.resultPhoto} src={product.imageUrl} alt="" loading="lazy" />
+          ) : (
+            <span className={styles.resultPhoto} aria-hidden="true" />
+          )}
+          <span className={styles.resultName}>{product.name}</span>
+          <span className={styles.resultPrice}>{product.price.toLocaleString('uk-UA')} ₴</span>
+        </button>
+      ))}
+
+      {!loading && !error && total > products.length && (
+        <button type="button" className={styles.showAll} onClick={() => submit(value)}>
+          {nav.searchShowAll} ({total})
+        </button>
+      )}
+    </div>
+  );
+
+  // ── Телефон: іконка в шапці, пошук окремим вікном ──
+  if (isPhone) {
+    return (
+      <>
+        <button
+          type="button"
+          className={styles.phoneTrigger}
+          aria-label={nav.search}
+          onClick={() => setPhoneOpen(true)}
+        >
+          <SearchIcon className={styles.phoneTriggerIcon} />
+        </button>
+
+        {phoneOpen && (
+          <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={nav.searchTitle}>
+            <div className={styles.sheetHead}>
+              {field}
+              <button type="button" className={styles.sheetClose} onClick={close}>
+                {nav.searchClose}
+              </button>
+            </div>
+            {showSuggestions && results}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  // ── Комп'ютер: поле просто в шапці ──
+  return (
+    <div className={styles.root} ref={rootRef}>
+      {field}
+      {showSuggestions && <div className={styles.dropdown}>{results}</div>}
+    </div>
+  );
+}
