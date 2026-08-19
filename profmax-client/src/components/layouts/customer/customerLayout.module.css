@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #EDE8E0;
+  position: relative;
   /* Було 8px 0 — вміст шапки лягав упритул до країв вікна, тоді як
      сторінка під ним відступає на 48px. Через це поле пошуку впиралося
      в правий край, а розділи праворуч висіли на самій межі. Тепер обидва
@@ -42,6 +42,20 @@
      праворуч за край екрана. */
   flex: 1;
   min-width: 0;
+}
+
+/* Лінія межі окремим шаром, а не border-bottom: рамка малюється по
+   ЗОВНІШНЬОМУ краю падінга, тому з відступами 48px вона тягнулася б у
+   впритул до країв вікна, тоді як вміст шапки — ні. Тепер лінія йде по
+   тих самих краях, що й вміст, і збігається з лінією під героєм. */
+.headerContainer::after {
+  content: "";
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  bottom: 0;
+  height: 1px;
+  background-color: #EDE8E0;
 }
 
 .rightSection {
@@ -280,18 +294,8 @@
 :global(:root[data-theme='dark']) .footer {
   background-color: #18191A; /* повернув як було */
 }
-:global(:root[data-theme='dark']) .headerContainer{
-  border-bottom: 1px solid #2E2F30;
-}
-
-@media (max-width: 640px) {
-  :global(:root[data-theme='dark']) .headerContainer {
-    border-bottom: none;
-  }
-
-  :global(:root[data-theme='dark']) .headerContainer::after {
-    background-color: #2E2F30;
-  }
+:global(:root[data-theme='dark']) .headerContainer::after {
+  background-color: #2E2F30;
 }
 /* Навігація в темній темі має колір привітання на головній (--text,
    #E8E6E1), а не зелений.
