@@ -6,6 +6,7 @@ const router = require('express').Router();
 const jwt    = require('jsonwebtoken');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
+const { normalizeItems } = require('./orderItems');
 
 // Допоміжна функція для встановлення куки гостю (копіюємо з auth.js)
 const setTokenCookie = (res, payload) => {
@@ -20,6 +21,15 @@ const setTokenCookie = (res, payload) => {
 };
 
 // ─── МОЇ ЗАМОВЛЕННЯ (Потрібна авторизація) ───────────────────
+//
+// LEFT JOIN, а не JOIN. Звичайний JOIN викидав із видачі замовлення без
+// позицій — а саме таким є замір, у якому клієнт пропустив вибір
+// товару. Заявка створювалася, гроші й адреса лягали в базу, і людина
+// не бачила її в «Моїх замовленнях» узагалі.
+//
+// FILTER (WHERE oi.id IS NOT NULL) потрібен разом із LEFT JOIN: без
+// нього json_agg на замовленні без позицій повертає [null], і клієнт
+// малює порожню картку товару замість жодної.
 router.get('/', auth, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
@@ -29,18 +39,28 @@ router.get('/', auth, async (req, res, next) => {
          o.total_amount,
          o.notes,
          o.created_at,
-         json_agg(json_build_object(
-           'product_id', oi.product_id,
-           'name',       p.name,
-           'quantity',   oi.quantity,
-           'price',      oi.price,
-           'image_url',  p.image_url
-         )) AS items
+         mr.id           AS measurement_id,
+         mr.address      AS measurement_address,
+         mr.scheduled_at AS measurement_date,
+         mr.status       AS measurement_status,
+         COALESCE(
+           json_agg(
+             json_build_object(
+               'product_id', oi.product_id,
+               'name',       p.name,
+               'quantity',   oi.quantity,
+               'price',      oi.price,
+               'image_url',  p.image_url
+             ) ORDER BY oi.id
+           ) FILTER (WHERE oi.id IS NOT NULL),
+           '[]'
+         ) AS items
        FROM "order" o
-       JOIN order_item oi ON oi.order_id = o.id
-       JOIN product p     ON p.id = oi.product_id
+       LEFT JOIN order_item oi ON oi.order_id = o.id
+       LEFT JOIN product p     ON p.id = oi.product_id
+       LEFT JOIN measurement_request mr ON mr.order_id = o.id
        WHERE o.customer_id = $1
-       GROUP BY o.id
+       GROUP BY o.id, mr.id
        ORDER BY o.created_at DESC`,
       [req.user.id]
     );
@@ -148,7 +168,13 @@ router.post('/measurement', async (req, res, next) => {
     await client.query('BEGIN');
 
     const { first_name, phone, address, scheduled_at, notes } = req.body;
-    if (!address) return res.status(400).json({ error: 'Адреса обов\'язкова' });
+    if (!address) {
+      // ROLLBACK тут не формальність: транзакція вже відкрита рядком
+      // вище, і повернення без неї віддавало б у пул зʼєднання з
+      // незакритим BEGIN.
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Адреса обов\'язкова' });
+    }
 
     let customerId = null;
     let customerName = first_name || 'Гість';
@@ -215,14 +241,56 @@ router.post('/measurement', async (req, res, next) => {
     }
 
     // 4. СТВОРЕННЯ ЗАПИСУ В ТАБЛИЦІ "order" 
-    // Щоб працював чат, замір обов'язково повинен мати свій order_id зі статусом на кшталт 'pending' або 'new'
+    // Щоб працював чат, замір обов'язково повинен мати свій order_id.
+    //
+    // Статус саме 'new'. Тут стояло 'pending', якого в переліку
+    // order_status немає зовсім (new, confirmed, in_production, ready,
+    // delivered, cancelled) — і кожна заявка на замір падала з 500.
+    // Помилку не було видно, бо цей шлях ніхто не викликав: кнопка
+    // «Заявка на замір» досі нікуди не вела.
     const { rows: orderRows } = await client.query(
       `INSERT INTO "order" (customer_id, status, total_amount, notes)
-       VALUES ($1, 'pending', 0, $2)
+       VALUES ($1, 'new', 0, $2)
        RETURNING id`,
       [customerId, notes || 'Заявка на замір']
     );
     const orderId = orderRows[0].id;
+
+    // 4.1 ТОВАРИ, ЯКІ КЛІЄНТ ОБРАВ САМ (крок необовʼязковий)
+    //
+    // Ціни беруться з бази за id, а не з тіла запиту: інакше замовити
+    // двері за гривню міг би будь-хто, підправивши запит у консолі.
+    //
+    // Зниклий чи вимкнений товар пропускаємо мовчки, а не відхиляємо
+    // всю заявку: людина щойно заповнила три кроки, і втратити їх через
+    // одну позицію гірше, ніж прийняти заявку без неї. Менеджер
+    // однаково прив'язує товари сам — тому крок і не обовʼязковий.
+    const items = normalizeItems(req.body.items);
+    let total = 0;
+
+    if (items.length) {
+      const { rows: priced } = await client.query(
+        'SELECT id, sale_price FROM product WHERE id = ANY($1) AND is_active = TRUE',
+        [items.map((item) => item.product_id)],
+      );
+      const priceById = new Map(priced.map((row) => [row.id, Number(row.sale_price) || 0]));
+
+      for (const item of items) {
+        const price = priceById.get(item.product_id);
+        if (price === undefined) continue;
+
+        await client.query(
+          `INSERT INTO order_item (order_id, product_id, quantity, price)
+           VALUES ($1, $2, $3, $4)`,
+          [orderId, item.product_id, item.quantity, price],
+        );
+        total += price * item.quantity;
+      }
+
+      if (total > 0) {
+        await client.query('UPDATE "order" SET total_amount = $1 WHERE id = $2', [total, orderId]);
+      }
+    }
 
     // 5. СТВОРЕННЯ ЗАЯВКИ НА ЗАМІР
     const { rows: measurementRows } = await client.query(
@@ -244,6 +312,11 @@ router.post('/measurement', async (req, res, next) => {
     res.status(201).json({
       message: 'Заявку на замір успішно створено',
       order_id: orderId,
+      // Скільки позицій справді записалося: клієнт міг надіслати товар,
+      // який щойно вимкнули, і мовчазна різниця тут була б неприємною
+      // несподіванкою в картці замовлення.
+      items_added: total > 0 ? items.length : 0,
+      total_amount: total,
       measurement: measurementRows[0],
       suggest_registration: !token // прапорець для фронтенду: якщо true — показуємо форму "Зберегти акаунт"
     });

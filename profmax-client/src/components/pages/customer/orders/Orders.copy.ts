@@ -1,0 +1,115 @@
+import type { Language } from '../../../../context/LanguageContext';
+
+// ============================================================
+//  Orders.copy.ts — надписи сторінки замовлень
+//
+//  Статуси перекладаються тут, а не приходять із сервера готовим
+//  текстом: у базі це переліки (order_status, request_status), і саме
+//  вони є джерелом правди. Мова інтерфейсу до них відношення не має.
+// ============================================================
+
+export interface OrdersCopy {
+  title: string;
+  /** Пояснення під заголовком — що це за список. */
+  intro: string;
+
+  loading: string;
+  failed: string;
+  retry: string;
+
+  /** Порожній список — стан, а не помилка. */
+  emptyTitle: string;
+  emptyText: string;
+  emptyAction: string;
+
+  /** Підписи всередині картки. */
+  orderNo: (id: number) => string;
+  measurement: string;
+  address: string;
+  scheduled: string;
+  scheduledUnknown: string;
+  items: string;
+  noItems: string;
+  total: string;
+
+  /** Статус самого замовлення. */
+  orderStatus: Record<string, string>;
+  /** Статус заявки на замір. */
+  requestStatus: Record<string, string>;
+}
+
+export const ORDERS_COPY: Record<Language, OrdersCopy> = {
+  uk: {
+    title: 'Мої замовлення',
+    intro: 'Тут видно заявки на замір і те, що ви до них додали.',
+
+    loading: 'Завантажуємо…',
+    failed: 'Не вдалося завантажити замовлення',
+    retry: 'Спробувати ще раз',
+
+    emptyTitle: 'Замовлень поки немає',
+    emptyText: 'Залиште заявку на замір — замірник приїде, порахує і підкаже, що підійде саме вам.',
+    emptyAction: 'Заявка на замір',
+
+    orderNo: (id) => `Замовлення № ${id}`,
+    measurement: 'Замір',
+    address: 'Адреса',
+    scheduled: 'Час візиту',
+    scheduledUnknown: 'узгоджуємо',
+    items: 'Товари',
+    noItems: 'Товарів ще немає — менеджер додасть їх після розмови',
+    total: 'Разом',
+
+    orderStatus: {
+      new: 'Нове',
+      confirmed: 'Підтверджено',
+      in_production: 'У виробництві',
+      ready: 'Готове',
+      delivered: 'Доставлено',
+      cancelled: 'Скасовано',
+    },
+    requestStatus: {
+      pending: 'Очікує',
+      in_progress: 'У роботі',
+      completed: 'Виконано',
+      cancelled: 'Скасовано',
+    },
+  },
+
+  en: {
+    title: 'My orders',
+    intro: 'Here you can see your measurement requests and what you added to them.',
+
+    loading: 'Loading…',
+    failed: 'Could not load your orders',
+    retry: 'Try again',
+
+    emptyTitle: 'No orders yet',
+    emptyText: 'Request a measurement — the surveyor will come, take the numbers and advise what fits.',
+    emptyAction: 'Request a measurement',
+
+    orderNo: (id) => `Order No. ${id}`,
+    measurement: 'Measurement',
+    address: 'Address',
+    scheduled: 'Visit time',
+    scheduledUnknown: 'to be agreed',
+    items: 'Products',
+    noItems: 'No products yet — the manager will add them after a call',
+    total: 'Total',
+
+    orderStatus: {
+      new: 'New',
+      confirmed: 'Confirmed',
+      in_production: 'In production',
+      ready: 'Ready',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled',
+    },
+    requestStatus: {
+      pending: 'Pending',
+      in_progress: 'In progress',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+    },
+  },
+};

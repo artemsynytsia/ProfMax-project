@@ -7,6 +7,7 @@ import RoleLayout from '../layouts/RoleLayout';
 import Home from '../pages/customer/home/Home';
 import ChatPage from '../pages/customer/chat/ChatPage';
 import CatalogPage from '../pages/customer/catalog/CatalogPage';
+import OrdersPage from '../pages/customer/orders/OrdersPage';
 import {ProfilePage} from '../pages/shared/ProfilePage';
 import ManagerLayout from '../layouts/manager/managerLayout';
 import ManagerHome from '../pages/manager/ManagerHome';
@@ -33,9 +34,10 @@ export default function AppRoutes() {
         <Route path="/catalog/:category" element={<CatalogPage />} />
         <Route path="/catalog/:category/:subcategory" element={<CatalogPage />} />
 
-        {/* Сюди ти зможеш додавати інші сторінки покупця в майбутньому:
-        <Route path="/cart" element={<CartPage />} />
-        */}
+        {/* «Замовлення» в шапці й нижній панелі ведуть саме сюди. Доти
+            маршрут стояв закоментованим, і обидва посилання мовчки
+            зводили на головну через catch-all наприкінці. */}
+        <Route path="/cart" element={<OrdersPage />} />
       </Route>
 
       {/* Панель менеджера. RequireRole тримає гостя й чужу роль назовні,
