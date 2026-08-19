@@ -1,0 +1,309 @@
+/* ============================================================
+   SearchBox.module.css — поле пошуку в шапці
+
+   Палітра оголошується тут же, а не береться згори: у проєкті кожен
+   модуль тримає свої токени (так само зроблено в Profile.module.css і
+   Home.module.css), і глобального набору просто немає.
+
+   Поле повторює вигляд полів входу в профілі — пігулка з тонкою
+   золотистою рамкою і м'якою тінню, яка на фокусі отримує ще й кільце.
+   Це не збіг: обидва місця є єдиним у застосунку рядком, у який людина
+   щось вписує, і виглядати вони мають однаково.
+   ============================================================ */
+
+.root,
+.sheet {
+  --surface: #ffffff;
+  --page: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --chip: #ede8e0;
+  --accent-secondary: #c8a96e;
+  --focus-accent: rgba(200, 169, 110, 0.18);
+  --shadow: 0 6px 18px rgba(26, 18, 8, 0.07);
+}
+
+:global(:root[data-theme='dark']) .root,
+:global(:root[data-theme='dark']) .sheet {
+  --surface: #242526;
+  --page: #18191a;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --chip: #2e2f30;
+  --accent-secondary: #d4b07a;
+  --focus-accent: rgba(212, 176, 122, 0.22);
+  --shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.root {
+  position: relative;
+  /* Займає весь залишок рядка шапки — це та сама «полоса», а не кнопка,
+     що росте від вмісту. */
+  flex: 1;
+  /* Без min-width: 0 поле не вужчає за свій placeholder і на середніх
+     екранах виштовхує розділи праворуч за край. */
+  min-width: 0;
+}
+
+/* ── Саме поле ── */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  /* Висота однакова завжди. Поле, що росте на фокусі, зсувало б усю
+     шапку в момент кліку — саме тому розмір не залежить від стану, а
+     змінюються тільки рамка й тінь. */
+  min-height: 44px;
+  padding: 0 8px 0 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--accent-secondary);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+
+/* Кільце з'являється на :focus-within, а не на :focus самого input:
+   усередині поля є ще й кнопка очищення, і при переході на неї підсвітка
+   не має гаснути. */
+.field:focus-within {
+  border-color: var(--accent-secondary);
+  box-shadow: var(--shadow), 0 0 0 4px var(--focus-accent);
+}
+
+.fieldIcon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+}
+
+.input::placeholder {
+  color: var(--muted);
+}
+
+/* Власний хрестик браузера в type="search" прибираємо: він з'являється
+   лише в частині браузерів і стояв би поруч із нашою кнопкою. */
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* ── Підказка гарячої клавіші ── */
+.hotkey {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  /* Підказка — не мішень для кліку: натискати треба клавішу, а місце
+     кліку тут саме поле. */
+  pointer-events: none;
+}
+
+/* ── Очищення ── */
+.clearBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.clearBtn:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+
+.clearIcon {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Випадайка на комп'ютері ── */
+.dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--surface);
+  /* Рамка й відступ від поля — це і є межа між пошуком і знайденим:
+     без неї список читався б як продовження самого поля. */
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(26, 18, 8, 0.12);
+  overflow: hidden;
+}
+
+.results {
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.status {
+  margin: 0;
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+}
+
+/* ── Рядок результату ── */
+.result {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.result:hover,
+.result:focus-visible {
+  background: var(--page);
+  outline: none;
+}
+
+.resultPhoto {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--chip);
+}
+
+.resultName {
+  flex: 1;
+  min-width: 0;
+  /* Назви товарів у прайсах довгі («Двері Gorgania ПЛАЙ З ДЗЕРКАЛОМ»),
+     і без обрізання рядок ламався б на два, ламаючи ритм списку. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resultPrice {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.showAll {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.showAll:hover {
+  background: var(--page);
+}
+
+/* ── Телефон ── */
+.phoneTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.phoneTriggerIcon {
+  width: 24px;
+  height: 24px;
+  color: #3B4A3F;
+}
+
+:global(:root[data-theme='dark']) .phoneTriggerIcon {
+  color: #E8E6E1;
+}
+
+/* Вікно на весь екран, а не панель під шапкою: список результатів
+   однаково зайняв би весь екран, а половинчаста панель лишила б під
+   собою сторінку, по якій хочеться клікнути. */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.sheetClose {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* У вікні випадайки немає — список іде одразу під полем, і межу між
+   ними тримає рамка згори. */
+.sheet .results {
+  flex: 1;
+  max-height: none;
+  border-top: 1px solid var(--border);
+  padding: 8px 12px;
+}

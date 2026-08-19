@@ -56,6 +56,7 @@ const ORDER = {
 
 function buildSearchQuery(body = {}) {
   const {
+    q,
     category_id,
     category_type,
     subcategory,
@@ -91,6 +92,20 @@ function buildSearchQuery(body = {}) {
   if (subcategory) {
     params.push(`%${subcategory}%`);
     conditions.push(`(pc.extra->>'subcategory' ILIKE $${params.length})`);
+  }
+
+  // Текстовий запит із поля пошуку: підрядок у назві, без огляду на
+  // регістр. Порожній рядок і самі пробіли фільтра НЕ додають — інакше
+  // «ILIKE '%%'» тихо перетворило б відкритий каталог на порожній.
+  //
+  // % і _ екрануються: у LIKE це шаблонні символи, і запит «100%» без
+  // екранування знайшов би геть усі товари, а «_» — будь-який символ на
+  // своєму місці. Зворотна коса теж екранується, бо саме вона в
+  // Postgres є символом екранування за замовчуванням.
+  const text = typeof q === 'string' ? q.trim() : '';
+  if (text) {
+    params.push(`%${text.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
+    conditions.push(`p.name ILIKE $${params.length}`);
   }
 
   const where = conditions.join(' AND ');

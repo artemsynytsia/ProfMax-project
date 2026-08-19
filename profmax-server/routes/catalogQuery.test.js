@@ -62,3 +62,41 @@ test('відповідь несе кількість варіантів і на�
   assert.ok(q.sql.includes('AS variants'));
   assert.ok(q.sql.includes('AS price_max'));
 });
+
+// ── Текстовий пошук ──────────────────────────────────────────
+test('запит за назвою шукає підрядок без огляду на регістр', () => {
+  const q = buildSearchQuery({ q: 'бескид' });
+  assert.match(q.sql, /p\.name ILIKE \$\d+/);
+  assert.ok(q.params.includes('%бескид%'));
+});
+
+test('порожній запит фільтра не додає — інакше каталог показав би нуль товарів', () => {
+  for (const empty of [undefined, null, '', '   ']) {
+    const q = buildSearchQuery({ q: empty });
+    assert.equal(/ILIKE/.test(q.sql.slice(0, q.sql.indexOf('WINDOW'))), false, `порожній запит «${empty}» додав фільтр`);
+  }
+});
+
+test('пробіли на краях запиту обрізаються', () => {
+  const q = buildSearchQuery({ q: '  плай  ' });
+  assert.ok(q.params.includes('%плай%'));
+});
+
+test('відсоток і підкреслення в запиті не стають шаблоном LIKE', () => {
+  // Без екранування «100%» знайшло б геть усе, а «_» — будь-який символ
+  const q = buildSearchQuery({ q: '100%_дуб' });
+  assert.ok(q.params.includes(String.raw`%100\%\_дуб%`), `у параметрах: ${JSON.stringify(q.params)}`);
+});
+
+test('текстовий запит доходить і до підрахунку', () => {
+  const q = buildSearchQuery({ q: 'бескид' });
+  assert.match(q.countSql, /p\.name ILIKE \$\d+/);
+  assert.deepEqual(q.countParams, q.params.slice(0, -2));
+});
+
+test('запит працює разом із фільтрами, а не замість них', () => {
+  const q = buildSearchQuery({ q: 'бескид', category_type: 'doors', sort: 'price_asc' });
+  assert.equal(placeholders(q.sql).size, q.params.length);
+  assert.match(q.sql, /c\.type = \$\d+/);
+  assert.match(q.sql, /p\.name ILIKE \$\d+/);
+});

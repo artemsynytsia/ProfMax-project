@@ -25,6 +25,8 @@ export interface CatalogQuery {
   category?: CategorySlug;
   /** Слаг підкатегорії — унікальний лише в межах своєї категорії. */
   subcategory?: string;
+  /** Текст із поля пошуку. Сервер шукає підрядок у назві товару. */
+  q?: string;
   sort: SortOption;
   limit: number;
   offset: number;

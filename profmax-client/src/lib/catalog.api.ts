@@ -122,6 +122,7 @@ export async function searchProducts(
       // джерела правди, які рано чи пізно розійдуться
       category_type: query.category,
       subcategory: query.subcategory,
+      q: query.q,
       sort: query.sort,
       limit: query.limit,
       offset: query.offset,
