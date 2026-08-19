@@ -1,0 +1,342 @@
+import { useEffect, useRef, useState } from 'react';
+import styles from './MeasurementModal.module.css';
+import { MEASUREMENT_COPY } from './Measurement.copy';
+import { useLanguage } from '../../../../context/LanguageContext';
+import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
+import { apiFetch } from '../../../../lib/api';
+import type { Product } from '../../../../type/product';
+import SearchIcon from '../../../../assets/icons/search.svg?react';
+import ClearIcon from '../../../../assets/icons/clear.svg?react';
+import EditIcon from '../../../../assets/icons/edit.svg?react';
+
+// ============================================================
+//  MeasurementModal — заявка на замір у три кроки
+//
+//  Кроки, а не одна довга форма: людина натискає «Заявка на замір» із
+//  головної, ще нічого про нас не знаючи, і сім полів одразу читаються
+//  як анкета. Три коротких питання поспіль на це не схожі.
+//
+//  Порядок питань не випадковий. Спершу телефон — це єдине, без чого
+//  заявка не має сенсу взагалі. Потім адреса. Товар останній і
+//  НЕОБОВʼЯЗКОВИЙ: менеджер однаково прив'язує позиції зі свого боку,
+//  тому змушувати клієнта обирати двері до розмови із замірником —
+//  означає втрачати заявки на третьому кроці.
+//
+//  Введене НЕ втрачається при русі назад: усі поля живуть у стані
+//  вікна, а не кроку.
+// ============================================================
+
+const TOTAL_STEPS = 3;
+
+/** Мінімум цифр у номері: без коду країни це вже 9. */
+const PHONE_MIN_DIGITS = 9;
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+}
+
+interface Chosen {
+  product: Product;
+  quantity: number;
+}
+
+export default function MeasurementModal({ open, onClose }: Props) {
+  const { language } = useLanguage();
+  const copy = MEASUREMENT_COPY[language];
+
+  const [step, setStep] = useState(1);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [chosen, setChosen] = useState<Chosen[]>([]);
+
+  const [query, setQuery] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const cardRef = useRef<HTMLDivElement>(null);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
+
+  const suggestions = useSearchSuggestions(query);
+
+  // Кожне відкриття починається з чистого аркуша: заявка, що памʼятає
+  // недописане з минулого разу, найчастіше памʼятає чужі дані —
+  // телефоном у салоні користуються різні люди.
+  useEffect(() => {
+    if (!open) return;
+    setStep(1);
+    setName('');
+    setPhone('');
+    setAddress('');
+    setChosen([]);
+    setQuery('');
+    setError(null);
+    setSending(false);
+    setDone(false);
+  }, [open]);
+
+  // Фокус на перше поле кроку — щоб можна було одразу друкувати.
+  useEffect(() => {
+    if (open && !done) firstFieldRef.current?.focus();
+  }, [open, step, done]);
+
+  // Сторінка під вікном не має прокручуватись: інакше на телефоні
+  // палець гортає каталог замість форми.
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const digits = phone.replace(/\D/g, '');
+
+  /** Чого бракує на поточному кроці; null — можна йти далі. */
+  const problem = (): string | null => {
+    if (step === 1) {
+      if (!name.trim()) return copy.nameRequired;
+      if (!digits) return copy.phoneRequired;
+      if (digits.length < PHONE_MIN_DIGITS) return copy.phoneInvalid;
+    }
+    if (step === 2 && !address.trim()) return copy.addressRequired;
+    return null;
+  };
+
+  const submit = async () => {
+    setSending(true);
+    setError(null);
+    try {
+      await apiFetch('/api/orders/measurement', {
+        method: 'POST',
+        body: JSON.stringify({
+          first_name: name.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          // Ціни не шлемо: сервер бере їх із бази за id.
+          items: chosen.map((item) => ({
+            product_id: item.product.id,
+            quantity: item.quantity,
+          })),
+        }),
+      });
+      setDone(true);
+    } catch {
+      setError(copy.failed);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const goNext = () => {
+    const missing = problem();
+    if (missing) { setError(missing); return; }
+    setError(null);
+    if (step < TOTAL_STEPS) setStep(step + 1);
+    else void submit();
+  };
+
+  const goBack = () => {
+    setError(null);
+    if (step > 1) setStep(step - 1);
+    else onClose();
+  };
+
+  const addProduct = (product: Product) => {
+    setChosen((prev) => (
+      prev.some((item) => item.product.id === product.id)
+        ? prev
+        : [...prev, { product, quantity: 1 }]
+    ));
+    setQuery('');
+  };
+
+  return (
+    <div
+      className={styles.overlay}
+      // Клік по підложці закриває, клік усередині картки — ні.
+      onMouseDown={(event) => { if (!cardRef.current?.contains(event.target as Node)) onClose(); }}
+    >
+      <div
+        className={styles.card}
+        ref={cardRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={copy.title}
+      >
+        <header className={styles.head}>
+          <div>
+            <h2 className={styles.title}>
+              <EditIcon className={styles.titleIcon} aria-hidden="true" />
+              {copy.title}
+            </h2>
+            {!done && <p className={styles.step}>{copy.step(step, TOTAL_STEPS)}</p>}
+          </div>
+          <button type="button" className={styles.close} aria-label={copy.close} onClick={onClose}>
+            <ClearIcon className={styles.closeIcon} />
+          </button>
+        </header>
+
+        {done ? (
+          <div className={styles.body}>
+            <h3 className={styles.question}>{copy.doneTitle}</h3>
+            <p className={styles.hint}>{copy.doneText}</p>
+          </div>
+        ) : (
+          <>
+            {/* Смужка показує, скільки лишилося: три кроки поспіль без
+                неї читаються як форма без кінця. */}
+            <div className={styles.progress} aria-hidden="true">
+              <span className={styles.progressFill} style={{ width: `${(step / TOTAL_STEPS) * 100}%` }} />
+            </div>
+
+            <div className={styles.body}>
+              {step === 1 && (
+                <>
+                  <h3 className={styles.question}>{copy.contactTitle}</h3>
+                  <p className={styles.hint}>{copy.contactHint}</p>
+
+                  <label className={styles.field}>
+                    <span className={styles.label}>{copy.nameLabel}</span>
+                    <input
+                      ref={firstFieldRef}
+                      className={styles.input}
+                      value={name}
+                      placeholder={copy.namePlaceholder}
+                      autoComplete="given-name"
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </label>
+
+                  <label className={styles.field}>
+                    <span className={styles.label}>{copy.phoneLabel}</span>
+                    <input
+                      className={styles.input}
+                      type="tel"
+                      inputMode="tel"
+                      value={phone}
+                      placeholder={copy.phonePlaceholder}
+                      autoComplete="tel"
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
+
+              {step === 2 && (
+                <>
+                  <h3 className={styles.question}>{copy.addressTitle}</h3>
+                  <p className={styles.hint}>{copy.addressHint}</p>
+
+                  <label className={styles.field}>
+                    <span className={styles.label}>{copy.addressLabel}</span>
+                    <input
+                      ref={firstFieldRef}
+                      className={styles.input}
+                      value={address}
+                      placeholder={copy.addressPlaceholder}
+                      autoComplete="street-address"
+                      onChange={(e) => setAddress(e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
+
+              {step === 3 && (
+                <>
+                  <h3 className={styles.question}>{copy.productsTitle}</h3>
+                  <p className={styles.hint}>{copy.productsHint}</p>
+
+                  <div className={styles.search}>
+                    <SearchIcon className={styles.searchIcon} aria-hidden="true" />
+                    <input
+                      ref={firstFieldRef}
+                      className={styles.searchInput}
+                      type="search"
+                      value={query}
+                      placeholder={copy.productsSearch}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                  </div>
+
+                  {!suggestions.idle && (
+                    <div className={styles.results}>
+                      {suggestions.products.length === 0 && !suggestions.loading && (
+                        <p className={styles.hint}>{copy.productsEmpty}</p>
+                      )}
+                      {suggestions.products.map((product) => (
+                        <button
+                          key={product.id}
+                          type="button"
+                          className={styles.result}
+                          onClick={() => addProduct(product)}
+                        >
+                          <span className={styles.resultName}>{product.name}</span>
+                          <span className={styles.resultPrice}>
+                            {product.price.toLocaleString('uk-UA')} ₴
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {chosen.length > 0 && (
+                    <>
+                      <p className={styles.chosenLabel}>{copy.productsChosen}</p>
+                      <ul className={styles.chosen}>
+                        {chosen.map((item) => (
+                          <li key={item.product.id} className={styles.chosenItem}>
+                            <span className={styles.resultName}>{item.product.name}</span>
+                            <button
+                              type="button"
+                              className={styles.remove}
+                              aria-label={copy.productsRemove}
+                              onClick={() => setChosen((prev) => prev.filter((x) => x.product.id !== item.product.id))}
+                            >
+                              <ClearIcon className={styles.removeIcon} />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </>
+              )}
+
+              {error && <p className={styles.error} role="alert">{error}</p>}
+            </div>
+          </>
+        )}
+
+        <footer className={styles.foot}>
+          {done ? (
+            <button type="button" className={styles.primary} onClick={onClose}>
+              {copy.doneClose}
+            </button>
+          ) : (
+            <>
+              <button type="button" className={styles.secondary} onClick={goBack} disabled={sending}>
+                {copy.back}
+              </button>
+              <button type="button" className={styles.primary} onClick={goNext} disabled={sending}>
+                {sending ? copy.sending : step < TOTAL_STEPS ? copy.next : copy.submit}
+              </button>
+            </>
+          )}
+        </footer>
+      </div>
+    </div>
+  );
+}

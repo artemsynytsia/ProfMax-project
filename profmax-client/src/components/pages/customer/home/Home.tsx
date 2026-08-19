@@ -18,6 +18,7 @@ import type { Product } from "../../../../type/product";
 import { useTheme } from "../../../../hooks/useTheme";
 import { ErrorBoundary } from "../../../shared/ErrorBoundary";
 import { useLanguage } from "../../../../context/LanguageContext";
+import MeasurementModal from "../measurement/MeasurementModal";
 import { HOME_COPY, getGreeting } from "./Home.copy";
 import PhotoAreaSkeleton from "./PhotoAreaSkeleton";
 
@@ -88,6 +89,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     const greeting = getGreeting(t);
     const theme = useTheme();
     const [isLoaded, setIsLoaded] = useState(false);
+    const [isMeasurementOpen, setIsMeasurementOpen] = useState(false);
     const [flippedSteps, setFlippedSteps] = useState<Set<number>>(new Set());
     const toggleStep = (id: number) => {
       setFlippedSteps((prev) => {
@@ -131,7 +133,11 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
               <span className={styles.subtitleRest}>{t.subtitleRest}</span>
             </h3>
             <div className={styles.ctaRow}>
-              <button className={styles.ctaButton} type="button">
+              <button
+                className={styles.ctaButton}
+                type="button"
+                onClick={() => setIsMeasurementOpen(true)}
+              >
                 <NextArrowIcon className={styles.nextArrow} />
                 <span className={styles.ctaButtonLabel}>{t.ctaPrimary}</span>
               </button>
@@ -288,10 +294,14 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
             />
          </ErrorBoundary>
         </div>
-  
-          
+
+
       </div>
 
+      <MeasurementModal
+        open={isMeasurementOpen}
+        onClose={() => setIsMeasurementOpen(false)}
+      />
 
       </div>
   );

@@ -20,7 +20,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #EDE8E0;
+  position: relative;
   /* Було 8px 0 — вміст шапки лягав упритул до країв вікна, тоді як
      сторінка під ним відступає на 48px. Тепер обидва краї збігаються. */
   padding: 8px 48px;
@@ -38,6 +38,19 @@
      вужчає за свій placeholder і виштовхує розділи за край. */
   flex: 1;
   min-width: 0;
+}
+
+/* Лінія межі окремим шаром, а не border-bottom: рамка малюється по
+   ЗОВНІШНЬОМУ краю падінга, тому з відступами 48px вона тягнулася б
+   упритул до країв вікна, тоді як вміст шапки — ні. */
+.headerContainer::after {
+  content: "";
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  bottom: 0;
+  height: 1px;
+  background-color: #EDE8E0;
 }
 
 .rightSection {
@@ -191,8 +204,8 @@
   background-color: #18191A;
 }
 
-:global(:root[data-theme='dark']) .headerContainer {
-  border-bottom-color: #2E2F30;
+:global(:root[data-theme='dark']) .headerContainer::after {
+  background-color: #2E2F30;
 }
 
 :global(:root[data-theme='dark']) .unreadDot {

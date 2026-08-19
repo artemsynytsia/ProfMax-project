@@ -6,6 +6,7 @@ import ClearIcon from '../../../assets/icons/clear.svg?react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { NAV_COPY } from './customerLayout.copy';
 import { useSearchSuggestions } from '../../../hooks/useSearchSuggestions';
+import HandymanCharacter from '../../animations/Handymancharacter';
 
 // ============================================================
 //  SearchBox — пошук товарів у шапці
@@ -26,19 +27,23 @@ import { useSearchSuggestions } from '../../../hooks/useSearchSuggestions';
 /** Нижче цієї ширини пошук відкривається окремим вікном. */
 const PHONE_QUERY = '(max-width: 640px)';
 
-function useIsPhone(): boolean {
-  const [isPhone, setIsPhone] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia(PHONE_QUERY).matches,
+/** Як довго тримається кожен приклад запиту в порожньому полі. */
+const EXAMPLE_MS = 3200;
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(query).matches,
   );
 
   useEffect(() => {
-    const mq = window.matchMedia(PHONE_QUERY);
-    const onChange = () => setIsPhone(mq.matches);
+    const mq = window.matchMedia(query);
+    const onChange = () => setMatches(mq.matches);
+    setMatches(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
-  }, []);
+  }, [query]);
 
-  return isPhone;
+  return matches;
 }
 
 /** Ctrl на Windows і Linux, ⌘ на Mac — підпис має збігатися з клавішею. */
@@ -51,7 +56,10 @@ export default function SearchBox() {
   const navigate = useNavigate();
   const { language } = useLanguage();
   const nav = NAV_COPY[language];
-  const isPhone = useIsPhone();
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  // Підказка, що сама змінюється, — це автооновлюваний вміст. Для тих,
+  // кому рух заважає, вона просто стоїть на першому написі.
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   // Поле показує запит, за яким відкрита сторінка результатів. Інакше
   // людина бачить 253 знайдені товари над порожнім полем і не має за що
@@ -74,6 +82,26 @@ export default function SearchBox() {
     setSyncedQuery(urlQuery);
     setValue(urlQuery);
   }
+
+  // ── Приклади запитів у порожньому полі ──
+  // Перший напис — звичайний підпис поля: людина має відразу побачити,
+  // що це пошук, а вже потім — чим його годувати. Далі йдуть приклади.
+  const rotation = [nav.searchPlaceholder, ...nav.searchExamples];
+  const [exampleIndex, setExampleIndex] = useState(0);
+
+  // Змінюється тільки поки поле порожнє й ніхто в ньому не стоїть:
+  // напис, що стрибає під курсором, поки людина думає, що набрати, —
+  // це вже не підказка, а перешкода.
+  const rotating = !value && !focused && !phoneOpen && !reducedMotion;
+
+  useEffect(() => {
+    if (!rotating) return;
+    const timer = setInterval(
+      () => setExampleIndex((index) => index + 1),
+      EXAMPLE_MS,
+    );
+    return () => clearInterval(timer);
+  }, [rotating]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -159,7 +187,12 @@ export default function SearchBox() {
         className={styles.input}
         type="search"
         value={value}
-        placeholder={nav.searchPlaceholder}
+        // Індекс росте без межі, а залишок від ділення тримає його в
+        // списку: інакше перемикання мови з коротшим списком прикладів
+        // лишало б поле без підказки взагалі.
+        placeholder={rotation[exampleIndex % rotation.length]}
+        // Підпис для читача з екрана лишається сталим: він озвучує
+        // призначення поля, а не той приклад, що трапився.
         aria-label={nav.search}
         autoComplete="off"
         onChange={(event) => setValue(event.target.value)}
@@ -249,7 +282,15 @@ export default function SearchBox() {
                 {nav.searchClose}
               </button>
             </div>
-            {showSuggestions && results}
+            {showSuggestions ? results : (
+              // Порожній екран на весь телефон — це нічия земля: людина
+              // відкрила пошук і не бачить ані підказки, ані ознаки, що
+              // все працює. Персонаж займає її й пояснює, чого чекати.
+              <div className={styles.sheetIdle}>
+                <HandymanCharacter width={260} height={214} />
+                <p className={styles.sheetIdleText}>{nav.searchIdle}</p>
+              </div>
+            )}
           </div>
         )}
       </>

@@ -1,0 +1,298 @@
+/* ============================================================
+   OrdersPage.module.css — «Мої замовлення»
+
+   Палітра оголошується тут же: у проєкті кожен модуль тримає свої
+   токени, глобального набору немає.
+   ============================================================ */
+
+.page {
+  --surface: #ffffff;
+  --page: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3B4A3F;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+
+  width: min(100%, 860px);
+  margin: 0 auto;
+  padding: 40px 0 64px;
+  color: var(--text);
+}
+
+:global(:root[data-theme='dark']) .page {
+  --surface: #242526;
+  --page: #18191a;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #5a7a5f;
+  --accent-secondary: #d4b07a;
+}
+
+/* Іконка розділу над заголовком. Розмір задається тут, а не береться з
+   файлу: у самій svg стоїть 33×39, і без класу вона малювалася б цим
+   випадковим розміром, який ні з чим на сторінці не узгоджений. */
+.pageIcon {
+  display: block;
+  width: 30px;
+  height: auto;
+  margin-bottom: 14px;
+  color: var(--accent);
+}
+
+.title {
+  margin: 0 0 6px;
+  font-family: "Playfair Display", serif;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 700;
+}
+
+.intro {
+  margin: 0 0 32px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 0;
+  font-family: "DM Sans", sans-serif;
+  color: var(--muted);
+}
+
+/* ── Порожній список ── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 24px 0 48px;
+}
+
+.emptyTitle {
+  margin: 8px 0 0;
+  font-family: "Playfair Display", serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.emptyText {
+  margin: 0 0 8px;
+  max-width: 420px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* ── Список ── */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 20px;
+}
+
+.card {
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.cardDate {
+  margin: 4px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.badge {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--page);
+  border: 1px solid var(--border);
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* ── Дані заміру ── */
+.facts {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+}
+
+.fact dt {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.fact dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* ── Позиції ── */
+.itemsLabel {
+  margin: 0 0 10px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+}
+
+.itemPhoto {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--page);
+}
+
+.itemName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemQty,
+.itemPrice {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.total {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  text-align: right;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+}
+
+.noItems {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* ── Кнопки ──
+   Без заливки, як у вікні заявки: сторінка й вікно мають читатися
+   однією системою. */
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 13px 30px;
+  border-radius: 50px;
+  background: transparent;
+  font-family: "DM Sans", sans-serif;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.primary {
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.primary:hover {
+  background: var(--accent);
+  color: var(--btn-text);
+}
+
+.secondary {
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+}
+
+.secondary:hover {
+  border-color: var(--muted);
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 24px 0 40px;
+  }
+
+  .card {
+    padding: 18px 16px;
+  }
+
+  /* На вузькому екрані підпис і значення в один рядок не вміщаються:
+     адреса тулиться до правого краю й ламається посеред слова. */
+  .fact {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .fact dd {
+    text-align: left;
+  }
+}
