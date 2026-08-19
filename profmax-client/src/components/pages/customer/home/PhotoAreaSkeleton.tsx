@@ -7,9 +7,9 @@ export default function PhotoAreaSkeleton() {
   return (
     <div className={styles.heroPhoto}>
       <Skeleton 
-        width="100%" 
-        height="100%" 
-        borderRadius="8px" // за потреби додайте радіус заокруглення
+        width="600" 
+        height="800" 
+        
       />
     </div>
   );
