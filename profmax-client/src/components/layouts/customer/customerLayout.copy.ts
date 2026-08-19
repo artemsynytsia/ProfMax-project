@@ -29,6 +29,14 @@ export interface NavCopy {
   navigation: string;
   /** Підказка в порожньому полі пошуку. */
   searchPlaceholder: string;
+  /**
+   * Приклади запитів, якими підказка змінюється по колу.
+   *
+   * Кожен перевірено на справжній базі — жоден не дає порожньої видачі.
+   * Це не дрібниця: підказка обіцяє, що так шукати можна, і запит, який
+   * нічого не знаходить, навчав би людину неправильного.
+   */
+  searchExamples: string[];
   /** Підпис кнопки, що стирає введене. */
   searchClear: string;
   /** Порожня видача — це стан, а не помилка. */
@@ -41,6 +49,8 @@ export interface NavCopy {
   searchTitle: string;
   /** Закрити вікно пошуку на телефоні. */
   searchClose: string;
+  /** Що написано на порожньому екрані пошуку, поки нічого не введено. */
+  searchIdle: string;
 }
 
 export const NAV_COPY: Record<Language, NavCopy> = {
@@ -54,12 +64,21 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     unread: 'Є нові повідомлення',
     navigation: 'Навігація',
     searchPlaceholder: 'Пошук товарів',
+    // Знайдено на 19.08.2026: 34, 22, 19, 17 і 6 позицій відповідно
+    searchExamples: [
+      'Двері Gorgania',
+      'Москітна сітка',
+      'Лиштва',
+      'Підвіконня',
+      'ПЛАЙ',
+    ],
     searchClear: 'Очистити',
     searchEmpty: 'Нічого не знайдено',
     searchShowAll: 'Показати всі результати',
     searchFailed: 'Пошук не вдався. Спробуйте ще раз',
     searchTitle: 'Пошук',
     searchClose: 'Закрити пошук',
+    searchIdle: 'Почніть вводити назву — покажемо, що знайдеться',
   },
   en: {
     orders: 'Orders',
@@ -71,11 +90,22 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     unread: 'New messages',
     navigation: 'Navigation',
     searchPlaceholder: 'Search products',
+    // Назви товарів у базі українські, тому прикладами тут ідуть моделі
+    // й марки латиницею — вони однакові в обох мовах і справді щось
+    // знаходять: 34, 11, 3, 3 і 1 позиція відповідно.
+    searchExamples: [
+      'Gorgania',
+      'Elit',
+      'Premium',
+      'Standart',
+      'Forte',
+    ],
     searchClear: 'Clear',
     searchEmpty: 'Nothing found',
     searchShowAll: 'Show all results',
     searchFailed: 'Search failed. Please try again',
     searchTitle: 'Search',
     searchClose: 'Close search',
+    searchIdle: 'Start typing — we will show what we find',
   },
 };
