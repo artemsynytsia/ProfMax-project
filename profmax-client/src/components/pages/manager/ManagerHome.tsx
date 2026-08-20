@@ -216,9 +216,16 @@ export default function ManagerHome() {
         ) : (
           <LogoLightIcon className={styles.logo} />
         )}
+        {/* Привітання розбите на дві частини так само, як у клієнта: на
+            телефоні перша стоїть у рядку з лого, а друга переходить на
+            свій рядок. На ширших екранах вони знову читаються як один
+            текст. */}
         <h1 className={styles.greeting}>
-          {pickGreeting(copy.greetings)}
-          {user?.name ? ` ${user.name},` : ""} {copy.greetingQuestion}
+          <span className={styles.greetingLead}>{pickGreeting(copy.greetings)}</span>{" "}
+          <span className={styles.greetingRest}>
+            {user?.name ? `${user.name}, ` : ""}
+            {copy.greetingQuestion}
+          </span>
         </h1>
       </header>
 
