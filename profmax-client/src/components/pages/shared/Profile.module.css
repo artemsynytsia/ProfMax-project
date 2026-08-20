@@ -69,12 +69,28 @@
   flex: 0 0 auto; /* лого ніколи не стискається і не розтягується */
 }
 
+/* Мова й тема переїхали з шапки під картку налаштувань: їх міняють раз
+   на все життя акаунта, а місце над профілем займали щодня. Тому й
+   центруються — це вже не елемент шапки, а хвіст сторінки. */
 .preferenceControls {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   flex: 0 0 auto;
   flex-wrap: wrap;
+}
+
+/* Назва розділу. Була вкладкою-перемикачем, але перемикатися стало
+   нікуди, тож лишився підпис. */
+.sectionLabel {
+  margin: 0;
+  text-align: center;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .preferenceControl {

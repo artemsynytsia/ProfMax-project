@@ -51,8 +51,14 @@ router.get('/orders', async (req, res, next) => {
          o.status,
          o.total_amount,
          o.created_at,
-         c.first_name || ' ' || c.last_name AS customer_name,
+         -- CONCAT_WS, а не «||»: у SQL NULL || щось дає NULL, і в кожної
+         -- заявки від гостя (там заповнене лише ім'я) підпис зникав
+         -- цілком — менеджер бачив картку без імені клієнта.
+         NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone      AS customer_phone,
+         c.avatar_url AS customer_avatar,
+         o.employee_id,
+         pay.payment_system,
          e.full_name  AS worker_name,
          mr.address,
          mr.scheduled_at,
@@ -231,10 +237,119 @@ router.get('/suppliers', async (req, res, next) => {
 router.get('/workers', async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, full_name, phone, email, role, is_active
-       FROM employee ORDER BY full_name`
+      `SELECT e.id, e.full_name, e.phone, e.email, e.role, e.is_active, e.avatar_url,
+              -- «Зайнятий» — це не поле, а факт: чи висить на ньому
+              -- незакрите замовлення. Окрема колонка розійшлася б із
+              -- дійсністю в перший же день.
+              EXISTS (
+                SELECT 1 FROM "order" o
+                 WHERE o.employee_id = e.id
+                   AND o.status NOT IN ('delivered', 'cancelled')
+              ) AS is_busy
+         FROM employee e
+        ORDER BY e.full_name`
     );
     res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── ПІДТВЕРДИТИ ЗАЯВКУ ──────────────────────────────────────
+// Замовлення переходить у 'confirmed', а сам замір — у 'in_progress'.
+// Два записи, бо це дві різні речі: замовлення живе далі за монтаж, а
+// заявка на замір закривається візитом.
+router.patch('/orders/:id/confirm', async (req, res, next) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { rows } = await client.query(
+      `UPDATE "order" SET status = 'confirmed', updated_at = NOW()
+        WHERE id = $1 RETURNING id, status`,
+      [req.params.id],
+    );
+    if (!rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Замовлення не знайдено' });
+    }
+
+    await client.query(
+      `UPDATE measurement_request SET status = 'in_progress' WHERE order_id = $1`,
+      [req.params.id],
+    );
+
+    await client.query('COMMIT');
+    res.json(rows[0]);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
+// ─── ПРИЗНАЧИТИ РОБІТНИКА ────────────────────────────────────
+// Тіло: { employee_id }
+router.patch('/orders/:id/worker', async (req, res, next) => {
+  try {
+    const { employee_id } = req.body || {};
+    if (!employee_id) return res.status(400).json({ error: 'Потрібен employee_id' });
+
+    // Перевіряємо роль: менеджера на замір не відправляють, і мовчазна
+    // згода тут обернулася б призначенням, якого ніхто не помітить.
+    const { rows: worker } = await pool.query(
+      "SELECT id FROM employee WHERE id = $1 AND role = 'measurer_installer' AND is_active = TRUE",
+      [employee_id],
+    );
+    if (!worker.length) {
+      return res.status(400).json({ error: 'Такого робітника немає або він неактивний' });
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE "order" SET employee_id = $1, updated_at = NOW()
+        WHERE id = $2 RETURNING id, employee_id`,
+      [employee_id, req.params.id],
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
+
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── СПОСІБ ОПЛАТИ ───────────────────────────────────────────
+// Тіло: { payment_system } — обирає МЕНЕДЖЕР, клієнт бачить результат.
+//
+// Запис у payment, а не в "order": сума й статус оплати вже живуть там,
+// і тримати спосіб окремо означало б два джерела правди про одну оплату.
+router.patch('/orders/:id/payment', async (req, res, next) => {
+  try {
+    const { payment_system } = req.body || {};
+    const allowed = ['cash', 'liqpay', 'fondy', 'wayforpay', 'bank_transfer'];
+    if (!allowed.includes(payment_system)) {
+      return res.status(400).json({ error: 'Невідомий спосіб оплати' });
+    }
+
+    const { rows: order } = await pool.query(
+      'SELECT id, total_amount FROM "order" WHERE id = $1',
+      [req.params.id],
+    );
+    if (!order.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
+
+    // Один рядок оплати на замовлення: спосіб можна поміняти, доки
+    // гроші не прийшли, тому UPDATE, а не ще один INSERT.
+    const { rows } = await pool.query(
+      `INSERT INTO payment (order_id, payment_system, status, amount)
+       VALUES ($1, $2, 'pending', $3)
+       ON CONFLICT (order_id) DO UPDATE
+         SET payment_system = EXCLUDED.payment_system
+       RETURNING id, payment_system, status, amount`,
+      [req.params.id, payment_system, order[0].total_amount || 0],
+    );
+
+    res.json(rows[0]);
   } catch (err) {
     next(err);
   }

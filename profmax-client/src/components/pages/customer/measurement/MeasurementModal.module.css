@@ -114,9 +114,11 @@
   transition: background-color 160ms ease, color 160ms ease;
 }
 
-.close:hover {
-  background: var(--page);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .close:hover {
+    background: var(--page);
+    color: var(--text);
+  }
 }
 
 .closeIcon {
@@ -255,8 +257,10 @@
   cursor: pointer;
 }
 
-.result:hover {
-  background: var(--page);
+@media (hover: hover) and (pointer: fine) {
+  .result:hover {
+    background: var(--page);
+  }
 }
 
 .resultName {
@@ -314,8 +318,10 @@
   cursor: pointer;
 }
 
-.remove:hover {
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .remove:hover {
+    color: var(--text);
+  }
 }
 
 .removeIcon {
@@ -379,14 +385,18 @@
   font-weight: 500;
 }
 
-.secondary:hover:not(:disabled) {
-  border-color: var(--muted);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .secondary:hover:not(:disabled) {
+    border-color: var(--muted);
+    color: var(--text);
+  }
 }
 
-.primary:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--btn-text);
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--btn-text);
+  }
 }
 
 .secondary:disabled,

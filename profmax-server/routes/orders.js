@@ -7,6 +7,8 @@ const jwt    = require('jsonwebtoken');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const { normalizeItems } = require('./orderItems');
+const { sendToManagers } = require('../push');
+const { measurementCreated } = require('../pushPayloads');
 
 // Допоміжна функція для встановлення куки гостю (копіюємо з auth.js)
 const setTokenCookie = (res, payload) => {
@@ -302,6 +304,23 @@ router.post('/measurement', async (req, res, next) => {
     );
 
     await client.query('COMMIT');
+
+    // 5.1 СПОВІЩЕННЯ МЕНЕДЖЕРАМ
+    //
+    // Саме ПІСЛЯ коміту, а не всередині транзакції: сповіщення про
+    // заявку, якої в базі ще немає, менеджер відкриє в порожню панель.
+    //
+    // І без await: заявка вже збережена, відповідь клієнту не має
+    // чекати, поки браузерні push-сервіси приймуть виклик. Помилки
+    // sendToManagers ковтає сама — тут лишається тільки страховка на
+    // випадок, якщо кине щось несподіване.
+    sendToManagers(
+      measurementCreated({
+        customerName,
+        address,
+        itemsCount: total > 0 ? items.length : 0,
+      }),
+    ).catch((err) => console.error('❌ Сповіщення про заявку не пішло:', err.message));
 
     // 6. МАГІЯ: ВИДАЄМО КУКУ ГОСТЮ, ЩОБ ВІН ОДРАЗУ ЗМІГ ЧАТИТИСЯ
     // Видаємо токен, навіть якщо це старий гість або новий (якщо у нього не було активного токена)

@@ -42,7 +42,6 @@ interface ProfileProps {
 }
 
 type Language = 'uk' | 'en';
-type Tab = 'settings' | 'orders';
 
 const PROFILE_STORAGE_KEY = 'profmax-profile';
 
@@ -245,7 +244,6 @@ export const ProfilePage = ({
   onUpdateAddress = () => {},
 }: ProfileProps) => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<Tab>('settings');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [isStaffFormOpen, setIsStaffFormOpen] = useState(false);
@@ -492,41 +490,6 @@ export const ProfilePage = ({
       className={styles.logoImage}
     />
 
-    <div className={styles.preferenceControls}>
-      <label className={styles.preferenceControl}>
-        <LanguageIcon className={styles.languageIcon} />
-        <span>{text.language}</span>
-        <select
-          value={language}
-          onChange={(event) => setLanguage(event.target.value as Language)}
-          aria-label={text.language}
-        >
-          <option value="uk">Українська</option>
-          <option value="en">English</option>
-        </select>
-      </label>
-
-      <div className={styles.themeControl} aria-label={text.theme}>
-        <span>{text.theme}</span>
-        <button
-          className={styles.actionBtn}
-          type="button"
-          onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-          title={text.theme}
-        >
-          {theme === 'light' ? (
-            <span className={styles.themeMode}>
-              <DarkMode />
-            </span>
-          ) : (
-            <span className={styles.themeMode}>
-              <LightMode />
-            </span>
-          )}
-          <span>{theme === 'light' ? text.dark : text.light}</span>
-        </button>
-      </div>
-    </div>
   </div>
 
            <div className={styles.profileCard}>
@@ -585,25 +548,14 @@ export const ProfilePage = ({
 
        
 
-        <nav className={styles.tabs} aria-label={text.account}>
-          <button
-            type="button"
-            className={activeTab === 'settings' ? styles.activeTab : ''}
-            onClick={() => setActiveTab('settings')}
-          >
-            {text.settings}
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'orders' ? styles.activeTab : ''}
-            onClick={() => setActiveTab('orders')}
-          >
-            {text.orders}
-          </button>
-        </nav>
+        {/* Розділ тут лишився один, тому це підпис, а не перемикач:
+            вкладка, між якою нема куди перемикатися, обіцяє друге місце,
+            якого не існує. Замовлення переїхали на власну сторінку
+            /cart — на неї ведуть «Замовлення» в шапці й нижній панелі. */}
+        <p className={styles.sectionLabel}>{text.settings}</p>
 
         <main className={styles.contentCard}>
-          {activeTab === 'settings' ? (
+          {(
             <div className={styles.settingsContent}>
               <div className={styles.contentHeading}>
                 <h2>{text.detailsTitle}</h2>
@@ -685,15 +637,40 @@ export const ProfilePage = ({
                 </>
               )}
             </div>
-          ) : (
-            <div className={styles.ordersContent}>
-              <div className={styles.contentHeading}>
-                <h2>{text.ordersTitle}</h2>
-              </div>
-              <p className={styles.emptyState}>{isGuest ? text.guestOrders : text.ordersEmpty}</p>
-            </div>
           )}
         </main>
+
+        {/* Мова й тема стоять унизу, а не в шапці: їх міняють раз на все
+            життя акаунта, а місце над карткою профілю займали щодня. */}
+        <div className={styles.preferenceControls}>
+          <label className={styles.preferenceControl}>
+            <LanguageIcon className={styles.languageIcon} />
+            <span>{text.language}</span>
+            <select
+              value={language}
+              onChange={(event) => setLanguage(event.target.value as Language)}
+              aria-label={text.language}
+            >
+              <option value="uk">Українська</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+
+          <div className={styles.themeControl} aria-label={text.theme}>
+            <span>{text.theme}</span>
+            <button
+              className={styles.actionBtn}
+              type="button"
+              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+              title={text.theme}
+            >
+              <span className={styles.themeMode}>
+                {theme === 'light' ? <DarkMode /> : <LightMode />}
+              </span>
+              <span>{theme === 'light' ? text.dark : text.light}</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {isLoginModalOpen && (

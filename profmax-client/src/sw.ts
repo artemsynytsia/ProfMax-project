@@ -78,6 +78,8 @@ interface PushPayload {
   title?: string;
   body?: string;
   url?: string;
+  /** Мітка групування; сповіщення з однаковою міткою заміщують одне одного. */
+  tag?: string;
 }
 
 self.addEventListener('push', (event) => {
@@ -95,9 +97,12 @@ self.addEventListener('push', (event) => {
       body: payload.body || '',
       icon: '/pwa-icon-192.png',
       badge: '/pwa-icon-192.png',
-      // tag однаковий — нові повідомлення заміщують попереднє сповіщення,
-      // щоб не завалювати центр сповіщень десятком карточок
-      tag: 'profmax-chat',
+      // Мітку задає відправник. У межах ОДНІЄЇ мітки нове сповіщення
+      // заміщує попереднє — так центр не завалюється десятком карток з
+      // одного чату. Але заявка на замір має власну мітку: спільна з
+      // чатом означала б, що нова заявка тихо стирає непрочитане
+      // повідомлення, і навпаки.
+      tag: payload.tag || 'profmax-chat',
       renotify: true,
       data: { url: payload.url || '/chat' },
     } as NotificationOptions),

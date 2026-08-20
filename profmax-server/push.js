@@ -84,4 +84,29 @@ async function sendToUser(role, userId, payload) {
   return { sent, skipped: false };
 }
 
-module.exports = { saveSubscription, removeSubscription, sendToUser, isConfigured };
+// ─── Надіслати всім активним менеджерам ───────────────────────
+//
+// Окрема функція, бо адресат тут не людина, а РОЛЬ: заявку візьме той
+// менеджер, хто перший її відкриє, і наперед невідомо, хто це буде.
+// Той самий запит уже жив усередині chat.js — тепер він один.
+//
+// Помилка НЕ піднімається вище: заявку вже створено й збережено, і
+// втратити її через недоставлене сповіщення було б набагато гірше, ніж
+// лишити менеджера без звуку.
+async function sendToManagers(payload) {
+  if (!isConfigured) return { sent: 0, skipped: true };
+
+  try {
+    const { rows } = await pool.query(
+      "SELECT id FROM employee WHERE role = 'manager' AND is_active = TRUE",
+    );
+
+    const results = await Promise.all(rows.map((row) => sendToUser('manager', row.id, payload)));
+    return { sent: results.reduce((total, r) => total + r.sent, 0), skipped: false };
+  } catch (err) {
+    console.error('❌ Не вдалося сповістити менеджерів:', err.message);
+    return { sent: 0, skipped: false, failed: true };
+  }
+}
+
+module.exports = { saveSubscription, removeSubscription, sendToUser, sendToManagers, isConfigured };

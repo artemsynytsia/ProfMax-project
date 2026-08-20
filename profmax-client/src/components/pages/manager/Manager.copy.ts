@@ -15,6 +15,33 @@ export interface ManagerCopy {
   greetingQuestion: string;
 
   ordersEmpty: string;
+  /** Заголовок картки з останніми заявками на замір. */
+  requestsTitle: string;
+  /** Кнопка, що відкриває повний перелік заявок. */
+  requestsShowAll: string;
+  /** Заголовок вікна з усіма заявками. */
+  requestsAllTitle: string;
+  requestsClose: string;
+  requestsLoading: string;
+  requestsFailed: string;
+  /** Час візиту ще не узгоджено. */
+  requestsNoDate: string;
+  /** Клієнт не назвався. */
+  requestsNoName: string;
+  /** Дії над заявкою. */
+  actionConfirm: string;
+  actionLater: string;
+  actionConfirmed: string;
+  actionAssign: string;
+  actionAssigned: string;
+  actionChangeWorker: string;
+  workerBusy: string;
+  workerFree: string;
+  workersEmpty: string;
+  paymentTitle: string;
+  paymentCash: string;
+  paymentOnline: string;
+  actionFailed: string;
   statsTitle: string;
 
   /** Підписи трьох показників — і в списку, і під діаграмою. */
@@ -80,6 +107,27 @@ export const MANAGER_COPY = {
     greetingQuestion: "приймемо замовлення?",
 
     ordersEmpty: "Тут будуть з'являтися замовлення ваших клієнтів",
+    requestsTitle: "Останні заявки на замір",
+    requestsShowAll: "Показати всі заміри",
+    requestsAllTitle: "Усі заміри",
+    requestsClose: "Закрити",
+    requestsLoading: "Завантажуємо заявки…",
+    requestsFailed: "Не вдалося завантажити заявки",
+    requestsNoDate: "час узгоджується",
+    requestsNoName: "Гість",
+    actionConfirm: "Підтвердити",
+    actionLater: "Пізніше",
+    actionConfirmed: "Замовлення підтверджено",
+    actionAssign: "Призначити робітника",
+    actionAssigned: "Ви призначили цього робітника",
+    actionChangeWorker: "Поміняти робітника",
+    workerBusy: "зайнятий",
+    workerFree: "незайнятий",
+    workersEmpty: "Робітників ще немає — додайте їх у розділі «Робітники»",
+    paymentTitle: "Спосіб оплати",
+    paymentCash: "Готівка",
+    paymentOnline: "Оплата онлайн",
+    actionFailed: "Не вдалося зберегти. Спробуйте ще раз",
     statsTitle: "Тут буде статистика вашої компанії",
 
     metrics: ["Продані товари", "Клієнти", "Монтажі та заміри"],
@@ -139,6 +187,27 @@ export const MANAGER_COPY = {
     greetingQuestion: "shall we take some orders?",
 
     ordersEmpty: "Your customers' orders will appear here",
+    requestsTitle: "Latest measurement requests",
+    requestsShowAll: "Show all measurements",
+    requestsAllTitle: "All measurements",
+    requestsClose: "Close",
+    requestsLoading: "Loading requests…",
+    requestsFailed: "Could not load the requests",
+    requestsNoDate: "time to be agreed",
+    requestsNoName: "Guest",
+    actionConfirm: "Confirm",
+    actionLater: "Later",
+    actionConfirmed: "Order confirmed",
+    actionAssign: "Assign a worker",
+    actionAssigned: "You assigned this worker",
+    actionChangeWorker: "Change worker",
+    workerBusy: "busy",
+    workerFree: "available",
+    workersEmpty: "No workers yet — add them in the Workers section",
+    paymentTitle: "Payment method",
+    paymentCash: "Cash",
+    paymentOnline: "Online payment",
+    actionFailed: "Could not save. Please try again",
     statsTitle: "Your company's statistics will be here",
 
     metrics: ["Products sold", "Customers", "Installations and surveys"],

@@ -754,3 +754,28 @@
     height: 20px;
   }
 }
+
+/* ── Чому не надіслалося ──
+   Раніше збій відправки ковтався мовчки: гість без акаунта тиснув
+   «надіслати» і не отримував ані повідомлення, ані пояснення. */
+.sendError {
+  margin: 0 16px 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(180, 67, 47, 0.08);
+  color: #b4432f;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+:global(:root[data-theme='dark']) .sendError {
+  background: rgba(224, 139, 122, 0.12);
+  color: #e08b7a;
+}
+
+.sendErrorLink {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}

@@ -1,6 +1,19 @@
 /* ManagerHome.module.css */
 
+/* Токени сторінки. Доти їх тут не було: решта правил жила на прямих
+   кольорах, а нові блоки зверталися до var(--border) з світлим запасним
+   значенням — і в темній темі бралося саме воно. Через це заявки
+   виглядали світлими плямами на темному тлі. */
 .page {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
@@ -10,13 +23,31 @@
   gap: 28px;
 }
 
-/* ── Привітання ── */
+:global(:root[data-theme='dark']) .page {
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+}
+
+/* ── Привітання ──
+   Один в один із головною клієнта: та сама пара «лого + привітання», і
+   поводитись вона має однаково.
+
+   nowrap: інакше при довгому привітанні заголовок зривався під лого, і
+   на широкому екрані вони стояли двома поверхами. Тепер переноситься
+   сам текст усередині блоку, а пара лишається рядком. */
 .greetingRow {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 24px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  text-align: center;
+  margin-inline: auto;
 }
 
 /* Розміри й типографіка один в один із головною клієнта: це та сама
@@ -39,6 +70,10 @@
   margin: 0;
   line-height: 1.28;
   letter-spacing: 0;
+  /* Заголовок за розміром тексту, але вміє стискатися: при nowrap у
+     рядку без min-width: 0 довге привітання вилазило б за праву межу. */
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 /* Персонаж усередині картки замовлень — власного фону не має, бо картка
@@ -118,29 +153,56 @@
   flex-wrap: wrap;
 }
 
+/* Показники — смужка карток, а не нумерований список. Нумерація тут
+   обіцяла послідовність, якої немає: «Клієнти» не йдуть після «Проданих
+   товарів», це просто різні зрізи. Скільки їх і котрий відкрито —
+   показують крапки під діаграмою. */
 .metricList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
 }
 
-/* Пункт списку — кнопка, бо він перемикає діаграму. Вигляд лишається
-   текстовим: рамка й фон тут відволікали б від самих чисел. */
+.metricList > li {
+  display: flex;
+}
+
+@media (max-width: 720px) {
+  /* На вузькому екрані картки їдуть у ряд і гортаються пальцем: у
+     колонку вони з'їдали б увесь екран до діаграми. */
+  .metricList {
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .metricList > li {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+}
+
+/* Пункт — картка-кнопка: вона перемикає діаграму, і рамка показує, що
+   на неї можна натиснути. Раніше це був текст із підкресленням, і
+   натискати його ніщо не запрошувало. */
 .metricItem {
-  border: none;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #EDE8E0;
+  border-radius: 14px;
   background: transparent;
-  padding: 2px 0;
   font-family: "DM Sans", sans-serif;
   font-size: 16px;
   color: #6B6760;
   cursor: pointer;
   text-align: left;
-  border-bottom: 2px solid transparent;
-  transition: color 0.2s ease, border-color 0.2s ease;
+  white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -152,7 +214,8 @@
 .metricActive {
   color: #2C2A26;
   font-weight: 500;
-  border-bottom-color: #C8A96E;
+  border-color: #C8A96E;
+  background-color: rgba(200, 169, 110, 0.1);
 }
 
 .chartWrap {
@@ -199,13 +262,51 @@
     gap: 20px;
   }
 
+  /* Той самий прийом, що на головній клієнта: лого й ПЕРША частина
+     привітання стоять в одному рядку, продовження — в наступному.
+
+     Щоб три елементи опинилися в одному потоці, <h1> на цій ширині
+     перестає бути коробкою (display: contents). Сам заголовок нікуди не
+     зникає — семантика й успадкування шрифту зберігаються. */
+  .greetingRow {
+    flex-wrap: wrap;
+    /* Ширина лого й похідна від неї висота коробки — на них тримається
+       поправка відступу нижче. */
+    --logo-w: clamp(112px, 40vw, 240px);
+    --logo-h: calc(var(--logo-w) * 110 / 340);
+    /* Вертикального проміжку немає навмисно: його заміняє поправка на
+       .greetingRest, інакше вони додавалися б один до одного. */
+    gap: 0 4px;
+    width: 100%;
+  }
+
   .logo {
-    width: 140px;
+    width: var(--logo-w);
+    height: auto;
   }
 
   .greeting {
-    font-size: 18px;
-    text-align: center;
+    display: contents;
+  }
+
+  /* 6px опускають перший рядок до малюнка лого: у файлі лого над
+     малюнком порожнього поля більше, ніж під ним. */
+  .greetingLead {
+    font-size: 20px;
+    margin-top: 6px;
+  }
+
+  /* Основа 100% — це і є перенесення: продовження завжди починає свій
+     рядок, незалежно від довжини імені менеджера. */
+  .greetingRest {
+    flex: 0 0 100%;
+    font-size: 20px;
+    /* Висоту рядка задає ЛОГО, а не текст: у файлі над малюнком і під
+       ним багато порожнього поля, тому коробка лого вища за рядок
+       привітання, і продовження падало нижче, ніж треба. Знімаємо рівно
+       цей надлишок — половину різниці між коробкою лого й зовнішньою
+       висотою першого рядка. */
+    margin-top: calc((1lh + 6px - var(--logo-h)) / 2);
   }
 
   .card {
@@ -248,6 +349,9 @@
 
 :global(:root[data-theme='dark']) .metricItem {
   color: #9A9790;
+  /* Рамка картки теж міняється: світлий #EDE8E0 на темному тлі світився
+     яскравіше за сам підпис. */
+  border-color: #2E2F30;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -258,6 +362,8 @@
 
 :global(:root[data-theme='dark']) .metricActive {
   color: #E8E6E1;
+  border-color: #D4B07A;
+  background-color: rgba(212, 176, 122, 0.12);
 }
 
 :global(:root[data-theme='dark']) .dot {
@@ -266,4 +372,388 @@
 
 :global(:root[data-theme='dark']) .dotActive {
   background: #9A9790;
+}
+
+/* ── Заявки на замір ──
+   Список замінює персонажа, щойно з'являється перша заявка: порожній
+   стан на те й порожній. */
+.requests {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.request {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--border, #EDE8E0);
+  border-radius: 16px;
+}
+
+.requestName {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.requestLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted, #6B6760);
+}
+
+.requestIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  /* Іконки в рядку тексту сідають на його верх, а не на середину:
+     півпікселя зсуву тут помітніші за розмір самої іконки. */
+  margin-top: 2px;
+  color: var(--accent, #3B4A3F);
+}
+
+/* Годинник намальований штрихом, тому колір бере stroke, а не fill. */
+.requestIconStroke {
+  fill: none;
+  stroke: currentColor;
+}
+
+.requestPhone {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--accent, #3B4A3F);
+  text-decoration: none;
+  justify-self: start;
+}
+
+.requestsStatus {
+  margin: 16px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted, #6B6760);
+}
+
+/* ── Кнопка «показати всі» ── */
+.showAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.showAllIcon {
+  width: 18px;
+  height: auto;
+  flex-shrink: 0;
+  color: var(--muted, #6B6760);
+}
+
+/* Кількість піднята над рядком: це позначка, а не частина підпису. */
+.showAllCount {
+  align-self: flex-start;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #C8A96E;
+  color: #FFFFFF;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .showAll:hover {
+    opacity: 0.75;
+  }
+}
+
+/* ── Вікно з усіма замірами ──
+   Тло розмите, а не просто затемнене: під ним лишається впізнаваною та
+   сама сторінка, і вікно читається як шар над нею, а не як перехід. */
+.allOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(26, 18, 8, 0.28);
+  backdrop-filter: blur(6px);
+}
+
+:global(:root[data-theme='dark']) .allOverlay {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* Висота не задана — вікно росте від кількості заявок і зупиняється,
+   лише впершись у межу екрана. */
+.allCard {
+  width: min(100%, 560px);
+  max-height: min(86vh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #EDE8E0);
+  border-radius: 24px;
+  box-shadow: 0 18px 44px rgba(26, 18, 8, 0.16);
+  overflow: hidden;
+}
+
+:global(:root[data-theme='dark']) .allCard {
+  background: #242526;
+  border-color: #2E2F30;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+
+.allHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 14px;
+}
+
+.allTitle {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.allClose {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted, #6B6760);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.allList {
+  margin: 0;
+  padding: 0 22px 22px;
+  overflow-y: auto;
+}
+
+/* ── Заявка: хто саме звернувся ── */
+.requestHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.avatarIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.requestWho {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ── Дії ── */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.actionPrimary,
+.actionGhost {
+  min-height: 44px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  background: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Без заливки, як у вікні заявки: зелений акцент рамкою й текстом. */
+.actionPrimary {
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.actionGhost {
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+}
+
+.actionPrimary:disabled,
+.actionGhost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actionPrimary:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--btn-text);
+  }
+
+  .actionGhost:hover:not(:disabled) {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+}
+
+.confirmed {
+  margin: 12px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.linkBtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-secondary);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.assigned {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--text);
+}
+
+/* ── Перелік робітників ── */
+.workers {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.worker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+}
+
+.worker .avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.workerName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Зайнятість — не помилка, тому не червона: це просто стан. */
+.workerBusy {
+  color: var(--accent-secondary);
+  white-space: nowrap;
+}
+
+.workerFree {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.workersEmpty {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ── Спосіб оплати ── */
+.payment {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.paymentLabel {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.payBtn {
+  padding: 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.payBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.payActive {
+  border-color: var(--accent);
+  background: rgba(59, 74, 63, 0.08);
+  color: var(--text);
+}
+
+:global(:root[data-theme='dark']) .payActive {
+  background: rgba(124, 166, 132, 0.16);
 }
