@@ -15,6 +15,19 @@ export interface ManagerCopy {
   greetingQuestion: string;
 
   ordersEmpty: string;
+  /** Заголовок картки з останніми заявками на замір. */
+  requestsTitle: string;
+  /** Кнопка, що відкриває повний перелік заявок. */
+  requestsShowAll: string;
+  /** Заголовок вікна з усіма заявками. */
+  requestsAllTitle: string;
+  requestsClose: string;
+  requestsLoading: string;
+  requestsFailed: string;
+  /** Час візиту ще не узгоджено. */
+  requestsNoDate: string;
+  /** Клієнт не назвався. */
+  requestsNoName: string;
   statsTitle: string;
 
   /** Підписи трьох показників — і в списку, і під діаграмою. */
@@ -80,6 +93,14 @@ export const MANAGER_COPY = {
     greetingQuestion: "приймемо замовлення?",
 
     ordersEmpty: "Тут будуть з'являтися замовлення ваших клієнтів",
+    requestsTitle: "Останні заявки на замір",
+    requestsShowAll: "Показати всі заміри",
+    requestsAllTitle: "Усі заміри",
+    requestsClose: "Закрити",
+    requestsLoading: "Завантажуємо заявки…",
+    requestsFailed: "Не вдалося завантажити заявки",
+    requestsNoDate: "час узгоджується",
+    requestsNoName: "Гість",
     statsTitle: "Тут буде статистика вашої компанії",
 
     metrics: ["Продані товари", "Клієнти", "Монтажі та заміри"],
@@ -139,6 +160,14 @@ export const MANAGER_COPY = {
     greetingQuestion: "shall we take some orders?",
 
     ordersEmpty: "Your customers' orders will appear here",
+    requestsTitle: "Latest measurement requests",
+    requestsShowAll: "Show all measurements",
+    requestsAllTitle: "All measurements",
+    requestsClose: "Close",
+    requestsLoading: "Loading requests…",
+    requestsFailed: "Could not load the requests",
+    requestsNoDate: "time to be agreed",
+    requestsNoName: "Guest",
     statsTitle: "Your company's statistics will be here",
 
     metrics: ["Products sold", "Customers", "Installations and surveys"],

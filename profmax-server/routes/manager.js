@@ -51,7 +51,10 @@ router.get('/orders', async (req, res, next) => {
          o.status,
          o.total_amount,
          o.created_at,
-         c.first_name || ' ' || c.last_name AS customer_name,
+         -- CONCAT_WS, а не «||»: у SQL NULL || щось дає NULL, і в кожної
+         -- заявки від гостя (там заповнене лише ім'я) підпис зникав
+         -- цілком — менеджер бачив картку без імені клієнта.
+         NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone      AS customer_phone,
          e.full_name  AS worker_name,
          mr.address,

@@ -73,8 +73,10 @@ export default function OrdersPage() {
 
   return (
     <div className={styles.page}>
-      <ListOrder className={styles.pageIcon} aria-hidden="true" />
-      <h1 className={styles.title}>{copy.title}</h1>
+      <header className={styles.pageHead}>
+        <ListOrder className={styles.pageIcon} aria-hidden="true" />
+        <h1 className={styles.title}>{copy.title}</h1>
+      </header>
       <p className={styles.intro}>{copy.intro}</p>
 
       {loading && <p className={styles.status}>{copy.loading}</p>}

@@ -4,6 +4,8 @@ import { MEASUREMENT_COPY } from './Measurement.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
 import { apiFetch } from '../../../../lib/api';
+import { notifyAuthChanged } from '../../../../hooks/useUser';
+import { markOrderPlaced } from '../../../shared/PushPrompt';
 import type { Product } from '../../../../type/product';
 import SearchIcon from '../../../../assets/icons/search.svg?react';
 import ClearIcon from '../../../../assets/icons/clear.svg?react';
@@ -132,6 +134,17 @@ export default function MeasurementModal({ open, onClose }: Props) {
           })),
         }),
       });
+      // Гість щойно отримав куку від сервера — без цього виклику
+      // застосунок і далі вважав би його неавторизованим, а банер
+      // сповіщень показується лише тим, кого впізнано.
+      notifyAuthChanged();
+
+      // Дозвіл на сповіщення просимо саме тут, а не при вході на сайт:
+      // до заявки повідомляти людину не було про що. Функція існувала
+      // від початку, але її ніхто не викликав, тому банер клієнту не
+      // з'являвся жодного разу.
+      markOrderPlaced();
+
       setDone(true);
     } catch {
       setError(copy.failed);

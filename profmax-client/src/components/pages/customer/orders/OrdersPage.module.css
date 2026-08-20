@@ -31,26 +31,40 @@
   --accent-secondary: #d4b07a;
 }
 
-/* Іконка розділу над заголовком. Розмір задається тут, а не береться з
-   файлу: у самій svg стоїть 33×39, і без класу вона малювалася б цим
-   випадковим розміром, який ні з чим на сторінці не узгоджений. */
+/* Іконка стоїть у рядку із заголовком, а пара центрується як одне ціле.
+   Окремим блоком над текстом вона читалася як щось самостійне й ні до
+   чого не пристала. */
+.pageHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+/* Розмір задається тут, а не береться з файлу: у самій svg стоїть
+   33×39, і без класу вона малювалася б цим випадковим розміром, який ні
+   з чим на сторінці не узгоджений. */
 .pageIcon {
-  display: block;
-  width: 30px;
+  width: 26px;
   height: auto;
-  margin-bottom: 14px;
+  flex-shrink: 0;
   color: var(--accent);
 }
 
 .title {
-  margin: 0 0 6px;
+  margin: 0;
   font-family: "Playfair Display", serif;
   font-size: clamp(28px, 4vw, 38px);
   font-weight: 700;
 }
 
+/* Підзаголовок центрується разом із заголовком — інакше пара «іконка +
+   назва» стоїть посередині, а пояснення під нею тулиться ліворуч. */
 .intro {
-  margin: 0 0 32px;
+  margin: 0 auto 32px;
+  max-width: 52ch;
+  text-align: center;
   font-family: "DM Sans", sans-serif;
   font-size: 16px;
   color: var(--muted);
@@ -260,19 +274,24 @@
   font-weight: 500;
 }
 
-.primary:hover {
-  background: var(--accent);
-  color: var(--btn-text);
-}
-
 .secondary {
   border: 1.5px solid var(--border);
   color: var(--muted);
 }
 
-.secondary:hover {
-  border-color: var(--muted);
-  color: var(--text);
+/* Наведення тільки там, де є курсор. На тачскріні :hover залипає після
+   дотику: кнопка лишається залитою, доки людина не торкнеться чогось
+   іншого, і це читається як «натиснуто й зависло». */
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover {
+    background: var(--accent);
+    color: var(--btn-text);
+  }
+
+  .secondary:hover {
+    border-color: var(--muted);
+    color: var(--text);
+  }
 }
 
 @media (max-width: 640px) {

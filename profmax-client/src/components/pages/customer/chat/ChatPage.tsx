@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import styles from "./ChatPage.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react";
@@ -54,6 +55,8 @@ export default function ChatPage() {
   // на мобільному, права кнопка миші на десктопі)
   const [actionsForId, setActionsForId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
+  /** Чому не вийшло надіслати: 'auth' — гість без акаунта, 'network' — решта. */
+  const [sendError, setSendError] = useState<"auth" | "network" | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -224,11 +227,17 @@ export default function ChatPage() {
 
       setDraft("");
       clearAttachment();
+      setSendError(null);
       // Одне джерело правди для стану messages — сам polling/fetch,
       // а не ручне дописування щойно надісланого повідомлення.
       await loadMessages(thread.id);
-    } catch {
-      // TODO: показати помилку через систему сповіщень, коли буде треба
+    } catch (err: unknown) {
+      // Мовчазний catch тут коштував дорого: гість без куки отримує 401
+      // на створення треду, і кнопка «надіслати» для нього просто нічого
+      // не робила — ні повідомлення, ні пояснення. Набране лишається в
+      // полі, щоб людина не втратила текст.
+      const status = (err as { status?: number })?.status;
+      setSendError(status === 401 || status === 403 ? "auth" : "network");
     } finally {
       setIsSending(false);
     }
@@ -556,6 +565,19 @@ if (!list.length) {
               ×
             </button>
           </div>
+        )}
+
+        {sendError && (
+          <p className={styles.sendError} role="alert">
+            {sendError === "auth" ? (
+              <>
+                Щоб написати, потрібен акаунт — ми маємо знати, кому відповідати.{" "}
+                <Link to="/profile" className={styles.sendErrorLink}>Увійти</Link>
+              </>
+            ) : (
+              "Повідомлення не надіслалося. Перевірте зв’язок і спробуйте ще раз"
+            )}
+          </p>
         )}
 
         <form className={styles.composer} onSubmit={handleSend}>

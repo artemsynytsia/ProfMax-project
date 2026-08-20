@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./PushPrompt.module.css";
-import { getPermission, isPushSupported, subscribeToPush } from "../../lib/push";
+import { getPermission, getSubscription, isPushSupported, subscribeToPush } from "../../lib/push";
 import { useUser } from "../../hooks/useUser";
 
 // ============================================================
@@ -62,12 +62,39 @@ export function PushPrompt() {
   const isStaff = user?.role === "MANAGER" || user?.role === "WORKER";
   const isCustomer = user?.role === "CUSTOMER";
 
+  /** Кому сповіщення взагалі призначені. */
+  const isEligible = Boolean(user) && (isStaff || (isCustomer && orderPlaced));
+
   const shouldShow =
     isPushSupported() &&
     getPermission() === "default" &&
     !dismissed &&
-    Boolean(user) &&
-    (isStaff || (isCustomer && orderPlaced));
+    isEligible;
+
+  // ── Дозвіл уже є, а підписки немає ──
+  //
+  // Дірка, через яку push мовчав: банер показується ЛИШЕ при дозволі
+  // "default". Щойно людина колись натиснула «Дозволити» — банер
+  // зникає назавжди, але саму підписку оформлює тільки він. Тому
+  // дозвіл був, а в push_subscription порожньо, і сервер не мав куди
+  // слати.
+  //
+  // Тут нічого не питаємо: дозвіл уже надано, лишилося ним скористатись.
+  useEffect(() => {
+    if (!isEligible || !isPushSupported() || getPermission() !== "granted") return;
+
+    let cancelled = false;
+    (async () => {
+      const existing = await getSubscription();
+      if (cancelled || existing) return;
+      await subscribeToPush();
+    })().catch(() => {
+      // Мовчки: людина нічого не натискала й нічого не чекає, а
+      // помилка тут означає лише те, що сповіщень не буде.
+    });
+
+    return () => { cancelled = true; };
+  }, [isEligible]);
 
   const handleEnable = useCallback(async () => {
     setIsPending(true);
