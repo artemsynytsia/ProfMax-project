@@ -1,6 +1,19 @@
 /* ManagerHome.module.css */
 
+/* Токени сторінки. Доти їх тут не було: решта правил жила на прямих
+   кольорах, а нові блоки зверталися до var(--border) з світлим запасним
+   значенням — і в темній темі бралося саме воно. Через це заявки
+   виглядали світлими плямами на темному тлі. */
 .page {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
@@ -8,6 +21,16 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
+}
+
+:global(:root[data-theme='dark']) .page {
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
 }
 
 /* ── Привітання ── */
@@ -276,6 +299,9 @@
 
 :global(:root[data-theme='dark']) .metricItem {
   color: #9A9790;
+  /* Рамка картки теж міняється: світлий #EDE8E0 на темному тлі світився
+     яскравіше за сам підпис. */
+  border-color: #2E2F30;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -286,6 +312,8 @@
 
 :global(:root[data-theme='dark']) .metricActive {
   color: #E8E6E1;
+  border-color: #D4B07A;
+  background-color: rgba(212, 176, 122, 0.12);
 }
 
 :global(:root[data-theme='dark']) .dot {
@@ -474,4 +502,208 @@
   margin: 0;
   padding: 0 22px 22px;
   overflow-y: auto;
+}
+
+/* ── Заявка: хто саме звернувся ── */
+.requestHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.avatarIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.requestWho {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ── Дії ── */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.actionPrimary,
+.actionGhost {
+  min-height: 44px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  background: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Без заливки, як у вікні заявки: зелений акцент рамкою й текстом. */
+.actionPrimary {
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.actionGhost {
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+}
+
+.actionPrimary:disabled,
+.actionGhost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actionPrimary:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--btn-text);
+  }
+
+  .actionGhost:hover:not(:disabled) {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+}
+
+.confirmed {
+  margin: 12px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.linkBtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-secondary);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.assigned {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--text);
+}
+
+/* ── Перелік робітників ── */
+.workers {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.worker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+}
+
+.worker .avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.workerName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Зайнятість — не помилка, тому не червона: це просто стан. */
+.workerBusy {
+  color: var(--accent-secondary);
+  white-space: nowrap;
+}
+
+.workerFree {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.workersEmpty {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ── Спосіб оплати ── */
+.payment {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.paymentLabel {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.payBtn {
+  padding: 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.payBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.payActive {
+  border-color: var(--accent);
+  background: rgba(59, 74, 63, 0.08);
+  color: var(--text);
+}
+
+:global(:root[data-theme='dark']) .payActive {
+  background: rgba(124, 166, 132, 0.16);
 }
