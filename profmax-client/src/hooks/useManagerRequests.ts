@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api';
+import { useChatSocket } from '../context/ChatSocketContext';
 
 // ============================================================
-//  useMeasurementRequests — заявки на замір для панелі менеджера
+//  useManagerRequests — два списки заявок у панелі менеджера
 //
-//  Ендпоінт /api/manager/orders повертає ВСІ замовлення, а заявкою на
-//  замір є ті, у яких заповнена адреса заміру. Фільтруємо тут, а не на
-//  сервері: той самий список потрібен і для інших розділів панелі, і
-//  роздвоювати запит заради одного прапорця немає сенсу.
+//  Списків саме два, бо заявка буває або на замір, або на монтаж:
+//  клієнт, який назвав розміри сам, міряти не потребує. Розводить їх
+//  сервер — див. розвилку в routes/orders.js.
+//
+//  Заміри й монтажі приходять із РІЗНИХ ендпоінтів, але однаковими
+//  полями: обидва списки малює той самий RequestCard, і розходження в
+//  назвах поля означало б другу картку замість спільної.
+//
+//  Заміри доводиться ще й фільтрувати на клієнті. /api/manager/orders
+//  віддає ВСІ замовлення, а заявкою на замір є ті, у яких заповнена
+//  адреса заміру. Той самий список потрібен іншим розділам панелі, тож
+//  роздвоювати запит заради одного прапорця немає сенсу. Монтажі
+//  такого не потребують — у них ендпоінт свій і зайвого не віддає.
 // ============================================================
 
 export interface ManagerRequest {
@@ -28,6 +38,9 @@ export interface ManagerRequest {
   measurement_status: string | null;
   payment_status: string | null;
   payment_system: string | null;
+  /** Тільки в монтажів: розміри, які клієнт увів сам. */
+  width_mm?: number | null;
+  height_mm?: number | null;
 }
 
 export interface ManagerWorker {
@@ -49,7 +62,14 @@ interface Result {
   reload: () => void;
 }
 
-export function useMeasurementRequests(): Result {
+/**
+ * Спільна механіка обох списків: заявки й робітники одним заходом,
+ * стан завантаження, повторний запит після дії.
+ *
+ * @param endpoint звідки брати заявки
+ * @param keep     чи лишати рядок у списку; заміри відсіюють чуже
+ */
+function useRequests(endpoint: string, keep: (row: ManagerRequest) => boolean): Result {
   const [requests, setRequests] = useState<ManagerRequest[]>([]);
   const [workers, setWorkers] = useState<ManagerWorker[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,12 +81,12 @@ export function useMeasurementRequests(): Result {
     // Заявки й робітники йдуть разом: без списку робітників кнопка
     // «Призначити» відкривала б порожнє вікно.
     Promise.all([
-      apiFetch<ManagerRequest[]>('/api/manager/orders'),
+      apiFetch<ManagerRequest[]>(endpoint),
       apiFetch<ManagerWorker[]>('/api/manager/workers'),
     ])
       .then(([rows, staff]) => {
         const list = Array.isArray(rows) ? rows : [];
-        setRequests(list.filter((row) => Boolean(row.address)));
+        setRequests(list.filter(keep));
         setWorkers(
           (Array.isArray(staff) ? staff : []).filter(
             (person) => person.role === 'measurer_installer' && person.is_active,
@@ -75,9 +95,29 @@ export function useMeasurementRequests(): Result {
       })
       .catch(() => setFailed(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [endpoint, keep]);
 
   useEffect(load, [load]);
 
+  // Жива заявка. Без цього рядка менеджер із відкритою панеллю бачив
+  // би список станом на момент завантаження сторінки: сповіщення вже
+  // прилетіло, а картки під ним ті самі, що й хвилину тому.
+  const { onRequestsChanged } = useChatSocket();
+  useEffect(() => onRequestsChanged(load), [onRequestsChanged, load]);
+
   return { requests, workers, loading, failed, reload: load };
+}
+
+// Обидва предикати оголошені ЗА МЕЖАМИ хуків. Новий обʼєкт функції на
+// кожному рендері міняв би залежність useCallback, і список
+// перезавантажувався б нескінченно.
+const hasAddress = (row: ManagerRequest) => Boolean(row.address);
+const keepAll = () => true;
+
+export function useMeasurementRequests(): Result {
+  return useRequests('/api/manager/orders', hasAddress);
+}
+
+export function useInstallationRequests(): Result {
+  return useRequests('/api/manager/installations', keepAll);
 }

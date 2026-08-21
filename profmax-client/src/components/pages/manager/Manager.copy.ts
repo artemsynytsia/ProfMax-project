@@ -21,6 +21,13 @@ export interface ManagerCopy {
   requestsShowAll: string;
   /** Заголовок вікна з усіма заявками. */
   requestsAllTitle: string;
+
+  /** Другий список — заявки на монтаж. Решта надписів спільна із
+      замірами: обидва списки малює той самий RequestSection. */
+  installationsShowAll: string;
+  installationsAllTitle: string;
+  installationsEmpty: string;
+
   requestsClose: string;
   requestsLoading: string;
   requestsFailed: string;
@@ -115,6 +122,11 @@ export const MANAGER_COPY = {
     requestsTitle: "Останні заявки на замір",
     requestsShowAll: "Показати всі заміри",
     requestsAllTitle: "Усі заміри",
+
+    installationsShowAll: "Показати всі монтажі",
+    installationsAllTitle: "Усі монтажі",
+    installationsEmpty: "Тут будуть заявки клієнтів, які вже знають розміри",
+
     requestsClose: "Закрити",
     requestsLoading: "Завантажуємо заявки…",
     requestsFailed: "Не вдалося завантажити заявки",
@@ -200,6 +212,11 @@ export const MANAGER_COPY = {
     requestsTitle: "Latest measurement requests",
     requestsShowAll: "Show all measurements",
     requestsAllTitle: "All measurements",
+
+    installationsShowAll: "Show all installations",
+    installationsAllTitle: "All installations",
+    installationsEmpty: "Requests from customers who already know their sizes will appear here",
+
     requestsClose: "Close",
     requestsLoading: "Loading requests…",
     requestsFailed: "Could not load the requests",

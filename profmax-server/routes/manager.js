@@ -7,6 +7,7 @@
 //
 //  GET  /api/manager/orders              — всі замовлення
 //  GET  /api/manager/orders/:id          — деталі замовлення
+//  GET  /api/manager/installations       — заявки на монтаж
 //  PUT  /api/manager/orders/:id/status   — змінити статус
 //  PUT  /api/manager/orders/:id/assign   — призначити робітника
 //  GET  /api/manager/customers           — всі клієнти
@@ -20,9 +21,27 @@ const bcrypt = require('bcrypt');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
+const { emitRequestUpdated } = require('../sockets/chat');
 
 // Всі ендпоінти в цьому файлі потребують ролі 'manager'
 router.use(auth, requireRole('manager'));
+
+// ─── Сповістити клієнта про зміну в його заявці ──────────────
+//
+// Дії менеджера видно лише йому самому: клієнт зі своєю сторінкою
+// відкритою не дізнається ні про підтвердження, ні про призначеного
+// майстра, доки не перезавантажить її. Сокет закриває саме це.
+//
+// Помилка тут НЕ повинна валити відповідь: дію вже виконано й записано,
+// і повернути 500 через недоставлене сповіщення означало б показати
+// менеджеру збій там, де все спрацювало.
+function notifyCustomer(req, customerId, payload) {
+  try {
+    emitRequestUpdated(req.app.get('io'), customerId, payload);
+  } catch (err) {
+    console.error('❌ Сповіщення клієнту не пішло:', err.message);
+  }
+}
 
 // ─── ВСІ ЗАМОВЛЕННЯ ──────────────────────────────────────────
 // Підтримує фільтр ?status=new&search=Артем
@@ -178,6 +197,59 @@ router.put('/orders/:id/assign', async (req, res, next) => {
   }
 });
 
+// ─── ЗАЯВКИ НА МОНТАЖ ────────────────────────────────────────
+//
+//  Окремий ендпоінт, а не прапорець у /orders: заявка на монтаж — це
+//  заявка, у якої є рядок у installation_request, і саме тому тут
+//  ЗВИЧАЙНИЙ JOIN, а не LEFT. Це не та пастка, про яку попереджає
+//  коментар до /orders: там JOIN до order_item ховав заявки без
+//  позицій, тобто відсікав зайве. Тут відсікання і є змістом запиту.
+//
+//  Поля повторюють /orders один в один, включно з назвами: панель
+//  малює обидва списки тим самим RequestCard, і будь-яке розходження
+//  означало б другу картку замість спільної.
+router.get('/installations', async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT
+         o.id,
+         o.status,
+         o.total_amount,
+         o.created_at,
+         -- CONCAT_WS з тієї ж причини, що й у /orders: у гостя заповнене
+         -- лише ім'я, а «||» з NULL з'їдає підпис цілком.
+         NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
+         c.phone      AS customer_phone,
+         c.avatar_url AS customer_avatar,
+         o.employee_id,
+         pay.payment_system,
+         e.full_name  AS worker_name,
+         ir.address,
+         ir.lat,
+         ir.lng,
+         ir.scheduled_at,
+         -- Назва поля та сама, що для заміру: картка читає одне поле й
+         -- не має знати, з якого списку прийшла заявка.
+         ir.status AS measurement_status,
+         -- Розміри картка поки не малює, але віддаємо: саме вони
+         -- відрізняють монтаж від заміру, і додати рядок буде дешево.
+         ir.width_mm,
+         ir.height_mm,
+         pay.status AS payment_status
+       FROM "order" o
+       JOIN customer c                    ON c.id  = o.customer_id
+       JOIN installation_request ir       ON ir.order_id = o.id
+       LEFT JOIN employee e               ON e.id  = o.employee_id
+       LEFT JOIN payment pay              ON pay.order_id = o.id
+       ORDER BY o.created_at DESC`
+    );
+
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ─── ВСІ КЛІЄНТИ ─────────────────────────────────────────────
 router.get('/customers', async (req, res, next) => {
   try {
@@ -270,7 +342,7 @@ router.patch('/orders/:id/confirm', async (req, res, next) => {
 
     const { rows } = await client.query(
       `UPDATE "order" SET status = 'confirmed', updated_at = NOW()
-        WHERE id = $1 RETURNING id, status`,
+        WHERE id = $1 RETURNING id, status, customer_id`,
       [req.params.id],
     );
     if (!rows.length) {
@@ -278,12 +350,22 @@ router.patch('/orders/:id/confirm', async (req, res, next) => {
       return res.status(404).json({ error: 'Замовлення не знайдено' });
     }
 
+    // Обидві таблиці, бо заявка буває або на замір, або на монтаж —
+    // спрацює рівно один рядок. Доти тут стояв лише measurement_request,
+    // і підтверджений монтаж лишався в базі зі статусом 'pending':
+    // менеджер бачив «підтверджено», а таблиця — ні.
     await client.query(
       `UPDATE measurement_request SET status = 'in_progress' WHERE order_id = $1`,
       [req.params.id],
     );
+    await client.query(
+      `UPDATE installation_request SET status = 'in_progress' WHERE order_id = $1`,
+      [req.params.id],
+    );
 
     await client.query('COMMIT');
+
+    notifyCustomer(req, rows[0].customer_id, { orderId: rows[0].id, action: 'confirm' });
     res.json(rows[0]);
   } catch (err) {
     await client.query('ROLLBACK');
@@ -312,11 +394,12 @@ router.patch('/orders/:id/worker', async (req, res, next) => {
 
     const { rows } = await pool.query(
       `UPDATE "order" SET employee_id = $1, updated_at = NOW()
-        WHERE id = $2 RETURNING id, employee_id`,
+        WHERE id = $2 RETURNING id, employee_id, customer_id`,
       [employee_id, req.params.id],
     );
     if (!rows.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
 
+    notifyCustomer(req, rows[0].customer_id, { orderId: rows[0].id, action: 'worker' });
     res.json(rows[0]);
   } catch (err) {
     next(err);
@@ -337,7 +420,7 @@ router.patch('/orders/:id/payment', async (req, res, next) => {
     }
 
     const { rows: order } = await pool.query(
-      'SELECT id, total_amount FROM "order" WHERE id = $1',
+      'SELECT id, total_amount, customer_id FROM "order" WHERE id = $1',
       [req.params.id],
     );
     if (!order.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
@@ -353,6 +436,11 @@ router.patch('/orders/:id/payment', async (req, res, next) => {
       [req.params.id, payment_system, order[0].total_amount || 0],
     );
 
+    notifyCustomer(req, order[0].customer_id, {
+      orderId: order[0].id,
+      action: 'payment',
+      paymentSystem: rows[0].payment_system,
+    });
     res.json(rows[0]);
   } catch (err) {
     next(err);

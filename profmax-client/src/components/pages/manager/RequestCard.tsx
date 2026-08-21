@@ -6,7 +6,7 @@ import { useTheme } from "../../../hooks/useTheme";
 import { ErrorBoundary } from "../../shared/ErrorBoundary";
 import { OrderMap } from "../../map-google-api/mapSection";
 import type { ManagerCopy } from "./Manager.copy";
-import type { ManagerRequest, ManagerWorker } from "../../../hooks/useMeasurementRequests";
+import type { ManagerRequest, ManagerWorker } from "../../../hooks/useManagerRequests";
 
 import MarkerIcon from "../../../assets/icons/mapMarker.svg?react";
 import ClockIcon from "../../../assets/icons/clock.svg?react";
