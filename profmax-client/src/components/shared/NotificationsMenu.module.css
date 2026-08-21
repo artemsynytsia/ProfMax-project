@@ -1,0 +1,145 @@
+/* NotificationsMenu.module.css — поповер зі сповіщеннями в шапці
+
+   Токени оголошуємо тут же: поповер живе в body через портал, тобто за
+   межами будь-якої сторінки з її змінними. Успадкувати їх нема від
+   кого. */
+.panel {
+  --surface: #ffffff;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent-secondary: #c8a96e;
+
+  position: fixed;
+  z-index: 200;
+  max-height: min(70vh, 460px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 14px 36px rgba(26, 18, 8, 0.18);
+  overflow: hidden;
+  animation: notifyPop 0.16s ease;
+}
+
+:global(:root[data-theme='dark']) .panel {
+  --surface: #242526;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent-secondary: #d4b07a;
+
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes notifyPop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Значок із крапкою — так само, як у чату: крапка каже, що всередині
+   щось є, не називаючи кількості. Число тут нічого не додає: сповіщення
+   читають усі підряд, а не «три з семи». */
+.iconWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-secondary, #c8a96e);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+}
+
+.title {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .clear:hover {
+    color: var(--text);
+  }
+}
+
+.clearIcon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.empty {
+  margin: 0;
+  padding: 4px 16px 18px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.list {
+  margin: 0;
+  padding: 0 16px 16px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.message {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.time {
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
