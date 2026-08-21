@@ -46,6 +46,7 @@ export interface ManagerCopy {
   mapUnavailable: string;
   mapNoPoint: string;
   requestsPickOne: string;
+  paymentChoose: string;
   statsTitle: string;
 
   /** Підписи трьох показників — і в списку, і під діаграмою. */
@@ -135,6 +136,7 @@ export const MANAGER_COPY = {
     workersHint: "Робітників можна додати в розділі «Робітники»",
     mapUnavailable: "Карта недоступна",
     mapNoPoint: "Адресу ще не розпізнано на карті",
+    paymentChoose: "Обрати",
     requestsPickOne: "Оберіть заявку, щоб відкрити її на головній",
     statsTitle: "Тут буде статистика вашої компанії",
 
@@ -219,6 +221,7 @@ export const MANAGER_COPY = {
     workersHint: "You can add workers in the Workers section",
     mapUnavailable: "Map unavailable",
     mapNoPoint: "Address not located on the map yet",
+    paymentChoose: "Choose",
     requestsPickOne: "Pick a request to open it on the main page",
     statsTitle: "Your company's statistics will be here",
 

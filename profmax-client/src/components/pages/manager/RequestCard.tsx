@@ -12,6 +12,8 @@ import MarkerIcon from "../../../assets/icons/mapMarker.svg?react";
 import ClockIcon from "../../../assets/icons/clock.svg?react";
 import UserIcon from "../../../assets/icons/profile.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
+import CashIcon from "../../../assets/icons/cash.svg?react";
+import CardIcon from "../../../assets/icons/card.svg?react";
 
 // ============================================================
 //  RequestCard — картка однієї заявки на замір
@@ -47,21 +49,49 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   const [pickerPos, setPickerPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
+  const [payOpen, setPayOpen] = useState(false);
+  const [payPos, setPayPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const payRef = useRef<HTMLButtonElement>(null);
+  const chosenPay = request.payment_system;
+
   const name = request.customer_name ?? copy.requestsNoName;
   const confirmed = request.status !== "new";
   const hasPoint = request.lat != null && request.lng != null;
 
-  /** Попап тримається кнопки, але не вилазить за край вікна. */
-  const place = () => {
-    const rect = triggerRef.current?.getBoundingClientRect();
+  /** Попап тримається своєї кнопки, але не вилазить за край вікна. */
+  const positionFor = (
+    ref: React.RefObject<HTMLButtonElement | null>,
+    set: (pos: { top: number; left: number; width: number }) => void,
+    maxWidth: number,
+  ) => () => {
+    const rect = ref.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = Math.min(360, window.innerWidth - 24);
-    setPickerPos({
+    const width = Math.min(maxWidth, window.innerWidth - 24);
+    set({
       top: rect.bottom + 8,
       left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
       width,
     });
   };
+
+  const place = positionFor(triggerRef, setPickerPos, 360);
+  const placePay = positionFor(payRef, setPayPos, 260);
+
+  useEffect(() => {
+    if (!payOpen) return;
+    placePay();
+    const close = (event: PointerEvent) => {
+      if (!payRef.current?.contains(event.target as Node)) setPayOpen(false);
+    };
+    window.addEventListener("resize", placePay);
+    window.addEventListener("scroll", placePay, true);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      window.removeEventListener("resize", placePay);
+      window.removeEventListener("scroll", placePay, true);
+      document.removeEventListener("pointerdown", close);
+    };
+  }, [payOpen]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -185,23 +215,32 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                 </button>
               </div>
 
+              {/* Спосіб оплати теж попапом, як і робітник: дві дії підряд
+                  просто в картці читалися як перемикач, хоч це вибір, і
+                  його роблять один раз. */}
               <div className={styles.payment}>
                 <span className={styles.paymentLabel}>{copy.paymentTitle}</span>
-                {([
-                  ["cash", copy.paymentCash],
-                  ["liqpay", copy.paymentOnline],
-                ] as const).map(([system, label]) => (
-                  <button
-                    key={system}
-                    type="button"
-                    className={`${styles.payBtn} ${request.payment_system === system ? styles.payActive : ""}`}
-                    disabled={busy}
-                    aria-pressed={request.payment_system === system}
-                    onClick={() => onAction(request.id, "payment", { payment_system: system })}
-                  >
-                    {label}
-                  </button>
-                ))}
+                <button
+                  ref={payRef}
+                  type="button"
+                  className={styles.ghost}
+                  disabled={busy}
+                  aria-expanded={payOpen}
+                  onClick={() => setPayOpen((open) => !open)}
+                >
+                  {chosenPay ? (
+                    <>
+                      {chosenPay === "cash" ? (
+                        <CashIcon className={styles.payIcon} aria-hidden="true" />
+                      ) : (
+                        <CardIcon className={styles.payIcon} aria-hidden="true" />
+                      )}
+                      {chosenPay === "cash" ? copy.paymentCash : copy.paymentOnline}
+                    </>
+                  ) : (
+                    copy.paymentChoose
+                  )}
+                </button>
               </div>
             </>
           )}
@@ -247,6 +286,41 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
             </ul>
 
             <p className={styles.pickerHint}>{copy.workersHint}</p>
+          </div>,
+          document.body,
+        )}
+
+      {payOpen &&
+        payPos &&
+        createPortal(
+          <div
+            className={styles.picker}
+            style={{ top: payPos.top, left: payPos.left, width: payPos.width }}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <p className={styles.pickerTitle}>{copy.paymentTitle}</p>
+            <ul className={styles.pickerList}>
+              {([
+                ["cash", copy.paymentCash, CashIcon],
+                ["liqpay", copy.paymentOnline, CardIcon],
+              ] as const).map(([system, label, Icon]) => (
+                <li key={system}>
+                  <button
+                    type="button"
+                    className={`${styles.payOption} ${chosenPay === system ? styles.payOptionActive : ""}`}
+                    disabled={busy}
+                    aria-pressed={chosenPay === system}
+                    onClick={() => {
+                      setPayOpen(false);
+                      onAction(request.id, "payment", { payment_system: system });
+                    }}
+                  >
+                    <Icon className={styles.payIcon} aria-hidden="true" />
+                    {label}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>,
           document.body,
         )}

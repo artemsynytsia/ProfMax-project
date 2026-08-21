@@ -98,11 +98,25 @@ export default function ManagerHome() {
           сам порожній стан. Щойно з'явиться перше замовлення, список
           займе його місце — тримати обидва не потрібно, бо порожній стан
           на те й порожній. */}
+      {/* Кнопка стоїть під привітанням, за межею — вона керує тим, що
+          нижче, і всередині картки читалася б як частина самої заявки. */}
+      {!loading && !failed && requests.length > 1 && (
+        <button type="button" className={styles.showAll} onClick={() => setShowAll(true)}>
+          <MoreIcon className={styles.showAllIcon} aria-hidden="true" />
+          <span>{copy.requestsShowAll}</span>
+          <span className={styles.showAllCount}>{requests.length}</span>
+        </button>
+      )}
+
       <section className={styles.card}>
-        <p className={styles.cardHint}>
-          <ClockIcon className={`${styles.cardIcon} ${styles.cardIconStroke}`} aria-hidden="true" />
-          {requests.length > 0 ? copy.requestsTitle : copy.ordersEmpty}
-        </p>
+        {/* Підпис із годинником лишається ЛИШЕ порожнім станом. Коли
+            заявки є, він нічого не додає: сама картка вже про них. */}
+        {!loading && !failed && requests.length === 0 && (
+          <p className={styles.cardHint}>
+            <ClockIcon className={`${styles.cardIcon} ${styles.cardIconStroke}`} aria-hidden="true" />
+            {copy.ordersEmpty}
+          </p>
+        )}
 
         {loading && <p className={styles.requestsStatus}>{copy.requestsLoading}</p>}
         {!loading && failed && <p className={styles.requestsStatus}>{copy.requestsFailed}</p>}
@@ -123,16 +137,6 @@ export default function ManagerHome() {
             поспіль перетворювали головну на стрічку без початку. */}
         {!loading && !failed && shown && (
           <>
-            {requests.length > 1 && (
-              // Кнопка стоїть НАД карткою: вона перемикає те, що нижче,
-              // а знизу читалася б як продовження самої заявки.
-              <button type="button" className={styles.showAll} onClick={() => setShowAll(true)}>
-                <MoreIcon className={styles.showAllIcon} aria-hidden="true" />
-                <span>{copy.requestsShowAll}</span>
-                <span className={styles.showAllCount}>{requests.length}</span>
-              </button>
-            )}
-
             <RequestCard
               request={shown}
               workers={workers}
