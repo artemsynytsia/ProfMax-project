@@ -61,6 +61,10 @@ router.get('/orders', async (req, res, next) => {
          pay.payment_system,
          e.full_name  AS worker_name,
          mr.address,
+         -- Координати потрібні картці заявки: без них карта не має що
+         -- показати й лишається порожньою.
+         mr.lat,
+         mr.lng,
          mr.scheduled_at,
          mr.status AS measurement_status,
          pay.status AS payment_status

@@ -42,6 +42,10 @@ export interface ManagerCopy {
   paymentCash: string;
   paymentOnline: string;
   actionFailed: string;
+  workersHint: string;
+  mapUnavailable: string;
+  mapNoPoint: string;
+  requestsPickOne: string;
   statsTitle: string;
 
   /** Підписи трьох показників — і в списку, і під діаграмою. */
@@ -128,6 +132,10 @@ export const MANAGER_COPY = {
     paymentCash: "Готівка",
     paymentOnline: "Оплата онлайн",
     actionFailed: "Не вдалося зберегти. Спробуйте ще раз",
+    workersHint: "Робітників можна додати в розділі «Робітники»",
+    mapUnavailable: "Карта недоступна",
+    mapNoPoint: "Адресу ще не розпізнано на карті",
+    requestsPickOne: "Оберіть заявку, щоб відкрити її на головній",
     statsTitle: "Тут буде статистика вашої компанії",
 
     metrics: ["Продані товари", "Клієнти", "Монтажі та заміри"],
@@ -208,6 +216,10 @@ export const MANAGER_COPY = {
     paymentCash: "Cash",
     paymentOnline: "Online payment",
     actionFailed: "Could not save. Please try again",
+    workersHint: "You can add workers in the Workers section",
+    mapUnavailable: "Map unavailable",
+    mapNoPoint: "Address not located on the map yet",
+    requestsPickOne: "Pick a request to open it on the main page",
     statsTitle: "Your company's statistics will be here",
 
     metrics: ["Products sold", "Customers", "Installations and surveys"],

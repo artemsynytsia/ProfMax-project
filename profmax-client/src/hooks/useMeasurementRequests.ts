@@ -21,6 +21,9 @@ export interface ManagerRequest {
   worker_name: string | null;
   employee_id: number | null;
   address: string | null;
+  /** Координати з геокодування; null, поки адресу не розпізнано. */
+  lat: number | string | null;
+  lng: number | string | null;
   scheduled_at: string | null;
   measurement_status: string | null;
   payment_status: string | null;

@@ -385,56 +385,6 @@
   gap: 12px;
 }
 
-.request {
-  display: grid;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid var(--border, #EDE8E0);
-  border-radius: 16px;
-}
-
-.requestName {
-  margin: 0;
-  font-family: "DM Sans", sans-serif;
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.requestLine {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--muted, #6B6760);
-}
-
-.requestIcon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  /* Іконки в рядку тексту сідають на його верх, а не на середину:
-     півпікселя зсуву тут помітніші за розмір самої іконки. */
-  margin-top: 2px;
-  color: var(--accent, #3B4A3F);
-}
-
-/* Годинник намальований штрихом, тому колір бере stroke, а не fill. */
-.requestIconStroke {
-  fill: none;
-  stroke: currentColor;
-}
-
-.requestPhone {
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  color: var(--accent, #3B4A3F);
-  text-decoration: none;
-  justify-self: start;
-}
-
 .requestsStatus {
   margin: 16px 0 0;
   font-family: "DM Sans", sans-serif;
@@ -554,206 +504,60 @@
   overflow-y: auto;
 }
 
-/* ── Заявка: хто саме звернувся ── */
-.requestHead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--surface-muted);
-  color: var(--muted);
-}
-
-.avatarIcon {
-  width: 20px;
-  height: 20px;
-}
-
-.requestWho {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-/* ── Дії ── */
-.actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
-  flex-wrap: wrap;
-}
-
-.actionPrimary,
-.actionGhost {
-  min-height: 44px;
-  padding: 10px 24px;
-  border-radius: 999px;
+/* ── Перелік усіх заявок ──
+   Рядки, а не картки: тут треба швидко знайти свою заявку, а не
+   роздивлятися кожну. Клік відкриває її на головній — усі дії там. */
+.allHint {
+  margin: 0;
+  padding: 0 22px 12px;
   font-family: "DM Sans", sans-serif;
-  font-size: 15px;
-  cursor: pointer;
-  background: transparent;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-/* Без заливки, як у вікні заявки: зелений акцент рамкою й текстом. */
-.actionPrimary {
-  border: 1.5px solid var(--accent);
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.actionGhost {
-  border: 1.5px solid var(--border);
+  font-size: 14px;
   color: var(--muted);
 }
 
-.actionPrimary:disabled,
-.actionGhost:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.allItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .actionPrimary:hover:not(:disabled) {
-    background: var(--accent);
-    color: var(--btn-text);
-  }
-
-  .actionGhost:hover:not(:disabled) {
+  .allItem:hover {
     border-color: var(--muted);
-    color: var(--text);
   }
 }
 
-.confirmed {
-  margin: 12px 0 0;
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  color: var(--accent);
+/* Заявка, відкрита зараз на головній, позначена акцентом — інакше після
+   закриття вікна незрозуміло, яку саме ти щойно обрав. */
+.allItemActive {
+  border-color: var(--accent-secondary);
+  background: rgba(200, 169, 110, 0.1);
 }
 
-.linkBtn {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--accent-secondary);
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  text-decoration: underline;
-  cursor: pointer;
+:global(:root[data-theme='dark']) .allItemActive {
+  background: rgba(212, 176, 122, 0.12);
 }
 
-.linkBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.assigned {
+.allName {
   font-family: "DM Sans", sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--text);
 }
 
-/* ── Перелік робітників ── */
-.workers {
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 8px;
-}
-
-.worker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: var(--surface-muted);
+.allAddress {
   font-family: "DM Sans", sans-serif;
   font-size: 14px;
-}
-
-.worker .avatar {
-  width: 30px;
-  height: 30px;
-}
-
-.workerName {
-  flex: 1;
-  min-width: 0;
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Зайнятість — не помилка, тому не червона: це просто стан. */
-.workerBusy {
-  color: var(--accent-secondary);
-  white-space: nowrap;
-}
-
-.workerFree {
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.workersEmpty {
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-/* ── Спосіб оплати ── */
-.payment {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  flex-wrap: wrap;
-}
-
-.paymentLabel {
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.payBtn {
-  padding: 7px 16px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
-}
-
-.payBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.payActive {
-  border-color: var(--accent);
-  background: rgba(59, 74, 63, 0.08);
-  color: var(--text);
-}
-
-:global(:root[data-theme='dark']) .payActive {
-  background: rgba(124, 166, 132, 0.16);
-}

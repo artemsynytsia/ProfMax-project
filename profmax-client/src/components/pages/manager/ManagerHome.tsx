@@ -12,11 +12,10 @@ import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 import ClockIcon from "../../../assets/icons/clock.svg?react";
 import ChartIcon from "../../../assets/icons/analytics.svg?react";
-import MarkerIcon from "../../../assets/icons/mapMarker.svg?react";
-import ListIcon from "../../../assets/icons/list-orders.svg?react";
-import UserIcon from "../../../assets/icons/profile.svg?react";
-import { apiFetch, API_BASE } from "../../../lib/api";
-import { useMeasurementRequests, type ManagerRequest } from "../../../hooks/useMeasurementRequests";
+import MoreIcon from "../../../assets/icons/more.svg?react";
+import { apiFetch } from "../../../lib/api";
+import { useMeasurementRequests } from "../../../hooks/useMeasurementRequests";
+import RequestCard from "./RequestCard";
 
 // ============================================================
 //  ManagerHome — головний екран менеджера
@@ -41,8 +40,8 @@ export default function ManagerHome() {
   // навіть тоді, коли заявки в базі вже були.
   const { requests, workers, loading, failed, reload } = useMeasurementRequests();
   const [showAll, setShowAll] = useState(false);
-  /** Для якої заявки зараз відкрито перелік робітників. */
-  const [assigningFor, setAssigningFor] = useState<number | null>(null);
+  /** Яку заявку менеджер обрав із переліку; null — показуємо найсвіжішу. */
+  const [pickedId, setPickedId] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState(false);
 
@@ -55,7 +54,6 @@ export default function ManagerHome() {
         method: "PATCH",
         body: body ? JSON.stringify(body) : undefined,
       });
-      setAssigningFor(null);
       reload();
     } catch {
       setActionError(true);
@@ -64,145 +62,12 @@ export default function ManagerHome() {
     }
   };
 
-  const avatar = (url: string | null, alt: string) =>
-    url ? (
-      <img className={styles.avatar} src={`${API_BASE}${url}`} alt={alt} loading="lazy" />
-    ) : (
-      // Заглушки iuser.svg у теці немає, тому беремо profile.svg — вона
-      // вже вживається як «людина» в навігації.
-      <span className={styles.avatar} aria-hidden="true">
-        <UserIcon className={styles.avatarIcon} />
-      </span>
-    );
-
-  /** На головній — лише кілька останніх; решта за кнопкою. */
-  const LATEST = 3;
-  const latest = requests.slice(0, LATEST);
+  /** Що показуємо на головній: обрану заявку або найсвіжішу. */
+  const shown = requests.find((request) => request.id === pickedId) ?? requests[0] ?? null;
 
   const when = (value: string | null) =>
     value ? new Date(value).toLocaleDateString(language === "uk" ? "uk-UA" : "en-GB") : null;
 
-  const renderRequest = (request: ManagerRequest) => {
-    const name = request.customer_name ?? copy.requestsNoName;
-    const confirmed = request.status !== "new";
-    const working = busyId === request.id;
-
-    return (
-      <li key={request.id} className={styles.request}>
-        <div className={styles.requestHead}>
-          {avatar(request.customer_avatar, name)}
-          <div className={styles.requestWho}>
-            <p className={styles.requestName}>{name}</p>
-            {request.customer_phone && (
-              <a className={styles.requestPhone} href={`tel:${request.customer_phone.replace(/\s/g, "")}`}>
-                {request.customer_phone}
-              </a>
-            )}
-          </div>
-        </div>
-
-        <p className={styles.requestLine}>
-          <MarkerIcon className={styles.requestIcon} aria-hidden="true" />
-          <span>{request.address}</span>
-        </p>
-
-        <p className={styles.requestLine}>
-          <ClockIcon className={`${styles.requestIcon} ${styles.requestIconStroke}`} aria-hidden="true" />
-          <span>{when(request.scheduled_at) ?? copy.requestsNoDate}</span>
-        </p>
-
-        {/* Крок 1 — підтвердження. Доки заявка «new», решта дій не має
-            сенсу: призначати робітника на непідтверджений замір рано. */}
-        {!confirmed ? (
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.actionPrimary}
-              disabled={working}
-              onClick={() => act(request.id, "confirm")}
-            >
-              {copy.actionConfirm}
-            </button>
-            <button type="button" className={styles.actionGhost} disabled={working}>
-              {copy.actionLater}
-            </button>
-          </div>
-        ) : (
-          <>
-            <p className={styles.confirmed}>{copy.actionConfirmed}</p>
-
-            {/* Крок 2 — робітник. */}
-            {request.worker_name ? (
-              <p className={styles.requestLine}>
-                <span className={styles.assigned}>{request.worker_name}</span>
-                <button
-                  type="button"
-                  className={styles.linkBtn}
-                  onClick={() => setAssigningFor(assigningFor === request.id ? null : request.id)}
-                >
-                  {copy.actionChangeWorker}
-                </button>
-              </p>
-            ) : (
-              <button
-                type="button"
-                className={styles.linkBtn}
-                onClick={() => setAssigningFor(assigningFor === request.id ? null : request.id)}
-              >
-                {copy.actionAssign}
-              </button>
-            )}
-
-            {assigningFor === request.id && (
-              <ul className={styles.workers}>
-                {workers.length === 0 && <li className={styles.workersEmpty}>{copy.workersEmpty}</li>}
-                {workers.map((worker) => (
-                  <li key={worker.id} className={styles.worker}>
-                    {avatar(worker.avatar_url, worker.full_name)}
-                    <span className={styles.workerName}>{worker.full_name}</span>
-                    <span className={worker.is_busy ? styles.workerBusy : styles.workerFree}>
-                      {worker.is_busy ? copy.workerBusy : copy.workerFree}
-                    </span>
-                    <button
-                      type="button"
-                      className={styles.linkBtn}
-                      disabled={working}
-                      onClick={() => act(request.id, "worker", { employee_id: worker.id })}
-                    >
-                      {copy.actionAssign}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {/* Крок 3 — спосіб оплати. Обирає менеджер; клієнт бачить
-                результат у своєму замовленні. */}
-            <div className={styles.payment}>
-              <span className={styles.paymentLabel}>{copy.paymentTitle}</span>
-              {([
-                ["cash", copy.paymentCash],
-                ["liqpay", copy.paymentOnline],
-              ] as const).map(([system, label]) => (
-                <button
-                  key={system}
-                  type="button"
-                  className={`${styles.payBtn} ${request.payment_system === system ? styles.payActive : ""}`}
-                  disabled={working}
-                  aria-pressed={request.payment_system === system}
-                  onClick={() => act(request.id, "payment", { payment_system: system })}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
-        {actionError && busyId === null && <p className={styles.requestsStatus}>{copy.actionFailed}</p>}
-      </li>
-    );
-  };
 
   // Даних ще немає, тому всі значення null — діаграма сама покаже рівні
   // сектори з «%» замість чисел
@@ -241,6 +106,9 @@ export default function ManagerHome() {
 
         {loading && <p className={styles.requestsStatus}>{copy.requestsLoading}</p>}
         {!loading && failed && <p className={styles.requestsStatus}>{copy.requestsFailed}</p>}
+        {/* Помилка дії — окремо від помилки завантаження: заявки на
+            екрані, просто натискання не дійшло. */}
+        {actionError && <p className={styles.requestsStatus}>{copy.actionFailed}</p>}
 
         {/* Персонаж — це і є порожній стан картки: щойно з'являється
             перша заявка, список займає його місце. */}
@@ -250,20 +118,29 @@ export default function ManagerHome() {
           </div>
         )}
 
-        {!loading && !failed && requests.length > 0 && (
+        {/* На головній видно РІВНО ОДНУ заявку — щойно вибрану або
+            найсвіжішу. Решта живе в переліку: п'ять карток із картами
+            поспіль перетворювали головну на стрічку без початку. */}
+        {!loading && !failed && shown && (
           <>
-            <ul className={styles.requests}>{latest.map(renderRequest)}</ul>
-
-            {requests.length > LATEST && (
+            {requests.length > 1 && (
+              // Кнопка стоїть НАД карткою: вона перемикає те, що нижче,
+              // а знизу читалася б як продовження самої заявки.
               <button type="button" className={styles.showAll} onClick={() => setShowAll(true)}>
-                <ListIcon className={styles.showAllIcon} aria-hidden="true" />
+                <MoreIcon className={styles.showAllIcon} aria-hidden="true" />
                 <span>{copy.requestsShowAll}</span>
-                {/* Кількість — значком збоку, а не в дужках у рядку:
-                    так вона читається як позначка, а не як частина
-                    назви кнопки. */}
                 <span className={styles.showAllCount}>{requests.length}</span>
               </button>
             )}
+
+            <RequestCard
+              request={shown}
+              workers={workers}
+              copy={copy}
+              onAction={act}
+              busy={busyId === shown.id}
+              when={when}
+            />
           </>
         )}
       </section>
@@ -285,7 +162,30 @@ export default function ManagerHome() {
                 {copy.requestsClose}
               </button>
             </header>
-            <ul className={`${styles.requests} ${styles.allList}`}>{requests.map(renderRequest)}</ul>
+            <p className={styles.allHint}>{copy.requestsPickOne}</p>
+
+            {/* Рядки, а не картки: у переліку потрібно швидко знайти
+                свою заявку, а не роздивлятися кожну. Клік відкриває її
+                на головній — саме там усі дії. */}
+            <ul className={styles.allList}>
+              {requests.map((request) => (
+                <li key={request.id}>
+                  <button
+                    type="button"
+                    className={`${styles.allItem} ${shown?.id === request.id ? styles.allItemActive : ""}`}
+                    onClick={() => {
+                      setPickedId(request.id);
+                      setShowAll(false);
+                    }}
+                  >
+                    <span className={styles.allName}>
+                      {request.customer_name ?? copy.requestsNoName}
+                    </span>
+                    <span className={styles.allAddress}>{request.address}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}
