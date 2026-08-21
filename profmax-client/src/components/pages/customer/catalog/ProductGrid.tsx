@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import styles from './ProductGrid.module.css';
 import ProductCard from '../../../product/ProductCard';
-import { ProductGridSkeleton } from '../../../shared/Skeletons';
+import ProductCardSkeleton from '../../../product/ProductCardSkeleton';
+import { AppSkeletonTheme } from '../../../shared/Skeletons';
 import { CATALOG_COPY } from './Catalog.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { PAGE_SIZE } from '../../../../type/catalog';
 import type { Product } from '../../../../type/product';
 
 // ============================================================
@@ -38,7 +40,23 @@ export default function ProductGrid({
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
 
-  if (loading) return <ProductGridSkeleton />;
+  // Заглушки живуть у ТІЙ САМІЙ сітці, що й товари, і мають форму самої
+  // картки. Доти тут стояла окрема сітка з інлайновими стилями —
+  // minmax(200px, 1fr) і проміжок 16px проти справжніх minmax(380px)
+  // і 24px. Через це на ширшому телефоні вміщалося дві заглушки, а
+  // потім одна картка: сторінка перебудовувалась просто на очах, ніби
+  // екран міняв розмір.
+  if (loading) {
+    return (
+      <AppSkeletonTheme>
+        <div className={styles.grid}>
+          {Array.from({ length: PAGE_SIZE }).map((_, index) => (
+            <ProductCardSkeleton key={index} />
+          ))}
+        </div>
+      </AppSkeletonTheme>
+    );
+  }
 
   // Помилку показуємо, лише коли показувати більше нічого. Якщо частина
   // товарів уже на екрані, забирати їх через невдале «Показати ще» —
