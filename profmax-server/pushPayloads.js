@@ -54,4 +54,30 @@ function measurementCreated({ customerName, address, itemsCount = 0 } = {}) {
   };
 }
 
-module.exports = { measurementCreated, MAX_BODY };
+/**
+ * Клієнт указав розміри сам — це вже не замір, а монтаж.
+ *
+ * Мітка окрема від заміру навмисно: два різні списки в панелі, і
+ * спільна мітка означала б, що заявка на монтаж стирає з екрана
+ * непрочитане сповіщення про замір.
+ *
+ * Розміри в тілі, бо саме вони відрізняють це сповіщення від заміру:
+ * без них менеджер не зрозуміє, чому їхати міряти не треба.
+ */
+function installationCreated({ customerName, address, width, height } = {}) {
+  const name = clean(customerName) || 'Гість';
+  const place = shorten(clean(address), MAX_ADDRESS);
+
+  const parts = [name];
+  if (place) parts.push(place);
+  if (width > 0 && height > 0) parts.push(`${width}×${height} мм`);
+
+  return {
+    title: 'Нова заявка на монтаж',
+    body: shorten(parts.join(' · '), MAX_BODY),
+    url: '/manager',
+    tag: 'profmax-installation',
+  };
+}
+
+module.exports = { measurementCreated, installationCreated, MAX_BODY };

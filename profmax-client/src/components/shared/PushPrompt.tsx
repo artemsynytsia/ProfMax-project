@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./PushPrompt.module.css";
-import { getPermission, getSubscription, isPushSupported, subscribeToPush } from "../../lib/push";
+import { getPermission, isPushSupported, subscribeToPush, syncSubscription } from "../../lib/push";
 import { useUser } from "../../hooks/useUser";
 
 // ============================================================
@@ -71,29 +71,29 @@ export function PushPrompt() {
     !dismissed &&
     isEligible;
 
-  // ── Дозвіл уже є, а підписки немає ──
+  // ── Дозвіл уже є: звіряємо підписку з сервером ──
   //
-  // Дірка, через яку push мовчав: банер показується ЛИШЕ при дозволі
-  // "default". Щойно людина колись натиснула «Дозволити» — банер
-  // зникає назавжди, але саму підписку оформлює тільки він. Тому
-  // дозвіл був, а в push_subscription порожньо, і сервер не мав куди
-  // слати.
+  // Перша дірка, через яку push мовчав: банер показується ЛИШЕ при
+  // дозволі "default". Щойно людина колись натиснула «Дозволити» —
+  // банер зникає назавжди, але саму підписку оформлює тільки він. Тому
+  // дозвіл був, а в push_subscription порожньо.
   //
-  // Тут нічого не питаємо: дозвіл уже надано, лишилося ним скористатись.
+  // Друга — тонша, і жила прямо тут: попередня версія цього ефекту
+  // виходила, якщо підписка в браузері ВЖЕ Є, нічого не надсилаючи на
+  // сервер. А endpoint у FCM з часом міняється, тож у базі лишався
+  // старий рядок, браузер жив із новим, і сервер слав у нікуди. На
+  // помилку це не схоже: FCM відповідає 201 і на мертвий endpoint.
+  //
+  // syncSubscription закриває обидві: підписує, якщо підписки немає, і
+  // в будь-якому разі віддає серверу ПОТОЧНИЙ endpoint. Запит іде на
+  // кожен вхід, але це один UPSERT — дешевше, ніж мовчазні сповіщення.
   useEffect(() => {
     if (!isEligible || !isPushSupported() || getPermission() !== "granted") return;
 
-    let cancelled = false;
-    (async () => {
-      const existing = await getSubscription();
-      if (cancelled || existing) return;
-      await subscribeToPush();
-    })().catch(() => {
+    syncSubscription().catch(() => {
       // Мовчки: людина нічого не натискала й нічого не чекає, а
       // помилка тут означає лише те, що сповіщень не буде.
     });
-
-    return () => { cancelled = true; };
   }, [isEligible]);
 
   const handleEnable = useCallback(async () => {

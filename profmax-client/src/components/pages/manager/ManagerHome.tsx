@@ -1,22 +1,21 @@
 import { useState } from "react";
 import styles from "./ManagerHome.module.css";
-import StatsPie from "./StatsPie";
+import StatsPie, { sliceOpacity } from "./StatsPie";
 import { MANAGER_COPY } from "./Manager.copy";
 import { pickGreeting } from "../../../lib/greeting";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useUser } from "../../../hooks/useUser";
 import { useTheme } from "../../../hooks/useTheme";
-import ManagerCharacter from "../../animations/ManagerCharacter";
 
 import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
-import ClockIcon from "../../../assets/icons/clock.svg?react";
 import ChartIcon from "../../../assets/icons/analytics.svg?react";
-import MarkerIcon from "../../../assets/icons/mapMarker.svg?react";
-import ListIcon from "../../../assets/icons/list-orders.svg?react";
-import UserIcon from "../../../assets/icons/profile.svg?react";
-import { apiFetch, API_BASE } from "../../../lib/api";
-import { useMeasurementRequests, type ManagerRequest } from "../../../hooks/useMeasurementRequests";
+import MeasurementIcon from "../../../assets/icons/measurment.svg?react";
+import InstallerIcon from "../../../assets/icons/installer.svg?react";
+import { useMeasurementRequests, useInstallationRequests } from "../../../hooks/useManagerRequests";
+import { useManagerStats } from "../../../hooks/useManagerStats";
+import RequestSection from "./RequestSection";
+import type { PieSegment } from "./StatsPie";
 
 // ============================================================
 //  ManagerHome — головний екран менеджера
@@ -36,177 +35,76 @@ export default function ManagerHome() {
   // Який із трьох показників зараз малює діаграма
   const [activeMetric, setActiveMetric] = useState(0);
 
-  // Заявки на замір. Доти тут стояв порожній масив із поміткою «дані
-  // поки навмисно відсутні» — через це картка не показувала нічого
-  // навіть тоді, коли заявки в базі вже були.
-  const { requests, workers, loading, failed, reload } = useMeasurementRequests();
-  const [showAll, setShowAll] = useState(false);
-  /** Для якої заявки зараз відкрито перелік робітників. */
-  const [assigningFor, setAssigningFor] = useState<number | null>(null);
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const [actionError, setActionError] = useState(false);
+  // Два списки: заміри й монтажі. Розводить їх сервер — заявка з
+  // розмірами створює installation_request замість measurement_request,
+  // тож те саме замовлення у двох списках опинитися не може.
+  //
+  // Стан кожного списку живе в самому RequestSection: спільний означав
+  // би, що вибір монтажу міняє те, що видно в замірах.
+  const measurements = useMeasurementRequests();
+  const installations = useInstallationRequests();
 
-  /** Одна дія на заявку: викликаємо й перечитуємо список. */
-  const act = async (id: number, path: string, body?: unknown) => {
-    setBusyId(id);
-    setActionError(false);
-    try {
-      await apiFetch(`/api/manager/orders/${id}/${path}`, {
-        method: "PATCH",
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      setAssigningFor(null);
-      reload();
-    } catch {
-      setActionError(true);
-    } finally {
-      setBusyId(null);
-    }
-  };
+  // Чи відкрите зараз вікно з переліком заявок — хоч у замірів, хоч у
+  // монтажів. Списки не знають один про одного, тому лічильник, а не
+  // прапорець: інакше закриття одного вікна «гасило» б стан другого.
+  const [openLists, setOpenLists] = useState(0);
+  const listOpen = openLists > 0;
+  const trackList = (open: boolean) => setOpenLists((count) => Math.max(0, count + (open ? 1 : -1)));
 
-  const avatar = (url: string | null, alt: string) =>
-    url ? (
-      <img className={styles.avatar} src={`${API_BASE}${url}`} alt={alt} loading="lazy" />
-    ) : (
-      // Заглушки iuser.svg у теці немає, тому беремо profile.svg — вона
-      // вже вживається як «людина» в навігації.
-      <span className={styles.avatar} aria-hidden="true">
-        <UserIcon className={styles.avatarIcon} />
-      </span>
-    );
-
-  /** На головній — лише кілька останніх; решта за кнопкою. */
-  const LATEST = 3;
-  const latest = requests.slice(0, LATEST);
+  const locale = language === "uk" ? "uk-UA" : "en-GB";
 
   const when = (value: string | null) =>
-    value ? new Date(value).toLocaleDateString(language === "uk" ? "uk-UA" : "en-GB") : null;
+    value ? new Date(value).toLocaleDateString(locale) : null;
 
-  const renderRequest = (request: ManagerRequest) => {
-    const name = request.customer_name ?? copy.requestsNoName;
-    const confirmed = request.status !== "new";
-    const working = busyId === request.id;
+  /** Коли заявку залишили: дата І час. Без часу дві заявки, що прийшли
+      того самого дня, у переліку не розрізняються ніяк. */
+  const stamp = (value: string | null) =>
+    value
+      ? new Date(value).toLocaleString(locale, {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
 
-    return (
-      <li key={request.id} className={styles.request}>
-        <div className={styles.requestHead}>
-          {avatar(request.customer_avatar, name)}
-          <div className={styles.requestWho}>
-            <p className={styles.requestName}>{name}</p>
-            {request.customer_phone && (
-              <a className={styles.requestPhone} href={`tel:${request.customer_phone.replace(/\s/g, "")}`}>
-                {request.customer_phone}
-              </a>
-            )}
-          </div>
-        </div>
+  // Числа для діаграми. Доти тут стояли самі null — три рівні сектори з
+  // «%» замість чисел, бо джерела не існувало взагалі.
+  const { stats } = useManagerStats();
 
-        <p className={styles.requestLine}>
-          <MarkerIcon className={styles.requestIcon} aria-hidden="true" />
-          <span>{request.address}</span>
-        </p>
+  /**
+   * Частки того показника, який зараз на екрані.
+   *
+   * Кожен показник — це співвідношення, а не одне число: кругова
+   * діаграма вміє показувати саме частки, і метрика без поділу лишила б
+   * її суцільним кругом.
+   *
+   * Поки статистика не приїхала, віддаємо один сектор без значення —
+   * StatsPie сам намалює заглушку й підпише «%».
+   */
+  const segmentsFor = (index: number): PieSegment[] => {
+    if (!stats) return [{ label: copy.metrics[index], value: null }];
 
-        <p className={styles.requestLine}>
-          <ClockIcon className={`${styles.requestIcon} ${styles.requestIconStroke}`} aria-hidden="true" />
-          <span>{when(request.scheduled_at) ?? copy.requestsNoDate}</span>
-        </p>
+    if (index === 0) {
+      // Категорій може не бути жодної — тоді порожній масив зламав би
+      // діаграму, бо ділити на нуль секторів нема чого.
+      return stats.products.length
+        ? stats.products
+        : [{ label: copy.metrics[0], value: null }];
+    }
 
-        {/* Крок 1 — підтвердження. Доки заявка «new», решта дій не має
-            сенсу: призначати робітника на непідтверджений замір рано. */}
-        {!confirmed ? (
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.actionPrimary}
-              disabled={working}
-              onClick={() => act(request.id, "confirm")}
-            >
-              {copy.actionConfirm}
-            </button>
-            <button type="button" className={styles.actionGhost} disabled={working}>
-              {copy.actionLater}
-            </button>
-          </div>
-        ) : (
-          <>
-            <p className={styles.confirmed}>{copy.actionConfirmed}</p>
+    if (index === 1) {
+      return [
+        { label: copy.statsRegistered, value: stats.customers.registered },
+        { label: copy.statsGuests, value: stats.customers.guests },
+      ];
+    }
 
-            {/* Крок 2 — робітник. */}
-            {request.worker_name ? (
-              <p className={styles.requestLine}>
-                <span className={styles.assigned}>{request.worker_name}</span>
-                <button
-                  type="button"
-                  className={styles.linkBtn}
-                  onClick={() => setAssigningFor(assigningFor === request.id ? null : request.id)}
-                >
-                  {copy.actionChangeWorker}
-                </button>
-              </p>
-            ) : (
-              <button
-                type="button"
-                className={styles.linkBtn}
-                onClick={() => setAssigningFor(assigningFor === request.id ? null : request.id)}
-              >
-                {copy.actionAssign}
-              </button>
-            )}
-
-            {assigningFor === request.id && (
-              <ul className={styles.workers}>
-                {workers.length === 0 && <li className={styles.workersEmpty}>{copy.workersEmpty}</li>}
-                {workers.map((worker) => (
-                  <li key={worker.id} className={styles.worker}>
-                    {avatar(worker.avatar_url, worker.full_name)}
-                    <span className={styles.workerName}>{worker.full_name}</span>
-                    <span className={worker.is_busy ? styles.workerBusy : styles.workerFree}>
-                      {worker.is_busy ? copy.workerBusy : copy.workerFree}
-                    </span>
-                    <button
-                      type="button"
-                      className={styles.linkBtn}
-                      disabled={working}
-                      onClick={() => act(request.id, "worker", { employee_id: worker.id })}
-                    >
-                      {copy.actionAssign}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {/* Крок 3 — спосіб оплати. Обирає менеджер; клієнт бачить
-                результат у своєму замовленні. */}
-            <div className={styles.payment}>
-              <span className={styles.paymentLabel}>{copy.paymentTitle}</span>
-              {([
-                ["cash", copy.paymentCash],
-                ["liqpay", copy.paymentOnline],
-              ] as const).map(([system, label]) => (
-                <button
-                  key={system}
-                  type="button"
-                  className={`${styles.payBtn} ${request.payment_system === system ? styles.payActive : ""}`}
-                  disabled={working}
-                  aria-pressed={request.payment_system === system}
-                  onClick={() => act(request.id, "payment", { payment_system: system })}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
-        {actionError && busyId === null && <p className={styles.requestsStatus}>{copy.actionFailed}</p>}
-      </li>
-    );
+    return [
+      { label: copy.statsMeasurements, value: stats.requests.measurements },
+      { label: copy.statsInstallations, value: stats.requests.installations },
+    ];
   };
-
-  // Даних ще немає, тому всі значення null — діаграма сама покаже рівні
-  // сектори з «%» замість чисел
-  const segments = copy.metrics.map((label) => ({ label, value: null }));
 
   return (
     <div className={styles.page}>
@@ -229,110 +127,114 @@ export default function ManagerHome() {
         </h1>
       </header>
 
-      {/* Персонаж живе всередині картки замовлень: він тут не прикраса, а
-          сам порожній стан. Щойно з'явиться перше замовлення, список
-          займе його місце — тримати обидва не потрібно, бо порожній стан
-          на те й порожній. */}
-      <section className={styles.card}>
-        <p className={styles.cardHint}>
-          <ClockIcon className={`${styles.cardIcon} ${styles.cardIconStroke}`} aria-hidden="true" />
-          {requests.length > 0 ? copy.requestsTitle : copy.ordersEmpty}
-        </p>
+      {/* Персонаж живе всередині картки замірів: він тут не прикраса, а
+          сам порожній стан. Другому списку його НЕ передаємо — двоє
+          однакових персонажів поспіль читаються як помилка верстки. */}
+      <RequestSection
+        {...measurements}
+        copy={copy}
+        icon={MeasurementIcon}
+        showAllLabel={copy.requestsShowAll}
+        allTitle={copy.requestsAllTitle}
+        emptyLabel={copy.ordersEmpty}
+        when={when}
+        stamp={stamp}
+        character
+        onOpenChange={trackList}
+      />
 
-        {loading && <p className={styles.requestsStatus}>{copy.requestsLoading}</p>}
-        {!loading && failed && <p className={styles.requestsStatus}>{copy.requestsFailed}</p>}
+      <RequestSection
+        {...installations}
+        copy={copy}
+        icon={InstallerIcon}
+        showAllLabel={copy.installationsShowAll}
+        allTitle={copy.installationsAllTitle}
+        emptyLabel={copy.installationsEmpty}
+        when={when}
+        stamp={stamp}
+        onOpenChange={trackList}
+      />
 
-        {/* Персонаж — це і є порожній стан картки: щойно з'являється
-            перша заявка, список займає його місце. */}
-        {!loading && !failed && requests.length === 0 && (
-          <div className={styles.character}>
-            <ManagerCharacter width={260} height={214} />
-          </div>
-        )}
+      {/* Статистика — слайдер, а не одна картка зі списком збоку.
+          Кожен показник має власну картку: доти три назви стояли
+          стовпчиком поруч із однією діаграмою, і незрозуміло було, чи
+          діаграма показує обраний показник, чи всі три відразу. */}
+      <p className={styles.statsHead}>
+        <ChartIcon className={styles.cardIcon} aria-hidden="true" />
+        {copy.statsTitle}
+      </p>
 
-        {!loading && !failed && requests.length > 0 && (
-          <>
-            <ul className={styles.requests}>{latest.map(renderRequest)}</ul>
-
-            {requests.length > LATEST && (
-              <button type="button" className={styles.showAll} onClick={() => setShowAll(true)}>
-                <ListIcon className={styles.showAllIcon} aria-hidden="true" />
-                <span>{copy.requestsShowAll}</span>
-                {/* Кількість — значком збоку, а не в дужках у рядку:
-                    так вона читається як позначка, а не як частина
-                    назви кнопки. */}
-                <span className={styles.showAllCount}>{requests.length}</span>
-              </button>
-            )}
-          </>
-        )}
-      </section>
-
-      {/* Вікно з усіма заявками. Висота не задана: воно росте від
-          кількості заявок і впирається в межу екрана, а далі
-          прокручується всередині себе. */}
-      {showAll && (
+      <div className={styles.statsViewport}>
+        {/* Доріжка їде цілком, картки лишаються на місці одна відносно
+            одної — тому перехід плавний, а не перемальовування. */}
         <div
-          className={styles.allOverlay}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setShowAll(false);
-          }}
+          className={styles.statsTrack}
+          style={{ transform: `translateX(-${activeMetric * 100}%)` }}
         >
-          <div className={styles.allCard} role="dialog" aria-modal="true" aria-label={copy.requestsAllTitle}>
-            <header className={styles.allHead}>
-              <h2 className={styles.allTitle}>{copy.requestsAllTitle}</h2>
-              <button type="button" className={styles.allClose} onClick={() => setShowAll(false)}>
-                {copy.requestsClose}
-              </button>
-            </header>
-            <ul className={`${styles.requests} ${styles.allList}`}>{requests.map(renderRequest)}</ul>
-          </div>
+          {copy.metrics.map((metric, index) => {
+            const current = index === activeMetric;
+            const slices = segmentsFor(index);
+            // Підпис «Даних поки немає» показуємо лише тоді, коли їх і
+            // справді немає: діаграма з нулями малює ту саму заглушку,
+            // що й до появи API, і без підпису це виглядало б як факт.
+            const hasData = slices.some((slice) => (slice.value ?? 0) > 0);
+            return (
+              <section
+                key={metric}
+                className={`${styles.card} ${styles.statsSlide}`}
+                // Приховані картки лишаються в доріжці, але з екрана їх
+                // треба прибрати повністю: інакше читалка озвучує три
+                // показники поспіль, а Tab заходить у невидиме.
+                aria-hidden={!current}
+                inert={!current ? true : undefined}
+              >
+                <h3 className={styles.statsMetric}>{metric}</h3>
+                <div className={styles.chartWrap}>
+                  <StatsPie segments={slices} size={200} />
+                  {hasData ? (
+                    <ul className={styles.legend}>
+                      {slices.map((slice, sliceIndex) => (
+                        <li key={slice.label} className={styles.legendItem}>
+                          {/* Насиченість позначки бере ту саму функцію,
+                              що й сектор, — інакше легенда розійшлася б
+                              із діаграмою з першої ж правки. */}
+                          <span
+                            className={styles.legendDot}
+                            style={{ opacity: sliceOpacity(sliceIndex) }}
+                            aria-hidden="true"
+                          />
+                          <span className={styles.legendLabel}>{slice.label}</span>
+                          <span className={styles.legendValue}>{slice.value}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className={styles.noData}>{copy.noData}</p>
+                  )}
+                </div>
+              </section>
+            );
+          })}
         </div>
+      </div>
+
+      {/* Крапки ховаємо, поки відкрито вікно з переліком: тло в нього
+          напівпрозоре, і вони просвічували крізь нього так, ніби
+          належать самому вікну. */}
+      {!listOpen && (
+        <nav className={styles.pager} aria-label={copy.metricPagerLabel}>
+          {copy.metrics.map((metric, index) => (
+            <button
+              key={metric}
+              type="button"
+              className={`${styles.dot} ${index === activeMetric ? styles.dotActive : ""}`}
+              onClick={() => setActiveMetric(index)}
+              aria-current={index === activeMetric ? "true" : undefined}
+              aria-label={`${copy.metricPagerLabel} ${index + 1}: ${metric}`}
+            />
+          ))}
+        </nav>
       )}
-
-      <section className={styles.card}>
-        <p className={styles.cardHint}>
-          <ChartIcon className={styles.cardIcon} aria-hidden="true" />
-          {copy.statsTitle}
-        </p>
-
-        <div className={styles.statsBody}>
-          {/* Список і крапки показують те саме: список називає показники,
-              крапки перемикають, який із них малює діаграма */}
-          <ol className={styles.metricList}>
-            {copy.metrics.map((metric, index) => (
-              <li key={metric}>
-                <button
-                  type="button"
-                  className={`${styles.metricItem} ${index === activeMetric ? styles.metricActive : ""}`}
-                  onClick={() => setActiveMetric(index)}
-                  aria-current={index === activeMetric ? "true" : undefined}
-                >
-                  {metric}
-                </button>
-              </li>
-            ))}
-          </ol>
-
-          <div className={styles.chartWrap}>
-            <StatsPie segments={segments} />
-            <p className={styles.noData}>{copy.noData}</p>
-          </div>
-        </div>
-      </section>
-
-      <nav className={styles.pager} aria-label={copy.metricPagerLabel}>
-        {copy.metrics.map((metric, index) => (
-          <button
-            key={metric}
-            type="button"
-            className={`${styles.dot} ${index === activeMetric ? styles.dotActive : ""}`}
-            onClick={() => setActiveMetric(index)}
-            aria-current={index === activeMetric ? "true" : undefined}
-            aria-label={`${copy.metricPagerLabel} ${index + 1}: ${metric}`}
-          />
-        ))}
-      </nav>
     </div>
   );
 }

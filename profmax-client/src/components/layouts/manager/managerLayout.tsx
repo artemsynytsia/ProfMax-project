@@ -13,7 +13,7 @@ import SearchBox from "../customer/SearchBox";
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
 import UpdateIcon from "../../../assets/icons/update.svg?react";
-import NotificationIcon from "../../../assets/icons/notification.svg?react";
+import NotificationsMenu from "../../shared/NotificationsMenu";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
 import ChatActiveIcon from "../../../assets/icons/chat-active.svg?react";
 // У менеджера власна іконка кабінету: worker, а не загальний профіль
@@ -99,15 +99,19 @@ function ManagerLayout() {
               На телефоні підписи вже дає нижня навігація, тому там ця
               секція ховається цілком. */}
           <div className={shared.rightSection}>
-            <button
-              className={shared.navItem}
-              type="button"
-              disabled
-              title={`${copy.notifications} — ${copy.comingSoon}`}
-            >
-              <NotificationIcon className={shared.svgIcon} />
-              <span className={shared.navLabel}>{copy.notifications}</span>
-            </button>
+            {/* Кнопка стояла disabled із підписом «скоро», хоча
+                показувати їй було що: NotificationContext веде історію
+                з першого дня, просто її ніде не було видно. */}
+            <NotificationsMenu
+              copy={{
+                title: copy.notifications,
+                empty: copy.notificationsEmpty,
+                clear: copy.notificationsClear,
+              }}
+              triggerClassName={shared.navItem}
+              iconClassName={shared.svgIcon}
+              labelClassName={shared.navLabel}
+            />
 
             <NavLink to="/chat" className={shared.navItem}>
               {({ isActive }) => (
@@ -155,16 +159,16 @@ function ManagerLayout() {
           Той самий приклад, що й у клієнта; різниця лише в тому, що
           замість кошика тут сповіщення. */}
       <nav className={shared.bottomNav} aria-label={copy.navigation}>
-        <button
-          type="button"
-          className={shared.bottomNavItem}
-          disabled
-          aria-label={copy.notifications}
-          title={`${copy.notifications} — ${copy.comingSoon}`}
-        >
-          <NotificationIcon className={shared.svgIcon} />
-          <span className={shared.bottomNavLabel}>{copy.notifications}</span>
-        </button>
+        <NotificationsMenu
+          copy={{
+            title: copy.notifications,
+            empty: copy.notificationsEmpty,
+            clear: copy.notificationsClear,
+          }}
+          triggerClassName={shared.bottomNavItem}
+          iconClassName={shared.svgIcon}
+          labelClassName={shared.bottomNavLabel}
+        />
 
         <NavLink
           to="/chat"

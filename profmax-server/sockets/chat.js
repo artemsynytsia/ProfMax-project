@@ -79,6 +79,30 @@ function emitMessageDeleted(io, thread, messageId) {
   }
 }
 
+// ─── Нова заявка — усім менеджерам ────────────────────────────────────
+//
+// Push і сокет тут не дублюють одне одного, а доповнюють: push будить
+// того, хто застосунок закрив, сокет оновлює того, хто дивиться в
+// панель просто зараз. Без сокета менеджер із відкритою панеллю
+// дізнавався б про заявку лише перезавантаживши сторінку — а це саме
+// той випадок, коли реакція потрібна за секунди.
+//
+// Кімната 'role:manager' уже існує для чату, і заявку беруть так само,
+// як розмову: хто перший відкрив, той і веде.
+function emitRequestCreated(io, payload) {
+  if (!io) return;
+  io.to('role:manager').emit('request:new', payload);
+}
+
+// ─── Зміна в заявці — її клієнтові ────────────────────────────────────
+//
+// Адресат тут конкретна людина, а не роль: підтвердження заміру
+// стосується того, хто його замовив, і більше нікого.
+function emitRequestUpdated(io, customerId, payload) {
+  if (!io || !customerId) return;
+  io.to(userRoom('customer', customerId)).emit('request:updated', payload);
+}
+
 // Чи є хоч одна відкрита вкладка цього користувача?
 // Використовуємо, щоб не надсилати push тому, хто й так бачить чат.
 async function isUserOnline(io, role, userId) {
@@ -91,6 +115,8 @@ module.exports = {
   emitNewMessage,
   emitMessageUpdated,
   emitMessageDeleted,
+  emitRequestCreated,
+  emitRequestUpdated,
   isUserOnline,
   userRoom,
 };

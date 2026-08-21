@@ -7,8 +7,10 @@ const jwt    = require('jsonwebtoken');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const { normalizeItems } = require('./orderItems');
+const { normalizeSize, INVALID_SIZE } = require('./openingSize');
 const { sendToManagers } = require('../push');
-const { measurementCreated } = require('../pushPayloads');
+const { emitRequestCreated } = require('../sockets/chat');
+const { measurementCreated, installationCreated } = require('../pushPayloads');
 
 // Допоміжна функція для встановлення куки гостю (копіюємо з auth.js)
 const setTokenCookie = (res, payload) => {
@@ -170,6 +172,16 @@ router.post('/measurement', async (req, res, next) => {
     await client.query('BEGIN');
 
     const { first_name, phone, address, scheduled_at, notes } = req.body;
+
+    // Розміри з кроку «Знаєте розміри?». Обидва або жодного: одна
+    // сторона — це не розмір, а недописане поле, і монтажник за ним
+    // нічого не замовить.
+    const size = normalizeSize(req.body);
+    if (size === INVALID_SIZE) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Вкажіть і ширину, і висоту в міліметрах' });
+    }
+
     if (!address) {
       // ROLLBACK тут не формальність: транзакція вже відкрита рядком
       // вище, і повернення без неї віддавало б у пул зʼєднання з
@@ -236,6 +248,16 @@ router.post('/measurement', async (req, res, next) => {
         if (data.status === 'OK') {
           lat = data.results[0].geometry.location.lat;
           lng = data.results[0].geometry.location.lng;
+        } else {
+          // Відмову Google віддає зі СТАТУСОМ 200 і полем status у тілі,
+          // тому catch нижче її не бачить. Саме через це заявки місяцями
+          // лягали без координат мовчки: ключ на місці, виклик проходить,
+          // а в базі null. Найчастіша причина — REQUEST_DENIED через
+          // вимкнений білінг у проєкті Google Cloud.
+          console.warn(
+            `Геокодування відхилено: ${data.status}`,
+            data.error_message ? `— ${data.error_message}` : '',
+          );
         }
       } catch (e) {
         console.warn('Геокодування не вдалося:', e.message);
@@ -294,14 +316,38 @@ router.post('/measurement', async (req, res, next) => {
       }
     }
 
-    // 5. СТВОРЕННЯ ЗАЯВКИ НА ЗАМІР
-    const { rows: measurementRows } = await client.query(
-      `INSERT INTO measurement_request
-          (customer_id, order_id, address, scheduled_at, notes, lat, lng)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, status, address, lat, lng`,
-      [customerId, orderId, address, scheduled_at || null, notes, lat, lng]
-    );
+    // 5. СТВОРЕННЯ ЗАЯВКИ — ЗАМІР АБО ВІДРАЗУ МОНТАЖ
+    //
+    // Розміри, вказані клієнтом, міняють суть заявки: їхати міряти вже
+    // нема чого, потрібен монтаж. Тому це РОЗВИЛКА, а не другий запис —
+    // інакше та сама адреса стояла б одночасно у двох списках панелі, і
+    // менеджер вважав би це двома різними заявками.
+    //
+    // installation_request досі не створював ніхто, хоча routes/prices.js
+    // і routes/stats.js уже писали в неї. Колонки під розміри, lat/lng і
+    // completed_at додає міграція 005.
+    let measurement = null;
+    let installation = null;
+
+    if (size) {
+      const { rows } = await client.query(
+        `INSERT INTO installation_request
+            (customer_id, order_id, address, scheduled_at, notes, lat, lng, width_mm, height_mm)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING id, status, address, lat, lng, width_mm, height_mm`,
+        [customerId, orderId, address, scheduled_at || null, notes, lat, lng, size.width, size.height]
+      );
+      installation = rows[0];
+    } else {
+      const { rows } = await client.query(
+        `INSERT INTO measurement_request
+            (customer_id, order_id, address, scheduled_at, notes, lat, lng)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING id, status, address, lat, lng`,
+        [customerId, orderId, address, scheduled_at || null, notes, lat, lng]
+      );
+      measurement = rows[0];
+    }
 
     await client.query('COMMIT');
 
@@ -315,12 +361,30 @@ router.post('/measurement', async (req, res, next) => {
     // sendToManagers ковтає сама — тут лишається тільки страховка на
     // випадок, якщо кине щось несподіване.
     sendToManagers(
-      measurementCreated({
-        customerName,
-        address,
-        itemsCount: total > 0 ? items.length : 0,
-      }),
+      size
+        ? installationCreated({ customerName, address, ...size })
+        : measurementCreated({
+            customerName,
+            address,
+            itemsCount: total > 0 ? items.length : 0,
+          }),
     ).catch((err) => console.error('❌ Сповіщення про заявку не пішло:', err.message));
+
+    // 5.2 ТЕ САМЕ СОКЕТОМ — ДЛЯ ВІДКРИТОЇ ПАНЕЛІ
+    //
+    // Push доходить до закритого браузера, але менеджера з відкритою
+    // панеллю він не рятує: список заявок статичний, і нова заявка
+    // з'явилася б у ньому лише після перезавантаження сторінки. Сокет
+    // закриває саме цю дірку.
+    //
+    // Текст сповіщення складає КЛІЄНТ, а не сервер: він знає мову
+    // інтерфейсу, а сервер — ні.
+    emitRequestCreated(req.app.get('io'), {
+      kind: size ? 'installation' : 'measurement',
+      orderId,
+      customerName,
+      address,
+    });
 
     // 6. МАГІЯ: ВИДАЄМО КУКУ ГОСТЮ, ЩОБ ВІН ОДРАЗУ ЗМІГ ЧАТИТИСЯ
     // Видаємо токен, навіть якщо це старий гість або новий (якщо у нього не було активного токена)
@@ -336,7 +400,9 @@ router.post('/measurement', async (req, res, next) => {
       // несподіванкою в картці замовлення.
       items_added: total > 0 ? items.length : 0,
       total_amount: total,
-      measurement: measurementRows[0],
+      // Одне з двох завжди null: клієнт лишив або замір, або монтаж.
+      measurement,
+      installation,
       suggest_registration: !token // прапорець для фронтенду: якщо true — показуємо форму "Зберегти акаунт"
     });
 

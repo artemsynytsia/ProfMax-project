@@ -1,0 +1,469 @@
+/* ============================================================
+   RequestCard.module.css — картка заявки на замір
+
+   Токени свої, як і в решті модулів проєкту: глобального набору немає.
+   ============================================================ */
+
+.card {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 24px;
+  color: var(--text);
+}
+
+:global(:root[data-theme='dark']) .card {
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+}
+
+/* ── Шапка ── */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.avatarSmall {
+  width: 34px;
+  height: 34px;
+}
+
+.avatarIcon {
+  width: 22px;
+  height: 22px;
+}
+
+/* Ім'я замовника бере колір тексту теми. Доти воно лишалося темним і в
+   темній темі просто зникало на темній картці. */
+.name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.phoneIcon {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+/* ── Тіло: карта ліворуч, дані праворуч ── */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 28px;
+  padding-top: 20px;
+}
+
+.map {
+  height: 220px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.mapEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.lineIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+/* clock.svg малюється штрихом і має власний зашитий колір. */
+.lineIconStroke [stroke='black'] {
+  stroke: var(--muted);
+}
+
+.confirmed {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  color: var(--accent);
+}
+
+/* ── Дії ──
+   Кнопки-пігулки замість підкресленого тексту: підкреслення читалося як
+   посилання, хоча це дії, і виглядало чужим серед решти кнопок. */
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.primary,
+.ghost {
+  /* inline-flex, бо в кнопках-поповерах поруч із текстом стоїть
+     стрілка: у звичайної кнопки вона з'їжджала б із базової лінії. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 11px 28px;
+  border-radius: 999px;
+  background: transparent;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Стрілка як у «Всіх характеристиках» товару: та сама chevron.svg й той
+   самий розворот на 180°, коли поповер відкрито. Обидві кнопки роблять
+   одне й те саме, тож і виглядати мають однаково — без неї натиснути її
+   ніщо не запрошувало. */
+.chevron {
+  width: 14px;
+  height: 9px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  transition: transform 0.2s ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.primary {
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.ghost {
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+}
+
+.primary:disabled,
+.ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--btn-text);
+  }
+
+  .ghost:hover:not(:disabled) {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+}
+
+/* ── Спосіб оплати ── */
+.payment {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.paymentLabel {
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.payBtn {
+  padding: 8px 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.payBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.payActive {
+  border-color: var(--accent);
+  background: rgba(59, 74, 63, 0.08);
+  color: var(--text);
+}
+
+:global(:root[data-theme='dark']) .payActive {
+  background: rgba(124, 166, 132, 0.16);
+}
+
+/* ── Попап робітників ──
+   Стилі ті самі, що в попапа характеристик товару: портал у body,
+   фіксовані координати, м'яка тінь і коротка поява. */
+.picker {
+  position: fixed;
+  z-index: 60;
+  padding: 16px;
+  background: var(--surface, #ffffff);
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(26, 18, 8, 0.16);
+  animation: pickerPop 0.18s ease;
+}
+
+:global(:root[data-theme='dark']) .picker {
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+  background: #242526;
+  color: #e8e6e1;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+@keyframes pickerPop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker { animation: none; }
+}
+
+.pickerTitle {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border, #ede8e0);
+  text-align: center;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  color: var(--text, #2c2a26);
+}
+
+.pickerList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.pickerItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+}
+
+.pickerName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Зайнятість — стан, а не помилка, тому не червона. */
+.busy {
+  color: var(--accent-secondary, #c8a96e);
+  white-space: nowrap;
+}
+
+.free {
+  color: var(--muted, #6b6760);
+  white-space: nowrap;
+}
+
+.pickBtn {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--accent, #3b4a3f);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent, #3b4a3f);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.pickBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pickerEmpty,
+.pickerHint {
+  margin: 12px 0 0;
+  text-align: center;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted, #6b6760);
+}
+
+/* ── Мобільні ── */
+@media (max-width: 720px) {
+  .card {
+    padding: 16px;
+  }
+
+  /* Карта над даними: поруч вони не вміщаються, і карта стискалася до
+     смужки, на якій нічого не видно. */
+  .body {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .map {
+    height: 180px;
+  }
+
+  .head {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .name {
+    font-size: 20px;
+  }
+
+  .phone {
+    font-size: 15px;
+  }
+
+  .line {
+    font-size: 15px;
+  }
+}
+
+/* ── Вибір оплати в попапі ── */
+.payOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text, #2c2a26);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.payOption:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.payOptionActive {
+  border-color: var(--accent, #3b4a3f);
+  background: rgba(59, 74, 63, 0.08);
+}
+
+:global(:root[data-theme='dark']) .payOptionActive {
+  background: rgba(124, 166, 132, 0.16);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .payOption:hover:not(:disabled) {
+    background: var(--surface-muted, #f9f7f4);
+  }
+}
+
+.payIcon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--muted, #6b6760);
+}
+
+/* Кнопка вибору показує обране разом з іконкою, тому їй потрібен рядок. */
+.payment .ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

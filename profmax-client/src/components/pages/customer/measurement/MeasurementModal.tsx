@@ -12,26 +12,39 @@ import ClearIcon from '../../../../assets/icons/clear.svg?react';
 import EditIcon from '../../../../assets/icons/edit.svg?react';
 
 // ============================================================
-//  MeasurementModal — заявка на замір у три кроки
+//  MeasurementModal — заявка на замір у чотири кроки
 //
 //  Кроки, а не одна довга форма: людина натискає «Заявка на замір» із
 //  головної, ще нічого про нас не знаючи, і сім полів одразу читаються
-//  як анкета. Три коротких питання поспіль на це не схожі.
+//  як анкета. Чотири коротких питання поспіль на це не схожі.
 //
 //  Порядок питань не випадковий. Спершу телефон — це єдине, без чого
-//  заявка не має сенсу взагалі. Потім адреса. Товар останній і
+//  заявка не має сенсу взагалі. Потім адреса. Товар третій і
 //  НЕОБОВʼЯЗКОВИЙ: менеджер однаково прив'язує позиції зі свого боку,
 //  тому змушувати клієнта обирати двері до розмови із замірником —
-//  означає втрачати заявки на третьому кроці.
+//  означає втрачати заявки посеред форми.
+//
+//  Останній крок — розміри, і він міняє СУТЬ заявки, а не доповнює її.
+//  Хто знає розміри, тому замір уже не потрібен: сервер створює запис у
+//  installation_request замість measurement_request, і заявка з'являється
+//  в іншому списку панелі менеджера. Тому крок і стоїть у кінці — до
+//  нього людина вже назвалася й лишила адресу, тож навіть «Пропустити»
+//  дає повноцінну заявку.
 //
 //  Введене НЕ втрачається при русі назад: усі поля живуть у стані
 //  вікна, а не кроку.
 // ============================================================
 
-const TOTAL_STEPS = 3;
+const TOTAL_STEPS = 4;
 
 /** Мінімум цифр у номері: без коду країни це вже 9. */
 const PHONE_MIN_DIGITS = 9;
+
+/** Межі сторони в міліметрах. Мусять збігатися з routes/openingSize.js:
+    сервер відхилить те, що не вклалося, і людина побачить сухе «не
+    вдалося надіслати» замість пояснення. */
+const SIZE_MIN_MM = 300;
+const SIZE_MAX_MM = 10000;
 
 interface Props {
   open: boolean;
@@ -52,11 +65,17 @@ export default function MeasurementModal({ open, onClose }: Props) {
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [chosen, setChosen] = useState<Chosen[]>([]);
+  const [width, setWidth] = useState('');
+  const [height, setHeight] = useState('');
 
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
+  // Куди пішла заявка — у заміри чи в монтаж. Потрібно лише для тексту
+  // підтвердження: обіцяти замірника тому, хто розміри вже назвав, —
+  // означає з першого ж екрана суперечити самому собі.
+  const [asInstallation, setAsInstallation] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
@@ -73,10 +92,13 @@ export default function MeasurementModal({ open, onClose }: Props) {
     setPhone('');
     setAddress('');
     setChosen([]);
+    setWidth('');
+    setHeight('');
     setQuery('');
     setError(null);
     setSending(false);
     setDone(false);
+    setAsInstallation(false);
   }, [open]);
 
   // Фокус на перше поле кроку — щоб можна було одразу друкувати.
@@ -106,6 +128,21 @@ export default function MeasurementModal({ open, onClose }: Props) {
 
   const digits = phone.replace(/\D/g, '');
 
+  /** Одна сторона в міліметрах; null — поле порожнє або не число. */
+  const side = (value: string): number | null => {
+    // «1 200» з пробілом люди пишуть постійно — це не помилка введення.
+    const clean = value.replace(/\s/g, '');
+    if (!/^\d+$/.test(clean)) return null;
+    const mm = Number(clean);
+    return mm >= SIZE_MIN_MM && mm <= SIZE_MAX_MM ? mm : null;
+  };
+
+  // Крок вважається заповненим щойно в БУДЬ-ЯКОМУ з полів щось є: саме
+  // це, а не правильність числа, міняє підпис кнопки з «Пропустити» на
+  // «Надіслати заявку». Інакше кнопка мовчки лишалася б «Пропустити»
+  // над заповненими полями, і натиснути її означало б викинути введене.
+  const sizeTouched = width.trim() !== '' || height.trim() !== '';
+
   /** Чого бракує на поточному кроці; null — можна йти далі. */
   const problem = (): string | null => {
     if (step === 1) {
@@ -114,12 +151,25 @@ export default function MeasurementModal({ open, onClose }: Props) {
       if (digits.length < PHONE_MIN_DIGITS) return copy.phoneInvalid;
     }
     if (step === 2 && !address.trim()) return copy.addressRequired;
+    if (step === 4 && sizeTouched) {
+      // Порожнє поле й помилку в числі розрізняємо навмисно: перше
+      // означає «ви не дописали», друге — «так розміри не пишуть».
+      if (!width.trim() || !height.trim()) return copy.sizeIncomplete;
+      if (side(width) === null || side(height) === null) return copy.sizeRange;
+    }
     return null;
   };
 
   const submit = async () => {
     setSending(true);
     setError(null);
+
+    // Розміри йдуть на сервер, лише коли обидві сторони придатні. До
+    // цього місця їх уже перевірив problem(), тож тут це не друга
+    // перевірка, а перетворення: сервер чекає числа, а не текст поля.
+    const mm = { width: side(width), height: side(height) };
+    const withSize = mm.width !== null && mm.height !== null;
+
     try {
       await apiFetch('/api/orders/measurement', {
         method: 'POST',
@@ -132,6 +182,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
             product_id: item.product.id,
             quantity: item.quantity,
           })),
+          ...(withSize ? { width_mm: mm.width, height_mm: mm.height } : {}),
         }),
       });
       // Гість щойно отримав куку від сервера — без цього виклику
@@ -145,6 +196,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
       // з'являвся жодного разу.
       markOrderPlaced();
 
+      setAsInstallation(withSize);
       setDone(true);
     } catch {
       setError(copy.failed);
@@ -205,7 +257,9 @@ export default function MeasurementModal({ open, onClose }: Props) {
         {done ? (
           <div className={styles.body}>
             <h3 className={styles.question}>{copy.doneTitle}</h3>
-            <p className={styles.hint}>{copy.doneText}</p>
+            <p className={styles.hint}>
+              {asInstallation ? copy.doneTextInstallation : copy.doneText}
+            </p>
           </div>
         ) : (
           <>
@@ -328,6 +382,47 @@ export default function MeasurementModal({ open, onClose }: Props) {
                 </>
               )}
 
+              {step === 4 && (
+                <>
+                  <h3 className={styles.question}>{copy.sizesTitle}</h3>
+                  <p className={styles.hint}>{copy.sizesHint}</p>
+
+                  <div className={styles.sizes}>
+                    <label className={`${styles.field} ${styles.sizeField}`}>
+                      <span className={styles.label}>
+                        <EditIcon className={styles.labelIcon} aria-hidden="true" />
+                        {copy.widthLabel}
+                      </span>
+                      <input
+                        ref={firstFieldRef}
+                        className={`${styles.input} ${styles.sizeInput}`}
+                        // inputMode, а не type="number": лічильник зі
+                        // стрілками в полі розміру нікому не потрібен, а
+                        // цифрову клавіатуру на телефоні дає й так.
+                        inputMode="numeric"
+                        value={width}
+                        placeholder={copy.widthPlaceholder}
+                        onChange={(e) => setWidth(e.target.value)}
+                      />
+                    </label>
+
+                    <label className={`${styles.field} ${styles.sizeField}`}>
+                      <span className={styles.label}>
+                        <EditIcon className={styles.labelIcon} aria-hidden="true" />
+                        {copy.heightLabel}
+                      </span>
+                      <input
+                        className={`${styles.input} ${styles.sizeInput}`}
+                        inputMode="numeric"
+                        value={height}
+                        placeholder={copy.heightPlaceholder}
+                        onChange={(e) => setHeight(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                </>
+              )}
+
               {error && <p className={styles.error} role="alert">{error}</p>}
             </div>
           </>
@@ -343,8 +438,16 @@ export default function MeasurementModal({ open, onClose }: Props) {
               <button type="button" className={styles.secondary} onClick={goBack} disabled={sending}>
                 {copy.back}
               </button>
+              {/* Права кнопка на останньому кроці називає те, що станеться
+                  насправді: поки поля розмірів порожні — «Пропустити», а
+                  щойно в них щось написали — «Надіслати заявку». Третьої
+                  кнопки не з'являється: підпис міняється, місце ні. */}
               <button type="button" className={styles.primary} onClick={goNext} disabled={sending}>
-                {sending ? copy.sending : step < TOTAL_STEPS ? copy.next : copy.submit}
+                {sending
+                  ? copy.sending
+                  : step < TOTAL_STEPS
+                    ? copy.next
+                    : sizeTouched ? copy.submit : copy.skip}
               </button>
             </>
           )}

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { measurementCreated } = require('./pushPayloads');
+const { measurementCreated, installationCreated } = require('./pushPayloads');
 
 test('у сповіщенні видно, хто залишив заявку і куди їхати', () => {
   const p = measurementCreated({ customerName: 'Вася Петров', address: 'вул. Головна, 100', itemsCount: 0 });
@@ -48,4 +48,30 @@ test('заявка й чат мають різні мітки — інакше �
   const p = measurementCreated({ customerName: 'Вася', address: 'вул. Головна' });
   assert.ok(p.tag, 'у заявки немає мітки');
   assert.notEqual(p.tag, 'profmax-chat');
+});
+
+test('монтаж і замір мають різні заголовки — інакше менеджер поїде міряти дарма', () => {
+  const монтаж = installationCreated({ customerName: 'Вася', address: 'вул. Головна', width: 1200, height: 1400 });
+  const замір = measurementCreated({ customerName: 'Вася', address: 'вул. Головна' });
+  assert.match(монтаж.title, /монтаж/i);
+  assert.notEqual(монтаж.title, замір.title);
+});
+
+test('монтаж і замір мають різні мітки — інакше одне сповіщення затирає інше', () => {
+  const монтаж = installationCreated({ customerName: 'Вася', address: 'вул. Головна', width: 1200, height: 1400 });
+  const замір = measurementCreated({ customerName: 'Вася', address: 'вул. Головна' });
+  assert.notEqual(монтаж.tag, замір.tag);
+  assert.notEqual(монтаж.tag, 'profmax-chat');
+});
+
+test('у сповіщенні про монтаж видно розміри — саме вони пояснюють, чому їхати міряти не треба', () => {
+  const p = installationCreated({ customerName: 'Вася', address: 'вул. Головна', width: 1200, height: 1400 });
+  assert.ok(p.body.includes('1200'), `немає ширини: ${p.body}`);
+  assert.ok(p.body.includes('1400'), `немає висоти: ${p.body}`);
+});
+
+test('монтаж без розмірів не лишає обірваного речення', () => {
+  const p = installationCreated({ customerName: 'Вася', address: 'вул. Головна' });
+  assert.equal(/[·,]\s*$/.test(p.body), false, `текст обривається: «${p.body}»`);
+  assert.ok(p.body.length <= 120);
 });

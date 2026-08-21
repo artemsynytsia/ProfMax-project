@@ -21,6 +21,13 @@ export interface ManagerCopy {
   requestsShowAll: string;
   /** Заголовок вікна з усіма заявками. */
   requestsAllTitle: string;
+
+  /** Другий список — заявки на монтаж. Решта надписів спільна із
+      замірами: обидва списки малює той самий RequestSection. */
+  installationsShowAll: string;
+  installationsAllTitle: string;
+  installationsEmpty: string;
+
   requestsClose: string;
   requestsLoading: string;
   requestsFailed: string;
@@ -42,6 +49,11 @@ export interface ManagerCopy {
   paymentCash: string;
   paymentOnline: string;
   actionFailed: string;
+  workersHint: string;
+  mapUnavailable: string;
+  mapNoPoint: string;
+  requestsPickOne: string;
+  paymentChoose: string;
   statsTitle: string;
 
   /** Підписи трьох показників — і в списку, і під діаграмою. */
@@ -50,8 +62,18 @@ export interface ManagerCopy {
   metricPagerLabel: string;
   noData: string;
 
+  /** Частки діаграми. Ярлики категорій товару приходять із бази — ці
+      називає інтерфейс, бо мову знає тільки він. */
+  statsRegistered: string;
+  statsGuests: string;
+  statsMeasurements: string;
+  statsInstallations: string;
+
   uploadPrices: string;
   notifications: string;
+  /** Поповер сповіщень у шапці. */
+  notificationsEmpty: string;
+  notificationsClear: string;
   search: string;
   chat: string;
   account: string;
@@ -110,6 +132,11 @@ export const MANAGER_COPY = {
     requestsTitle: "Останні заявки на замір",
     requestsShowAll: "Показати всі заміри",
     requestsAllTitle: "Усі заміри",
+
+    installationsShowAll: "Показати всі монтажі",
+    installationsAllTitle: "Усі монтажі",
+    installationsEmpty: "Тут будуть заявки клієнтів, які вже знають розміри",
+
     requestsClose: "Закрити",
     requestsLoading: "Завантажуємо заявки…",
     requestsFailed: "Не вдалося завантажити заявки",
@@ -128,14 +155,26 @@ export const MANAGER_COPY = {
     paymentCash: "Готівка",
     paymentOnline: "Оплата онлайн",
     actionFailed: "Не вдалося зберегти. Спробуйте ще раз",
+    workersHint: "Робітників можна додати в розділі «Робітники»",
+    mapUnavailable: "Карта недоступна",
+    mapNoPoint: "Адресу ще не розпізнано на карті",
+    paymentChoose: "Обрати",
+    requestsPickOne: "Оберіть заявку, щоб відкрити її на головній",
     statsTitle: "Тут буде статистика вашої компанії",
 
     metrics: ["Продані товари", "Клієнти", "Монтажі та заміри"],
     metricPagerLabel: "Показник",
     noData: "Даних поки немає",
 
+    statsRegistered: "Зареєстровані",
+    statsGuests: "Гості",
+    statsMeasurements: "Заміри",
+    statsInstallations: "Монтажі",
+
     uploadPrices: "Завантажити прайси",
     notifications: "Сповіщення",
+    notificationsEmpty: "Поки тихо. Тут з'являться нові заявки й зміни в них",
+    notificationsClear: "Очистити",
     search: "Пошук",
     chat: "Чат / Підтримка",
     account: "Кабінет",
@@ -190,6 +229,11 @@ export const MANAGER_COPY = {
     requestsTitle: "Latest measurement requests",
     requestsShowAll: "Show all measurements",
     requestsAllTitle: "All measurements",
+
+    installationsShowAll: "Show all installations",
+    installationsAllTitle: "All installations",
+    installationsEmpty: "Requests from customers who already know their sizes will appear here",
+
     requestsClose: "Close",
     requestsLoading: "Loading requests…",
     requestsFailed: "Could not load the requests",
@@ -208,14 +252,26 @@ export const MANAGER_COPY = {
     paymentCash: "Cash",
     paymentOnline: "Online payment",
     actionFailed: "Could not save. Please try again",
+    workersHint: "You can add workers in the Workers section",
+    mapUnavailable: "Map unavailable",
+    mapNoPoint: "Address not located on the map yet",
+    paymentChoose: "Choose",
+    requestsPickOne: "Pick a request to open it on the main page",
     statsTitle: "Your company's statistics will be here",
 
     metrics: ["Products sold", "Customers", "Installations and surveys"],
     metricPagerLabel: "Metric",
     noData: "No data yet",
 
+    statsRegistered: "Registered",
+    statsGuests: "Guests",
+    statsMeasurements: "Surveys",
+    statsInstallations: "Installations",
+
     uploadPrices: "Upload price lists",
     notifications: "Notifications",
+    notificationsEmpty: "All quiet. New requests and their changes will show up here",
+    notificationsClear: "Clear",
     search: "Search",
     chat: "Chat / Support",
     account: "Account",

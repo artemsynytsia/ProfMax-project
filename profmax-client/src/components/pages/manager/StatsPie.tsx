@@ -26,6 +26,23 @@ interface Props {
 const RADIUS = 100;
 const CENTER = { x: 0, y: 0 };
 
+/**
+ * Насиченість сектора за його порядком.
+ *
+ * Колір у діаграми один — латунний, як на макеті. Поки вона малювала
+ * заглушку з рівними частками, цього вистачало. Зі справжніми числами
+ * однакові сектори перестали читатися: підпис усередині показує лише
+ * відсоток, і котрий із них «Гості», а котрий «Зареєстровані», було
+ * видно, тільки навівши курсор.
+ *
+ * Тому не інші кольори, а різна насиченість того самого: палітра
+ * лишається спокійною, а сектори стають різними. Легенда бере цю ж
+ * функцію, тож її позначки збігаються з секторами за побудовою.
+ */
+export function sliceOpacity(index: number): number {
+  return Math.max(0.32, 1 - index * 0.24);
+}
+
 /** Точка на колі за кутом у градусах; 0° — верх, далі за годинниковою. */
 function pointAt(angleDeg: number, radius = RADIUS) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -75,10 +92,16 @@ export default function StatsPie({ segments, size = 240 }: Props) {
       role="img"
       aria-label={segments.map((s) => s.label).join(', ')}
     >
-      {sectors.map((sector) => (
+      {sectors.map((sector, index) => (
         <g key={sector.key}>
           <title>{sector.title}</title>
-          <path className={styles.sector} d={sector.d} />
+          {/* Поки даних немає, сектори однакові навмисно: різна
+              насиченість там означала б різні частки, яких не існує. */}
+          <path
+            className={styles.sector}
+            d={sector.d}
+            fillOpacity={isEmpty ? 1 : sliceOpacity(index)}
+          />
           <text className={styles.value} x={sector.labelAt.x} y={sector.labelAt.y}>
             {sector.text}
           </text>
