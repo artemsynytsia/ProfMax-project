@@ -1,6 +1,6 @@
 import { useState } from "react";
 import styles from "./ManagerHome.module.css";
-import StatsPie from "./StatsPie";
+import StatsPie, { sliceOpacity } from "./StatsPie";
 import { MANAGER_COPY } from "./Manager.copy";
 import { pickGreeting } from "../../../lib/greeting";
 import { useLanguage } from "../../../context/LanguageContext";
@@ -13,7 +13,9 @@ import ChartIcon from "../../../assets/icons/analytics.svg?react";
 import MeasurementIcon from "../../../assets/icons/measurment.svg?react";
 import InstallerIcon from "../../../assets/icons/installer.svg?react";
 import { useMeasurementRequests, useInstallationRequests } from "../../../hooks/useManagerRequests";
+import { useManagerStats } from "../../../hooks/useManagerStats";
 import RequestSection from "./RequestSection";
+import type { PieSegment } from "./StatsPie";
 
 // ============================================================
 //  ManagerHome — головний екран менеджера
@@ -49,8 +51,60 @@ export default function ManagerHome() {
   const listOpen = openLists > 0;
   const trackList = (open: boolean) => setOpenLists((count) => Math.max(0, count + (open ? 1 : -1)));
 
+  const locale = language === "uk" ? "uk-UA" : "en-GB";
+
   const when = (value: string | null) =>
-    value ? new Date(value).toLocaleDateString(language === "uk" ? "uk-UA" : "en-GB") : null;
+    value ? new Date(value).toLocaleDateString(locale) : null;
+
+  /** Коли заявку залишили: дата І час. Без часу дві заявки, що прийшли
+      того самого дня, у переліку не розрізняються ніяк. */
+  const stamp = (value: string | null) =>
+    value
+      ? new Date(value).toLocaleString(locale, {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
+
+  // Числа для діаграми. Доти тут стояли самі null — три рівні сектори з
+  // «%» замість чисел, бо джерела не існувало взагалі.
+  const { stats } = useManagerStats();
+
+  /**
+   * Частки того показника, який зараз на екрані.
+   *
+   * Кожен показник — це співвідношення, а не одне число: кругова
+   * діаграма вміє показувати саме частки, і метрика без поділу лишила б
+   * її суцільним кругом.
+   *
+   * Поки статистика не приїхала, віддаємо один сектор без значення —
+   * StatsPie сам намалює заглушку й підпише «%».
+   */
+  const segmentsFor = (index: number): PieSegment[] => {
+    if (!stats) return [{ label: copy.metrics[index], value: null }];
+
+    if (index === 0) {
+      // Категорій може не бути жодної — тоді порожній масив зламав би
+      // діаграму, бо ділити на нуль секторів нема чого.
+      return stats.products.length
+        ? stats.products
+        : [{ label: copy.metrics[0], value: null }];
+    }
+
+    if (index === 1) {
+      return [
+        { label: copy.statsRegistered, value: stats.customers.registered },
+        { label: copy.statsGuests, value: stats.customers.guests },
+      ];
+    }
+
+    return [
+      { label: copy.statsMeasurements, value: stats.requests.measurements },
+      { label: copy.statsInstallations, value: stats.requests.installations },
+    ];
+  };
 
   return (
     <div className={styles.page}>
@@ -84,6 +138,7 @@ export default function ManagerHome() {
         allTitle={copy.requestsAllTitle}
         emptyLabel={copy.ordersEmpty}
         when={when}
+        stamp={stamp}
         character
         onOpenChange={trackList}
       />
@@ -96,6 +151,7 @@ export default function ManagerHome() {
         allTitle={copy.installationsAllTitle}
         emptyLabel={copy.installationsEmpty}
         when={when}
+        stamp={stamp}
         onOpenChange={trackList}
       />
 
@@ -117,6 +173,11 @@ export default function ManagerHome() {
         >
           {copy.metrics.map((metric, index) => {
             const current = index === activeMetric;
+            const slices = segmentsFor(index);
+            // Підпис «Даних поки немає» показуємо лише тоді, коли їх і
+            // справді немає: діаграма з нулями малює ту саму заглушку,
+            // що й до появи API, і без підпису це виглядало б як факт.
+            const hasData = slices.some((slice) => (slice.value ?? 0) > 0);
             return (
               <section
                 key={metric}
@@ -129,8 +190,27 @@ export default function ManagerHome() {
               >
                 <h3 className={styles.statsMetric}>{metric}</h3>
                 <div className={styles.chartWrap}>
-                  <StatsPie segments={[{ label: metric, value: null }]} size={200} />
-                  <p className={styles.noData}>{copy.noData}</p>
+                  <StatsPie segments={slices} size={200} />
+                  {hasData ? (
+                    <ul className={styles.legend}>
+                      {slices.map((slice, sliceIndex) => (
+                        <li key={slice.label} className={styles.legendItem}>
+                          {/* Насиченість позначки бере ту саму функцію,
+                              що й сектор, — інакше легенда розійшлася б
+                              із діаграмою з першої ж правки. */}
+                          <span
+                            className={styles.legendDot}
+                            style={{ opacity: sliceOpacity(sliceIndex) }}
+                            aria-hidden="true"
+                          />
+                          <span className={styles.legendLabel}>{slice.label}</span>
+                          <span className={styles.legendValue}>{slice.value}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className={styles.noData}>{copy.noData}</p>
+                  )}
                 </div>
               </section>
             );

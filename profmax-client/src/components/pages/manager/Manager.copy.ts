@@ -62,8 +62,18 @@ export interface ManagerCopy {
   metricPagerLabel: string;
   noData: string;
 
+  /** Частки діаграми. Ярлики категорій товару приходять із бази — ці
+      називає інтерфейс, бо мову знає тільки він. */
+  statsRegistered: string;
+  statsGuests: string;
+  statsMeasurements: string;
+  statsInstallations: string;
+
   uploadPrices: string;
   notifications: string;
+  /** Поповер сповіщень у шапці. */
+  notificationsEmpty: string;
+  notificationsClear: string;
   search: string;
   chat: string;
   account: string;
@@ -156,8 +166,15 @@ export const MANAGER_COPY = {
     metricPagerLabel: "Показник",
     noData: "Даних поки немає",
 
+    statsRegistered: "Зареєстровані",
+    statsGuests: "Гості",
+    statsMeasurements: "Заміри",
+    statsInstallations: "Монтажі",
+
     uploadPrices: "Завантажити прайси",
     notifications: "Сповіщення",
+    notificationsEmpty: "Поки тихо. Тут з'являться нові заявки й зміни в них",
+    notificationsClear: "Очистити",
     search: "Пошук",
     chat: "Чат / Підтримка",
     account: "Кабінет",
@@ -246,8 +263,15 @@ export const MANAGER_COPY = {
     metricPagerLabel: "Metric",
     noData: "No data yet",
 
+    statsRegistered: "Registered",
+    statsGuests: "Guests",
+    statsMeasurements: "Surveys",
+    statsInstallations: "Installations",
+
     uploadPrices: "Upload price lists",
     notifications: "Notifications",
+    notificationsEmpty: "All quiet. New requests and their changes will show up here",
+    notificationsClear: "Clear",
     search: "Search",
     chat: "Chat / Support",
     account: "Account",

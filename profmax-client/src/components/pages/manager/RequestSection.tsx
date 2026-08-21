@@ -39,6 +39,8 @@ interface Props {
   emptyLabel: string;
   /** Дата візиту людською мовою; форматує сторінка, бо знає мову. */
   when: (value: string | null) => string | null;
+  /** Коли заявку залишили — з датою І часом, на відміну від `when`. */
+  stamp: (value: string | null) => string | null;
   /**
    * Чи малювати персонажа в порожньому стані. Він доречний РІВНО ОДИН
    * раз: двоє однакових персонажів поспіль читаються як помилка
@@ -65,6 +67,7 @@ export default function RequestSection({
   allTitle,
   emptyLabel,
   when,
+  stamp,
   character = false,
   onOpenChange,
 }: Props) {
@@ -199,8 +202,14 @@ export default function RequestSection({
                       setListOpen(false);
                     }}
                   >
-                    <span className={styles.allName}>
-                      {request.customer_name ?? copy.requestsNoName}
+                    {/* Ім'я і час стоять в одному рядку: у переліку
+                        заявку шукають саме за «коли» — адреси часто
+                        схожі, а імена повторюються. */}
+                    <span className={styles.allTop}>
+                      <span className={styles.allName}>
+                        {request.customer_name ?? copy.requestsNoName}
+                      </span>
+                      <span className={styles.allWhen}>{stamp(request.created_at)}</span>
                     </span>
                     <span className={styles.allAddress}>{request.address}</span>
                   </button>

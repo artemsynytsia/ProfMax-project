@@ -14,6 +14,7 @@ import UserIcon from "../../../assets/icons/profile.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
 import CashIcon from "../../../assets/icons/cash.svg?react";
 import CardIcon from "../../../assets/icons/card.svg?react";
+import ChevronIcon from "../../../assets/icons/chevron.svg?react";
 
 // ============================================================
 //  RequestCard — картка однієї заявки на замір
@@ -212,6 +213,14 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                   onClick={() => setPickerOpen((open) => !open)}
                 >
                   {request.worker_name ?? copy.actionAssign}
+                  {/* Та сама стрілка, що в «Всіх характеристиках» товару:
+                      обидві кнопки відкривають поповер, і без неї
+                      натиснути її ніщо не запрошувало. Розвертається на
+                      180°, коли поповер відкрито. */}
+                  <ChevronIcon
+                    className={`${styles.chevron} ${pickerOpen ? styles.chevronOpen : ""}`}
+                    aria-hidden="true"
+                  />
                 </button>
               </div>
 
@@ -240,6 +249,10 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                   ) : (
                     copy.paymentChoose
                   )}
+                  <ChevronIcon
+                    className={`${styles.chevron} ${payOpen ? styles.chevronOpen : ""}`}
+                    aria-hidden="true"
+                  />
                 </button>
               </div>
             </>
