@@ -200,6 +200,39 @@
   box-shadow: 0 0 0 4px var(--focus-accent);
 }
 
+/* ── Розміри ──
+   Дві сторони стоять поруч, а не одна під одною: разом вони й читаються
+   як один розмір «1200 × 1400», а стовпчиком — як два незалежні
+   питання, на друге з яких можна не відповідати. */
+.sizes {
+  display: flex;
+  gap: 12px;
+}
+
+.sizeField {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+/* Значок повторює той, що в шапці вікна: підпис із ним читається як
+   «сюди пишуть», а не як заголовок розділу. */
+.labelIcon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--accent-secondary);
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+
+/* Поле під число вужче за пігулку адреси: у ньому чотири цифри, і
+   звичні 24px відступу лишали б їх посеред порожнечі. */
+.sizeInput {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
 /* ── Пошук товару ── */
 .search {
   display: flex;
