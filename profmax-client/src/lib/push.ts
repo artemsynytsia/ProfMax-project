@@ -36,6 +36,46 @@ export async function getSubscription(): Promise<PushSubscription | null> {
 }
 
 /**
+ * Тихо звіряє підписку цього браузера з тим, що знає сервер.
+ *
+ * Дірка, через яку push мовчав навіть з усіма ключами й дозволами:
+ * PushPrompt оформлював підписку лише тоді, коли її в браузері НЕМАЄ
+ * зовсім. Якщо вона вже була — виходив одразу, нічого нікуди не
+ * надсилаючи. А endpoint у FCM з часом міняється: браузер оновився,
+ * профіль перестворив реєстрацію service worker. У базі лишався старий
+ * рядок, браузер жив із новим — і сервер слав у нікуди.
+ *
+ * Підступність у тому, що на помилку це не схоже: FCM відповідає 201 і
+ * на мертвий endpoint. 201 означає «прийняв до доставки», а не
+ * «доставив», тож і в логах, і в ручній перевірці все виглядало
+ * справним.
+ *
+ * /subscribe робить UPSERT за endpoint, тому повторний виклик нічого не
+ * ламає: у гіршому разі перезаписує той самий рядок.
+ *
+ * Дозволу НЕ питає — лише користується наявним.
+ */
+export async function syncSubscription(): Promise<void> {
+  if (!isPushSupported() || Notification.permission !== "granted") return;
+
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+
+  if (!subscription) {
+    const { publicKey } = await apiFetch<{ publicKey: string }>("/api/push/public-key");
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey),
+    });
+  }
+
+  await apiFetch("/api/push/subscribe", {
+    method: "POST",
+    body: JSON.stringify({ subscription: subscription.toJSON() }),
+  });
+}
+
+/**
  * Питає дозвіл, підписує браузер і зберігає підписку на сервері.
  * Повертає текст помилки, якщо не вдалося, або null при успіху.
  */
