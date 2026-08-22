@@ -23,6 +23,9 @@ import { useChatSocket } from '../context/ChatSocketContext';
 export interface ManagerRequest {
   id: number;
   status: string;
+  /** Кому належить заявка. Потрібен кнопці «Написати»: вона відкриває
+      чат саме цього клієнта, а не загальний список розмов. */
+  customer_id: number;
   total_amount: number | string | null;
   created_at: string;
   customer_name: string | null;

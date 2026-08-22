@@ -65,11 +65,36 @@ export function PushPrompt() {
   /** Кому сповіщення взагалі призначені. */
   const isEligible = Boolean(user) && (isStaff || (isCustomer && orderPlaced));
 
+  // ── iPhone і iPad ──
+  //
+  // Safari дає Web Push лише з iOS 16.4 і ЛИШЕ застосунку, доданому
+  // на екран «Додому». У звичайній вкладці Notification і PushManager
+  // просто відсутні, тож isPushSupported() повертає false і банер не
+  // показувався взагалі — з екрана це виглядало як «сповіщення
+  // зламані», хоча система їх там не підтримує в принципі.
+  //
+  // Тому окремий стан: не кнопка «Увімкнути», якої натиснути не можна,
+  // а підказка, що саме треба зробити.
+  const isIOS =
+    typeof navigator !== "undefined" &&
+    (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      // iPadOS від 13 прикидається макбуком, і впізнати його можна
+      // лише за наявністю тач-екрана.
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
+  const isInstalled =
+    typeof window !== "undefined" &&
+    (window.matchMedia("(display-mode: standalone)").matches ||
+      // Власний прапорець Safari — стандартного display-mode на
+      // старших iOS ще немає.
+      (navigator as Navigator & { standalone?: boolean }).standalone === true);
+
+  const needsInstall = isIOS && !isInstalled && !isPushSupported();
+
   const shouldShow =
-    isPushSupported() &&
-    getPermission() === "default" &&
     !dismissed &&
-    isEligible;
+    isEligible &&
+    (needsInstall || (isPushSupported() && getPermission() === "default"));
 
   // ── Дозвіл уже є: звіряємо підписку з сервером ──
   //
@@ -128,18 +153,25 @@ export function PushPrompt() {
         </p>
         <p className={styles.text}>
           {error ??
-            (isStaff
-              ? "Будете одразу бачити нові повідомлення від клієнтів, навіть коли застосунок закритий."
-              : "Повідомимо, коли менеджер відповість щодо вашого замовлення.")}
+            (needsInstall
+              ? "На iPhone сповіщення працюють лише у встановленому застосунку. Натисніть «Поділитися» → «На екран Додому», відкрийте застосунок звідти й поверніться сюди."
+              : isStaff
+                ? "Будете одразу бачити нові повідомлення від клієнтів, навіть коли застосунок закритий."
+                : "Повідомимо, коли менеджер відповість щодо вашого замовлення.")}
         </p>
       </div>
       <div className={styles.actions}>
         <button type="button" className={styles.dismiss} onClick={handleDismiss}>
-          Не зараз
+          {needsInstall ? "Зрозуміло" : "Не зараз"}
         </button>
-        <button type="button" className={styles.enable} onClick={handleEnable} disabled={isPending}>
-          {isPending ? "..." : "Увімкнути"}
-        </button>
+        {/* Кнопки «Увімкнути» в режимі підказки немає навмисно: у
+            вкладці Safari натискати нема чого, і кнопка, яка нічого
+            не робить, гірша за її відсутність. */}
+        {!needsInstall && (
+          <button type="button" className={styles.enable} onClick={handleEnable} disabled={isPending}>
+            {isPending ? "..." : "Увімкнути"}
+          </button>
+        )}
       </div>
     </div>
   );

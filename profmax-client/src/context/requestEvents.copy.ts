@@ -23,8 +23,10 @@ export interface RequestCreatedPayload {
 /** Зміна в заявці — прилітає її клієнтові. */
 export interface RequestUpdatedPayload {
   orderId: number;
-  action: "confirm" | "worker" | "payment";
+  action: "confirm" | "worker" | "payment" | "schedule";
   paymentSystem?: string | null;
+  /** Лише для action: "schedule" — ISO-рядок часу візиту. */
+  scheduledAt?: string | null;
 }
 
 interface RequestEventCopy {
@@ -34,6 +36,9 @@ interface RequestEventCopy {
   confirmed: string;
   workerAssigned: string;
   paymentChosen: string;
+  /** Час візиту нарешті названо — головна новина для клієнта, тож він
+      іде прямо в текст, а не ховається за «щось змінилося». */
+  scheduled: (when: string) => string;
 }
 
 export const REQUEST_EVENT_COPY: Record<Language, RequestEventCopy> = {
@@ -48,6 +53,7 @@ export const REQUEST_EVENT_COPY: Record<Language, RequestEventCopy> = {
     confirmed: "Вашу заявку підтверджено",
     workerAssigned: "На вашу заявку призначено майстра",
     paymentChosen: "Для вашого замовлення обрано спосіб оплати",
+    scheduled: (when) => `Час візиту призначено: ${when}`,
   },
 
   en: {
@@ -59,5 +65,6 @@ export const REQUEST_EVENT_COPY: Record<Language, RequestEventCopy> = {
     confirmed: "Your request has been confirmed",
     workerAssigned: "A specialist has been assigned to your request",
     paymentChosen: "A payment method has been chosen for your order",
+    scheduled: (when) => `Visit time set: ${when}`,
   },
 };

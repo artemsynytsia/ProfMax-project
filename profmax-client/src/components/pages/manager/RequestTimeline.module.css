@@ -1,0 +1,109 @@
+/* ============================================================
+   RequestTimeline.module.css — етапи заявки крапками
+
+   Горизонтальна стрічка на широкому екрані, вертикальна на телефоні.
+   Це не примха: п'ять підписів у ряд на 375px перетворюються на п'ять
+   стовпчиків по одній літері.
+   ============================================================ */
+
+.timeline {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 4px;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+/* Лінія між крапками — псевдоелемент СУСІДА, а не окремий вузол: так
+   вона автоматично зникає перед першим етапом і не лишає хвоста після
+   останнього. */
+.stage + .stage::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 50%;
+  left: -50%;
+  height: 2px;
+  background: var(--border);
+}
+
+/* Пройдений відрізок фарбується разом зі своєю крапкою. */
+.stageDone + .stageDone::before,
+.stageCurrent::before {
+  background: var(--accent);
+}
+
+.dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stageDone .dot {
+  background: var(--accent);
+}
+
+/* Поточний етап — кільце навколо крапки, а не інший колір: колір уже
+   зайнятий під «пройдено», і третій відтінок читався б як третій стан,
+   якого немає. */
+.stageCurrent .dot {
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.label {
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.stageDone .label,
+.stageCurrent .label {
+  color: var(--text);
+}
+
+/* На телефоні стрічка стає стовпчиком: п'ять підписів у ряд на 375px
+   ламаються по літері на рядок. */
+@media (max-width: 720px) {
+  .timeline {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .stage {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+  }
+
+  .stage + .stage::before {
+    top: -12px;
+    bottom: 50%;
+    left: 5px;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .label {
+    font-size: 14px;
+  }
+}
