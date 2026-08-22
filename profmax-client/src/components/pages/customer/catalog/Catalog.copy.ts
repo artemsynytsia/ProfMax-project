@@ -28,6 +28,10 @@ export interface CatalogCopy {
   emptyTitle: string;
   emptyAction: string;
 
+  /** Тост після «Купити»: сам по собі клік нічого видимого не робить,
+      і без цього рядка про долю товару дізнатися ніяк. */
+  addedToOrder: string;
+
   errorTitle: string;
   errorAction: string;
 }
@@ -103,6 +107,7 @@ export const CATALOG_COPY = {
 
     emptyTitle: 'У цьому розділі поки немає товарів',
     emptyAction: 'Показати всі',
+    addedToOrder: 'Перейдіть до «Замовлень» та зробіть заявку на замір',
 
     errorTitle: 'Не вдалося завантажити товари',
     errorAction: 'Спробувати ще раз',
@@ -177,6 +182,7 @@ export const CATALOG_COPY = {
 
     emptyTitle: 'There are no products in this section yet',
     emptyAction: 'Show all',
+    addedToOrder: 'Open “Orders” and request a measurement',
 
     errorTitle: 'Could not load the products',
     errorAction: 'Try again',

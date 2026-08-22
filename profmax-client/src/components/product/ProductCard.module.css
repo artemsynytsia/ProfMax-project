@@ -243,18 +243,22 @@
   height: 55px;
   margin-top: auto;
   transition: background-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
-  box-shadow: 2px 2px 10px 0 #C8A96E60;
+  /* Тінь СИМЕТРИЧНА й лежить під кнопкою. Доти було «2px 2px 10px» —
+     пляма, зсунута вбік і вниз, через яку кнопка виглядала наліпленою
+     криво. Тіней зі зсувом по X у решті застосунку немає взагалі:
+     картки, попапи й модалки світять рівно вниз. */
+  box-shadow: 0 6px 18px rgba(200, 169, 110, 0.32);
 }
 
 .cartBtn:hover:not(:disabled) {
   background: #d4b97e;
-  transform: translateY(-3px);
-  box-shadow: 0 10px 26px 0 #C8A96E70;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(200, 169, 110, 0.4);
 }
 
 .cartBtn:active:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 2px 2px 10px 0 #C8A96E60;
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(200, 169, 110, 0.32);
 }
 
 .cartBtn:disabled {
@@ -281,8 +285,27 @@
   }
 }
 
-.cartBtnAdded {
-  background: #5a8a5a !important;
+/* Стан «Додано!».
+   Зелений тут не випадковий #5a8a5a, а --accent застосунку (#3B4A3F) —
+   той самий, що в підтверджень і головних дій. І тінь міняється разом
+   із фоном: доти лишалася латунна від .cartBtn, тобто під зеленою
+   кнопкою світилося золоте коло.
+
+   Селектори з двох класів замість !important: .cartBtn:hover:not(...)
+   має вищу вагу за один клас, і саме тому тут колись і з'явився
+   !important. Пара .cartBtn.cartBtnAdded перебиває його чесно. */
+.cartBtn.cartBtnAdded,
+.cartBtn.cartBtnAdded:hover:not(:disabled),
+.cartBtn.cartBtnAdded:active:not(:disabled) {
+  background: #3b4a3f;
+  box-shadow: 0 6px 18px rgba(59, 74, 63, 0.3);
+  transform: none;
+}
+
+:global(:root[data-theme='dark']) .cartBtn.cartBtnAdded,
+:global(:root[data-theme='dark']) .cartBtn.cartBtnAdded:hover:not(:disabled) {
+  background: #5a7a5f;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 
 .cartIcon,

@@ -1,6 +1,7 @@
 import AppRoutes from './components/routes/AppRoutes';
 import { NotificationProvider } from './context/NotificationContext';
 import { ChatSocketProvider } from './context/ChatSocketContext';
+import { CartProvider } from './context/CartContext';
 import { PushPrompt } from './components/shared/PushPrompt';
 import { LanguageProvider } from './context/LanguageContext';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
@@ -52,10 +53,14 @@ export const App = () => (
   <ErrorBoundary fallback={AppCrashFallback}>
     <LanguageProvider>
       <NotificationProvider>
-        <ChatSocketProvider>
-          <AppRoutes />
-          <PushPrompt />
-        </ChatSocketProvider>
+        {/* Кошик вище за сокет: тост «перейдіть до Замовлення» шле саме
+            він, а notify живе в NotificationProvider. */}
+        <CartProvider>
+          <ChatSocketProvider>
+            <AppRoutes />
+            <PushPrompt />
+          </ChatSocketProvider>
+        </CartProvider>
       </NotificationProvider>
     </LanguageProvider>
   </ErrorBoundary>

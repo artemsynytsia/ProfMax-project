@@ -70,6 +70,8 @@ router.get('/orders', async (req, res, next) => {
          o.status,
          o.total_amount,
          o.created_at,
+         -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
+         o.customer_id,
          -- CONCAT_WS, а не «||»: у SQL NULL || щось дає NULL, і в кожної
          -- заявки від гостя (там заповнене лише ім'я) підпис зникав
          -- цілком — менеджер бачив картку без імені клієнта.
@@ -216,6 +218,8 @@ router.get('/installations', async (req, res, next) => {
          o.status,
          o.total_amount,
          o.created_at,
+         -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
+         o.customer_id,
          -- CONCAT_WS з тієї ж причини, що й у /orders: у гостя заповнене
          -- лише ім'я, а «||» з NULL з'їдає підпис цілком.
          NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
@@ -426,6 +430,61 @@ router.patch('/orders/:id/confirm', async (req, res, next) => {
     next(err);
   } finally {
     client.release();
+  }
+});
+
+// ─── ПРИЗНАЧИТИ ЧАС ВІЗИТУ ───────────────────────────────────
+// Тіло: { scheduled_at } — ISO-рядок із дати й часу.
+//
+// Доти scheduled_at не заповнював НІХТО: заявка створювалася з null, і
+// в картці назавжди лишалося «час узгоджується». Саме узгодження
+// відбувається в дзвінку або чаті, а от записати його результат
+// менеджеру не було куди.
+//
+// Оновлюємо обидві таблиці — заявка буває або на замір, або на монтаж,
+// тож спрацює рівно один рядок.
+router.patch('/orders/:id/schedule', async (req, res, next) => {
+  try {
+    const { scheduled_at } = req.body || {};
+
+    const when = scheduled_at ? new Date(scheduled_at) : null;
+    if (!when || Number.isNaN(when.getTime())) {
+      return res.status(400).json({ error: 'Потрібні дата й час візиту' });
+    }
+
+    const { rows: order } = await pool.query(
+      'SELECT id, customer_id FROM "order" WHERE id = $1',
+      [req.params.id],
+    );
+    if (!order.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
+
+    const [measurement, installation] = await Promise.all([
+      pool.query(
+        'UPDATE measurement_request SET scheduled_at = $1 WHERE order_id = $2 RETURNING id',
+        [when, req.params.id],
+      ),
+      pool.query(
+        'UPDATE installation_request SET scheduled_at = $1 WHERE order_id = $2 RETURNING id',
+        [when, req.params.id],
+      ),
+    ]);
+
+    // Жодного рядка — це не «нічого страшного», а замовлення без
+    // заявки: час призначено нікуди. Мовчазні 200 показали б менеджеру
+    // час, якого в базі немає.
+    if (!measurement.rowCount && !installation.rowCount) {
+      return res.status(404).json({ error: 'У цього замовлення немає заявки' });
+    }
+
+    notifyCustomer(req, order[0].customer_id, {
+      orderId: order[0].id,
+      action: 'schedule',
+      scheduledAt: when.toISOString(),
+    });
+
+    res.json({ scheduled_at: when.toISOString() });
+  } catch (err) {
+    next(err);
   }
 });
 

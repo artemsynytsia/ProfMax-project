@@ -117,12 +117,24 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
 
     socket.on("request:updated", (payload: RequestUpdatedPayload) => {
       const copy = REQUEST_EVENT_COPY[languageRef.current];
+      const locale = languageRef.current === "uk" ? "uk-UA" : "en-GB";
+      const when = payload.scheduledAt
+        ? new Date(payload.scheduledAt).toLocaleString(locale, {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "";
+
       const text =
         payload.action === "confirm"
           ? copy.confirmed
           : payload.action === "worker"
             ? copy.workerAssigned
-            : copy.paymentChosen;
+            : payload.action === "schedule"
+              ? copy.scheduled(when)
+              : copy.paymentChosen;
       notifyRef.current(text);
       requestHandlersRef.current.forEach((handler) => handler());
     });

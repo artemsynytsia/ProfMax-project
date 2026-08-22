@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import styles from "./ChatPage.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react";
@@ -42,6 +42,7 @@ export default function ChatPage() {
   // Менеджер бачить усі розмови — сервер віддає їх без фільтра за роллю
   const [allThreads, setAllThreads] = useState<ChatThread[]>([]);
   const [selectedThreadId, setSelectedThreadId] = useState<number | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [supportThread, setSupportThread] = useState<ChatThread | null>(null);
   const [orderThread, setOrderThread] = useState<ChatThread | null>(null);
   const [activeTab, setActiveTab] = useState<Section>("manager");
@@ -70,7 +71,6 @@ export default function ChatPage() {
     try {
       const threads = await apiFetch<ChatThread[]>("/api/chat/threads");
       setAllThreads(threads);
-      setAllThreads(threads);
       setSupportThread(threads.find((t) => t.thread_type === "support") ?? null);
       setOrderThread(threads.find((t) => t.thread_type === "order") ?? null);
     } catch {
@@ -83,6 +83,25 @@ export default function ChatPage() {
   useEffect(() => {
     loadThreads();
   }, [loadThreads]);
+
+  // ── Прихід із картки заявки: /chat?customer=12 ──
+  //
+  // Кнопка «Написати» в панелі менеджера веде саме до цього клієнта,
+  // а не в загальний список: інакше менеджер щоразу шукав би потрібну
+  // розмову серед десятків однакових рядків.
+  //
+  // Чекаємо, поки треди завантажаться: до того шукати нема в чому.
+  const askedCustomer = searchParams.get("customer");
+  useEffect(() => {
+    if (!askedCustomer || !allThreads.length) return;
+    const wanted = allThreads.find((t) => String(t.customer_id) === askedCustomer);
+    if (!wanted) return;
+    setActiveTab("manager");
+    setSelectedThreadId(wanted.id);
+    // Параметр прибираємо: інакше кнопка «назад» у списку розмов
+    // щоразу відкидала б менеджера в ту саму розмову.
+    setSearchParams({}, { replace: true });
+  }, [askedCustomer, allThreads, setSearchParams]);
 
   const isManager = user?.role === "MANAGER";
 

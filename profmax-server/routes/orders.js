@@ -207,17 +207,38 @@ router.post('/measurement', async (req, res, next) => {
       }
     }
 
-   
+    // 2. ХТО ЦЕ — ВПІЗНАЄМО ЗА НОМЕРОМ
+    //
+    // Порівнюємо ОСТАННІ ДЕВ'ЯТЬ ЦИФР, а не рядок цілком. Той самий
+    // телефон люди пишуть щонайменше чотирма способами:
+    //
+    //   +380 50 123 45 67   0501234567   380501234567   +380501234567
+    //
+    // Як рядки це чотири різні значення, і кожне створювало в базі
+    // окремого гостя: один клієнт розсипався на кілька карток, а
+    // менеджер бачив кілька різних людей за однією адресою.
+    //
+    // Саме дев'ять, бо стільки цифр в українському номері після коду
+    // країни (50 123 45 67). Відкидати самі лише пробіли й плюс мало:
+    // «0501234567» і «380501234567» після такої чистки все одно різні.
     if (!customerId) {
       if (!phone) {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: 'Для оформлення заявки потрібен номер телефону' });
       }
 
-      // Перевіряємо, чи є вже такий покупець у базі
-      const { rows: existingCustomer } = await client.query(
-        'SELECT id, first_name FROM customer WHERE phone = $1', [phone]
-      );
+      // Коротший за дев'ять цифр номер не звіряємо взагалі: «12345»
+      // збіглося б із чиїмось хвостом і віддало б заявку чужій людині.
+      const digitsOnly = String(phone).replace(/\D/g, '');
+      const { rows: existingCustomer } = digitsOnly.length >= 9
+        ? await client.query(
+            `SELECT id, first_name FROM customer
+              WHERE right(regexp_replace(phone, '\\D', '', 'g'), 9) = right($1, 9)
+              ORDER BY id
+              LIMIT 1`,
+            [digitsOnly],
+          )
+        : { rows: [] };
 
       if (existingCustomer.length > 0) {
         customerId = existingCustomer[0].id;
@@ -225,8 +246,8 @@ router.post('/measurement', async (req, res, next) => {
       } else {
         // Створюємо нового гостя БЕЗ пароля (password_hash = NULL)
         const { rows: newCustomer } = await client.query(
-          `INSERT INTO customer (first_name, phone, address) 
-           VALUES ($1, $2, $3) 
+          `INSERT INTO customer (first_name, phone, address)
+           VALUES ($1, $2, $3)
            RETURNING id, first_name`,
           [first_name || 'Гість', phone, address]
         );
@@ -234,6 +255,31 @@ router.post('/measurement', async (req, res, next) => {
         customerName = newCustomer[0].first_name;
         isNewGuest = true;
       }
+    } else if (phone || first_name) {
+      // 2.1 ГІСТЬ ВПІЗНАНИЙ ПО КУЦІ, АЛЕ НАЗВАВСЯ ІНАКШЕ
+      //
+      // Дірка, через яку менеджер дзвонив не туди. Якщо кука вже була,
+      // ім'я й телефон із форми не використовувалися ЖОДНОГО разу:
+      // customerId брався з токена, а введене просто зникало. Людина
+      // виправляла номер у формі, бачила «Заявку прийнято» — і лишалася
+      // з тим номером, який колись увела вперше.
+      //
+      // Оновлюємо тільки ГОСТЯ (password_hash IS NULL). У
+      // зареєстрованого профіль веде він сам, і форма заявки не має
+      // права мовчки переписувати його дані.
+      //
+      // COALESCE із NULLIF: порожнє поле форми не має стирати те, що
+      // вже збережено.
+      const { rows: updated } = await client.query(
+        `UPDATE customer
+            SET first_name = COALESCE(NULLIF($2, ''), first_name),
+                phone      = COALESCE(NULLIF($3, ''), phone),
+                address    = COALESCE(NULLIF($4, ''), address)
+          WHERE id = $1 AND password_hash IS NULL
+          RETURNING first_name`,
+        [customerId, (first_name || '').trim(), (phone || '').trim(), (address || '').trim()],
+      );
+      if (updated.length) customerName = updated[0].first_name;
     }
 
     // 3. ГЕОКОДУВАННЯ (Твій код без змін)

@@ -3,6 +3,7 @@ import styles from './MeasurementModal.module.css';
 import { MEASUREMENT_COPY } from './Measurement.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
+import { useCart } from '../../../../context/CartContext';
 import { apiFetch } from '../../../../lib/api';
 import { notifyAuthChanged } from '../../../../hooks/useUser';
 import { markOrderPlaced } from '../../../shared/PushPrompt';
@@ -10,6 +11,7 @@ import type { Product } from '../../../../type/product';
 import SearchIcon from '../../../../assets/icons/search.svg?react';
 import ClearIcon from '../../../../assets/icons/clear.svg?react';
 import EditIcon from '../../../../assets/icons/edit.svg?react';
+import ApprovedIcon from '../../../../assets/icons/approved-green.svg?react';
 
 // ============================================================
 //  MeasurementModal — заявка на замір у чотири кроки
@@ -59,6 +61,7 @@ interface Chosen {
 export default function MeasurementModal({ open, onClose }: Props) {
   const { language } = useLanguage();
   const copy = MEASUREMENT_COPY[language];
+  const { items: cart, clear: clearCart } = useCart();
 
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
@@ -91,7 +94,11 @@ export default function MeasurementModal({ open, onClose }: Props) {
     setName('');
     setPhone('');
     setAddress('');
-    setChosen([]);
+    // Крок «Що вас цікавить?» відкривається вже заповненим тим, що
+    // покупець набрав у каталозі. Доти кошик і заявка не знали один
+    // про одного: людина відкладала товари, а у вікні заявки їх не
+    // було, і доводилося шукати ті самі позиції вдруге.
+    setChosen(cart.map((item) => ({ product: item.product, quantity: item.quantity })));
     setWidth('');
     setHeight('');
     setQuery('');
@@ -196,6 +203,11 @@ export default function MeasurementModal({ open, onClose }: Props) {
       // з'являвся жодного разу.
       markOrderPlaced();
 
+      // Кошик спорожнів не тому, що ми його викинули: він щойно
+      // ПЕРЕТВОРИВСЯ на замовлення. Лишити його означало б, що ті
+      // самі товари поїдуть у наступну заявку вдруге.
+      clearCart();
+
       setAsInstallation(withSize);
       setDone(true);
     } catch {
@@ -255,7 +267,11 @@ export default function MeasurementModal({ open, onClose }: Props) {
         </header>
 
         {done ? (
-          <div className={styles.body}>
+          <div className={`${styles.body} ${styles.done}`}>
+            {/* Значок, а не самий текст: підтвердження — єдиний екран,
+                де людині нічого не треба робити, і зелена галочка
+                читається швидше за речення. */}
+            <ApprovedIcon className={styles.doneIcon} aria-hidden="true" />
             <h3 className={styles.question}>{copy.doneTitle}</h3>
             <p className={styles.hint}>
               {asInstallation ? copy.doneTextInstallation : copy.doneText}

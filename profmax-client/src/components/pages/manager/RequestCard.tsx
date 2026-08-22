@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import styles from "./RequestCard.module.css";
 import { API_BASE } from "../../../lib/api";
 import { useTheme } from "../../../hooks/useTheme";
 import { ErrorBoundary } from "../../shared/ErrorBoundary";
 import { OrderMap } from "../../map-google-api/mapSection";
+import RequestTimeline from "./RequestTimeline";
 import type { ManagerCopy } from "./Manager.copy";
 import type { ManagerRequest, ManagerWorker } from "../../../hooks/useManagerRequests";
 
@@ -12,6 +14,7 @@ import MarkerIcon from "../../../assets/icons/mapMarker.svg?react";
 import ClockIcon from "../../../assets/icons/clock.svg?react";
 import UserIcon from "../../../assets/icons/profile.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
+import PhoneIcon from "../../../assets/icons/phone.svg?react";
 import CashIcon from "../../../assets/icons/cash.svg?react";
 import CardIcon from "../../../assets/icons/card.svg?react";
 import ChevronIcon from "../../../assets/icons/chevron.svg?react";
@@ -55,6 +58,19 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   const payRef = useRef<HTMLButtonElement>(null);
   const chosenPay = request.payment_system;
 
+  // ── Час візиту ──
+  //
+  // Доти в картці назавжди лишалося «час узгоджується»: поле в базі
+  // не заповнював ніхто. Саме узгодження відбувається в дзвінку або
+  // чаті — тут менеджер лише ЗАПИСУЄ результат, тому це один інпут,
+  // а не календар із вибором вільних слотів.
+  const [timeOpen, setTimeOpen] = useState(false);
+  const [timePos, setTimePos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const timeRef = useRef<HTMLButtonElement>(null);
+  const [timeValue, setTimeValue] = useState("");
+
+  const navigate = useNavigate();
+
   const name = request.customer_name ?? copy.requestsNoName;
   const confirmed = request.status !== "new";
   const hasPoint = request.lat != null && request.lng != null;
@@ -77,6 +93,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
 
   const place = positionFor(triggerRef, setPickerPos, 360);
   const placePay = positionFor(payRef, setPayPos, 260);
+  const placeTime = positionFor(timeRef, setTimePos, 300);
 
   useEffect(() => {
     if (!payOpen) return;
@@ -93,6 +110,26 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
       document.removeEventListener("pointerdown", close);
     };
   }, [payOpen]);
+
+  useEffect(() => {
+    if (!timeOpen) return;
+    placeTime();
+    const close = (event: PointerEvent) => {
+      // Клік ВСЕРЕДИНІ попапа не закриває його: інакше торкнутися
+      // інпута було б неможливо — він зникав би під пальцем.
+      const insideTrigger = timeRef.current?.contains(event.target as Node);
+      const insidePopover = (event.target as HTMLElement)?.closest?.("[data-time-popover]");
+      if (!insideTrigger && !insidePopover) setTimeOpen(false);
+    };
+    window.addEventListener("resize", placeTime);
+    window.addEventListener("scroll", placeTime, true);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      window.removeEventListener("resize", placeTime);
+      window.removeEventListener("scroll", placeTime, true);
+      document.removeEventListener("pointerdown", close);
+    };
+  }, [timeOpen]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -134,7 +171,9 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
 
         {request.customer_phone && (
           <a className={styles.phone} href={`tel:${request.customer_phone.replace(/\s/g, "")}`}>
-            <ChatIcon className={styles.phoneIcon} aria-hidden="true" />
+            {/* Саме phone.svg: тут номер, за яким дзвонять, а значок
+                чату поруч із ним обіцяв листування. */}
+            <PhoneIcon className={styles.phoneIcon} aria-hidden="true" />
             {request.customer_phone}
           </a>
         )}
@@ -175,6 +214,9 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
         </div>
 
         <div className={styles.facts}>
+          {/* Етапи над фактами: спершу «де ми зараз», потім подробиці. */}
+          <RequestTimeline request={request} copy={copy} />
+
           <p className={styles.line}>
             <MarkerIcon className={styles.lineIcon} aria-hidden="true" />
             <span>{request.address}</span>
@@ -183,6 +225,21 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           <p className={styles.line}>
             <ClockIcon className={`${styles.lineIcon} ${styles.lineIconStroke}`} aria-hidden="true" />
             <span>{when(request.scheduled_at) ?? copy.requestsNoDate}</span>
+            {/* Кнопка з’являється лише після підтвердження: призначати
+                час візиту в непідтверджену заявку — це домовлятися
+                раніше, ніж вирішено, чи їхати взагалі. */}
+            {confirmed && (
+              <button
+                ref={timeRef}
+                type="button"
+                className={styles.lineAction}
+                disabled={busy}
+                aria-expanded={timeOpen}
+                onClick={() => setTimeOpen((open) => !open)}
+              >
+                {request.scheduled_at ? copy.timeChange : copy.timeSet}
+              </button>
+            )}
           </p>
 
           {!confirmed ? (
@@ -195,8 +252,18 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
               >
                 {copy.actionConfirm}
               </button>
-              <button type="button" className={styles.ghost} disabled={busy}>
-                {copy.actionLater}
+              {/* Доти тут стояло «Пізніше» — кнопка без жодного
+                  обробника, тобто підпис, який вдавав дію. Замість неї
+                  справжня: лист клієнтові в чат. Саме туди менеджер і
+                  йде, коли з заявкою треба спершу розібратися. */}
+              <button
+                type="button"
+                className={styles.ghost}
+                disabled={busy}
+                onClick={() => navigate(`/chat?customer=${request.customer_id}`)}
+              >
+                <ChatIcon className={styles.ghostIcon} aria-hidden="true" />
+                {copy.actionWrite}
               </button>
             </div>
           ) : (
@@ -334,6 +401,55 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                 </li>
               ))}
             </ul>
+          </div>,
+          document.body,
+        )}
+
+      {/* Попап часу візиту — той самий портал і ті самі координати, що в
+          двох попередніх: три різні механіки в одній картці читалися б
+          як три різні застосунки. */}
+      {timeOpen &&
+        timePos &&
+        createPortal(
+          <div
+            className={styles.picker}
+            data-time-popover
+            style={{ top: timePos.top, left: timePos.left, width: timePos.width }}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <p className={styles.pickerTitle}>
+              <ClockIcon className={styles.pickerTitleIcon} aria-hidden="true" />
+              {copy.timeTitle}
+            </p>
+
+            {/* datetime-local, а не два поля: дата й година тут — одна
+                домовленість, і розводити їх означало б дати менеджеру
+                можливість зберегти половину. */}
+            <input
+              className={styles.timeInput}
+              type="datetime-local"
+              value={timeValue}
+              onChange={(event) => setTimeValue(event.target.value)}
+            />
+
+            <p className={styles.pickerHint}>{copy.timeHint}</p>
+
+            <button
+              type="button"
+              className={styles.pickBtn}
+              disabled={busy || !timeValue}
+              onClick={() => {
+                setTimeOpen(false);
+                // Значення інпута — локальний час без зони. Проганяємо
+                // через Date, щоб на сервер поїхав ISO, а не рядок, який
+                // Postgres витлумачить як завгодно.
+                onAction(request.id, "schedule", {
+                  scheduled_at: new Date(timeValue).toISOString(),
+                });
+              }}
+            >
+              {copy.timeSave}
+            </button>
           </div>,
           document.body,
         )}

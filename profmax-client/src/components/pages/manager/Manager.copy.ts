@@ -37,7 +37,24 @@ export interface ManagerCopy {
   requestsNoName: string;
   /** Дії над заявкою. */
   actionConfirm: string;
-  actionLater: string;
+  /** Доти «Пізніше» — кнопка без обробника. Тепер веде в чат клієнта. */
+  actionWrite: string;
+
+  /** Етапи заявки. Це саме ЕТАПИ, а не журнал подій: кожен —
+      питання до полів самої заявки, тож часу «коли» в них немає. */
+  stagesLabel: string;
+  stageCreated: string;
+  stageConfirmed: string;
+  stageWorker: string;
+  stageScheduled: string;
+  stageDone: string;
+
+  /** Призначення часу візиту. */
+  timeSet: string;
+  timeChange: string;
+  timeTitle: string;
+  timeHint: string;
+  timeSave: string;
   actionConfirmed: string;
   actionAssign: string;
   actionAssigned: string;
@@ -143,7 +160,20 @@ export const MANAGER_COPY = {
     requestsNoDate: "час узгоджується",
     requestsNoName: "Гість",
     actionConfirm: "Підтвердити",
-    actionLater: "Пізніше",
+    actionWrite: "Написати",
+
+    stagesLabel: "Етапи заявки",
+    stageCreated: "Заявка",
+    stageConfirmed: "Підтверджено",
+    stageWorker: "Майстер",
+    stageScheduled: "Час",
+    stageDone: "Виконано",
+
+    timeSet: "призначити",
+    timeChange: "змінити",
+    timeTitle: "Час візиту",
+    timeHint: "Час узгоджують у дзвінку або чаті — тут його лише записують. Клієнт одразу побачить його в себе.",
+    timeSave: "Зберегти",
     actionConfirmed: "Замовлення підтверджено",
     actionAssign: "Призначити робітника",
     actionAssigned: "Ви призначили цього робітника",
@@ -160,7 +190,7 @@ export const MANAGER_COPY = {
     mapNoPoint: "Адресу ще не розпізнано на карті",
     paymentChoose: "Обрати",
     requestsPickOne: "Оберіть заявку, щоб відкрити її на головній",
-    statsTitle: "Тут буде статистика вашої компанії",
+    statsTitle: "Тут статистика вашої компанії",
 
     metrics: ["Продані товари", "Клієнти", "Монтажі та заміри"],
     metricPagerLabel: "Показник",
@@ -240,7 +270,20 @@ export const MANAGER_COPY = {
     requestsNoDate: "time to be agreed",
     requestsNoName: "Guest",
     actionConfirm: "Confirm",
-    actionLater: "Later",
+    actionWrite: "Write",
+
+    stagesLabel: "Request stages",
+    stageCreated: "Request",
+    stageConfirmed: "Confirmed",
+    stageWorker: "Specialist",
+    stageScheduled: "Time",
+    stageDone: "Done",
+
+    timeSet: "set",
+    timeChange: "change",
+    timeTitle: "Visit time",
+    timeHint: "The time is agreed on a call or in chat — here you only record it. The customer sees it right away.",
+    timeSave: "Save",
     actionConfirmed: "Order confirmed",
     actionAssign: "Assign a worker",
     actionAssigned: "You assigned this worker",

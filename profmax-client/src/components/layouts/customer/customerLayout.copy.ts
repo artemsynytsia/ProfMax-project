@@ -25,6 +25,8 @@ export interface NavCopy {
   home: string;
   /** Для aria-label на іконці з непрочитаними. */
   unread: string;
+  /** ÐÐ¾Ð·Ð½Ð°ÑÐºÐ° Ð½Ð° Â«ÐÐ°Ð¼Ð¾Ð²Ð»ÐµÐ½Ð½ÑÑÂ»: Ñ Ð²ÑÐ´ÐºÐ»Ð°Ð´ÐµÐ½Ñ ÑÐ¾Ð²Ð°ÑÐ¸. */
+  cartWaiting: string;
   /** Доступна назва самого блоку нижньої навігації. */
   navigation: string;
   /** Підказка в порожньому полі пошуку. */
@@ -62,6 +64,7 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     search: 'Пошук',
     home: 'На головну',
     unread: 'Є нові повідомлення',
+    cartWaiting: 'Є відкладені товари',
     navigation: 'Навігація',
     searchPlaceholder: 'Пошук товарів',
     // Знайдено на 19.08.2026: 34, 22, 19, 17 і 6 позицій відповідно
@@ -88,6 +91,7 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     search: 'Search',
     home: 'Home',
     unread: 'New messages',
+    cartWaiting: 'Items waiting in your order',
     navigation: 'Navigation',
     searchPlaceholder: 'Search products',
     // Назви товарів у базі українські, тому прикладами тут ідуть моделі

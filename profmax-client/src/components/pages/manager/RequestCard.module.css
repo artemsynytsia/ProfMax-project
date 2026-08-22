@@ -467,3 +467,68 @@
   align-items: center;
   gap: 8px;
 }
+
+/* ── Час візиту ──
+   Кнопка стоїть у самому рядку зі станом, а не серед дій унизу: вона
+   уточнює саме цей факт, і внизу читалася б як ще одна дія над усією
+   заявкою. */
+.lineAction {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.lineAction:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pickerTitleIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+
+/* Поле дати-часу під стиль решти полів застосунку: пігулка з тонкою
+   золотистою рамкою, як у формі заявки. Власний вигляд браузера тут
+   надто різко відрізнявся б від сусідніх кнопок попапа. */
+.timeInput {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 4px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--accent-secondary);
+  border-radius: 12px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+}
+
+.timeInput:focus {
+  box-shadow: 0 0 0 4px rgba(200, 169, 110, 0.18);
+}
+
+/* Значок календаря в полі малює сам браузер, і в темній темі він
+   лишається чорним на темному тлі. Освітлюємо фільтром — перефарбувати
+   його не можна, це не наш SVG. */
+:global(:root[data-theme='dark']) .timeInput::-webkit-calendar-picker-indicator {
+  filter: invert(0.7);
+}
+
+/* Значок у кнопці «Написати». */
+.ghostIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
