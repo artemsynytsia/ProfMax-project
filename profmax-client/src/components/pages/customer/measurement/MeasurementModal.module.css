@@ -164,6 +164,39 @@
   color: var(--muted);
 }
 
+/* ── Підтвердження ──
+   Єдиний екран вікна, де людині нічого не треба робити. Тому все по
+   центру: ліворуч вирівняний текст читається як продовження форми, і
+   очі шукають наступне поле, якого вже немає. */
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.done .hint {
+  max-width: 34ch;
+}
+
+.doneIcon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 16px;
+}
+
+/* approved-green.svg намальовано двома суцільними кольорами: темна
+   галочка #3B4A3F на блідому колі #E8F0EA. У темній темі це коло
+   світилося б білою плямою, тому перефарбовуємо адресно — правило на
+   клас не спрацює, бо fill заданий на самих path. */
+:global(:root[data-theme='dark']) .doneIcon [fill='#E8F0EA'] {
+  fill: rgba(124, 166, 132, 0.18);
+}
+
+:global(:root[data-theme='dark']) .doneIcon [fill='#3B4A3F'] {
+  fill: #7ca684;
+}
+
 .field {
   display: block;
   margin-bottom: 16px;

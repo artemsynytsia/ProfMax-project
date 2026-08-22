@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useTranslated } from "../../context/LanguageContext";
 import styles from "./ProductCard.module.css";
 import CartIcon from "../../assets/icons/cart.svg?react";
+import ApprovedIcon from "../../assets/icons/approved.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
 import NoImageIcon from "../../assets/icons/noimage.svg?react";
 import type { Product, ProductBadge } from "../../type/product";
@@ -181,7 +182,13 @@ export default function ProductCard({ product, onAddToCart }: Props) {
           disabled={!product.inStock}
           type="button"
         >
-          <CartIcon className={styles.cartIcon} />
+          {/* Значок міняється разом із підписом: сама лише зміна кольору
+              триває мить і на широкій кнопці читається погано. */}
+          {added ? (
+            <ApprovedIcon className={styles.cartIcon} />
+          ) : (
+            <CartIcon className={styles.cartIcon} />
+          )}
           {added ? "Додано!" : product.inStock ? "Купити" : "Немає в наявності"}
         </button>
       </div>

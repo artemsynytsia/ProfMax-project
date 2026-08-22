@@ -17,6 +17,15 @@ export interface OrdersCopy {
   failed: string;
   retry: string;
 
+  /** Відкладені товари — те, що набрано в каталозі й ще не пішло. */
+  cartTitle: string;
+  cartHint: string;
+  addItem: string;
+  removeItem: string;
+  searchPlaceholder: string;
+  searchEmpty: string;
+  searchClose: string;
+
   /** Порожній список — стан, а не помилка. */
   emptyTitle: string;
   emptyText: string;
@@ -46,6 +55,14 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
     loading: 'Завантажуємо…',
     failed: 'Не вдалося завантажити замовлення',
     retry: 'Спробувати ще раз',
+
+    cartTitle: 'Відкладені товари',
+    cartHint: 'Натисніть «Заявка на замір» — замірник приїде, порахує, і ці товари стануть вашим замовленням.',
+    addItem: 'Додати товар',
+    removeItem: 'Прибрати з замовлення',
+    searchPlaceholder: 'Знайти товар',
+    searchEmpty: 'Нічого не знайдено',
+    searchClose: 'Згорнути пошук',
 
     emptyTitle: 'Замовлень поки немає',
     emptyText: 'Залиште заявку на замір — замірник приїде, порахує і підкаже, що підійде саме вам.',
@@ -83,6 +100,14 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
     loading: 'Loading…',
     failed: 'Could not load your orders',
     retry: 'Try again',
+
+    cartTitle: 'Items set aside',
+    cartHint: 'Press “Request a measurement” — the surveyor will come, take the numbers, and these items become your order.',
+    addItem: 'Add a product',
+    removeItem: 'Remove from the order',
+    searchPlaceholder: 'Find a product',
+    searchEmpty: 'Nothing found',
+    searchClose: 'Close search',
 
     emptyTitle: 'No orders yet',
     emptyText: 'Request a measurement — the surveyor will come, take the numbers and advise what fits.',

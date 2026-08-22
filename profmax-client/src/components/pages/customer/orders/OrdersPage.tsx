@@ -2,22 +2,34 @@ import { useCallback, useEffect, useState } from 'react';
 import styles from './OrdersPage.module.css';
 import { ORDERS_COPY } from './Orders.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { useCart } from '../../../../context/CartContext';
+import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
 import { apiFetch, API_BASE } from '../../../../lib/api';
 import HandymanCharacter from '../../../animations/Handymancharacter';
 import MeasurementModal from '../measurement/MeasurementModal';
-import ListOrder from "../../../../assets/icons/list-orders.svg?react";
+import ListOrder from '../../../../assets/icons/list-orders.svg?react';
+import MeasurementIcon from '../../../../assets/icons/measurment.svg?react';
+import AddIcon from '../../../../assets/icons/add.svg?react';
+import DeleteIcon from '../../../../assets/icons/delete.svg?react';
+import SearchIcon from '../../../../assets/icons/search.svg?react';
+import ClearIcon from '../../../../assets/icons/clear.svg?react';
 
 // ============================================================
 //  OrdersPage — «Мої замовлення»
 //
-//  Розділ був у навігації від початку, але маршрут /cart лишався
-//  закоментованим: і шапка, і нижня панель вели на головну. Тому тут
-//  сторінка з нуля, а не переробка наявної.
+//  Сторінка двошарова, і шари різні за природою.
 //
-//  Показуємо саме ЗАЯВКИ НА ЗАМІР, а не кошик. Замовити вікно, не
-//  замірявши отвір, неможливо, тому список починається з заміру, а
-//  товари — те, що клієнт устиг до нього додати. Порожній список веде
-//  назад до тієї ж заявки: інакше розділ був би глухим кутом.
+//  Зверху — ВІДКЛАДЕНІ ТОВАРИ: те, що покупець набрав у каталозі й що
+//  ще нікуди не пішло. Живе в CartContext, тобто в браузері. Саме тут
+//  ним можна керувати: додати ще один, прибрати зайвий.
+//
+//  Нижче — ЗАЯВКИ, які вже на сервері. Їх покупець не редагує: після
+//  заміру склад замовлення веде менеджер, і кнопка «видалити» тут
+//  обіцяла б те, чого система не робить.
+//
+//  Місток між шарами — заявка на замір: вона забирає відкладене й
+//  перетворює на замовлення. Тому кнопка стоїть саме під списком
+//  товарів, а не десь окремо.
 // ============================================================
 
 interface OrderItem {
@@ -41,14 +53,52 @@ interface Order {
   items: OrderItem[];
 }
 
+/**
+ * Якою гамою світиться позначка стану.
+ *
+ * Ті самі три палітри, що в бейджів товару на головній — «Хіт»,
+ * «Новинка», «Акція», — але вибір за СЕНСОМ, а не за назвою:
+ *
+ *   wait — латунна: щось триває або чекає на дію;
+ *   done — зелена:  крок закрито добре;
+ *   stop — червона: скасовано.
+ *
+ * Доти всі стани були одного сірого кольору, і «Скасовано» на око не
+ * відрізнялося від «Готове».
+ */
+type Tone = 'wait' | 'done' | 'stop';
+
+const ORDER_TONE: Record<string, Tone> = {
+  new: 'wait',
+  confirmed: 'done',
+  in_production: 'wait',
+  ready: 'done',
+  delivered: 'done',
+  cancelled: 'stop',
+};
+
+const REQUEST_TONE: Record<string, Tone> = {
+  pending: 'wait',
+  in_progress: 'wait',
+  completed: 'done',
+  cancelled: 'stop',
+};
+
 export default function OrdersPage() {
   const { language } = useLanguage();
   const copy = ORDERS_COPY[language];
+  const { items: cart, add, remove, totalPrice } = useCart();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [askMeasurement, setAskMeasurement] = useState(false);
+
+  // Пошук товару прямо тут: інакше «додати ще один» означало б піти в
+  // каталог і повернутися, загубивши по дорозі те, заради чого йшов.
+  const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState('');
+  const suggestions = useSearchSuggestions(query);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -67,9 +117,15 @@ export default function OrdersPage() {
 
   useEffect(load, [load]);
 
-  const date = (value: string | null) => (
-    value ? new Date(value).toLocaleDateString(language === 'uk' ? 'uk-UA' : 'en-GB') : null
-  );
+  const date = (value: string | null) =>
+    value ? new Date(value).toLocaleDateString(language === 'uk' ? 'uk-UA' : 'en-GB') : null;
+
+  const money = (value: number | string) => `${Number(value).toLocaleString('uk-UA')} ₴`;
+
+  // Персонаж — порожній стан УСІЄЇ сторінки, а не самого списку заявок.
+  // Доти він стояв поруч із відкладеними товарами й запевняв, що тут
+  // порожньо, коли на екрані вже лежав список.
+  const nothingAtAll = !loading && !failed && orders.length === 0 && cart.length === 0;
 
   return (
     <div className={styles.page}>
@@ -78,6 +134,103 @@ export default function OrdersPage() {
         <h1 className={styles.title}>{copy.title}</h1>
       </header>
       <p className={styles.intro}>{copy.intro}</p>
+
+      {/* ── Відкладені товари ── */}
+      {cart.length > 0 && (
+        <section className={styles.cart}>
+          <h2 className={styles.cartTitle}>{copy.cartTitle}</h2>
+
+          <ul className={styles.items}>
+            {cart.map(({ product, quantity }) => (
+              <li key={product.id} className={styles.item}>
+                {product.imageUrl ? (
+                  <img className={styles.itemPhoto} src={product.imageUrl} alt="" loading="lazy" />
+                ) : (
+                  <span className={styles.itemPhoto} aria-hidden="true" />
+                )}
+                <span className={styles.itemName}>{product.name}</span>
+                <span className={styles.itemQty}>× {quantity}</span>
+                <span className={styles.itemPrice}>{money(product.price * quantity)}</span>
+                <button
+                  type="button"
+                  className={styles.itemRemove}
+                  onClick={() => remove(product.id)}
+                  aria-label={`${copy.removeItem}: ${product.name}`}
+                  title={copy.removeItem}
+                >
+                  <DeleteIcon className={styles.itemRemoveIcon} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <p className={styles.total}>
+            {copy.total}: <strong>{money(totalPrice)}</strong>
+          </p>
+
+          {/* ── Додати ще один товар ── */}
+          {adding ? (
+            <div className={styles.search}>
+              <SearchIcon className={styles.searchIcon} aria-hidden="true" />
+              <input
+                className={styles.searchInput}
+                type="search"
+                value={query}
+                placeholder={copy.searchPlaceholder}
+                onChange={(event) => setQuery(event.target.value)}
+                autoFocus
+              />
+              <button
+                type="button"
+                className={styles.searchClose}
+                onClick={() => {
+                  setAdding(false);
+                  setQuery('');
+                }}
+                aria-label={copy.searchClose}
+              >
+                <ClearIcon className={styles.searchCloseIcon} aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <button type="button" className={styles.addBtn} onClick={() => setAdding(true)}>
+              <AddIcon className={styles.addIcon} aria-hidden="true" />
+              {copy.addItem}
+            </button>
+          )}
+
+          {adding && !suggestions.idle && (
+            <div className={styles.results}>
+              {suggestions.products.length === 0 && !suggestions.loading && (
+                <p className={styles.resultsEmpty}>{copy.searchEmpty}</p>
+              )}
+              {suggestions.products.map((product) => (
+                <button
+                  key={product.id}
+                  type="button"
+                  className={styles.result}
+                  onClick={() => {
+                    add(product);
+                    setQuery('');
+                  }}
+                >
+                  <span className={styles.resultName}>{product.name}</span>
+                  <span className={styles.resultPrice}>{money(product.price)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Підказка стоїть НАД кнопкою, а не під нею: інакше її читають
+              уже після натискання, коли пояснювати нема чого. */}
+          <p className={styles.cartHint}>{copy.cartHint}</p>
+
+          <button type="button" className={styles.primary} onClick={() => setAskMeasurement(true)}>
+            <MeasurementIcon className={styles.primaryIcon} aria-hidden="true" />
+            {copy.emptyAction}
+          </button>
+        </section>
+      )}
 
       {loading && <p className={styles.status}>{copy.loading}</p>}
 
@@ -90,12 +243,13 @@ export default function OrdersPage() {
         </div>
       )}
 
-      {!loading && !failed && orders.length === 0 && (
+      {nothingAtAll && (
         <div className={styles.empty}>
           <HandymanCharacter width={300} height={247} />
           <h2 className={styles.emptyTitle}>{copy.emptyTitle}</h2>
           <p className={styles.emptyText}>{copy.emptyText}</p>
           <button type="button" className={styles.primary} onClick={() => setAskMeasurement(true)}>
+            <MeasurementIcon className={styles.primaryIcon} aria-hidden="true" />
             {copy.emptyAction}
           </button>
         </div>
@@ -110,7 +264,9 @@ export default function OrdersPage() {
                   <h2 className={styles.cardTitle}>{copy.orderNo(order.id)}</h2>
                   <p className={styles.cardDate}>{date(order.created_at)}</p>
                 </div>
-                <span className={styles.badge}>
+                <span
+                  className={`${styles.badge} ${styles[ORDER_TONE[order.status] ?? 'wait']}`}
+                >
                   {copy.orderStatus[order.status] ?? order.status}
                 </span>
               </header>
@@ -120,7 +276,13 @@ export default function OrdersPage() {
                   <div className={styles.fact}>
                     <dt>{copy.measurement}</dt>
                     <dd>
-                      {copy.requestStatus[order.measurement_status ?? ''] ?? order.measurement_status}
+                      <span
+                        className={`${styles.badge} ${
+                          styles[REQUEST_TONE[order.measurement_status ?? ''] ?? 'wait']
+                        }`}
+                      >
+                        {copy.requestStatus[order.measurement_status ?? ''] ?? order.measurement_status}
+                      </span>
                     </dd>
                   </div>
                   {order.measurement_address && (
@@ -145,19 +307,24 @@ export default function OrdersPage() {
                   <ul className={styles.items}>
                     {order.items.map((item) => (
                       <li key={item.product_id} className={styles.item}>
-                        {item.image_url
-                          ? <img className={styles.itemPhoto} src={`${API_BASE}${item.image_url}`} alt="" loading="lazy" />
-                          : <span className={styles.itemPhoto} aria-hidden="true" />}
+                        {item.image_url ? (
+                          <img
+                            className={styles.itemPhoto}
+                            src={`${API_BASE}${item.image_url}`}
+                            alt=""
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className={styles.itemPhoto} aria-hidden="true" />
+                        )}
                         <span className={styles.itemName}>{item.name}</span>
                         <span className={styles.itemQty}>× {item.quantity}</span>
-                        <span className={styles.itemPrice}>
-                          {Number(item.price).toLocaleString('uk-UA')} ₴
-                        </span>
+                        <span className={styles.itemPrice}>{money(item.price)}</span>
                       </li>
                     ))}
                   </ul>
                   <p className={styles.total}>
-                    {copy.total}: <strong>{Number(order.total_amount).toLocaleString('uk-UA')} ₴</strong>
+                    {copy.total}: <strong>{money(order.total_amount)}</strong>
                   </p>
                 </>
               ) : (

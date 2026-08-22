@@ -8,8 +8,10 @@ import { CATALOG_COPY } from './Catalog.copy';
 import { findCategory, hasSubcategory, SORT_OPTIONS } from './catalog.taxonomy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useCatalogSearch } from '../../../../hooks/useCatalogSearch';
-import { useCart } from '../../../../hooks/useCart';
+import { useCart } from '../../../../context/CartContext';
+import { useNotifications } from '../../../../context/NotificationContext';
 import type { SortOption } from '../../../../type/catalog';
+import type { Product } from '../../../../type/product';
 
 // ============================================================
 //  CatalogPage — сторінка каталогу
@@ -28,7 +30,20 @@ export default function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
-  const { addToCart } = useCart();
+  const { add } = useCart();
+  const { notify } = useNotifications();
+
+  /**
+   * Додати товар і одразу сказати, що з ним робити далі.
+   *
+   * Без підказки крок обривався: людина натискала «Купити», нічого
+   * видимого не відбувалося, і про те, що товар чекає в
+   * «Замовленнях», дізнатися було ніяк.
+   */
+  const addToCart = (product: Product) => {
+    add(product);
+    notify(copy.addedToOrder);
+  };
 
   const category = findCategory(categorySlug);
   const sort = parseSort(searchParams.get('sort'));
@@ -108,8 +123,6 @@ export default function CatalogPage() {
         hasMore={hasMore}
         onLoadMore={loadMore}
         onRetry={retry}
-        // Кошик поки живе в стані самої сторінки: спільного сховища ще
-        // немає, і його поява — окрема задача.
         onAddToCart={addToCart}
       />
     </div>

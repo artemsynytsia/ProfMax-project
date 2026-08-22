@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import styles from "./customerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
+import { useCart } from "../../../context/CartContext";
 import { useUser } from "../../../hooks/useUser";
 import { useLanguage } from "../../../context/LanguageContext";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
@@ -21,6 +22,7 @@ function CustomerLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { hasUnread } = useChatSocket();
+  const { count: cartCount } = useCart();
   const { language } = useLanguage();
   const { user } = useUser();
   const nav = NAV_COPY[language];
@@ -72,11 +74,19 @@ function CustomerLayout() {
             <NavLink to="/cart" className={styles.navItem}>
               {({ isActive }) => (
                 <>
-                  {isActive ? (
-                    <BagActiveIcon className={styles.svgIcon} />
-                  ) : (
-                    <BagIcon className={styles.svgIcon} />
-                  )}
+                  {/* Та сама помаранчева позначка, що й у чату: у товару,
+                      відкладеного до заявки, і в непрочитаного
+                      повідомлення сенс однаковий — «сюди варто зайти». */}
+                  <span className={styles.iconBadgeWrap}>
+                    {isActive ? (
+                      <BagActiveIcon className={styles.svgIcon} />
+                    ) : (
+                      <BagIcon className={styles.svgIcon} />
+                    )}
+                    {cartCount > 0 && (
+                      <span className={styles.unreadDot} aria-label={nav.cartWaiting} />
+                    )}
+                  </span>
                   <span className={styles.navLabel}>{nav.orders}</span>
                 </>
               )}
@@ -136,11 +146,16 @@ function CustomerLayout() {
         >
           {({ isActive }) => (
             <>
-              {isActive ? (
-                <BagActiveIcon className={styles.svgIcon} />
-              ) : (
-                <BagIcon className={styles.svgIcon} />
-              )}
+              <span className={styles.iconBadgeWrap}>
+                {isActive ? (
+                  <BagActiveIcon className={styles.svgIcon} />
+                ) : (
+                  <BagIcon className={styles.svgIcon} />
+                )}
+                {cartCount > 0 && (
+                  <span className={styles.unreadDot} aria-label={nav.cartWaiting} />
+                )}
+              </span>
               <span className={styles.bottomNavLabel}>{nav.orders}</span>
             </>
           )}
