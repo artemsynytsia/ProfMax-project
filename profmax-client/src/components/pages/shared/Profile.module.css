@@ -810,3 +810,8 @@
     margin-left: auto;
   }
 }
+/* Хрестик закриття — намальований, а не символ «×». */
+.closeIcon {
+  width: 14px;
+  height: 14px;
+}

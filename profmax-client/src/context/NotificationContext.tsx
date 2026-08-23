@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import NotificationIcon from "../assets/icons/notification.svg?react";
+import CancelIcon from "../assets/icons/cancel.svg?react";
 import styles from "./Notification.module.css";
 
 export interface AppNotification {
@@ -78,7 +79,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
               onClick={() => setToast(null)}
               aria-label="Закрити сповіщення"
             >
-              ×
+              <CancelIcon className={styles.toastCloseIcon} aria-hidden="true" />
             </button>
           </div>
         )}

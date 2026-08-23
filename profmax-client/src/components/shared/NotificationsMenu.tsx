@@ -6,6 +6,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import NotificationIcon from "../../assets/icons/notification.svg?react";
 import NoNotificationIcon from "../../assets/icons/nonotification.svg?react";
 import ClearIcon from "../../assets/icons/clear.svg?react";
+import CancelIcon from "../../assets/icons/cancel.svg?react";
 
 // ============================================================
 //  NotificationsMenu — розділ «Сповіщення» в шапці
@@ -154,7 +155,7 @@ export default function NotificationsMenu({
               onClick={() => setOpen(false)}
               aria-label={copy.close}
             >
-              <ClearIcon className={styles.closeIcon} aria-hidden="true" />
+              <CancelIcon className={styles.closeIcon} aria-hidden="true" />
             </button>
           )}
         </div>

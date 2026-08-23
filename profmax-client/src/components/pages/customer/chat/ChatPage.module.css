@@ -349,15 +349,20 @@
 }
 
 /* ── Меню дій над повідомленням ── */
+/* Островок дій над повідомленням.
+
+   Без тіні: він приліплений до самої бульбашки, а не висить над
+   сторінкою, і важка тінь під ним читалася як другий шар поверх
+   розмови. Межу тримає рамка — 1.5px, як у карток кроків на
+   головній. */
 .messageActions {
   display: flex;
   gap: 6px;
   margin-top: 6px;
   padding: 6px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: 14px;
-  box-shadow: 0 10px 28px rgba(26, 18, 8, 0.16);
   animation: actionsPop 0.16s ease;
 }
 
@@ -366,7 +371,18 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* Значок перед підписом: дві кнопки поспіль одним кеглем читаються
+   як список, а не як пара різних дій. */
+.messageActionIcon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
 .messageAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 8px 16px;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -398,9 +414,12 @@
   }
 }
 
+/* У темній темі var(--border) дорівнює #2e2f30 — тобто рівно тлу
+   островка, і рамка зникала повністю. Тут потрібен світлий тон,
+   як у карток кроків. */
 :global(:root[data-theme='dark']) .messageActions {
   background: #2e2f30;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  border-color: rgba(232, 230, 225, 0.22);
 }
 
 .bubble p {
@@ -778,4 +797,28 @@
   color: inherit;
   font-weight: 700;
   text-decoration: underline;
+}
+
+/* Значок замість символу «×». Кегль у типографського знака залежить від
+   шрифту й на різних платформах з'їжджає з центру кружечка; у cancel.svg
+   хрестик намальований і сидить рівно. */
+.attachmentRemoveIcon {
+  width: 11px;
+  height: 11px;
+}
+
+/* Рядок замість поля вводу, поки менеджер не обрав розмову. Висота та
+   сама, що в композера, — інакше низ сторінки підстрибував би при
+   виборі чату. */
+.composerHint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 16px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  color: var(--muted);
+  text-align: center;
 }

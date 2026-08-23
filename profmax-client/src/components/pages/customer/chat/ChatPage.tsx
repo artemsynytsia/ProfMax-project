@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import EditIcon from "../../../../assets/icons/edit.svg?react";
+import DeleteIcon from "../../../../assets/icons/delete.svg?react";
+import CancelIcon from "../../../../assets/icons/cancel.svg?react";
 import styles from "./ChatPage.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react";
@@ -351,6 +354,23 @@ export default function ChatPage() {
   // Менеджер не може писати, поки не обрав співрозмовника зі списку
   const isComposerDisabled = isLoadingThreads || (isManager ? !activeThread : activeTab === "worker" && !orderThread);
 
+  /**
+   * Що написано в порожньому полі вводу.
+   *
+   * Доти рядок був один на всіх: «Напишіть нашому менеджеру». Для
+   * клієнта це правда, а для самого менеджера — пропозиція написати
+   * собі; він же відповідає КЛІЄНТОВІ, і ім'я співрозмовника в нього
+   * перед очима у списку розмов.
+   */
+  const composerHint = (() => {
+    if (editingId !== null) return "Змініть повідомлення";
+    if (isManager) {
+      const who = activeThread?.customer_name?.trim();
+      return who ? `Відповісти: ${who}` : "Відповісти клієнту";
+    }
+    return `Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`;
+  })();
+
   const renderConversation = () => {
     // Поки треди ще їдуть з сервера, невідомо чи розмова порожня —
     // показувати "повідомлень немає" в цей момент було б брехнею.
@@ -479,6 +499,7 @@ if (!list.length) {
                 className={`${styles.messageAction} ${styles.messageActionEdit}`}
                 onClick={() => startEditing(m)}
               >
+                <EditIcon className={styles.messageActionIcon} aria-hidden="true" />
                 Редагувати
               </button>
               <button
@@ -486,6 +507,7 @@ if (!list.length) {
                 className={`${styles.messageAction} ${styles.messageActionDelete}`}
                 onClick={() => handleDelete(m)}
               >
+                <DeleteIcon className={styles.messageActionIcon} aria-hidden="true" />
                 Видалити
               </button>
             </div>
@@ -581,7 +603,7 @@ if (!list.length) {
               onClick={clearAttachment}
               aria-label="Прибрати вкладення"
             >
-              ×
+              <CancelIcon className={styles.attachmentRemoveIcon} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -599,6 +621,14 @@ if (!list.length) {
           </p>
         )}
 
+        {/* Менеджер без обраного чату не бачить поля вводу взагалі.
+            Доти воно просто стояло вимкненим — сіра смуга з підказкою
+            «Напишіть нашому менеджеру», тобто пропозиція написати
+            самому собі, ще й нікуди. Замість неї — рядок про те, що
+            зробити далі. */}
+        {isManager && !activeThread ? (
+          <p className={styles.composerHint}>Оберіть чат, щоб почати розмову</p>
+        ) : (
         <form className={styles.composer} onSubmit={handleSend}>
           <input
             ref={fileInputRef}
@@ -626,17 +656,9 @@ if (!list.length) {
             type="text"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder={
-              editingId !== null
-                ? "Змініть повідомлення"
-                : `Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`
-            }
+            placeholder={composerHint}
             disabled={isComposerDisabled}
-            aria-label={
-              editingId !== null
-                ? "Змініть повідомлення"
-                : `Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`
-            }
+            aria-label={composerHint}
           />
 
           {/* Раніше кнопки не було зовсім — надіслати можна було лише Enter,
@@ -650,6 +672,7 @@ if (!list.length) {
             <SendIcon className={styles.sendIcon} />
           </button>
         </form>
+        )}
       </div>
     </div>
   );

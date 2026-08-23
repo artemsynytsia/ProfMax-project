@@ -7,6 +7,7 @@ import ReloadIcon from "../../../assets/icons/reload.svg?react";
 import DeleteIcon from "../../../assets/icons/delete.svg?react";
 import UploadIcon from "../../../assets/icons/upload.svg?react";
 import UpdateIcon from "../../../assets/icons/update.svg?react";
+import CancelIcon from "../../../assets/icons/cancel.svg?react";
 import ApprovedIcon from "../../../assets/icons/approved.svg?react";
 import ImportIcon from "../../../assets/icons/import.svg?react";
 import InfoIcon from "../../../assets/icons/info.svg?react";
@@ -184,7 +185,7 @@ export default function ImportModal({ onClose }: Props) {
           <UpdateIcon className={styles.headIcon} aria-hidden="true" />
           <h2 className={styles.title}>{copy.uploadPrices}</h2>
           <button type="button" className={styles.close} onClick={onClose} aria-label={copy.importClose}>
-            ×
+            <CancelIcon className={styles.closeIcon} aria-hidden="true" />
           </button>
         </header>
 
