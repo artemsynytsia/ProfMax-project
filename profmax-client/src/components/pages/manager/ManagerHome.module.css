@@ -164,15 +164,11 @@
   height: 24px;
 }
 
-/* У clock.svg колір лінії зашитий як stroke="black" — на світлому тлі це
-   надто різко, а в темній темі значок просто зникав би. Підмінюємо
-   адресно: правило на клас тут не спрацює, бо stroke заданий на path. */
-.cardIcon [stroke='black'] {
-  stroke: #6B6760;
-}
-
-:global(:root[data-theme='dark']) .cardIcon [stroke='black'] {
-  stroke: #9A9790;
+/* clock.svg переведено на currentColor разом із рештою значків, тож
+   адресні підміни [stroke='black'] більше не потрібні: колір лінії
+   тепер просто успадковується. */
+.cardIconStroke {
+  color: var(--muted);
 }
 
 /* analytics.svg — растрова картинка всередині <pattern>, перефарбувати її
