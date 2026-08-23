@@ -34,6 +34,18 @@ export interface OrdersCopy {
   /** Підписи всередині картки. */
   orderNo: (id: number) => string;
   measurement: string;
+  /** Заявка на монтаж — та, де клієнт назвав розміри сам. */
+  installation: string;
+  size: string;
+  worker: string;
+
+  /** Етапи заявки — той самий шлях, що бачить менеджер. */
+  stagesLabel: string;
+  stageCreated: string;
+  stageConfirmed: string;
+  stageWorker: string;
+  stageScheduled: string;
+  stageDone: string;
   address: string;
   scheduled: string;
   scheduledUnknown: string;
@@ -70,6 +82,16 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
 
     orderNo: (id) => `Замовлення № ${id}`,
     measurement: 'Замір',
+    installation: 'Монтаж',
+    size: 'Розміри',
+    worker: 'Майстер',
+
+    stagesLabel: 'Етапи замовлення',
+    stageCreated: 'Заявка',
+    stageConfirmed: 'Підтверджено',
+    stageWorker: 'Майстер',
+    stageScheduled: 'Час',
+    stageDone: 'Виконано',
     address: 'Адреса',
     scheduled: 'Час візиту',
     scheduledUnknown: 'узгоджуємо',
@@ -115,6 +137,16 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
 
     orderNo: (id) => `Order No. ${id}`,
     measurement: 'Measurement',
+    installation: 'Installation',
+    size: 'Size',
+    worker: 'Specialist',
+
+    stagesLabel: 'Order stages',
+    stageCreated: 'Request',
+    stageConfirmed: 'Confirmed',
+    stageWorker: 'Specialist',
+    stageScheduled: 'Time',
+    stageDone: 'Done',
     address: 'Address',
     scheduled: 'Visit time',
     scheduledUnknown: 'to be agreed',

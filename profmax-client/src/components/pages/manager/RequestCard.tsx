@@ -6,7 +6,7 @@ import { API_BASE } from "../../../lib/api";
 import { useTheme } from "../../../hooks/useTheme";
 import { ErrorBoundary } from "../../shared/ErrorBoundary";
 import { OrderMap } from "../../map-google-api/mapSection";
-import RequestTimeline from "./RequestTimeline";
+import StageTimeline from "../../shared/StageTimeline";
 import type { ManagerCopy } from "./Manager.copy";
 import type { ManagerRequest, ManagerWorker } from "../../../hooks/useManagerRequests";
 
@@ -214,8 +214,20 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
         </div>
 
         <div className={styles.facts}>
-          {/* Етапи над фактами: спершу «де ми зараз», потім подробиці. */}
-          <RequestTimeline request={request} copy={copy} />
+          {/* Етапи над фактами: спершу «де ми зараз», потім подробиці.
+              Кожен етап — питання до полів самої заявки, окремого
+              журналу подій у системі немає. */}
+          <StageTimeline
+            label={copy.stagesLabel}
+            stages={[
+              // Заявка існує — інакше картки на екрані не було б.
+              { label: copy.stageCreated, done: true },
+              { label: copy.stageConfirmed, done: request.status !== "new" },
+              { label: copy.stageWorker, done: Boolean(request.worker_name) },
+              { label: copy.stageScheduled, done: Boolean(request.scheduled_at) },
+              { label: copy.stageDone, done: request.measurement_status === "completed" },
+            ]}
+          />
 
           <p className={styles.line}>
             <MarkerIcon className={styles.lineIcon} aria-hidden="true" />
