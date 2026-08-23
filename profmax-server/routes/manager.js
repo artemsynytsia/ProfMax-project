@@ -22,25 +22,37 @@ const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const { emitRequestUpdated } = require('../sockets/chat');
+const { sendToUser } = require('../push');
+const { requestUpdated } = require('../pushPayloads');
 
 // Всі ендпоінти в цьому файлі потребують ролі 'manager'
 router.use(auth, requireRole('manager'));
 
 // ─── Сповістити клієнта про зміну в його заявці ──────────────
 //
-// Дії менеджера видно лише йому самому: клієнт зі своєю сторінкою
-// відкритою не дізнається ні про підтвердження, ні про призначеного
-// майстра, доки не перезавантажить її. Сокет закриває саме це.
+// ДВА канали, і вони не дублюють один одного:
+//
+//   сокет — тост тому, хто просто зараз дивиться в застосунок;
+//   push  — тому, хто його закрив.
+//
+// Доти був лише сокет, тобто зміну бачив тільки той клієнт, який саме
+// в цю секунду тримав сторінку відкритою. Для решти дії менеджера
+// відбувалися мовчки.
 //
 // Помилка тут НЕ повинна валити відповідь: дію вже виконано й записано,
 // і повернути 500 через недоставлене сповіщення означало б показати
-// менеджеру збій там, де все спрацювало.
+// менеджеру збій там, де все спрацювало. Так само й push — без await:
+// відповідь не має чекати браузерні push-сервіси.
 function notifyCustomer(req, customerId, payload) {
   try {
     emitRequestUpdated(req.app.get('io'), customerId, payload);
   } catch (err) {
     console.error('❌ Сповіщення клієнту не пішло:', err.message);
   }
+
+  sendToUser('customer', customerId, requestUpdated(payload)).catch((err) =>
+    console.error('❌ Push клієнту не пішов:', err.message),
+  );
 }
 
 // ─── ВСІ ЗАМОВЛЕННЯ ──────────────────────────────────────────
@@ -497,8 +509,11 @@ router.patch('/orders/:id/worker', async (req, res, next) => {
 
     // Перевіряємо роль: менеджера на замір не відправляють, і мовчазна
     // згода тут обернулася б призначенням, якого ніхто не помітить.
+    // Ім'я беремо тут же: у push воно головніше за сам факт
+    // призначення — «Майстер: Іван Коваль» відповідає на питання, яке
+    // клієнт задав би наступним.
     const { rows: worker } = await pool.query(
-      "SELECT id FROM employee WHERE id = $1 AND role = 'measurer_installer' AND is_active = TRUE",
+      "SELECT id, full_name FROM employee WHERE id = $1 AND role = 'measurer_installer' AND is_active = TRUE",
       [employee_id],
     );
     if (!worker.length) {
@@ -512,7 +527,11 @@ router.patch('/orders/:id/worker', async (req, res, next) => {
     );
     if (!rows.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
 
-    notifyCustomer(req, rows[0].customer_id, { orderId: rows[0].id, action: 'worker' });
+    notifyCustomer(req, rows[0].customer_id, {
+      orderId: rows[0].id,
+      action: 'worker',
+      workerName: worker[0].full_name,
+    });
     res.json(rows[0]);
   } catch (err) {
     next(err);

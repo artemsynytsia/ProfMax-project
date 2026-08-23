@@ -47,6 +47,19 @@ router.get('/', auth, async (req, res, next) => {
          mr.address      AS measurement_address,
          mr.scheduled_at AS measurement_date,
          mr.status       AS measurement_status,
+         -- Монтаж поруч із заміром, а не замість нього. Заявка буває
+         -- або та, або та, і клієнт із монтажем доти не бачив у себе
+         -- НІЧОГО: ні адреси, ні часу — сторінка читала лише
+         -- measurement_*, а в його замовлення там порожньо.
+         ir.id           AS installation_id,
+         ir.address      AS installation_address,
+         ir.scheduled_at AS installation_date,
+         ir.status       AS installation_status,
+         ir.width_mm,
+         ir.height_mm,
+         -- Ім'я майстра потрібне таймлайну: етап «Майстер» інакше
+         -- нічим закрити, а клієнт питає про це першим.
+         e.full_name     AS worker_name,
          COALESCE(
            json_agg(
              json_build_object(
@@ -62,9 +75,11 @@ router.get('/', auth, async (req, res, next) => {
        FROM "order" o
        LEFT JOIN order_item oi ON oi.order_id = o.id
        LEFT JOIN product p     ON p.id = oi.product_id
-       LEFT JOIN measurement_request mr ON mr.order_id = o.id
+       LEFT JOIN measurement_request mr  ON mr.order_id = o.id
+       LEFT JOIN installation_request ir ON ir.order_id = o.id
+       LEFT JOIN employee e              ON e.id = o.employee_id
        WHERE o.customer_id = $1
-       GROUP BY o.id, mr.id
+       GROUP BY o.id, mr.id, ir.id, e.id
        ORDER BY o.created_at DESC`,
       [req.user.id]
     );
@@ -195,15 +210,22 @@ router.post('/measurement', async (req, res, next) => {
     let isNewGuest = false;
 
     // 1. ПЕРЕВІРКА АВТОРИЗАЦІЇ
-    // Перевіряємо, чи є кука з токеном у запиті
+    //
+    // Роль перевіряємо ОБОВ'ЯЗКОВО. Доти бралося просто decoded.id — а
+    // id у employee й customer нумеруються незалежно, тож заявка,
+    // залишена з-під менеджера (id 11), лягала клієнтові з customer.id
+    // = 11, тобто зовсім сторонній людині. Заявку від співробітника
+    // приймаємо як від гостя: далі його впізнає номер телефону.
     const token = req.cookies?.token;
     if (token) {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        customerId = decoded.id;
-        customerName = decoded.first_name;
+        if (decoded.role === 'customer') {
+          customerId = decoded.id;
+          customerName = decoded.first_name;
+        }
       } catch (e) {
-        
+        // Протухлий чи підроблений токен — просто вважаємо гостем.
       }
     }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./PushPrompt.module.css";
+import NotificationIcon from "../../assets/icons/notification.svg?react";
 import { getPermission, isPushSupported, subscribeToPush, syncSubscription } from "../../lib/push";
 import { useUser } from "../../hooks/useUser";
 
@@ -62,8 +63,21 @@ export function PushPrompt() {
   const isStaff = user?.role === "MANAGER" || user?.role === "WORKER";
   const isCustomer = user?.role === "CUSTOMER";
 
-  /** Кому сповіщення взагалі призначені. */
-  const isEligible = Boolean(user) && (isStaff || (isCustomer && orderPlaced));
+  /**
+   * Кому сповіщення взагалі призначені.
+   *
+   * Клієнтові — щойно він став клієнтом. Раніше тут стояла ще й умова
+   * orderPlaced із localStorage, і вона мовчки вимикала банер там, де
+   * сховище інше: у встановленому на екран «Додому» застосунку прапорця
+   * з вкладки Safari немає, тож клієнт дозволу так і не бачив.
+   *
+   * Умова й не потрібна: роль CUSTOMER з'являється РАЗОМ із першою
+   * заявкою — саме тоді сервер видає куку. Тобто «є клієнт» уже й
+   * означає «замовлення оформлено». orderPlaced лишається як миттєвий
+   * сигнал: він піднімає банер одразу після заявки, не чекаючи, поки
+   * оновиться сесія.
+   */
+  const isEligible = Boolean(user) && (isStaff || isCustomer || orderPlaced);
 
   // ── iPhone і iPad ──
   //
@@ -136,20 +150,35 @@ export function PushPrompt() {
 
   const handleDismiss = useCallback(() => {
     setDismissed(true);
+
+    // Підказку про встановлення НЕ запам'ятовуємо. Це не рішення про
+    // сповіщення, а «зрозуміло, прочитав»: людина закриває її в Safari,
+    // ставить застосунок на екран «Додому» — і там банер дозволу вже не
+    // з'являється, бо localStorage у нього спільний із вкладкою. Саме
+    // так сповіщення й лишалися вимкненими після встановлення.
+    if (needsInstall) return;
+
     try {
       window.localStorage.setItem(DISMISSED_KEY, "1");
     } catch {
       /* нічого страшного — просто спитаємо наступного разу */
     }
-  }, []);
+  }, [needsInstall]);
 
   if (!shouldShow) return null;
 
   return (
     <div className={styles.prompt} role="dialog" aria-labelledby="push-prompt-title">
+      {/* Значок перед текстом: банер приїжджає поверх сторінки, і без
+          нього перший рядок читається як звичайне повідомлення про
+          помилку. Дзвіночок називає тему швидше за заголовок. */}
+      <span className={styles.icon} aria-hidden="true">
+        <NotificationIcon className={styles.iconGlyph} />
+      </span>
+
       <div className={styles.body}>
         <p id="push-prompt-title" className={styles.title}>
-          Увімкнути сповіщення?
+          {needsInstall ? "Сповіщення на iPhone" : "Увімкнути сповіщення?"}
         </p>
         <p className={styles.text}>
           {error ??

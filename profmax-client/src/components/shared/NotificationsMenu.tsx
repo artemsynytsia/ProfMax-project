@@ -4,6 +4,7 @@ import styles from "./NotificationsMenu.module.css";
 import { useNotifications } from "../../context/NotificationContext";
 import { useLanguage } from "../../context/LanguageContext";
 import NotificationIcon from "../../assets/icons/notification.svg?react";
+import NoNotificationIcon from "../../assets/icons/nonotification.svg?react";
 import ClearIcon from "../../assets/icons/clear.svg?react";
 
 // ============================================================
@@ -13,16 +14,24 @@ import ClearIcon from "../../assets/icons/clear.svg?react";
 //  було що: NotificationContext веде історію з першого дня, просто її
 //  ніде не було видно, крім кабінету.
 //
-//  Поповер, а не сторінка: сповіщення читають мимохідь, не перериваючи
-//  того, що робили. Механіка та сама, що в характеристик товару й
-//  попапів у картці заявки — портал у body з фіксованими координатами,
-//  інакше блок ріже перша ж коробка з overflow на шляху.
+//  ДВА вигляди, і це не примха:
+//
+//    десктоп — поповер біля кнопки. Сповіщення читають мимохідь, не
+//      перериваючи того, що робили;
+//    телефон — окремий екран на всю площу. Поповер там не працював
+//      узагалі: у менеджера кнопка живе в НИЖНІЙ навігації, і панель,
+//      прив'язана до її нижнього краю, малювалася під межею екрана.
+//      Кнопка була справна, просто її результату ніхто не бачив.
+//
+//  Повний екран — той самий прийом, що в пошуку на телефоні: там теж
+//  замість крихітної випадайки відкривається окремий шар.
 // ============================================================
 
 export interface NotificationsMenuCopy {
   title: string;
   empty: string;
   clear: string;
+  close: string;
 }
 
 interface Props {
@@ -38,6 +47,9 @@ interface Props {
 /** Скільки записів показуємо. Далі це вже не «сповіщення», а журнал. */
 const VISIBLE = 12;
 
+/** Та сама межа, що в шапці й нижній навігації. */
+const MOBILE = "(max-width: 640px)";
+
 export default function NotificationsMenu({
   copy,
   triggerClassName,
@@ -49,7 +61,17 @@ export default function NotificationsMenu({
   const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; right: number; width: number } | null>(null);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(MOBILE).matches,
+  );
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE);
+    const onChange = () => setIsMobile(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   /** Поповер тримається своєї кнопки, але не вилазить за край вікна. */
   const place = () => {
@@ -68,17 +90,31 @@ export default function NotificationsMenu({
   useEffect(() => {
     if (!open) return;
 
-    const close = (event: MouseEvent) => {
-      if (!triggerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+
+    // На повному екрані закривати «кліком повз» нічого: панель займає
+    // усе, і єдиний вихід — власна кнопка.
+    if (isMobile) {
+      // Сторінка під панеллю не має прокручуватись — так само, як під
+      // вікном заявки.
+      const previous = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = previous;
+        window.removeEventListener("keydown", onKey);
+      };
+    }
+
+    const close = (event: MouseEvent) => {
+      if (!triggerRef.current?.contains(event.target as Node)) setOpen(false);
     };
 
     // Прокрутка й зміна розміру відв'язують поповер від кнопки, тож
     // перераховуємо координати, а не ховаємо його.
     window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", onKey);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     return () => {
@@ -87,7 +123,7 @@ export default function NotificationsMenu({
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open]);
+  }, [open, isMobile]);
 
   const stamp = (value: number) =>
     new Date(value).toLocaleString(language === "uk" ? "uk-UA" : "en-GB", {
@@ -99,6 +135,51 @@ export default function NotificationsMenu({
 
   const shown = history.slice(0, VISIBLE);
 
+  /** Нутрощі однакові в обох виглядах — різна лише коробка навколо. */
+  const panel = (
+    <>
+      <header className={styles.head}>
+        <h2 className={styles.title}>{copy.title}</h2>
+        <div className={styles.headActions}>
+          {history.length > 0 && (
+            <button type="button" className={styles.clear} onClick={clearHistory}>
+              <ClearIcon className={styles.clearIcon} aria-hidden="true" />
+              {copy.clear}
+            </button>
+          )}
+          {isMobile && (
+            <button
+              type="button"
+              className={styles.close}
+              onClick={() => setOpen(false)}
+              aria-label={copy.close}
+            >
+              <ClearIcon className={styles.closeIcon} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {shown.length === 0 ? (
+        // Порожньо — це стан, а не помилка, тому картинка й спокійний
+        // рядок, а не сухий текст у кутку.
+        <div className={styles.empty}>
+          <NoNotificationIcon className={styles.emptyIcon} aria-hidden="true" />
+          <p className={styles.emptyText}>{copy.empty}</p>
+        </div>
+      ) : (
+        <ul className={styles.list}>
+          {shown.map((item) => (
+            <li key={item.id} className={styles.item}>
+              <p className={styles.message}>{item.message}</p>
+              <span className={styles.time}>{stamp(item.createdAt)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+
   return (
     <>
       <button
@@ -109,8 +190,8 @@ export default function NotificationsMenu({
         aria-label={copy.title}
         onClick={() => {
           // Координати рахуємо ДО відкриття: після нього кнопка вже
-          // могла зсунутись, якщо поповер змінив висоту сторінки.
-          if (!open) place();
+          // могла зсунутись, якщо панель змінила висоту сторінки.
+          if (!open && !isMobile) place();
           setOpen((value) => !value);
         }}
       >
@@ -122,6 +203,16 @@ export default function NotificationsMenu({
       </button>
 
       {open &&
+        isMobile &&
+        createPortal(
+          <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={copy.title}>
+            {panel}
+          </div>,
+          document.body,
+        )}
+
+      {open &&
+        !isMobile &&
         pos &&
         createPortal(
           <div
@@ -133,28 +224,7 @@ export default function NotificationsMenu({
             // вікні й інакше спрацював би на «Очистити».
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <header className={styles.head}>
-              <h2 className={styles.title}>{copy.title}</h2>
-              {history.length > 0 && (
-                <button type="button" className={styles.clear} onClick={clearHistory}>
-                  <ClearIcon className={styles.clearIcon} aria-hidden="true" />
-                  {copy.clear}
-                </button>
-              )}
-            </header>
-
-            {shown.length === 0 ? (
-              <p className={styles.empty}>{copy.empty}</p>
-            ) : (
-              <ul className={styles.list}>
-                {shown.map((item) => (
-                  <li key={item.id} className={styles.item}>
-                    <p className={styles.message}>{item.message}</p>
-                    <span className={styles.time}>{stamp(item.createdAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {panel}
           </div>,
           document.body,
         )}

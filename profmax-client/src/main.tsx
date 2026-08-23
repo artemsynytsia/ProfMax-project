@@ -21,6 +21,27 @@ if ("caches" in window) {
 // (наприклад "Написати нам") на iPhone просто не спрацьовував би.
 document.addEventListener("touchstart", () => {}, { passive: true });
 
+// ── Ширина смуги прокрутки, доступна в CSS ──
+//
+// Потрібна блокам, які тягнуться «на всю ширину сторінки» й мусять
+// збігтися краями зі звичайним елементом: 100vw смугу рахує, а коробка
+// звичайного елемента — ні. Саме через це лінія під привітанням у
+// панелі менеджера не сходилася з лінією під шапкою.
+//
+// Чому не суто CSS. Напрошується --scrollbar-width: calc(100vw - 100%)
+// на html — і спершу так і було зроблено. Не працює: усередині var()
+// відсотки резолвляться НЕ там, де змінну оголосили, а там, де нею
+// скористалися. На сторінці шириною 1100px значення виходило 180px
+// замість 15, і блок ставав вужчим за всіх замість того, щоб зрівнятися.
+//
+// Тому одне вимірювання в JS і абсолютна довжина у змінній.
+const setScrollbarWidth = () => {
+  const width = window.innerWidth - document.documentElement.clientWidth;
+  document.documentElement.style.setProperty("--scrollbar-width", `${Math.max(0, width)}px`);
+};
+setScrollbarWidth();
+window.addEventListener("resize", setScrollbarWidth);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>

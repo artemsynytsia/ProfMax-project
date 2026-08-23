@@ -4,7 +4,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import RoleLayout from '../layouts/RoleLayout';
 
 // Імпортуй свої сторінки, коли вони будуть готові (наприклад, HomePage)
-import Home from '../pages/customer/home/Home';
+import HomeForRole from './HomeForRole';
 import ChatPage from '../pages/customer/chat/ChatPage';
 import CatalogPage from '../pages/customer/catalog/CatalogPage';
 import OrdersPage from '../pages/customer/orders/OrdersPage';
@@ -23,7 +23,9 @@ export default function AppRoutes() {
       */}
       <Route element={<RoleLayout />}>
         {/* Головна сторінка */}
-        <Route path="/" element={<Home />} />
+        {/* Не Home напряму: менеджера з «/» ведемо в його панель — див.
+            HomeForRole. Саме тут PWA і показувала йому вітрину. */}
+        <Route path="/" element={<HomeForRole />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage/>} />
 

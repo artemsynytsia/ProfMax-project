@@ -221,6 +221,21 @@
 }
 
 
+/* Показуємо лише на телефоні. Сповіщення клієнта живуть у ВЕРХНІЙ
+   секції: у нижній навігації всі три місця вже зайняті кошиком,
+   чатом і кабінетом, а прибирати щось із них заради сповіщень —
+   гірший обмін. */
+.mobileOnly {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .mobileOnly {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+}
+
 .iconBadgeWrap {
   position: relative;
   display: inline-flex;

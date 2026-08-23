@@ -7,6 +7,7 @@ import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
 import { apiFetch, API_BASE } from '../../../../lib/api';
 import HandymanCharacter from '../../../animations/Handymancharacter';
 import MeasurementModal from '../measurement/MeasurementModal';
+import StageTimeline from '../../../shared/StageTimeline';
 import ListOrder from '../../../../assets/icons/list-orders.svg?react';
 import MeasurementIcon from '../../../../assets/icons/measurment.svg?react';
 import AddIcon from '../../../../assets/icons/add.svg?react';
@@ -50,6 +51,15 @@ interface Order {
   measurement_address: string | null;
   measurement_date: string | null;
   measurement_status: string | null;
+  /** Заявка буває АБО на замір, АБО на монтаж — заповнена рівно одна
+      з двох груп полів. Розводить їх сервер при створенні. */
+  installation_id: number | null;
+  installation_address: string | null;
+  installation_date: string | null;
+  installation_status: string | null;
+  width_mm: number | null;
+  height_mm: number | null;
+  worker_name: string | null;
   items: OrderItem[];
 }
 
@@ -121,6 +131,19 @@ export default function OrdersPage() {
     value ? new Date(value).toLocaleDateString(language === 'uk' ? 'uk-UA' : 'en-GB') : null;
 
   const money = (value: number | string) => `${Number(value).toLocaleString('uk-UA')} ₴`;
+
+  /** Час візиту — з ГОДИНОЮ, а не самою датою: менеджер призначає
+      конкретну годину, і показувати саме день означало б викинути
+      половину домовленості. */
+  const stamp = (value: string | null) =>
+    value
+      ? new Date(value).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-GB', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : null;
 
   // Персонаж — порожній стан УСІЄЇ сторінки, а не самого списку заявок.
   // Доти він стояв поруч із відкладеними товарами й запевняв, що тут
@@ -257,7 +280,27 @@ export default function OrdersPage() {
 
       {!loading && !failed && orders.length > 0 && (
         <ul className={styles.list}>
-          {orders.map((order) => (
+          {orders.map((order) => {
+            // Заявка буває АБО на замір, АБО на монтаж. Зводимо дві
+            // групи полів в одну, щоб розмітка нижче не роздвоювалась
+            // на два майже однакові блоки.
+            const request = order.installation_id
+              ? {
+                  kind: 'installation' as const,
+                  address: order.installation_address,
+                  date: order.installation_date,
+                  status: order.installation_status,
+                }
+              : order.measurement_id
+                ? {
+                    kind: 'measurement' as const,
+                    address: order.measurement_address,
+                    date: order.measurement_date,
+                    status: order.measurement_status,
+                  }
+                : null;
+
+            return (
             <li key={order.id} className={styles.card}>
               <header className={styles.cardHead}>
                 <div>
@@ -271,24 +314,54 @@ export default function OrdersPage() {
                 </span>
               </header>
 
-              {order.measurement_id && (
+              {/* Етапи — той самий компонент, що в панелі менеджера.
+                  Клієнт бачить рівно ту саму дорогу, включно з тим, чи
+                  вже призначений майстер: це його головне питання. */}
+              {request && (
+                <StageTimeline
+                  label={copy.stagesLabel}
+                  stages={[
+                    { label: copy.stageCreated, done: true },
+                    { label: copy.stageConfirmed, done: order.status !== 'new' },
+                    { label: copy.stageWorker, done: Boolean(order.worker_name) },
+                    { label: copy.stageScheduled, done: Boolean(request.date) },
+                    { label: copy.stageDone, done: request.status === 'completed' },
+                  ]}
+                />
+              )}
+
+              {request && (
                 <dl className={styles.facts}>
                   <div className={styles.fact}>
-                    <dt>{copy.measurement}</dt>
+                    {/* Підпис називає ТИП заявки: «Замір» на монтажі
+                        збивав би з пантелику сильніше, ніж порожнє поле. */}
+                    <dt>{request.kind === 'installation' ? copy.installation : copy.measurement}</dt>
                     <dd>
                       <span
                         className={`${styles.badge} ${
-                          styles[REQUEST_TONE[order.measurement_status ?? ''] ?? 'wait']
+                          styles[REQUEST_TONE[request.status ?? ''] ?? 'wait']
                         }`}
                       >
-                        {copy.requestStatus[order.measurement_status ?? ''] ?? order.measurement_status}
+                        {copy.requestStatus[request.status ?? ''] ?? request.status}
                       </span>
                     </dd>
                   </div>
-                  {order.measurement_address && (
+                  {request.address && (
                     <div className={styles.fact}>
                       <dt>{copy.address}</dt>
-                      <dd>{order.measurement_address}</dd>
+                      <dd>{request.address}</dd>
+                    </div>
+                  )}
+                  {request.kind === 'installation' && order.width_mm && order.height_mm && (
+                    <div className={styles.fact}>
+                      <dt>{copy.size}</dt>
+                      <dd>{order.width_mm} × {order.height_mm} мм</dd>
+                    </div>
+                  )}
+                  {order.worker_name && (
+                    <div className={styles.fact}>
+                      <dt>{copy.worker}</dt>
+                      <dd>{order.worker_name}</dd>
                     </div>
                   )}
                   <div className={styles.fact}>
@@ -296,7 +369,7 @@ export default function OrdersPage() {
                     {/* Часу візиту на момент заявки не знає ніхто — його
                         узгоджує менеджер після дзвінка. Порожнє поле
                         читалося б як загублені дані, тому пишемо стан. */}
-                    <dd>{date(order.measurement_date) ?? copy.scheduledUnknown}</dd>
+                    <dd>{stamp(request.date) ?? copy.scheduledUnknown}</dd>
                   </div>
                 </dl>
               )}
@@ -331,7 +404,8 @@ export default function OrdersPage() {
                 <p className={styles.noItems}>{copy.noItems}</p>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 
