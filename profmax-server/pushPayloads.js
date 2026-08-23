@@ -80,4 +80,65 @@ function installationCreated({ customerName, address, width, height } = {}) {
   };
 }
 
-module.exports = { measurementCreated, installationCreated, MAX_BODY };
+/**
+ * Час візиту людською мовою.
+ *
+ * У push немає інтерфейсу, який знав би мову, тож форматує сервер —
+ * українською, як і решта текстів тут. Зона Europe/Kyiv задана явно:
+ * сервер може стояти будь-де, а година візиту стосується Чернівців, і
+ * зсув на дві години зробив би сповіщення прямою дезінформацією.
+ */
+function formatVisit(iso) {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  try {
+    return at.toLocaleString('uk-UA', {
+      timeZone: 'Europe/Kyiv',
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    // Збірка Node без повної ICU — краще ISO, ніж порожнє місце.
+    return at.toISOString().slice(0, 16).replace('T', ' ');
+  }
+}
+
+/**
+ * Зміна в заявці — сповіщення КЛІЄНТОВІ.
+ *
+ * Тост у застосунку бачить лише той, хто дивиться в екран. Push
+ * потрібен рівно для протилежного випадку, і саме про ці чотири події
+ * клієнт питає найчастіше: «підтвердили?», «хто приїде?», «коли?»,
+ * «як платити?».
+ *
+ * Текст складає СЕРВЕР, на відміну від тоста: у push немає інтерфейсу,
+ * який знав би мову, тож беремо мову застосунку за замовчуванням.
+ *
+ * Мітка одна на всі зміни заявки: нове сповіщення про ту саму заявку
+ * заміщує попереднє. Чотири картки поспіль про одне замовлення — це
+ * шум, а важлива з них завжди остання.
+ */
+function requestUpdated({ action, workerName, scheduledAt, paymentSystem } = {}) {
+  let body;
+
+  if (action === 'confirm') {
+    body = 'Заявку прийнято в роботу';
+  } else if (action === 'worker') {
+    body = clean(workerName) ? `Майстер: ${clean(workerName)}` : 'Призначено майстра';
+  } else if (action === 'schedule') {
+    body = scheduledAt ? `Час візиту: ${formatVisit(scheduledAt)}` : 'Призначено час візиту';
+  } else {
+    body = paymentSystem === 'cash' ? 'Оплата: готівка' : 'Оплата: онлайн';
+  }
+
+  return {
+    title: 'ProfMax — ваше замовлення',
+    body: shorten(body, MAX_BODY),
+    url: '/cart',
+    tag: 'profmax-request',
+  };
+}
+
+module.exports = { measurementCreated, installationCreated, requestUpdated, MAX_BODY };

@@ -7,8 +7,12 @@
   right: 20px;
   bottom: 20px;
   width: min(360px, calc(100vw - 32px));
-  display: flex;
-  flex-direction: column;
+  /* Сітка, а не колонка: значок стоїть ЗЛІВА від тексту, а кнопки
+     вирівнюються під текстом, а не під значком. У колонці дзвіночок
+     довелося б класти окремим поверхом над заголовком, і банер виріс
+     би ще на один рядок. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 14px;
   padding: 18px 20px;
   border-radius: 20px;
@@ -20,7 +24,36 @@
   background: #242526;
 }
 
+/* Кружечок під значок — той самий прийом, що в тостах: сам по собі
+   дзвіночок губиться поруч із жирним заголовком. Латунний, а не
+   зелений: це повідомлення, а не підтвердження дії. */
+.icon {
+  grid-column: 1;
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(200, 169, 110, 0.16);
+  color: #c8a96e;
+}
+
+:global(:root[data-theme='dark']) .icon {
+  background: rgba(212, 176, 122, 0.18);
+  color: #d4b07a;
+}
+
+.iconGlyph {
+  width: 19px;
+  height: 19px;
+}
+
 .body {
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -50,7 +83,10 @@
   color: #9a9790;
 }
 
+/* Кнопки в другій колонці — під текстом, а не під значком. */
 .actions {
+  grid-column: 2;
+  grid-row: 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
