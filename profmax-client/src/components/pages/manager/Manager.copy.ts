@@ -91,6 +91,7 @@ export interface ManagerCopy {
   /** Поповер сповіщень у шапці. */
   notificationsEmpty: string;
   notificationsClear: string;
+  notificationsClose: string;
   search: string;
   chat: string;
   account: string;
@@ -205,6 +206,7 @@ export const MANAGER_COPY = {
     notifications: "Сповіщення",
     notificationsEmpty: "Поки тихо. Тут з'являться нові заявки й зміни в них",
     notificationsClear: "Очистити",
+    notificationsClose: "Закрити сповіщення",
     search: "Пошук",
     chat: "Чат / Підтримка",
     account: "Кабінет",
@@ -315,6 +317,7 @@ export const MANAGER_COPY = {
     notifications: "Notifications",
     notificationsEmpty: "All quiet. New requests and their changes will show up here",
     notificationsClear: "Clear",
+    notificationsClose: "Close notifications",
     search: "Search",
     chat: "Chat / Support",
     account: "Account",

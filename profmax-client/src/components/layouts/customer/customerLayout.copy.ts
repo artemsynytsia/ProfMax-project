@@ -27,6 +27,12 @@ export interface NavCopy {
   unread: string;
   /** ÐÐ¾Ð·Ð½Ð°ÑÐºÐ° Ð½Ð° Â«ÐÐ°Ð¼Ð¾Ð²Ð»ÐµÐ½Ð½ÑÑÂ»: Ñ Ð²ÑÐ´ÐºÐ»Ð°Ð´ÐµÐ½Ñ ÑÐ¾Ð²Ð°ÑÐ¸. */
   cartWaiting: string;
+
+  /** Розділ сповіщень у шапці — той самий, що в менеджера. */
+  notifications: string;
+  notificationsEmpty: string;
+  notificationsClear: string;
+  notificationsClose: string;
   /** Доступна назва самого блоку нижньої навігації. */
   navigation: string;
   /** Підказка в порожньому полі пошуку. */
@@ -65,6 +71,11 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     home: 'На головну',
     unread: 'Є нові повідомлення',
     cartWaiting: 'Є відкладені товари',
+
+    notifications: 'Сповіщення',
+    notificationsEmpty: 'Поки тихо. Тут з’являться новини про ваше замовлення',
+    notificationsClear: 'Очистити',
+    notificationsClose: 'Закрити сповіщення',
     navigation: 'Навігація',
     searchPlaceholder: 'Пошук товарів',
     // Знайдено на 19.08.2026: 34, 22, 19, 17 і 6 позицій відповідно
@@ -92,6 +103,11 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     home: 'Home',
     unread: 'New messages',
     cartWaiting: 'Items waiting in your order',
+
+    notifications: 'Notifications',
+    notificationsEmpty: 'All quiet. News about your order will show up here',
+    notificationsClear: 'Clear',
+    notificationsClose: 'Close notifications',
     navigation: 'Navigation',
     searchPlaceholder: 'Search products',
     // Назви товарів у базі українські, тому прикладами тут ідуть моделі

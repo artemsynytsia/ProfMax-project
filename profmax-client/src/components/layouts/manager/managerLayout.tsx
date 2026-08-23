@@ -107,6 +107,7 @@ function ManagerLayout() {
                 title: copy.notifications,
                 empty: copy.notificationsEmpty,
                 clear: copy.notificationsClear,
+                close: copy.notificationsClose,
               }}
               triggerClassName={shared.navItem}
               iconClassName={shared.svgIcon}
@@ -164,6 +165,7 @@ function ManagerLayout() {
             title: copy.notifications,
             empty: copy.notificationsEmpty,
             clear: copy.notificationsClear,
+            close: copy.notificationsClose,
           }}
           triggerClassName={shared.bottomNavItem}
           iconClassName={shared.svgIcon}

@@ -7,6 +7,7 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { NAV_COPY } from "./customerLayout.copy";
 import CatalogMenu from "./CatalogMenu";
+import NotificationsMenu from "../../shared/NotificationsMenu";
 import SearchBox from "./SearchBox";
 
 // Іконки
@@ -63,6 +64,24 @@ function CustomerLayout() {
             />
 
             <SearchBox />
+
+            {/* Другий примірник — тільки для телефона. Права секція
+                шапки там ховається цілком, а нижня навігація в клієнта
+                зайнята кошиком, чатом і кабінетом. Тому сповіщення
+                лишаються ЗГОРИ, поруч із пошуком. */}
+            <span className={styles.mobileOnly}>
+              <NotificationsMenu
+                copy={{
+                  title: nav.notifications,
+                  empty: nav.notificationsEmpty,
+                  clear: nav.notificationsClear,
+                  close: nav.notificationsClose,
+                }}
+                triggerClassName={styles.iconBtn}
+                iconClassName={styles.svgIcon}
+                showLabel={false}
+              />
+            </span>
           </div>
 
           {/* Права частина: Замовлення, Чат, Кабінет (десктоп/планшет).
@@ -71,6 +90,7 @@ function CustomerLayout() {
               достатньо. На телефоні підписи вже є в нижній навігації,
               тому тут вони приховані. */}
           <div className={styles.rightSection}>
+
             <NavLink to="/cart" className={styles.navItem}>
               {({ isActive }) => (
                 <>
@@ -107,6 +127,20 @@ function CustomerLayout() {
                 </>
               )}
             </NavLink>
+
+            {/* Сповіщення стоять поруч із кабінетом: обидва про «мене»,
+                тоді як замовлення й чат — про справу. */}
+            <NotificationsMenu
+              copy={{
+                title: nav.notifications,
+                empty: nav.notificationsEmpty,
+                clear: nav.notificationsClear,
+                close: nav.notificationsClose,
+              }}
+              triggerClassName={styles.navItem}
+              iconClassName={styles.svgIcon}
+              labelClassName={styles.navLabel}
+            />
 
             <NavLink to="/profile" className={styles.navItem}>
               {({ isActive }) => (
