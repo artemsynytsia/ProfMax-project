@@ -45,6 +45,9 @@ interface Order {
   id: number;
   status: string;
   total_amount: number | string;
+  /** Суми прорахунку після заміру; null, поки майстер не приїхав. */
+  quoted_goods: number | string | null;
+  quoted_service: number | string | null;
   notes: string | null;
   created_at: string;
   measurement_id: number | null;
@@ -399,8 +402,25 @@ export default function OrdersPage() {
                       </li>
                     ))}
                   </ul>
+                  {/* До заміру сума КАТАЛОЖНА й майже завжди не
+                      остаточна: розмір нестандартний, і ціна після
+                      візиту інша. Тому підпис прямо це називає —
+                      мовчазне число тут читалося б як обіцянка. */}
                   <p className={styles.total}>
-                    {copy.total}: <strong>{money(order.total_amount)}</strong>
+                    {order.quoted_goods !== null ? (
+                      <>
+                        {copy.total}: <strong>{money(order.quoted_goods)}</strong>
+                        {order.quoted_service !== null && (
+                          <span className={styles.totalNote}>
+                            {copy.plusInstall}: {money(order.quoted_service)}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {copy.totalPreliminary}: <strong>{money(order.total_amount)}</strong>
+                      </>
+                    )}
                   </p>
                 </>
               ) : (

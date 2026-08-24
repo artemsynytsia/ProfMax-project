@@ -52,6 +52,9 @@ export interface OrdersCopy {
   items: string;
   noItems: string;
   total: string;
+  /** Сума до заміру — каталожна й без монтажу, і підпис це називає. */
+  totalPreliminary: string;
+  plusInstall: string;
 
   /** Статус самого замовлення. */
   orderStatus: Record<string, string>;
@@ -98,6 +101,8 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
     items: 'Товари',
     noItems: 'Товарів ще немає — менеджер додасть їх після розмови',
     total: 'Разом',
+    totalPreliminary: 'Попередньо, без монтажу',
+    plusInstall: 'монтаж',
 
     orderStatus: {
       new: 'Нове',
@@ -153,6 +158,8 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
     items: 'Products',
     noItems: 'No products yet — the manager will add them after a call',
     total: 'Total',
+    totalPreliminary: 'Preliminary, installation not included',
+    plusInstall: 'installation',
 
     orderStatus: {
       new: 'New',

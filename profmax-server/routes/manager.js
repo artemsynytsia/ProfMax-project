@@ -24,6 +24,8 @@ const { requireRole } = require('../middleware/roles');
 const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser } = require('../push');
 const { requestUpdated } = require('../pushPayloads');
+const { setQuote } = require('./quote');
+const { listEvents } = require('./orderEvents');
 
 // Всі ендпоінти в цьому файлі потребують ролі 'manager'
 router.use(auth, requireRole('manager'));
@@ -533,6 +535,22 @@ router.post('/orders/:id/items', async (req, res, next) => {
   }
 });
 
+// ─── СУМА ПІСЛЯ ЗАМІРУ ───────────────────────────────────────
+// Той самий обробник, що й у майстра: обидва вписують ПОВНУ суму й
+// обидва можуть її змінити. Хто назвав останнім — видно з журналу.
+router.patch('/orders/:id/quote', setQuote);
+
+// ─── ІСТОРІЯ ЗАМОВЛЕННЯ ──────────────────────────────────────
+// Менеджер веде замовлення й має бачити кожен крок майстра, не
+// питаючи його окремо.
+router.get('/orders/:id/events', async (req, res, next) => {
+  try {
+    res.json(await listEvents(pool, req.params.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ─── ПРИЗНАЧИТИ ЧАС ВІЗИТУ ───────────────────────────────────
 // Тіло: { scheduled_at } — ISO-рядок із дати й часу.
 //
@@ -620,6 +638,23 @@ router.patch('/orders/:id/worker', async (req, res, next) => {
       action: 'worker',
       workerName: worker[0].full_name,
     });
+
+    // І САМОМУ МАЙСТРУ. Доти призначення бачив лише клієнт: майстер
+    // дізнавався про нове замовлення, тільки відкривши застосунок
+    // сам. Push тут — єдиний спосіб дістати того, хто в дорозі.
+    sendToUser('worker', employee_id, {
+      title: 'У вас нове замовлення',
+      body: 'Заявку призначено на вас — подробиці в застосунку',
+      url: '/worker',
+      tag: 'profmax-worker-assigned',
+    }).catch((err) => console.error('❌ Push майстру не пішов:', err.message));
+
+    try {
+      const io = req.app.get('io');
+      if (io) io.to(`user:worker:${employee_id}`).emit('request:new', { orderId: rows[0].id });
+    } catch (err) {
+      console.error('❌ Сокет майстру не пішов:', err.message);
+    }
     res.json(rows[0]);
   } catch (err) {
     next(err);

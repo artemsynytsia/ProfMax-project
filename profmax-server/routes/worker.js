@@ -1,18 +1,43 @@
 // ============================================================
-//  routes/worker.js — ендпоінти ТІЛЬКИ для робітника (замірника/монтажника)
+//  routes/worker.js — ендпоінти ТІЛЬКИ для майстра
 //
-//  GET /api/worker/orders — замовлення, призначені цьому робітнику
+//  GET   /api/worker/orders             — заявки, призначені йому
+//  GET   /api/worker/orders/:id/events  — історія замовлення
+//  POST  /api/worker/orders/:id/event   — «в дорозі», «заміри зняті»
+//  PATCH /api/worker/orders/:id/quote   — сума після заміру
+//
+//  Майстер рухає замовлення далі, і кожна його дія — подія в часі. Тому
+//  тут не «зміна статусу», а запис у журнал order_event: статус
+//  відповідає на питання «де замовлення зараз», журнал — «як воно туди
+//  дійшло». Перше потрібне картці, друге таймлайну й сповіщенням.
 // ============================================================
 
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
+const { EVENT, logEvent, listEvents } = require('./orderEvents');
+const { setQuote } = require('./quote');
+const { emitRequestUpdated } = require('../sockets/chat');
+const { sendToUser, sendToManagers } = require('../push');
+const { workerMoved } = require('../pushPayloads');
 
 // Всі ендпоінти в цьому файлі потребують ролі 'worker'
 router.use(auth, requireRole('worker'));
 
-// ─── МОЇ ЗАМОВЛЕННЯ ──────────────────────────────────────────
+/** Які події майстер має право записувати сам. */
+const ALLOWED = new Set([
+  EVENT.MEASURE_ON_WAY,
+  EVENT.MEASURE_DONE,
+  EVENT.INSTALL_ON_WAY,
+  EVENT.INSTALL_DONE,
+]);
+
+// ─── МОЇ ЗАЯВКИ ──────────────────────────────────────────────
+//
+// Поля один в один із панеллю менеджера: обидві сторони малює той самий
+// RequestCard, і розходження в назвах означало б другу картку замість
+// спільної.
 router.get('/orders', async (req, res, next) => {
   try {
     const { rows } = await pool.query(
@@ -20,18 +45,45 @@ router.get('/orders', async (req, res, next) => {
          o.id,
          o.status,
          o.total_amount,
+         o.quoted_goods,
+         o.quoted_service,
          o.created_at,
-         c.first_name || ' ' || c.last_name AS customer_name,
+         o.customer_id,
+         -- CONCAT_WS, а не «||»: у гостя прізвища немає ніколи, і «||»
+         -- зʼїдав би підпис цілком. Та сама пастка вже ловилася в
+         -- замовленнях і в списку розмов.
+         NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone      AS customer_phone,
-         mr.address,
-         mr.scheduled_at,
-         mr.status AS measurement_status
+         c.avatar_url AS customer_avatar,
+         o.employee_id,
+         e.full_name  AS worker_name,
+         -- Заявка буває або на замір, або на монтаж — COALESCE зводить
+         -- дві групи полів в одну, як це вже робить сторінка клієнта.
+         COALESCE(mr.address, ir.address)           AS address,
+         COALESCE(mr.lat, ir.lat)                   AS lat,
+         COALESCE(mr.lng, ir.lng)                   AS lng,
+         COALESCE(mr.scheduled_at, ir.scheduled_at) AS scheduled_at,
+         COALESCE(mr.status, ir.status)             AS measurement_status,
+         COALESCE(mr.extra_notes, ir.extra_notes)   AS extra_notes,
+         ir.width_mm,
+         ir.height_mm,
+         -- Чи це монтаж. Майстру важливо: на замір він їде з рулеткою,
+         -- на монтаж — з готовим виробом.
+         (ir.id IS NOT NULL) AS is_installation,
+         pay.payment_system,
+         pay.status AS payment_status
        FROM "order" o
-       JOIN customer c                  ON c.id = o.customer_id
-       LEFT JOIN measurement_request mr ON mr.order_id = o.id
+       JOIN customer c                    ON c.id = o.customer_id
+       LEFT JOIN employee e               ON e.id = o.employee_id
+       LEFT JOIN measurement_request mr   ON mr.order_id = o.id
+       LEFT JOIN installation_request ir  ON ir.order_id = o.id
+       LEFT JOIN payment pay              ON pay.order_id = o.id
        WHERE o.employee_id = $1
-       ORDER BY o.created_at DESC`,
-      [req.user.id]
+         -- Скасовані в роботі не потрібні: майстер дивиться сюди, щоб
+         -- зрозуміти, куди їхати сьогодні.
+         AND o.status <> 'cancelled'
+       ORDER BY COALESCE(mr.scheduled_at, ir.scheduled_at) NULLS LAST, o.created_at DESC`,
+      [req.user.id],
     );
 
     res.json(rows);
@@ -39,5 +91,90 @@ router.get('/orders', async (req, res, next) => {
     next(err);
   }
 });
+
+// ─── ІСТОРІЯ ЗАМОВЛЕННЯ ──────────────────────────────────────
+router.get('/orders/:id/events', async (req, res, next) => {
+  try {
+    // Тільки свої: майстер не має бачити чужі виїзди.
+    const { rows: own } = await pool.query(
+      'SELECT id FROM "order" WHERE id = $1 AND employee_id = $2',
+      [req.params.id, req.user.id],
+    );
+    if (!own.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
+
+    res.json(await listEvents(pool, req.params.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── ПОДІЯ ВІД МАЙСТРА ───────────────────────────────────────
+// Тіло: { kind }
+router.post('/orders/:id/event', async (req, res, next) => {
+  try {
+    const kind = String(req.body?.kind || '');
+    if (!ALLOWED.has(kind)) {
+      return res.status(400).json({ error: 'Невідома дія' });
+    }
+
+    const { rows: order } = await pool.query(
+      'SELECT id, customer_id FROM "order" WHERE id = $1 AND employee_id = $2',
+      [req.params.id, req.user.id],
+    );
+    if (!order.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
+
+    const event = await logEvent(pool, {
+      orderId: order[0].id,
+      kind,
+      actorRole: 'worker',
+      actorId: req.user.id,
+    });
+
+    // Візит закрито — закривається й сама заявка. Статус ЗАЯВКИ, а не
+    // замовлення: замовлення живе далі за візит.
+    if (kind === EVENT.MEASURE_DONE) {
+      await pool.query(
+        `UPDATE measurement_request SET status = 'completed' WHERE order_id = $1`,
+        [order[0].id],
+      );
+    }
+    if (kind === EVENT.INSTALL_DONE) {
+      await pool.query(
+        `UPDATE installation_request
+            SET status = 'completed', completed_at = NOW()
+          WHERE order_id = $1`,
+        [order[0].id],
+      );
+    }
+
+    // Бачать ОБИДВА: клієнт — бо чекає майстра, менеджер — бо веде
+    // замовлення й має знати про кожен крок, не питаючи майстра.
+    const payload = { orderId: order[0].id, action: 'worker-event', kind };
+    const io = req.app.get('io');
+    try {
+      emitRequestUpdated(io, order[0].customer_id, payload);
+      if (io) io.to('role:manager').emit('request:new', { kind, orderId: order[0].id });
+    } catch (err) {
+      console.error('❌ Сповіщення про дію майстра не пішло:', err.message);
+    }
+
+    const push = workerMoved(kind);
+    sendToUser('customer', order[0].customer_id, push).catch((err) =>
+      console.error('❌ Push клієнту не пішов:', err.message),
+    );
+    sendToManagers(push).catch((err) =>
+      console.error('❌ Push менеджерам не пішов:', err.message),
+    );
+
+    res.status(201).json(event ?? { kind });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── СУМА ПІСЛЯ ЗАМІРУ ───────────────────────────────────────
+// Той самий обробник, що й у менеджера: обидва вписують повну суму й
+// обидва можуть її змінити.
+router.patch('/orders/:id/quote', setQuote);
 
 module.exports = router;

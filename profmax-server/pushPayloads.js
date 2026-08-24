@@ -141,4 +141,37 @@ function requestUpdated({ action, workerName, scheduledAt, paymentSystem } = {})
   };
 }
 
-module.exports = { measurementCreated, installationCreated, requestUpdated, MAX_BODY };
+/**
+ * Майстер зрушив замовлення.
+ *
+ * Один текст на двох адресатів — клієнта й менеджера. Це не
+ * недогляд: подія та сама, і формулювати її двічі означало б завести
+ * два тексти, які розійдуться з першої ж правки. «Майстер виїхав»
+ * однаково правдиве для обох.
+ *
+ * Мітка спільна з рештою змін заявки: важлива завжди остання, а
+ * чотири картки поспіль про одне замовлення — це шум.
+ */
+function workerMoved(kind) {
+  const BODY = {
+    measure_on_way: 'Майстер виїхав на замір',
+    measure_done: 'Заміри зняті',
+    install_on_way: 'Майстер виїхав на монтаж',
+    install_done: 'Монтаж завершено',
+  };
+
+  return {
+    title: 'ProfMax — ваше замовлення',
+    body: shorten(BODY[kind] || 'Замовлення оновлено', MAX_BODY),
+    url: '/cart',
+    tag: 'profmax-request',
+  };
+}
+
+module.exports = {
+  measurementCreated,
+  installationCreated,
+  requestUpdated,
+  workerMoved,
+  MAX_BODY,
+};

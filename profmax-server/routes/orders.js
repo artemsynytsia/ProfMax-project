@@ -41,6 +41,11 @@ router.get('/', auth, async (req, res, next) => {
          o.id,
          o.status,
          o.total_amount,
+         -- Каталожна сума лишається орієнтиром ДО заміру, quoted_* —
+         -- те, що назвала жива людина після візиту. Клієнт має бачити
+         -- «попередньо» до заміру й точну суму після, тож обидві.
+         o.quoted_goods,
+         o.quoted_service,
          o.notes,
          o.created_at,
          mr.id           AS measurement_id,
