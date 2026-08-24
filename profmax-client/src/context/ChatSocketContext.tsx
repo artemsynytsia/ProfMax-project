@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { io, type Socket } from "socket.io-client";
 import { API_BASE } from "../lib/api";
 import { useUser } from "../hooks/useUser";
@@ -80,11 +80,24 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
     const socket: Socket = io(API_BASE, { withCredentials: true });
 
     socket.on("chat:message", ({ threadId, message }: { threadId: number; message: ChatMessagePayload }) => {
-      handlersRef.current.forEach((handler) => handler(threadId, message));
+      // Власне надіслане повідомлення не рахуємо як «непрочитане для мене»
+      const mine =
+        message.sender_id === user.id && message.sender_role === user.role.toLowerCase();
 
-      // Власне надіслане повідомлення не рахуємо як "непрочитане для мене"
-      if (message.sender_id === user.id && message.sender_role === user.role.toLowerCase()) return;
-      setUnreadThreadIds((prev) => new Set(prev).add(threadId));
+      // ПОЗНАЧКА ПЕРШОЮ, обробники сторінки — після неї. Саме порядок
+      // тут і був багом: ChatPage у своєму обробнику викликає
+      // markThreadRead для відкритого розділу, а цей рядок ставив
+      // позначку назад тим самим тактом. Розділ, у який людина дивиться
+      // просто зараз, лишався «непрочитаним», і зняти позначку вдавалося
+      // тільки переходом на іншу сторінку й назад: там ефект викликав
+      // markThreadRead ще раз, уже без додавання слідом.
+      //
+      // Обидва виклики — функціональні оновлення того самого стану, тож
+      // React застосує їх у порядку черги: спершу додати, потім
+      // прибрати. Для відкритого розділу підсумок — прочитано.
+      if (!mine) setUnreadThreadIds((prev) => new Set(prev).add(threadId));
+
+      handlersRef.current.forEach((handler) => handler(threadId, message));
     });
 
     // Редагування й видалення не можна доганяти звичайним опитуванням:
@@ -144,35 +157,56 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
     };
   }, [user]);
 
+  // Підписки й markThreadRead оголошені ОКРЕМО від useMemo і з порожнім
+  // списком залежностей: вони працюють лише з ref'ами й функціональними
+  // оновленнями, тобто нічого зі стану їм не потрібно.
+  //
+  // Доти вони жили всередині useMemo із залежністю [unreadThreadIds] і
+  // отримували нову тотожність від кожного прочитаного повідомлення.
+  // Для ChatPage це означало ефекти, які перезапускалися на кожну
+  // позначку: сокет-обробник переприв'язувався, а loadMessages ішов у
+  // мережу зайвий раз.
+  const onMessage = useCallback<ChatSocketContextValue["onMessage"]>((handler) => {
+    handlersRef.current.add(handler);
+    return () => handlersRef.current.delete(handler);
+  }, []);
+
+  const onMessageUpdated = useCallback<ChatSocketContextValue["onMessageUpdated"]>((handler) => {
+    updatedHandlersRef.current.add(handler);
+    return () => updatedHandlersRef.current.delete(handler);
+  }, []);
+
+  const onMessageDeleted = useCallback<ChatSocketContextValue["onMessageDeleted"]>((handler) => {
+    deletedHandlersRef.current.add(handler);
+    return () => deletedHandlersRef.current.delete(handler);
+  }, []);
+
+  const onRequestsChanged = useCallback<ChatSocketContextValue["onRequestsChanged"]>((handler) => {
+    requestHandlersRef.current.add(handler);
+    return () => requestHandlersRef.current.delete(handler);
+  }, []);
+
+  const markThreadRead = useCallback((threadId: number) => {
+    setUnreadThreadIds((prev) => {
+      if (!prev.has(threadId)) return prev;
+      const next = new Set(prev);
+      next.delete(threadId);
+      return next;
+    });
+  }, []);
+
+  const hasUnread = unreadThreadIds.size > 0;
+
   const value = useMemo<ChatSocketContextValue>(
     () => ({
-      hasUnread: unreadThreadIds.size > 0,
-      onMessage: (handler) => {
-        handlersRef.current.add(handler);
-        return () => handlersRef.current.delete(handler);
-      },
-      onMessageUpdated: (handler) => {
-        updatedHandlersRef.current.add(handler);
-        return () => updatedHandlersRef.current.delete(handler);
-      },
-      onMessageDeleted: (handler) => {
-        deletedHandlersRef.current.add(handler);
-        return () => deletedHandlersRef.current.delete(handler);
-      },
-      onRequestsChanged: (handler) => {
-        requestHandlersRef.current.add(handler);
-        return () => requestHandlersRef.current.delete(handler);
-      },
-      markThreadRead: (threadId) => {
-        setUnreadThreadIds((prev) => {
-          if (!prev.has(threadId)) return prev;
-          const next = new Set(prev);
-          next.delete(threadId);
-          return next;
-        });
-      },
+      hasUnread,
+      onMessage,
+      onMessageUpdated,
+      onMessageDeleted,
+      onRequestsChanged,
+      markThreadRead,
     }),
-    [unreadThreadIds],
+    [hasUnread, onMessage, onMessageUpdated, onMessageDeleted, onRequestsChanged, markThreadRead],
   );
 
   return <ChatSocketContext.Provider value={value}>{children}</ChatSocketContext.Provider>;
