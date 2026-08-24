@@ -703,46 +703,81 @@ router.patch('/orders/:id/payment', async (req, res, next) => {
 });
 
 // ─── ДОДАТИ РОБІТНИКА / МЕНЕДЖЕРА ────────────────────────────
-// Тіло: { full_name, phone, email, password, role: 'measurer_installer'|'manager' }
+// Тіло: { full_name, login, phone, email, password, role }
+//
+// LOGIN ОБОВʼЯЗКОВИЙ, і доти його тут не було зовсім. Працівник
+// створювався з login = NULL, а /api/auth/login шукає рядок саме за
+// логіном (`login IS NOT NULL AND lower(login) = lower($1)`). Тобто
+// КОЖЕН, кого додавали через панель, увійти не міг — і єдиним способом
+// видати доступ лишалося правити базу руками.
 router.post('/workers', async (req, res, next) => {
   try {
-    const { full_name, phone, email, password, role } = req.body;
+    const { full_name, login, phone, email, password, role } = req.body;
 
-    if (!full_name || !phone || !password) {
-      return res.status(400).json({ error: 'ПІБ, телефон і пароль обов\'язкові' });
+    if (!full_name || !phone || !password || !login) {
+      return res.status(400).json({ error: 'ПІБ, логін, телефон і пароль обовʼязкові' });
     }
 
     const hash = await bcrypt.hash(password, 10);
     const { rows } = await pool.query(
-      `INSERT INTO employee (full_name, phone, email, password_hash, role)
-       VALUES ($1,$2,$3,$4,$5)
-       RETURNING id, full_name, phone, role`,
-      [full_name, phone, email, hash, role || 'measurer_installer']
+      `INSERT INTO employee (full_name, login, phone, email, password_hash, role)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       RETURNING id, full_name, login, phone, role`,
+      [full_name, String(login).trim(), phone, email, hash, role || 'measurer_installer']
     );
 
     res.status(201).json(rows[0]);
   } catch (err) {
     if (err.code === '23505') {
-      return res.status(409).json({ error: 'Телефон вже зареєстровано' });
+      // Унікальних полів у таблиці три, і сказати «телефон уже
+      // зареєстровано» на конфлікт логіна означало б відправити людину
+      // шукати неіснуючу проблему.
+      const detail = String(err.detail || '');
+      const message = detail.includes('login')
+        ? 'Такий логін уже зайнято'
+        : detail.includes('email')
+          ? 'Пошту вже зареєстровано'
+          : 'Телефон вже зареєстровано';
+      return res.status(409).json({ error: message });
     }
     next(err);
   }
 });
 
 // ─── РЕДАГУВАТИ РОБІТНИКА ─────────────────────────────────────
+// Тіло: { full_name, phone, email, is_active, login?, password? }
+//
+// Логін і пароль НЕОБОВʼЯЗКОВІ й міняються лише тоді, коли їх надіслали:
+// інакше редагування імені щоразу скидало б пароль. Доти змінити їх не
+// було як узагалі — навіть забутий пароль лікувався правкою бази.
 router.put('/workers/:id', async (req, res, next) => {
   try {
-    const { full_name, phone, email, is_active } = req.body;
+    const { full_name, phone, email, is_active, login, password } = req.body;
+
+    // Порожній рядок означає «не міняти», а не «стерти логін»: людина
+    // просто не заповнила поле у формі.
+    const nextLogin = String(login ?? '').trim() || null;
+    const rawPassword = String(password ?? '').trim();
+    const nextHash = rawPassword ? await bcrypt.hash(rawPassword, 10) : null;
+
     const { rows } = await pool.query(
       `UPDATE employee
-       SET full_name=$1, phone=$2, email=$3, is_active=$4
-       WHERE id=$5
-       RETURNING id, full_name, phone, role, is_active`,
-      [full_name, phone, email, is_active ?? true, req.params.id]
+          SET full_name = $1,
+              phone     = $2,
+              email     = $3,
+              is_active = $4,
+              login         = COALESCE($6, login),
+              password_hash = COALESCE($7, password_hash)
+        WHERE id = $5
+    RETURNING id, full_name, login, phone, role, is_active`,
+      [full_name, phone, email, is_active ?? true, req.params.id, nextLogin, nextHash]
     );
     if (!rows.length) return res.status(404).json({ error: 'Не знайдено' });
     res.json(rows[0]);
   } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Такий логін уже зайнято' });
+    }
     next(err);
   }
 });
