@@ -42,9 +42,10 @@ export interface OrdersCopy {
   /** Етапи заявки — той самий шлях, що бачить менеджер. */
   stagesLabel: string;
   stageCreated: string;
-  stageConfirmed: string;
-  stageWorker: string;
-  stageScheduled: string;
+  stageMeasure: string;
+  stageQuote: string;
+  stageProduction: string;
+  stageInstall: string;
   stageDone: string;
   address: string;
   scheduled: string;
@@ -91,10 +92,11 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
 
     stagesLabel: 'Етапи замовлення',
     stageCreated: 'Заявка',
-    stageConfirmed: 'Підтверджено',
-    stageWorker: 'Майстер',
-    stageScheduled: 'Час',
-    stageDone: 'Виконано',
+    stageMeasure: 'Замір',
+    stageQuote: 'Прорахунок',
+    stageProduction: 'Виробництво',
+    stageInstall: 'Монтаж',
+    stageDone: 'Готово',
     address: 'Адреса',
     scheduled: 'Час візиту',
     scheduledUnknown: 'узгоджуємо',
@@ -148,10 +150,11 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
 
     stagesLabel: 'Order stages',
     stageCreated: 'Request',
-    stageConfirmed: 'Confirmed',
-    stageWorker: 'Specialist',
-    stageScheduled: 'Time',
-    stageDone: 'Done',
+    stageMeasure: 'Survey',
+    stageQuote: 'Quote',
+    stageProduction: 'Production',
+    stageInstall: 'Installation',
+    stageDone: 'Ready',
     address: 'Address',
     scheduled: 'Visit time',
     scheduledUnknown: 'to be agreed',
