@@ -679,6 +679,15 @@
   color: var(--accent);
 }
 
+/* У темній темі --accent — приглушений зелений (#5a7a5f), а підпис
+   кнопки поруч світлий (--text). Значок виходив зеленим на тлі білого
+   слова «Увійти як співробітник», тобто єдина кнопка розпадалася на дві
+   різні речі. Беремо колір підпису — рамка й так залишається золотою,
+   і кнопка не втрачає акценту. */
+.dark .staffSubmitIcon {
+  color: inherit;
+}
+
 .staffSubmitSuccess .staffSubmitIcon,
 .staffSubmitError .staffSubmitIcon {
   color: currentColor;
