@@ -1,10 +1,5 @@
 version: '3.8'
 
-# Секрети сюди не вписуються: значення підставляються з файла .env поруч
-# із цим compose (він у .gitignore). Перелік потрібних змінних — у
-# .env.example. Без .env compose підставить порожні рядки й контейнери
-# піднімуться неробочими, тому файл має існувати до `docker compose up`.
-
 services:
   postgres_db:
     image: postgres:15-alpine
@@ -27,7 +22,11 @@ services:
       - "5000:5000"
     environment:
       - PORT=5000
-      - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD}@postgres_db:5432/profmax_db
+      - DB_HOST=postgres_db
+      - DB_PORT=5432
+      - DB_DATABASE=profmax_db
+      - DB_USER=postgres
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
       - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
       - GOOGLE_TRANSLATE_API_KEY=${GOOGLE_TRANSLATE_API_KEY}
     depends_on:
