@@ -1,0 +1,46 @@
+version: '3.8'
+
+# Секрети сюди не вписуються: значення підставляються з файла .env поруч
+# із цим compose (він у .gitignore). Перелік потрібних змінних — у
+# .env.example. Без .env compose підставить порожні рядки й контейнери
+# піднімуться неробочими, тому файл має існувати до `docker compose up`.
+
+services:
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: profmax_db
+    restart: always
+    environment:
+      POSTGRES_DB: profmax_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build: ./profmax-server
+    container_name: profmax_backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD}@postgres_db:5432/profmax_db
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+      - GOOGLE_TRANSLATE_API_KEY=${GOOGLE_TRANSLATE_API_KEY}
+    depends_on:
+      - postgres_db
+
+  frontend:
+    build: ./profmax-client
+    container_name: profmax_frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
