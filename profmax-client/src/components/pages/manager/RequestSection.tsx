@@ -94,7 +94,10 @@ export default function RequestSection({
     setActionError(false);
     try {
       await apiFetch(`/api/manager/orders/${id}/${path}`, {
-        method: "PATCH",
+        // Дії міняють наявну заявку, тому PATCH. Виняток — "items":
+        // додавання товару СТВОРЮЄ рядок у замовленні, і сервер чекає
+        // саме POST.
+        method: path === "items" ? "POST" : "PATCH",
         body: body ? JSON.stringify(body) : undefined,
       });
       reload();

@@ -41,6 +41,11 @@ router.get('/', auth, async (req, res, next) => {
          o.id,
          o.status,
          o.total_amount,
+         -- Каталожна сума лишається орієнтиром ДО заміру, quoted_* —
+         -- те, що назвала жива людина після візиту. Клієнт має бачити
+         -- «попередньо» до заміру й точну суму після, тож обидві.
+         o.quoted_goods,
+         o.quoted_service,
          o.notes,
          o.created_at,
          mr.id           AS measurement_id,
@@ -57,6 +62,7 @@ router.get('/', auth, async (req, res, next) => {
          ir.status       AS installation_status,
          ir.width_mm,
          ir.height_mm,
+         COALESCE(mr.extra_notes, ir.extra_notes) AS extra_notes,
          -- Ім'я майстра потрібне таймлайну: етап «Майстер» інакше
          -- нічим закрити, а клієнт питає про це першим.
          e.full_name     AS worker_name,
@@ -187,6 +193,11 @@ router.post('/measurement', async (req, res, next) => {
     await client.query('BEGIN');
 
     const { first_name, phone, address, scheduled_at, notes } = req.body;
+
+    // Вільний опис отвору з кроку розмірів. Валідації немає навмисно:
+    // це людський текст, а не поле форми. Обрізаємо лише довжину —
+    // щоб ніхто не поклав у заявку роман.
+    const extraNotes = String(req.body.extra_notes ?? '').trim().slice(0, 2000) || null;
 
     // Розміри з кроку «Знаєте розміри?». Обидва або жодного: одна
     // сторона — це не розмір, а недописане поле, і монтажник за ним
@@ -400,19 +411,19 @@ router.post('/measurement', async (req, res, next) => {
     if (size) {
       const { rows } = await client.query(
         `INSERT INTO installation_request
-            (customer_id, order_id, address, scheduled_at, notes, lat, lng, width_mm, height_mm)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         RETURNING id, status, address, lat, lng, width_mm, height_mm`,
-        [customerId, orderId, address, scheduled_at || null, notes, lat, lng, size.width, size.height]
+            (customer_id, order_id, address, scheduled_at, notes, lat, lng, width_mm, height_mm, extra_notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING id, status, address, lat, lng, width_mm, height_mm, extra_notes`,
+        [customerId, orderId, address, scheduled_at || null, notes, lat, lng, size.width, size.height, extraNotes]
       );
       installation = rows[0];
     } else {
       const { rows } = await client.query(
         `INSERT INTO measurement_request
-            (customer_id, order_id, address, scheduled_at, notes, lat, lng)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         RETURNING id, status, address, lat, lng`,
-        [customerId, orderId, address, scheduled_at || null, notes, lat, lng]
+            (customer_id, order_id, address, scheduled_at, notes, lat, lng, extra_notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id, status, address, lat, lng, extra_notes`,
+        [customerId, orderId, address, scheduled_at || null, notes, lat, lng, extraNotes]
       );
       measurement = rows[0];
     }

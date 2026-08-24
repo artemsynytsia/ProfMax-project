@@ -31,6 +31,8 @@ export interface CatalogCopy {
   /** Тост після «Купити»: сам по собі клік нічого видимого не робить,
       і без цього рядка про долю товару дізнатися ніяк. */
   addedToOrder: string;
+  /** Підпис кнопки товару в руках менеджера. */
+  addForClient: string;
 
   errorTitle: string;
   errorAction: string;
@@ -108,6 +110,7 @@ export const CATALOG_COPY = {
     emptyTitle: 'У цьому розділі поки немає товарів',
     emptyAction: 'Показати всі',
     addedToOrder: 'Перейдіть до «Замовлень» та зробіть заявку на замір',
+    addForClient: 'Додати',
 
     errorTitle: 'Не вдалося завантажити товари',
     errorAction: 'Спробувати ще раз',
@@ -183,6 +186,7 @@ export const CATALOG_COPY = {
     emptyTitle: 'There are no products in this section yet',
     emptyAction: 'Show all',
     addedToOrder: 'Open “Orders” and request a measurement',
+    addForClient: 'Add',
 
     errorTitle: 'Could not load the products',
     errorAction: 'Try again',

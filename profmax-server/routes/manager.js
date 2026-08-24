@@ -24,6 +24,8 @@ const { requireRole } = require('../middleware/roles');
 const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser } = require('../push');
 const { requestUpdated } = require('../pushPayloads');
+const { setQuote } = require('./quote');
+const { listEvents } = require('./orderEvents');
 
 // Всі ендпоінти в цьому файлі потребують ролі 'manager'
 router.use(auth, requireRole('manager'));
@@ -99,6 +101,7 @@ router.get('/orders', async (req, res, next) => {
          mr.lat,
          mr.lng,
          mr.scheduled_at,
+         mr.extra_notes,
          mr.status AS measurement_status,
          pay.status AS payment_status
        FROM "order" o
@@ -244,6 +247,7 @@ router.get('/installations', async (req, res, next) => {
          ir.lat,
          ir.lng,
          ir.scheduled_at,
+         ir.extra_notes,
          -- Назва поля та сама, що для заміру: картка читає одне поле й
          -- не має знати, з якого списку прийшла заявка.
          ir.status AS measurement_status,
@@ -445,6 +449,108 @@ router.patch('/orders/:id/confirm', async (req, res, next) => {
   }
 });
 
+// ─── ДОДАТИ ТОВАР У ЗАМОВЛЕННЯ КЛІЄНТА ───────────────────────
+// Тіло: { product_id, quantity }
+//
+// Крок вибору товару в заявці НЕОБОВʼЯЗКОВИЙ, і більшість клієнтів
+// його пропускає — саме тому в картці й пишеться «менеджер додасть
+// їх після розмови». Додати їх менеджеру досі не було чим: запис у
+// order_item робив лише сам клієнт при створенні заявки.
+//
+// Ціну беремо з бази за id, як і скрізь: інакше вартість замовлення
+// залежала б від того, що надіслав браузер.
+router.post('/orders/:id/items', async (req, res, next) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const productId = Number(req.body?.product_id);
+    const quantity = Math.min(Math.max(Math.floor(Number(req.body?.quantity ?? 1)), 1), 99);
+
+    if (!Number.isInteger(productId) || productId <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Потрібен product_id' });
+    }
+
+    const { rows: order } = await client.query(
+      'SELECT id FROM "order" WHERE id = $1',
+      [req.params.id],
+    );
+    if (!order.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Замовлення не знайдено' });
+    }
+
+    const { rows: product } = await client.query(
+      'SELECT id, sale_price FROM product WHERE id = $1 AND is_active = TRUE',
+      [productId],
+    );
+    if (!product.length) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Товар недоступний' });
+    }
+
+    // Той самий товар удруге НЕ дублюємо рядком, а додаємо кількість:
+    // дві однакові позиції в замовленні читаються як помилка обліку.
+    const { rows: existing } = await client.query(
+      'SELECT id, quantity FROM order_item WHERE order_id = $1 AND product_id = $2',
+      [req.params.id, productId],
+    );
+
+    if (existing.length) {
+      await client.query(
+        'UPDATE order_item SET quantity = LEAST($1, 99) WHERE id = $2',
+        [existing[0].quantity + quantity, existing[0].id],
+      );
+    } else {
+      await client.query(
+        `INSERT INTO order_item (order_id, product_id, quantity, price)
+         VALUES ($1, $2, $3, $4)`,
+        [req.params.id, productId, quantity, product[0].sale_price],
+      );
+    }
+
+    // Суму перераховуємо із самих позицій, а не додаванням до старої:
+    // так вона не розійдеться з рядками, хоч би скільки разів її
+    // правили.
+    const { rows: total } = await client.query(
+      `UPDATE "order" o
+          SET total_amount = COALESCE((
+                SELECT SUM(oi.price * oi.quantity) FROM order_item oi
+                 WHERE oi.order_id = o.id
+              ), 0),
+              updated_at = NOW()
+        WHERE o.id = $1
+    RETURNING id, total_amount`,
+      [req.params.id],
+    );
+
+    await client.query('COMMIT');
+    res.status(201).json(total[0]);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
+// ─── СУМА ПІСЛЯ ЗАМІРУ ───────────────────────────────────────
+// Той самий обробник, що й у майстра: обидва вписують ПОВНУ суму й
+// обидва можуть її змінити. Хто назвав останнім — видно з журналу.
+router.patch('/orders/:id/quote', setQuote);
+
+// ─── ІСТОРІЯ ЗАМОВЛЕННЯ ──────────────────────────────────────
+// Менеджер веде замовлення й має бачити кожен крок майстра, не
+// питаючи його окремо.
+router.get('/orders/:id/events', async (req, res, next) => {
+  try {
+    res.json(await listEvents(pool, req.params.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ─── ПРИЗНАЧИТИ ЧАС ВІЗИТУ ───────────────────────────────────
 // Тіло: { scheduled_at } — ISO-рядок із дати й часу.
 //
@@ -532,6 +638,23 @@ router.patch('/orders/:id/worker', async (req, res, next) => {
       action: 'worker',
       workerName: worker[0].full_name,
     });
+
+    // І САМОМУ МАЙСТРУ. Доти призначення бачив лише клієнт: майстер
+    // дізнавався про нове замовлення, тільки відкривши застосунок
+    // сам. Push тут — єдиний спосіб дістати того, хто в дорозі.
+    sendToUser('worker', employee_id, {
+      title: 'У вас нове замовлення',
+      body: 'Заявку призначено на вас — подробиці в застосунку',
+      url: '/worker',
+      tag: 'profmax-worker-assigned',
+    }).catch((err) => console.error('❌ Push майстру не пішов:', err.message));
+
+    try {
+      const io = req.app.get('io');
+      if (io) io.to(`user:worker:${employee_id}`).emit('request:new', { orderId: rows[0].id });
+    } catch (err) {
+      console.error('❌ Сокет майстру не пішов:', err.message);
+    }
     res.json(rows[0]);
   } catch (err) {
     next(err);

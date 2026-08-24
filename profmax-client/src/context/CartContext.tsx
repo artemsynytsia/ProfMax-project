@@ -24,6 +24,18 @@ export interface CartItem {
 }
 
 interface CartContextValue {
+  /**
+   * Чи є в «Замовленнях» щось, чого людина ще не бачила.
+   *
+   * Кошик спорожнів після заявки — і позначка з навігації зникала
+   * саме тієї миті, коли з’явився привід туди зайти. Тому окремий
+   * прапорець: його ставить оформлена заявка, а знімає візит на
+   * сторінку замовлень.
+   */
+  hasNews: boolean;
+  markOrderPlaced: () => void;
+  markOrdersSeen: () => void;
+
   items: CartItem[];
   /** Скільки штук усього — для позначки на «Замовленнях». */
   count: number;
@@ -34,6 +46,11 @@ interface CartContextValue {
 }
 
 const STORAGE_KEY = "profmax-cart";
+
+/** Прапорець «у замовленнях є новина». Переживає перезавантаження:
+    людина оформлює заявку й закриває вкладку, а повернувшись, має
+    побачити ту саму позначку. */
+const NEWS_KEY = "profmax-orders-news";
 
 /** Стеля на одну позицію — та сама, що на сервері в orderItems.js. */
 const MAX_QUANTITY = 99;
@@ -51,8 +68,17 @@ const readStored = (): CartItem[] => {
   }
 };
 
+const readNews = () => {
+  try {
+    return window.localStorage.getItem(NEWS_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(readStored);
+  const [hasNews, setHasNews] = useState(readNews);
 
   useEffect(() => {
     try {
@@ -82,16 +108,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => setItems([]), []);
 
+  const markOrderPlaced = useCallback(() => {
+    setHasNews(true);
+    try {
+      window.localStorage.setItem(NEWS_KEY, "1");
+    } catch {
+      /* приватний режим — позначка проживе лише до перезавантаження */
+    }
+  }, []);
+
+  const markOrdersSeen = useCallback(() => {
+    setHasNews(false);
+    try {
+      window.localStorage.removeItem(NEWS_KEY);
+    } catch {
+      /* нічого страшного */
+    }
+  }, []);
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
       count: items.reduce((sum, item) => sum + item.quantity, 0),
+      hasNews,
+      markOrderPlaced,
+      markOrdersSeen,
       totalPrice: items.reduce((sum, item) => sum + item.product.price * item.quantity, 0),
       add,
       remove,
       clear,
     }),
-    [items, add, remove, clear],
+    [items, add, remove, clear, hasNews, markOrderPlaced, markOrdersSeen],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

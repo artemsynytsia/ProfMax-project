@@ -10,6 +10,7 @@ import { useLanguage } from '../../../../context/LanguageContext';
 import { useCatalogSearch } from '../../../../hooks/useCatalogSearch';
 import { useCart } from '../../../../context/CartContext';
 import { useNotifications } from '../../../../context/NotificationContext';
+import { useUser } from '../../../../hooks/useUser';
 import type { SortOption } from '../../../../type/catalog';
 import type { Product } from '../../../../type/product';
 
@@ -32,6 +33,12 @@ export default function CatalogPage() {
   const copy = CATALOG_COPY[language];
   const { add } = useCart();
   const { notify } = useNotifications();
+  const { user } = useUser();
+
+  // Менеджер нічого не купує: він докладає позицію в чуже замовлення.
+  // «Купити» в його руках читалося б як покупка від власного імені.
+  const isManager = user?.role === 'MANAGER';
+  const addLabel = isManager ? copy.addForClient : undefined;
 
   /**
    * Додати товар і одразу сказати, що з ним робити далі.
@@ -124,6 +131,7 @@ export default function CatalogPage() {
         onLoadMore={loadMore}
         onRetry={retry}
         onAddToCart={addToCart}
+        addLabel={addLabel}
       />
     </div>
   );

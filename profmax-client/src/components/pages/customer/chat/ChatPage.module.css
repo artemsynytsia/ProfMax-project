@@ -284,6 +284,9 @@
 
 .backToList {
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border: none;
   background: transparent;
   padding: 4px 0;
@@ -821,4 +824,24 @@
   font-size: 15px;
   color: var(--muted);
   text-align: center;
+}
+
+/* Останнє повідомлення, на яке ще не відповіли. Помаранчевий — той
+   самий, що в позначки непрочитаного чату й відкладених товарів: у
+   застосунку він скрізь означає «сюди варто зайти». */
+.threadLastNew {
+  color: #e0954a;
+  font-weight: 500;
+}
+
+:global(:root[data-theme='dark']) .threadLastNew {
+  color: #e8a95f;
+}
+
+/* Стрілка «до списку». back.svg на currentColor, тож бере колір кнопки
+   й міняється разом із темою. */
+.backIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }

@@ -43,6 +43,10 @@ export interface MeasurementCopy {
   widthPlaceholder: string;
   heightLabel: string;
   heightPlaceholder: string;
+  /** Вільний опис отвору. Валідації немає навмисно: це людський
+      текст, а не поле форми. */
+  extraLabel: string;
+  extraPlaceholder: string;
 
   back: string;
   next: string;
@@ -78,14 +82,14 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     contactTitle: 'Як до вас звертатися?',
     contactHint: 'Менеджер зателефонує, щоб узгодити зручний час.',
     nameLabel: 'Ім’я',
-    namePlaceholder: 'Артем Шевченко',
+    namePlaceholder: 'Тарас Шевченко',
     phoneLabel: 'Телефон',
     phonePlaceholder: '+380 __ ___ __ __',
 
     addressTitle: 'Куди приїхати на замір?',
-    addressHint: 'Вулиця, будинок і квартира — щоб замірник знайшов вас з першого разу.',
+    addressHint: 'Місто/село, вулиця, будинок - квартиру уточнюйте менеджеру/майстру.',
     addressLabel: 'Адреса',
-    addressPlaceholder: 'вул. Головна, 100, кв. 5',
+    addressPlaceholder: 'місто Чернівці, вулиця Головна, 100',
 
     productsTitle: 'Що вас цікавить?',
     // Прямо кажемо, що крок необовʼязковий: інакше людина шукає товар,
@@ -102,6 +106,8 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     widthPlaceholder: '1200',
     heightLabel: 'Висота, мм',
     heightPlaceholder: '1400',
+    extraLabel: 'Інші характеристики',
+    extraPlaceholder: 'Друге вікно менше, потрібен демонтаж старого…',
 
     back: 'Назад',
     next: 'Продовжити',
@@ -153,6 +159,8 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     widthPlaceholder: '1200',
     heightLabel: 'Height, mm',
     heightPlaceholder: '1400',
+    extraLabel: 'Other details',
+    extraPlaceholder: 'The second window is smaller, the old one needs removing…',
 
     back: 'Back',
     next: 'Continue',

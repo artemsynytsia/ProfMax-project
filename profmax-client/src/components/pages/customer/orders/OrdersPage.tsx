@@ -45,6 +45,9 @@ interface Order {
   id: number;
   status: string;
   total_amount: number | string;
+  /** Суми прорахунку після заміру; null, поки майстер не приїхав. */
+  quoted_goods: number | string | null;
+  quoted_service: number | string | null;
   notes: string | null;
   created_at: string;
   measurement_id: number | null;
@@ -97,7 +100,7 @@ const REQUEST_TONE: Record<string, Tone> = {
 export default function OrdersPage() {
   const { language } = useLanguage();
   const copy = ORDERS_COPY[language];
-  const { items: cart, add, remove, totalPrice } = useCart();
+  const { items: cart, add, remove, totalPrice, markOrdersSeen } = useCart();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -126,6 +129,9 @@ export default function OrdersPage() {
   }, []);
 
   useEffect(load, [load]);
+
+  // Людина дійшла до замовлень — позначку з навігації знімаємо.
+  useEffect(markOrdersSeen, [markOrdersSeen]);
 
   const date = (value: string | null) =>
     value ? new Date(value).toLocaleDateString(language === 'uk' ? 'uk-UA' : 'en-GB') : null;
@@ -396,8 +402,25 @@ export default function OrdersPage() {
                       </li>
                     ))}
                   </ul>
+                  {/* До заміру сума КАТАЛОЖНА й майже завжди не
+                      остаточна: розмір нестандартний, і ціна після
+                      візиту інша. Тому підпис прямо це називає —
+                      мовчазне число тут читалося б як обіцянка. */}
                   <p className={styles.total}>
-                    {copy.total}: <strong>{money(order.total_amount)}</strong>
+                    {order.quoted_goods !== null ? (
+                      <>
+                        {copy.total}: <strong>{money(order.quoted_goods)}</strong>
+                        {order.quoted_service !== null && (
+                          <span className={styles.totalNote}>
+                            {copy.plusInstall}: {money(order.quoted_service)}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {copy.totalPreliminary}: <strong>{money(order.total_amount)}</strong>
+                      </>
+                    )}
                   </p>
                 </>
               ) : (

@@ -80,7 +80,12 @@ router.get('/threads', auth, async (req, res, next) => {
     const { rows } = await pool.query(
       `SELECT
          t.id, t.customer_id, t.order_id, t.thread_type, t.status, t.employee_id,
-         c.first_name || ' ' || c.last_name AS customer_name,
+         -- CONCAT_WS, а не «||»: у SQL NULL || щось дає NULL, а прізвища
+         -- в гостя немає ніколи — воно заповнюється лише при реєстрації.
+         -- Через це ім'я зникало цілком, і менеджер бачив у списку розмов
+         -- голий номер замість людини. Та сама пастка вже траплялася в
+         -- routes/manager.js, там її описано докладніше.
+         NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone AS customer_phone,
          lm.message      AS last_message,
          lm.created_at   AS last_message_at,

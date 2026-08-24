@@ -23,7 +23,10 @@ function CustomerLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { hasUnread } = useChatSocket();
-  const { count: cartCount } = useCart();
+  // Позначка світиться і від відкладених товарів, і від щойно
+  // оформленої заявки: обидва означають «сюди варто зайти».
+  const { count: cartCount, hasNews } = useCart();
+  const ordersBadge = cartCount > 0 || hasNews;
   const { language } = useLanguage();
   const { user } = useUser();
   const nav = NAV_COPY[language];
@@ -103,7 +106,7 @@ function CustomerLayout() {
                     ) : (
                       <BagIcon className={styles.svgIcon} />
                     )}
-                    {cartCount > 0 && (
+                    {ordersBadge && (
                       <span className={styles.unreadDot} aria-label={nav.cartWaiting} />
                     )}
                   </span>
@@ -186,7 +189,7 @@ function CustomerLayout() {
                 ) : (
                   <BagIcon className={styles.svgIcon} />
                 )}
-                {cartCount > 0 && (
+                {ordersBadge && (
                   <span className={styles.unreadDot} aria-label={nav.cartWaiting} />
                 )}
               </span>

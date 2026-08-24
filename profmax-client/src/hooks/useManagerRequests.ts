@@ -44,6 +44,8 @@ export interface ManagerRequest {
   /** Тільки в монтажів: розміри, які клієнт увів сам. */
   width_mm?: number | null;
   height_mm?: number | null;
+  /** Вільний опис отвору від клієнта — те, що в два числа не влізло. */
+  extra_notes?: string | null;
 }
 
 export interface ManagerWorker {
