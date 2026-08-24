@@ -3,6 +3,9 @@ import { createPortal } from "react-dom";
 import styles from "./WorkerHome.module.css";
 import card from "../manager/RequestCard.module.css";
 import StageTimeline from "../../shared/StageTimeline";
+import { ErrorBoundary } from "../../shared/ErrorBoundary";
+import { OrderMap } from "../../map-google-api/mapSection";
+import { useTheme } from "../../../hooks/useTheme";
 import { API_BASE } from "../../../lib/api";
 import type { WorkerCopy } from "./Worker.copy";
 import type { WorkerRequest } from "../../../hooks/useWorkerRequests";
@@ -28,10 +31,15 @@ import InstallerIcon from "../../../assets/icons/installer.svg?react";
 //  вмонтувати в них четвертий набір кнопок означало б компонент, який
 //  половину свого коду не використовує ніколи.
 //
-//  Карти тут немає навмисно. Менеджеру вона показує, куди їхати; майстер
-//  цю адресу відкриває в навігаторі телефона, і копія карти в застосунку
-//  лише забирає екран.
+//  Карта та сама, що в менеджера. Спершу її тут не було — з міркування
+//  «майстер однаково поїде навігатором». Хибно: навігатор веде за
+//  адресою, яку ще треба прочитати й перенабрати, а майстер має бачити
+//  ТОЧКУ — чи це той самий двір, чи інший бік вулиці. І саме він на неї
+//  їде, тобто потреба в нього більша, ніж у менеджера.
 // ============================================================
+
+const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
+const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || "";
 
 interface Props {
   request: WorkerRequest;
@@ -46,23 +54,47 @@ interface Props {
 
 export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when }: Props) {
   const [quoteOpen, setQuoteOpen] = useState(false);
-  const [quotePos, setQuotePos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [quotePos, setQuotePos] = useState<{
+    left: number;
+    width: number;
+    maxHeight: number;
+    top?: number;
+    bottom?: number;
+  } | null>(null);
   const quoteRef = useRef<HTMLButtonElement>(null);
+  const theme = useTheme();
 
   // Поля відкриваються заповненими: суму частіше уточнюють, ніж вводять
   // уперше, і починати щоразу з порожнього означало б набирати її знову.
   const [goods, setGoods] = useState(request.quoted_goods?.toString() ?? "");
   const [service, setService] = useState(request.quoted_service?.toString() ?? "");
 
+  /**
+   * Той самий розрахунок, що в картці менеджера, і з тієї ж причини.
+   *
+   * Доти клампився лише `left`, а `top` брався як `rect.bottom + 8` без
+   * огляду на висоту вікна. Кнопка «Вказати суму» стоїть унизу картки,
+   * тож на телефоні попап у `position: fixed` опинявся ПІД видимою
+   * областю: майстер натискав — і не бачив нічого. У нього це критичніше,
+   * ніж у менеджера: телефон — його єдиний екран.
+   */
   const place = () => {
     const rect = quoteRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = Math.min(300, window.innerWidth - 24);
-    setQuotePos({
-      top: rect.bottom + 8,
-      left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
-      width,
-    });
+
+    const edge = 12;
+    const minHeight = 180;
+    const width = Math.min(300, window.innerWidth - edge * 2);
+    const left = Math.max(edge, Math.min(rect.left, window.innerWidth - width - edge));
+
+    const below = window.innerHeight - rect.bottom - 8 - edge;
+    const above = rect.top - 8 - edge;
+
+    setQuotePos(
+      below < minHeight && above > below
+        ? { left, width, bottom: window.innerHeight - rect.top + 8, maxHeight: Math.max(minHeight, above) }
+        : { left, width, top: rect.bottom + 8, maxHeight: Math.max(minHeight, below) },
+    );
   };
 
   useEffect(() => {
@@ -88,6 +120,9 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
   const name = request.customer_name ?? copy.requestsNoName;
   const install = request.is_installation;
   const finished = request.measurement_status === "completed";
+  /** Майстер уже натиснув «Я в дорозі» — це пише сервер у статус заявки. */
+  const onWay = request.measurement_status === "in_progress";
+  const hasPoint = request.lat != null && request.lng != null;
 
   return (
     <article className={card.card}>
@@ -109,17 +144,64 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
         )}
       </header>
 
-      {/* Одна колонка, без карти: майстер веде адресу в навігаторі, а не
-          розглядає її тут. */}
+      {/* Дві колонки, як у менеджера: карта й факти поруч. На телефоні
+          той самий card.body сам стає одним стовпцем — правило вже є в
+          RequestCard.module.css, дублювати його тут не треба. */}
+      <div className={card.body}>
+        <div className={card.map}>
+          {hasPoint ? (
+            <ErrorBoundary fallback={<div className={card.mapEmpty}>{copy.mapUnavailable}</div>}>
+              <OrderMap
+                width="100%"
+                height="100%"
+                apiKey={apiKey}
+                mapId={mapId}
+                // Не CUSTOMER: у клієнта карта дозволяє ТКНУТИ в точку й
+                // так задати адресу. Майстер адресу не міняє — він на неї
+                // їде, і випадковий дотик по дорозі не має нічого зсувати.
+                role="WORKER"
+                theme={theme}
+                initialCenter={{ lat: Number(request.lat), lng: Number(request.lng) }}
+                orders={[
+                  {
+                    id: String(request.id),
+                    lat: Number(request.lat),
+                    lng: Number(request.lng),
+                    address: request.address ?? "",
+                    clientName: name,
+                    status: request.status as never,
+                  },
+                ]}
+              />
+            </ErrorBoundary>
+          ) : (
+            // Порожня карта чесніша за карту не в тому місці: координат
+            // немає, поки адресу не розпізнало геокодування.
+            <div className={card.mapEmpty}>{copy.mapNoPoint}</div>
+          )}
+        </div>
+
       <div className={styles.cardBody}>
+        {/* Етапи майстра — його власні, а не менеджерські.
+            «Підтверджено» й «Майстер» він бачити не мусить: картка в
+            нього є САМЕ тому, що заявку підтвердили й призначили на
+            нього, тобто два з п'яти етапів були закриті завжди. Тут
+            перелік про сам виїзд. */}
         <StageTimeline
           label={copy.stagesLabel}
           stages={[
-            { label: copy.stageCreated, done: true },
-            { label: copy.stageConfirmed, done: request.status !== "new" },
-            { label: copy.stageWorker, done: Boolean(request.worker_name) },
+            { label: copy.stageAssigned, done: true },
             { label: copy.stageScheduled, done: Boolean(request.scheduled_at) },
-            { label: copy.stageDone, done: finished },
+            // «В дорозі» тепер видно з поля, а не лише з журналу подій:
+            // подія виїзду ставить заявці status = 'in_progress'.
+            { label: copy.stageOnWay, done: onWay || finished },
+            { label: copy.stageVisitDone, done: finished },
+            // Сума потрібна лише після заміру: з монтажу майстер
+            // повертається без прорахунку.
+            {
+              label: install ? copy.stageDone : copy.stageQuote,
+              done: install ? finished : request.quoted_goods !== null,
+            },
           ]}
         />
 
@@ -200,6 +282,7 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
           )}
         </div>
       </div>
+      </div>
 
       {quoteOpen &&
         quotePos &&
@@ -207,7 +290,7 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
           <div
             className={card.picker}
             data-quote-popover
-            style={{ top: quotePos.top, left: quotePos.left, width: quotePos.width }}
+            style={quotePos}
             onPointerDown={(event) => event.stopPropagation()}
           >
             <p className={card.pickerTitle}>{copy.quoteTitle}</p>

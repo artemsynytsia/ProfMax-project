@@ -46,11 +46,16 @@ export interface WorkerCopy {
   quoteSave: string;
 
   /** Етапи заявки — той самий шлях, що бачать менеджер і клієнт. */
+  /** Карта у картці виїзду. */
+  mapUnavailable: string;
+  mapNoPoint: string;
+
   stagesLabel: string;
-  stageCreated: string;
-  stageConfirmed: string;
-  stageWorker: string;
   stageScheduled: string;
+  stageAssigned: string;
+  stageOnWay: string;
+  stageVisitDone: string;
+  stageQuote: string;
   stageDone: string;
 
   /** Шапка. */
@@ -103,11 +108,15 @@ export const WORKER_COPY: Record<Language, WorkerCopy> = {
     quoteService: "За монтаж, ₴",
     quoteSave: "Зберегти",
 
-    stagesLabel: "Етапи заявки",
-    stageCreated: "Заявка",
-    stageConfirmed: "Підтверджено",
-    stageWorker: "Майстер",
+    mapUnavailable: "Карта недоступна",
+    mapNoPoint: "Адресу ще не розпізнано на карті",
+
+    stagesLabel: "Етапи виїзду",
     stageScheduled: "Час",
+    stageAssigned: "Призначено",
+    stageOnWay: "В дорозі",
+    stageVisitDone: "На місці",
+    stageQuote: "Сума",
     stageDone: "Виконано",
 
     toPanel: "До виїздів",
@@ -158,11 +167,15 @@ export const WORKER_COPY: Record<Language, WorkerCopy> = {
     quoteService: "Installation, ₴",
     quoteSave: "Save",
 
-    stagesLabel: "Request stages",
-    stageCreated: "Request",
-    stageConfirmed: "Confirmed",
-    stageWorker: "Specialist",
+    mapUnavailable: "Map unavailable",
+    mapNoPoint: "Address not located on the map yet",
+
+    stagesLabel: "Visit stages",
     stageScheduled: "Time",
+    stageAssigned: "Assigned",
+    stageOnWay: "On the way",
+    stageVisitDone: "On site",
+    stageQuote: "Quote",
     stageDone: "Done",
 
     toPanel: "Back to visits",

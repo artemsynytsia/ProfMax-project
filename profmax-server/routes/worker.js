@@ -130,6 +130,34 @@ router.post('/orders/:id/event', async (req, res, next) => {
       actorId: req.user.id,
     });
 
+    // «В дорозі» теж лягає в статус заявки, а не тільки в журнал.
+    //
+    // Доти цей крок жив ЛИШЕ подією в order_event, тобто його не бачив
+    // ніхто, крім самого журналу: ні таймлайн клієнта, ні картка
+    // менеджера в поля журналу не заглядають. Через це статус
+    // 'in_progress' був недосяжним — він описаний у кольорах бейджа й
+    // у словниках обох мов, але не існувало коду, який його ставить.
+    //
+    // Не чіпаємо вже закриту заявку: подія могла прилетіти повторно
+    // (майстер натиснув двічі), і відкочувати 'completed' назад у
+    // 'in_progress' було б брехнею.
+    if (kind === EVENT.MEASURE_ON_WAY) {
+      await pool.query(
+        `UPDATE measurement_request
+            SET status = 'in_progress'
+          WHERE order_id = $1 AND status <> 'completed'`,
+        [order[0].id],
+      );
+    }
+    if (kind === EVENT.INSTALL_ON_WAY) {
+      await pool.query(
+        `UPDATE installation_request
+            SET status = 'in_progress'
+          WHERE order_id = $1 AND status <> 'completed'`,
+        [order[0].id],
+      );
+    }
+
     // Візит закрито — закривається й сама заявка. Статус ЗАЯВКИ, а не
     // замовлення: замовлення живе далі за візит.
     if (kind === EVENT.MEASURE_DONE) {
