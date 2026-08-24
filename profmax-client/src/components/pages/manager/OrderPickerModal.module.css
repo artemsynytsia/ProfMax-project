@@ -1,0 +1,244 @@
+/* ============================================================
+   OrderPickerModal.module.css — вікно «у чиє замовлення додати»
+
+   Токени оголошені на самому вікні, а не успадковані: воно живе в
+   порталі на body, тобто за межами будь-якої .page з її палітрою. Без
+   цього рядка в темній темі картка лишалася б білою.
+   ============================================================ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* Спільний рецепт підложки — див. :root в index.css. */
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+}
+
+.card {
+  --surface: #ffffff;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+
+  width: min(100%, 560px);
+  /* Висота не задана: вікно росте від кількості заявок і зупиняється,
+     лише впершись у межу екрана. */
+  max-height: min(86vh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 18px 44px rgba(26, 18, 8, 0.16);
+  overflow: hidden;
+}
+
+:global(:root[data-theme='dark']) .card {
+  --surface: #242526;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 10px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.titleIcon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.close {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* Назва товару — головний рядок вікна, тому важча за підказку під нею. */
+.product {
+  margin: 0;
+  padding: 0 22px 4px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.hint {
+  margin: 0;
+  padding: 0 22px 12px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Той самий рядок-пігулка, що й у пошуку товару в картці заявки. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 22px 14px;
+  padding: 0 14px;
+  min-height: 44px;
+  border: 1.5px solid var(--accent-secondary);
+  border-radius: 999px;
+}
+
+.searchIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  outline: none;
+}
+
+.error {
+  margin: 0 22px 12px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: #8a2020;
+}
+
+:global(:root[data-theme='dark']) .error {
+  color: #e08b7a;
+}
+
+.state {
+  margin: 0;
+  padding: 0 22px 22px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.list {
+  margin: 0;
+  /* list-style: none — інакше браузер малює власні маркери перед кожним
+     рядком, і padding їх не прибирає, а лише зсуває. */
+  list-style: none;
+  padding: 0 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.item:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item:not(:disabled):hover {
+    border-color: var(--accent-secondary);
+  }
+}
+
+.itemTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.itemName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.itemKind {
+  flex-shrink: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.itemAddress {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.itemCount {
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+@media (max-width: 560px) {
+  .overlay {
+    padding: 12px;
+  }
+
+  .card {
+    max-height: 92vh;
+  }
+}

@@ -44,6 +44,25 @@ export interface ManagerCopy {
   addProductSearch: string;
   addProductEmpty: string;
 
+  /** Вікно вибору заявки: відкривається з каталогу по кліку на товар.
+      Менеджер нічого не купує собі — він кладе позицію в чуже
+      замовлення, тож спершу має відповісти, у чиє саме. */
+  pickOrderTitle: string;
+  pickOrderHint: string;
+  pickOrderSearch: string;
+  pickOrderEmpty: string;
+  pickOrderLoading: string;
+  pickOrderFailed: string;
+  pickOrderAdded: string;
+  pickOrderNoAddress: string;
+  pickOrderMeasurement: string;
+  pickOrderInstallation: string;
+
+  /** Товари, які вже лежать у замовленні — прямо в картці заявки. */
+  itemsTitle: string;
+  itemsEmpty: string;
+  itemsTotal: string;
+
   /** Етапи заявки. Це саме ЕТАПИ, а не журнал подій: кожен —
       питання до полів самої заявки, тож часу «коли» в них немає. */
   stagesLabel: string;
@@ -52,6 +71,7 @@ export interface ManagerCopy {
   stageWorker: string;
   stageScheduled: string;
   stageDone: string;
+  stageQuote: string;
 
   /** Призначення часу візиту. */
   timeSet: string;
@@ -172,12 +192,28 @@ export const MANAGER_COPY = {
     addProductSearch: "Знайти товар",
     addProductEmpty: "Нічого не знайдено",
 
+    pickOrderTitle: "У чиє замовлення додати?",
+    pickOrderHint: "Оберіть заявку — товар ляже саме в неї.",
+    pickOrderSearch: "Клієнт, телефон або адреса",
+    pickOrderEmpty: "Заявок не знайдено",
+    pickOrderLoading: "Завантажуємо заявки…",
+    pickOrderFailed: "Не вдалося додати товар",
+    pickOrderAdded: "Товар додано в замовлення",
+    pickOrderNoAddress: "адреса не вказана",
+    pickOrderMeasurement: "Замір",
+    pickOrderInstallation: "Монтаж",
+
+    itemsTitle: "Товари в замовленні",
+    itemsEmpty: "Товарів ще немає",
+    itemsTotal: "Разом",
+
     stagesLabel: "Етапи заявки",
     stageCreated: "Заявка",
     stageConfirmed: "Підтверджено",
     stageWorker: "Майстер",
     stageScheduled: "Час",
     stageDone: "Виконано",
+    stageQuote: "Прорахунок",
 
     timeSet: "призначити",
     timeChange: "змінити",
@@ -185,18 +221,18 @@ export const MANAGER_COPY = {
     timeHint: "Час узгоджують у дзвінку або чаті — тут його лише записують. Клієнт одразу побачить його в себе.",
     timeSave: "Зберегти",
     actionConfirmed: "Замовлення підтверджено",
-    actionAssign: "Призначити робітника",
-    actionAssigned: "Ви призначили цього робітника",
-    actionChangeWorker: "Поміняти робітника",
+    actionAssign: "Призначити майстра",
+    actionAssigned: "Ви призначили цього майстра",
+    actionChangeWorker: "Поміняти майстра",
     workerBusy: "зайнятий",
     workerFree: "незайнятий",
-    workersEmpty: "Робітників ще немає — додайте їх у розділі «Робітники»",
+    workersEmpty: "Майстрів ще немає — додайте їх у розділі «Майстри»",
     paymentTitle: "Спосіб оплати",
     paymentCash: "Готівка",
     paymentOnline: "Оплата онлайн",
     paymentSoon: "Ще недоступно",
     actionFailed: "Не вдалося зберегти. Спробуйте ще раз",
-    workersHint: "Робітників можна додати в розділі «Робітники»",
+    workersHint: "Майстрів можна додати в розділі «Майстри»",
     mapUnavailable: "Карта недоступна",
     mapNoPoint: "Адресу ще не розпізнано на карті",
     paymentChoose: "Обрати",
@@ -287,12 +323,28 @@ export const MANAGER_COPY = {
     addProductSearch: "Find a product",
     addProductEmpty: "Nothing found",
 
+    pickOrderTitle: "Which order should it go to?",
+    pickOrderHint: "Pick a request — the product goes into it.",
+    pickOrderSearch: "Customer, phone or address",
+    pickOrderEmpty: "No requests found",
+    pickOrderLoading: "Loading requests…",
+    pickOrderFailed: "Could not add the product",
+    pickOrderAdded: "Product added to the order",
+    pickOrderNoAddress: "no address given",
+    pickOrderMeasurement: "Measurement",
+    pickOrderInstallation: "Installation",
+
+    itemsTitle: "Products in the order",
+    itemsEmpty: "No products yet",
+    itemsTotal: "Total",
+
     stagesLabel: "Request stages",
     stageCreated: "Request",
     stageConfirmed: "Confirmed",
     stageWorker: "Specialist",
     stageScheduled: "Time",
     stageDone: "Done",
+    stageQuote: "Quote",
 
     timeSet: "set",
     timeChange: "change",
@@ -300,18 +352,18 @@ export const MANAGER_COPY = {
     timeHint: "The time is agreed on a call or in chat — here you only record it. The customer sees it right away.",
     timeSave: "Save",
     actionConfirmed: "Order confirmed",
-    actionAssign: "Assign a worker",
-    actionAssigned: "You assigned this worker",
-    actionChangeWorker: "Change worker",
+    actionAssign: "Assign a specialist",
+    actionAssigned: "You assigned this specialist",
+    actionChangeWorker: "Change specialist",
     workerBusy: "busy",
     workerFree: "available",
-    workersEmpty: "No workers yet — add them in the Workers section",
+    workersEmpty: "No specialists yet — add them in the Specialists section",
     paymentTitle: "Payment method",
     paymentCash: "Cash",
     paymentOnline: "Online payment",
     paymentSoon: "Not available yet",
     actionFailed: "Could not save. Please try again",
-    workersHint: "You can add workers in the Workers section",
+    workersHint: "You can add specialists in the Specialists section",
     mapUnavailable: "Map unavailable",
     mapNoPoint: "Address not located on the map yet",
     paymentChoose: "Choose",

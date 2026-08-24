@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import styles from './CatalogPage.module.css';
+import OrderPickerModal from '../../manager/OrderPickerModal';
 import CategoryTabs from './CategoryTabs';
 import SubcategoryTabs from './SubcategoryTabs';
 import SortSelect from './SortSelect';
@@ -40,14 +42,27 @@ export default function CatalogPage() {
   const isManager = user?.role === 'MANAGER';
   const addLabel = isManager ? copy.addForClient : undefined;
 
+  /** Товар, для якого менеджер зараз обирає заявку; null — вікно закрите. */
+  const [pickFor, setPickFor] = useState<Product | null>(null);
+
   /**
    * Додати товар і одразу сказати, що з ним робити далі.
    *
    * Без підказки крок обривався: людина натискала «Купити», нічого
    * видимого не відбувалося, і про те, що товар чекає в
    * «Замовленнях», дізнатися було ніяк.
+   *
+   * У менеджера гілка інша, і це не косметика. Кошик прив'язаний до
+   * того, хто його наповнює: заявка з нього створювала КЛІЄНТА з
+   * номера самого менеджера, і замовлення діставалося співробітникові
+   * замість людини, з якою він щойно говорив. Тому в нього клік
+   * відкриває вибір чужої заявки, а власного кошика він не має зовсім.
    */
   const addToCart = (product: Product) => {
+    if (isManager) {
+      setPickFor(product);
+      return;
+    }
     add(product);
     notify(copy.addedToOrder);
   };
@@ -132,7 +147,12 @@ export default function CatalogPage() {
         onRetry={retry}
         onAddToCart={addToCart}
         addLabel={addLabel}
+        flashAdded={!isManager}
       />
+
+      {pickFor && (
+        <OrderPickerModal product={pickFor} onClose={() => setPickFor(null)} />
+      )}
     </div>
   );
 }

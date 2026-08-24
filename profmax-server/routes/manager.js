@@ -30,6 +30,31 @@ const { listEvents } = require('./orderEvents');
 // Всі ендпоінти в цьому файлі потребують ролі 'manager'
 router.use(auth, requireRole('manager'));
 
+// ─── Позиції замовлення для списків ──────────────────────────
+//
+// Підзапит, а не JOIN із json_agg: JOIN розмножив би рядок замовлення
+// по кожній позиції й змусив би дописувати GROUP BY до всіх двадцяти
+// колонок обох списків.
+//
+// Потрібне саме СПИСКУ, а не лише деталям: картка менеджера доти не
+// показувала товарів узагалі. Менеджер натискав «Додати товар», сервер
+// чесно повертав 201 — і на екрані не змінювалося нічого. Дія виглядала
+// як така, що не спрацювала, хоч позиція вже лежала в базі.
+const ORDER_ITEMS_JSON = `
+         COALESCE((
+           SELECT json_agg(
+                    json_build_object(
+                      'product_id', oi.product_id,
+                      'name',       p.name,
+                      'quantity',   oi.quantity,
+                      'price',      oi.price
+                    ) ORDER BY oi.id
+                  )
+             FROM order_item oi
+             JOIN product p ON p.id = oi.product_id
+            WHERE oi.order_id = o.id
+         ), '[]'::json) AS items`;
+
 // ─── Сповістити клієнта про зміну в його заявці ──────────────
 //
 // ДВА канали, і вони не дублюють один одного:
@@ -83,6 +108,12 @@ router.get('/orders', async (req, res, next) => {
          o.id,
          o.status,
          o.total_amount,
+         -- Суми після заміру. Каталожна total_amount — це орієнтир до
+         -- візиту, quoted_* — те, що назвала жива людина після нього.
+         -- Картці потрібні обидві, і таймлайн менеджера відповідає на
+         -- «прорахунок уже названо?» саме за quoted_goods.
+         o.quoted_goods,
+         o.quoted_service,
          o.created_at,
          -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
          o.customer_id,
@@ -103,7 +134,7 @@ router.get('/orders', async (req, res, next) => {
          mr.scheduled_at,
          mr.extra_notes,
          mr.status AS measurement_status,
-         pay.status AS payment_status
+         pay.status AS payment_status,${ORDER_ITEMS_JSON}
        FROM "order" o
        JOIN customer c                    ON c.id  = o.customer_id
        LEFT JOIN employee e               ON e.id  = o.employee_id
@@ -232,6 +263,12 @@ router.get('/installations', async (req, res, next) => {
          o.id,
          o.status,
          o.total_amount,
+         -- Суми після заміру. Каталожна total_amount — це орієнтир до
+         -- візиту, quoted_* — те, що назвала жива людина після нього.
+         -- Картці потрібні обидві, і таймлайн менеджера відповідає на
+         -- «прорахунок уже названо?» саме за quoted_goods.
+         o.quoted_goods,
+         o.quoted_service,
          o.created_at,
          -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
          o.customer_id,
@@ -255,7 +292,7 @@ router.get('/installations', async (req, res, next) => {
          -- відрізняють монтаж від заміру, і додати рядок буде дешево.
          ir.width_mm,
          ir.height_mm,
-         pay.status AS payment_status
+         pay.status AS payment_status,${ORDER_ITEMS_JSON}
        FROM "order" o
        JOIN customer c                    ON c.id  = o.customer_id
        JOIN installation_request ir       ON ir.order_id = o.id

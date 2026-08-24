@@ -18,6 +18,15 @@ interface Props {
    * його панелі читалося б як покупка від свого імені.
    */
   addLabel?: string;
+  /**
+   * Чи блимати «Додано!» одразу по кліку.
+   *
+   * У покупця товар справді лягає в замовлення тієї ж миті, тож
+   * підтвердження чесне. У менеджера — ні: клік лише відкриває вибір
+   * заявки, і він ще може закрити вікно, нічого не додавши. «Додано!»
+   * там означало б дію, якої не сталося.
+   */
+  flashAdded?: boolean;
 }
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -36,7 +45,12 @@ function variantsLabel(count: number): string {
   return `${count} варіантів`;
 }
 
-export default function ProductCard({ product, onAddToCart, addLabel = "Купити" }: Props) {
+export default function ProductCard({
+  product,
+  onAddToCart,
+  addLabel = "Купити",
+  flashAdded = true,
+}: Props) {
   const [specsOpen, setSpecsOpen] = useState(false);
   const [added, setAdded] = useState(false);
 
@@ -111,6 +125,7 @@ export default function ProductCard({ product, onAddToCart, addLabel = "Купи
 
   const handleAddToCart = () => {
     onAddToCart(product);
+    if (!flashAdded) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   };
