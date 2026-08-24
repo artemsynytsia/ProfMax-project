@@ -12,8 +12,8 @@ import Home from '../pages/customer/home/Home';
 //  стрілкою «назад» над сторінкою покупця. Натиснути «назад» — і все
 //  ставало на місця, бо в історії лежала /manager.
 //
-//  Для менеджера «/» — це не головна, а панель. Тому просто ведемо його
-//  туди.
+//  Для менеджера «/» — це не головна, а панель, для майстра — список
+//  виїздів. Тому просто ведемо кожного туди.
 //
 //  Поки роль невідома, показуємо Home, а не порожній екран: гість —
 //  найчастіший відвідувач «/», і блимати заглушкою перед ним заради
@@ -29,6 +29,7 @@ export default function HomeForRole() {
   const { user } = useUser();
 
   if (user?.role === 'MANAGER') return <Navigate to="/manager" replace />;
+  if (user?.role === 'WORKER') return <Navigate to="/worker" replace />;
 
   return <Home />;
 }

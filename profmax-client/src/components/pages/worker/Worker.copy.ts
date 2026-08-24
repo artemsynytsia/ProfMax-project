@@ -1,0 +1,180 @@
+import type { Language } from "../../../context/LanguageContext";
+import type { GreetingSet } from "../../../lib/greeting";
+
+// ============================================================
+//  Worker.copy.ts — надписи сторінки майстра
+//
+//  Свій словник, а не спільний із менеджером. Слова тут інші не з
+//  примхи: менеджер «призначає» й «підтверджує», майстер «виїжджає» й
+//  «знімає заміри». Один файл на дві ролі змусив би вигадувати
+//  нейтральні формулювання, які не пасують жодній.
+// ============================================================
+
+export interface WorkerCopy {
+  greetings: GreetingSet;
+  greetingQuestion: string;
+
+  /** Заявки, призначені майстрові. */
+  requestsShowAll: string;
+  requestsAllTitle: string;
+  requestsEmpty: string;
+  requestsClose: string;
+  requestsLoading: string;
+  requestsFailed: string;
+  requestsPickOne: string;
+  requestsNoDate: string;
+  requestsNoName: string;
+
+  /** Тип виїзду. Сплутати замір із монтажем дорого: на перший їдуть
+      із рулеткою, на другий — із готовим виробом. */
+  kindMeasure: string;
+  kindInstall: string;
+
+  /** Дії майстра — те, чим він рухає замовлення далі. */
+  onWayMeasure: string;
+  doneMeasure: string;
+  onWayInstall: string;
+  doneInstall: string;
+  actionFailed: string;
+
+  /** Сума після заміру. */
+  quoteOpen: string;
+  quoteTitle: string;
+  quoteHint: string;
+  quoteGoods: string;
+  quoteService: string;
+  quoteSave: string;
+
+  /** Етапи заявки — той самий шлях, що бачать менеджер і клієнт. */
+  stagesLabel: string;
+  stageCreated: string;
+  stageConfirmed: string;
+  stageWorker: string;
+  stageScheduled: string;
+  stageDone: string;
+
+  /** Шапка. */
+  toPanel: string;
+  notifications: string;
+  notificationsEmpty: string;
+  notificationsClear: string;
+  notificationsClose: string;
+  chat: string;
+  chats: string;
+  account: string;
+  profile: string;
+  navigation: string;
+  hasUnread: string;
+}
+
+export const WORKER_COPY: Record<Language, WorkerCopy> = {
+  uk: {
+    greetings: {
+      morning: "Доброго ранку,",
+      day: "Доброго дня,",
+      evening: "Доброго вечора,",
+      night: "Доброї ночі,",
+    },
+    greetingQuestion: "куди їдемо сьогодні?",
+
+    requestsShowAll: "Показати всі виїзди",
+    requestsAllTitle: "Усі виїзди",
+    requestsEmpty: "На вас поки нічого не призначено",
+    requestsClose: "Закрити",
+    requestsLoading: "Завантажуємо заявки…",
+    requestsFailed: "Не вдалося завантажити заявки",
+    requestsPickOne: "Оберіть виїзд, щоб відкрити його",
+    requestsNoDate: "час узгоджується",
+    requestsNoName: "Гість",
+
+    kindMeasure: "Замір",
+    kindInstall: "Монтаж",
+
+    onWayMeasure: "Я в дорозі",
+    doneMeasure: "Заміри зняті",
+    onWayInstall: "Я в дорозі",
+    doneInstall: "Монтаж завершено",
+    actionFailed: "Не вдалося зберегти. Спробуйте ще раз",
+
+    quoteOpen: "Вказати суму",
+    quoteTitle: "Сума після заміру",
+    quoteHint: "Товар клієнт оплачує наперед, монтаж — після роботи. Менеджер бачить ці суми одразу.",
+    quoteGoods: "За товар, ₴",
+    quoteService: "За монтаж, ₴",
+    quoteSave: "Зберегти",
+
+    stagesLabel: "Етапи заявки",
+    stageCreated: "Заявка",
+    stageConfirmed: "Підтверджено",
+    stageWorker: "Майстер",
+    stageScheduled: "Час",
+    stageDone: "Виконано",
+
+    toPanel: "До виїздів",
+    notifications: "Сповіщення",
+    notificationsEmpty: "Поки тихо. Тут з'являться нові виїзди",
+    notificationsClear: "Очистити",
+    notificationsClose: "Закрити сповіщення",
+    chat: "Чат",
+    chats: "Чати",
+    account: "Кабінет",
+    profile: "Профіль",
+    navigation: "Навігація",
+    hasUnread: "Є нові повідомлення",
+  },
+
+  en: {
+    greetings: {
+      morning: "Good morning,",
+      day: "Good afternoon,",
+      evening: "Good evening,",
+      night: "Good night,",
+    },
+    greetingQuestion: "where are we heading today?",
+
+    requestsShowAll: "Show all visits",
+    requestsAllTitle: "All visits",
+    requestsEmpty: "Nothing assigned to you yet",
+    requestsClose: "Close",
+    requestsLoading: "Loading requests…",
+    requestsFailed: "Could not load the requests",
+    requestsPickOne: "Pick a visit to open it",
+    requestsNoDate: "to be agreed",
+    requestsNoName: "Guest",
+
+    kindMeasure: "Survey",
+    kindInstall: "Installation",
+
+    onWayMeasure: "On my way",
+    doneMeasure: "Measurements taken",
+    onWayInstall: "On my way",
+    doneInstall: "Installation finished",
+    actionFailed: "Could not save. Please try again",
+
+    quoteOpen: "Set the price",
+    quoteTitle: "Price after the survey",
+    quoteHint: "Goods are paid upfront, installation after the work. The manager sees these numbers right away.",
+    quoteGoods: "Goods, ₴",
+    quoteService: "Installation, ₴",
+    quoteSave: "Save",
+
+    stagesLabel: "Request stages",
+    stageCreated: "Request",
+    stageConfirmed: "Confirmed",
+    stageWorker: "Specialist",
+    stageScheduled: "Time",
+    stageDone: "Done",
+
+    toPanel: "Back to visits",
+    notifications: "Notifications",
+    notificationsEmpty: "All quiet. New visits will show up here",
+    notificationsClear: "Clear",
+    notificationsClose: "Close notifications",
+    chat: "Chat",
+    chats: "Chats",
+    account: "Account",
+    profile: "Profile",
+    navigation: "Navigation",
+    hasUnread: "New messages",
+  },
+};
