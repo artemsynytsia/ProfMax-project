@@ -41,6 +41,27 @@ import SearchIcon from "../../../assets/icons/search.svg?react";
 const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || "";
 
+/**
+ * Координати попапа. Ключі збігаються з CSS навмисно — обʼєкт іде
+ * просто в style, без перекладання полів.
+ *
+ * `top` і `bottom` взаємовиключні: попап або спадає вниз від кнопки,
+ * або росте вгору, коли внизу місця немає.
+ */
+type PopoverPos = {
+  left: number;
+  width: number;
+  maxHeight: number;
+  top?: number;
+  bottom?: number;
+};
+
+/** Відступ від краю вікна — щоб попап не торкався межі екрана. */
+const EDGE = 12;
+
+/** Менше цього попап не вміщає навіть двох рядків списку. */
+const MIN_POPOVER_HEIGHT = 180;
+
 interface Props {
   request: ManagerRequest;
   workers: ManagerWorker[];
@@ -55,11 +76,11 @@ interface Props {
 export default function RequestCard({ request, workers, copy, onAction, busy, when }: Props) {
   const theme = useTheme();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerPos, setPickerPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [pickerPos, setPickerPos] = useState<PopoverPos | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const [payOpen, setPayOpen] = useState(false);
-  const [payPos, setPayPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [payPos, setPayPos] = useState<PopoverPos | null>(null);
   const payRef = useRef<HTMLButtonElement>(null);
   const chosenPay = request.payment_system;
 
@@ -70,7 +91,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   // чаті — тут менеджер лише ЗАПИСУЄ результат, тому це один інпут,
   // а не календар із вибором вільних слотів.
   const [timeOpen, setTimeOpen] = useState(false);
-  const [timePos, setTimePos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [timePos, setTimePos] = useState<PopoverPos | null>(null);
   const timeRef = useRef<HTMLButtonElement>(null);
   const [timeValue, setTimeValue] = useState("");
 
@@ -83,7 +104,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   // після розмови». Доти додати їх не було чим: у order_item писав
   // лише сам клієнт при створенні заявки.
   const [itemsOpen, setItemsOpen] = useState(false);
-  const [itemsPos, setItemsPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [itemsPos, setItemsPos] = useState<PopoverPos | null>(null);
   const itemsRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
   const suggestions = useSearchSuggestions(query);
@@ -92,20 +113,59 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   const confirmed = request.status !== "new";
   const hasPoint = request.lat != null && request.lng != null;
 
-  /** Попап тримається своєї кнопки, але не вилазить за край вікна. */
+  /** Той самий формат, що й на сторінці замовлень клієнта. */
+  const money = (value: number | string) => `${Number(value).toLocaleString("uk-UA")} ₴`;
+
+  /** Позиції замовлення. Поле спільне з майстром, у чиїй відповіді його
+   *  немає, тому підстраховка порожнім масивом. */
+  const items = request.items ?? [];
+
+  /**
+   * Попап тримається своєї кнопки, але не вилазить за край вікна.
+   *
+   * Рахувати треба ОБИДВІ осі. Доти клампився лише `left`, а `top`
+   * ставився як `rect.bottom + 8` без огляду на висоту екрана — і на
+   * телефоні це ламало дію повністю. Кнопки картки стоять унизу
+   * довгого екрана, попап у `position: fixed` отримував top близько
+   * 1010px при висоті вікна 812 і опинявся ПІД видимою областю. На
+   * дотик це виглядало як «натиснув — нічого не сталося»: ні списку,
+   * ні помилки, хоч сам попап існував і був розкритий.
+   *
+   * Тому: якщо під кнопкою місця мало, а над нею більше — розкриваємо
+   * вгору (тоді координата `bottom`, а не `top`). І в будь-якому разі
+   * віддаємо `maxHeight` за доступним місцем, щоб довгий список
+   * прокручувався всередині себе, а не тікав за межу екрана.
+   */
   const positionFor = (
     ref: React.RefObject<HTMLButtonElement | null>,
-    set: (pos: { top: number; left: number; width: number }) => void,
+    set: (pos: PopoverPos) => void,
     maxWidth: number,
   ) => () => {
     const rect = ref.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = Math.min(maxWidth, window.innerWidth - 24);
-    set({
-      top: rect.bottom + 8,
-      left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
-      width,
-    });
+
+    const width = Math.min(maxWidth, window.innerWidth - EDGE * 2);
+    const left = Math.max(EDGE, Math.min(rect.left, window.innerWidth - width - EDGE));
+
+    const below = window.innerHeight - rect.bottom - 8 - EDGE;
+    const above = rect.top - 8 - EDGE;
+    const openUp = below < MIN_POPOVER_HEIGHT && above > below;
+
+    set(
+      openUp
+        ? {
+            left,
+            width,
+            bottom: window.innerHeight - rect.top + 8,
+            maxHeight: Math.max(MIN_POPOVER_HEIGHT, above),
+          }
+        : {
+            left,
+            width,
+            top: rect.bottom + 8,
+            maxHeight: Math.max(MIN_POPOVER_HEIGHT, below),
+          },
+    );
   };
 
   const place = positionFor(triggerRef, setPickerPos, 360);
@@ -264,6 +324,10 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
               { label: copy.stageWorker, done: Boolean(request.worker_name) },
               { label: copy.stageScheduled, done: Boolean(request.scheduled_at) },
               { label: copy.stageDone, done: request.measurement_status === "completed" },
+              // Прорахунок — те, що чекає на менеджера після закритого
+              // заміру: поки суми немає, замовлення нікуди не рухається,
+              // а таймлайн доти про це мовчав.
+              { label: copy.stageQuote, done: request.quoted_goods !== null },
             ]}
           />
 
@@ -307,6 +371,40 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
               </button>
             )}
           </p>
+
+          {/* Товари в замовленні.
+              Доти картка не показувала їх узагалі. Менеджер натискав
+              «Додати товар», сервер повертав 201 — і на екрані не
+              змінювалося рівно нічого: ні рядка, ні суми. Дія читалася
+              як зламана, хоч позиція вже лежала в базі. Тепер результат
+              видно там само, де його роблять. */}
+          {(confirmed || items.length > 0) && (
+            <div className={styles.items}>
+              <p className={styles.itemsTitle}>{copy.itemsTitle}</p>
+
+              {items.length === 0 ? (
+                <p className={styles.itemsEmpty}>{copy.itemsEmpty}</p>
+              ) : (
+                <>
+                  <ul className={styles.itemsList}>
+                    {items.map((item) => (
+                      <li key={item.product_id} className={styles.itemsRow}>
+                        <span className={styles.itemsName}>{item.name}</span>
+                        <span className={styles.itemsQty}>
+                          {item.quantity > 1 && `× ${item.quantity} `}
+                          {money(Number(item.price) * item.quantity)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className={styles.itemsTotal}>
+                    <span>{copy.itemsTotal}</span>
+                    <span>{money(request.total_amount ?? 0)}</span>
+                  </p>
+                </>
+              )}
+            </div>
+          )}
 
           {!confirmed ? (
             <div className={styles.actions}>
@@ -416,7 +514,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
         createPortal(
           <div
             className={styles.picker}
-            style={{ top: pickerPos.top, left: pickerPos.left, width: pickerPos.width }}
+            style={pickerPos}
             onPointerDown={(event) => event.stopPropagation()}
           >
             <p className={styles.pickerTitle}>{copy.actionAssign}</p>
@@ -456,7 +554,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
         createPortal(
           <div
             className={styles.picker}
-            style={{ top: payPos.top, left: payPos.left, width: payPos.width }}
+            style={payPos}
             onPointerDown={(event) => event.stopPropagation()}
           >
             <p className={styles.pickerTitle}>{copy.paymentTitle}</p>
@@ -501,7 +599,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           <div
             className={styles.picker}
             data-items-popover
-            style={{ top: itemsPos.top, left: itemsPos.left, width: itemsPos.width }}
+            style={itemsPos}
             onPointerDown={(event) => event.stopPropagation()}
           >
             <p className={styles.pickerTitle}>
@@ -557,7 +655,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           <div
             className={styles.picker}
             data-time-popover
-            style={{ top: timePos.top, left: timePos.left, width: timePos.width }}
+            style={timePos}
             onPointerDown={(event) => event.stopPropagation()}
           >
             <p className={styles.pickerTitle}>

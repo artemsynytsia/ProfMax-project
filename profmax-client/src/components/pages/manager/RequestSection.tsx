@@ -2,7 +2,7 @@ import { useState, type ComponentType, type SVGProps } from "react";
 import styles from "./ManagerHome.module.css";
 import RequestCard from "./RequestCard";
 import ManagerCharacter from "../../animations/ManagerCharacter";
-import { apiFetch } from "../../../lib/api";
+import { apiFetch, ApiError } from "../../../lib/api";
 import type { ManagerCopy } from "./Manager.copy";
 import type { ManagerRequest, ManagerWorker } from "../../../hooks/useManagerRequests";
 
@@ -86,12 +86,21 @@ export default function RequestSection({
   /** Яку заявку менеджер обрав із переліку; null — показуємо найсвіжішу. */
   const [pickedId, setPickedId] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [actionError, setActionError] = useState(false);
+  /**
+   * Текст помилки останньої дії, а не просто прапорець.
+   *
+   * Доти сюди писалося true, і на екран ішов один спільний рядок «Не
+   * вдалося зберегти». Через це «товар недоступний» (400), «заявку не
+   * знайдено» (404) і протухла сесія (401) виглядали однаково, хоч
+   * вимагають різних дій. Сервер причину називає — лишалося її не
+   * викидати.
+   */
+  const [actionError, setActionError] = useState<string | null>(null);
 
   /** Одна дія на заявку: викликаємо й перечитуємо список. */
   const act = async (id: number, path: string, body?: unknown) => {
     setBusyId(id);
-    setActionError(false);
+    setActionError(null);
     try {
       await apiFetch(`/api/manager/orders/${id}/${path}`, {
         // Дії міняють наявну заявку, тому PATCH. Виняток — "items":
@@ -101,8 +110,8 @@ export default function RequestSection({
         body: body ? JSON.stringify(body) : undefined,
       });
       reload();
-    } catch {
-      setActionError(true);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : copy.actionFailed);
     } finally {
       setBusyId(null);
     }
@@ -144,7 +153,9 @@ export default function RequestSection({
         {!loading && failed && <p className={styles.requestsStatus}>{copy.requestsFailed}</p>}
         {/* Помилка дії — окремо від помилки завантаження: заявки на
             екрані, просто натискання не дійшло. */}
-        {actionError && <p className={styles.requestsStatus}>{copy.actionFailed}</p>}
+        {actionError && (
+          <p className={styles.requestsStatus} role="alert">{actionError}</p>
+        )}
 
         {/* Персонаж — це і є порожній стан картки: щойно з'являється
             перша заявка, список займає його місце. */}
