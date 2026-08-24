@@ -51,8 +51,8 @@
 .headerContainer::after {
   content: "";
   position: absolute;
-  left: 48px;
-  right: 48px;
+  left: var(--rule-inset);
+  right: var(--rule-inset);
   bottom: 0;
   height: 1px;
   background-color: #EDE8E0;
@@ -284,7 +284,9 @@
   max-width: 100%;
   overflow-x: hidden;
   margin: 0 ;
-  padding: 0px 48px 48px;
+  /* Той самий токен, що й у ліній: вміст і роздільники не мають права
+     розійтися краями. */
+  padding: 0 var(--rule-inset) 48px;
 }
 
 .activeIcon {
@@ -302,8 +304,8 @@
 .footer::before {
   content: "";
   position: absolute;
-  left: 32px;
-  right: 32px;
+  left: var(--rule-inset);
+  right: var(--rule-inset);
   top: 0;
   height: 1px;
   background-color: #EDE8E0;
@@ -369,8 +371,8 @@
   .headerContainer::after {
     content: "";
     position: absolute;
-    left: 12px;
-    right: 12px;
+    left: var(--rule-inset);
+    right: var(--rule-inset);
     bottom: 0;
     height: 1px;
     background-color: #EDE8E0;
@@ -402,7 +404,7 @@
   }
 
   .mainContent {
-    padding: 0 12px 96px;
+    padding: 0 var(--rule-inset) 96px;
   }
 
   .footer {
