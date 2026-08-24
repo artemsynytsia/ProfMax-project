@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSearchSuggestions } from "../../../hooks/useSearchSuggestions";
 import { createPortal } from "react-dom";
 import styles from "./RequestCard.module.css";
 import { API_BASE } from "../../../lib/api";
@@ -18,6 +19,10 @@ import PhoneIcon from "../../../assets/icons/phone.svg?react";
 import CashIcon from "../../../assets/icons/cash.svg?react";
 import CardIcon from "../../../assets/icons/card.svg?react";
 import ChevronIcon from "../../../assets/icons/chevron.svg?react";
+import SizeIcon from "../../../assets/icons/measurment.svg?react";
+import EditIcon from "../../../assets/icons/edit.svg?react";
+import AddIcon from "../../../assets/icons/add.svg?react";
+import SearchIcon from "../../../assets/icons/search.svg?react";
 
 // ============================================================
 //  RequestCard — картка однієї заявки на замір
@@ -71,6 +76,18 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
 
   const navigate = useNavigate();
 
+  // ── Товари в замовленні ──
+  //
+  // Крок вибору товару в заявці необовязковий, і більшість клієнтів
+  // його пропускає — картка сама обіцяє, що «менеджер додасть їх
+  // після розмови». Доти додати їх не було чим: у order_item писав
+  // лише сам клієнт при створенні заявки.
+  const [itemsOpen, setItemsOpen] = useState(false);
+  const [itemsPos, setItemsPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const itemsRef = useRef<HTMLButtonElement>(null);
+  const [query, setQuery] = useState("");
+  const suggestions = useSearchSuggestions(query);
+
   const name = request.customer_name ?? copy.requestsNoName;
   const confirmed = request.status !== "new";
   const hasPoint = request.lat != null && request.lng != null;
@@ -94,6 +111,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   const place = positionFor(triggerRef, setPickerPos, 360);
   const placePay = positionFor(payRef, setPayPos, 260);
   const placeTime = positionFor(timeRef, setTimePos, 300);
+  const placeItems = positionFor(itemsRef, setItemsPos, 340);
 
   useEffect(() => {
     if (!payOpen) return;
@@ -110,6 +128,26 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
       document.removeEventListener("pointerdown", close);
     };
   }, [payOpen]);
+
+  useEffect(() => {
+    if (!itemsOpen) return;
+    placeItems();
+    const close = (event: PointerEvent) => {
+      // Клік усередині попапа не закриває його: інакше торкнутися
+      // поля пошуку було б неможливо.
+      const insideTrigger = itemsRef.current?.contains(event.target as Node);
+      const insidePopover = (event.target as HTMLElement)?.closest?.("[data-items-popover]");
+      if (!insideTrigger && !insidePopover) setItemsOpen(false);
+    };
+    window.addEventListener("resize", placeItems);
+    window.addEventListener("scroll", placeItems, true);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      window.removeEventListener("resize", placeItems);
+      window.removeEventListener("scroll", placeItems, true);
+      document.removeEventListener("pointerdown", close);
+    };
+  }, [itemsOpen]);
 
   useEffect(() => {
     if (!timeOpen) return;
@@ -234,6 +272,22 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
             <span>{request.address}</span>
           </p>
 
+          {/* Розміри й опис — те, що клієнт написав сам. Показуємо ПІД
+              адресою: спершу куди їхати, потім що там. */}
+          {request.width_mm && request.height_mm && (
+            <p className={styles.line}>
+              <SizeIcon className={styles.lineIcon} aria-hidden="true" />
+              <span>{request.width_mm} × {request.height_mm} мм</span>
+            </p>
+          )}
+
+          {request.extra_notes && (
+            <p className={styles.line}>
+              <EditIcon className={styles.lineIcon} aria-hidden="true" />
+              <span className={styles.note}>{request.extra_notes}</span>
+            </p>
+          )}
+
           <p className={styles.line}>
             <ClockIcon className={`${styles.lineIcon} ${styles.lineIconStroke}`} aria-hidden="true" />
             <span>{when(request.scheduled_at) ?? copy.requestsNoDate}</span>
@@ -283,6 +337,21 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
               <p className={styles.confirmed}>{copy.actionConfirmed}</p>
 
               <div className={styles.actions}>
+                {/* Товар додається просто тут, а не окремою сторінкою:
+                    менеджер робить це під час розмови з клієнтом, і
+                    йти кудись означало б згубити картку з очей. */}
+                <button
+                  ref={itemsRef}
+                  type="button"
+                  className={styles.ghost}
+                  disabled={busy}
+                  aria-expanded={itemsOpen}
+                  onClick={() => setItemsOpen((open) => !open)}
+                >
+                  <AddIcon className={styles.ghostIcon} aria-hidden="true" />
+                  {copy.addProduct}
+                </button>
+
                 <button
                   ref={triggerRef}
                   type="button"
@@ -393,26 +462,88 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
             <p className={styles.pickerTitle}>{copy.paymentTitle}</p>
             <ul className={styles.pickerList}>
               {([
-                ["cash", copy.paymentCash, CashIcon],
-                ["liqpay", copy.paymentOnline, CardIcon],
-              ] as const).map(([system, label, Icon]) => (
+                ["cash", copy.paymentCash, CashIcon, true],
+                // Онлайн-оплати ще немає: платіжний провайдер
+                // під’єднується окремо й лише на бойовому домені.
+                // Кнопка лишається на місці, але не вдає робочу —
+                // мовчазне збереження способу, якого не існує, гірше
+                // за чесний підпис.
+                ["liqpay", copy.paymentOnline, CardIcon, false],
+              ] as const).map(([system, label, Icon, ready]) => (
                 <li key={system}>
                   <button
                     type="button"
                     className={`${styles.payOption} ${chosenPay === system ? styles.payOptionActive : ""}`}
-                    disabled={busy}
+                    disabled={busy || !ready}
                     aria-pressed={chosenPay === system}
                     onClick={() => {
+                      if (!ready) return;
                       setPayOpen(false);
                       onAction(request.id, "payment", { payment_system: system });
                     }}
                   >
                     <Icon className={styles.payIcon} aria-hidden="true" />
                     {label}
+                    {!ready && <span className={styles.paySoon}>{copy.paymentSoon}</span>}
                   </button>
                 </li>
               ))}
             </ul>
+          </div>,
+          document.body,
+        )}
+
+      {/* Пошук товару — той самий портал і ті самі координати, що в
+          решти попапів картки. */}
+      {itemsOpen &&
+        itemsPos &&
+        createPortal(
+          <div
+            className={styles.picker}
+            data-items-popover
+            style={{ top: itemsPos.top, left: itemsPos.left, width: itemsPos.width }}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <p className={styles.pickerTitle}>
+              <AddIcon className={styles.pickerTitleIcon} aria-hidden="true" />
+              {copy.addProduct}
+            </p>
+
+            <div className={styles.itemSearch}>
+              <SearchIcon className={styles.itemSearchIcon} aria-hidden="true" />
+              <input
+                className={styles.itemSearchInput}
+                type="search"
+                value={query}
+                placeholder={copy.addProductSearch}
+                onChange={(event) => setQuery(event.target.value)}
+                autoFocus
+              />
+            </div>
+
+            {!suggestions.idle && (
+              <ul className={styles.pickerList}>
+                {suggestions.products.length === 0 && !suggestions.loading && (
+                  <li className={styles.pickerEmpty}>{copy.addProductEmpty}</li>
+                )}
+                {suggestions.products.map((product) => (
+                  <li key={product.id}>
+                    <button
+                      type="button"
+                      className={styles.payOption}
+                      disabled={busy}
+                      onClick={() => {
+                        setItemsOpen(false);
+                        setQuery("");
+                        onAction(request.id, "items", { product_id: Number(product.id), quantity: 1 });
+                      }}
+                    >
+                      {product.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>,
           document.body,
         )}

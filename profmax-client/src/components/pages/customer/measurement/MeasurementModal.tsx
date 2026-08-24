@@ -61,7 +61,7 @@ interface Chosen {
 export default function MeasurementModal({ open, onClose }: Props) {
   const { language } = useLanguage();
   const copy = MEASUREMENT_COPY[language];
-  const { items: cart, clear: clearCart } = useCart();
+  const { items: cart, clear: clearCart, markOrderPlaced: markOrdersNews } = useCart();
 
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
@@ -70,6 +70,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
   const [chosen, setChosen] = useState<Chosen[]>([]);
   const [width, setWidth] = useState('');
   const [height, setHeight] = useState('');
+  const [extra, setExtra] = useState('');
 
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +102,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
     setChosen(cart.map((item) => ({ product: item.product, quantity: item.quantity })));
     setWidth('');
     setHeight('');
+    setExtra('');
     setQuery('');
     setError(null);
     setSending(false);
@@ -190,6 +192,9 @@ export default function MeasurementModal({ open, onClose }: Props) {
             quantity: item.quantity,
           })),
           ...(withSize ? { width_mm: mm.width, height_mm: mm.height } : {}),
+          // Опис їде НЕЗАЛЕЖНО від розмірів: людині може бути нічого
+          // не відомо про міліметри, але є що сказати про отвір.
+          extra_notes: extra.trim() || undefined,
         }),
       });
       // Гість щойно отримав куку від сервера — без цього виклику
@@ -207,6 +212,11 @@ export default function MeasurementModal({ open, onClose }: Props) {
       // ПЕРЕТВОРИВСЯ на замовлення. Лишити його означало б, що ті
       // самі товари поїдуть у наступну заявку вдруге.
       clearCart();
+
+      // Кошик спорожнів — а привід зайти в «Замовлення» щойно
+      // з’явився. Без цього рядка позначка з навігації зникала рівно
+      // тоді, коли ставала потрібною.
+      markOrdersNews();
 
       setAsInstallation(withSize);
       setDone(true);
@@ -436,6 +446,23 @@ export default function MeasurementModal({ open, onClose }: Props) {
                       />
                     </label>
                   </div>
+
+                  {/* Вільний опис під розмірами. Без валідації: тут
+                      людина пише те, що в два числа не вкладається, і
+                      будь-яка перевірка лише заважала б. */}
+                  <label className={styles.field}>
+                    <span className={styles.label}>
+                      <EditIcon className={styles.labelIcon} aria-hidden="true" />
+                      {copy.extraLabel}
+                    </span>
+                    <textarea
+                      className={`${styles.input} ${styles.textarea}`}
+                      rows={3}
+                      value={extra}
+                      placeholder={copy.extraPlaceholder}
+                      onChange={(e) => setExtra(e.target.value)}
+                    />
+                  </label>
                 </>
               )}
 

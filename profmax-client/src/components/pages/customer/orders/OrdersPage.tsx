@@ -97,7 +97,7 @@ const REQUEST_TONE: Record<string, Tone> = {
 export default function OrdersPage() {
   const { language } = useLanguage();
   const copy = ORDERS_COPY[language];
-  const { items: cart, add, remove, totalPrice } = useCart();
+  const { items: cart, add, remove, totalPrice, markOrdersSeen } = useCart();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -126,6 +126,9 @@ export default function OrdersPage() {
   }, []);
 
   useEffect(load, [load]);
+
+  // Людина дійшла до замовлень — позначку з навігації знімаємо.
+  useEffect(markOrdersSeen, [markOrdersSeen]);
 
   const date = (value: string | null) =>
     value ? new Date(value).toLocaleDateString(language === 'uk' ? 'uk-UA' : 'en-GB') : null;

@@ -502,3 +502,15 @@
     padding: 12px 18px 18px;
   }
 }
+
+/* Багаторядкове поле під вільний опис. Пігулка тут не годиться —
+   текст у кілька рядків у ній не вміщається, — тому прямокутник із тією
+   ж рамкою й тим самим фокусом, що в решти полів. */
+.textarea {
+  min-height: 84px;
+  border-radius: 18px;
+  padding: 14px 18px;
+  resize: vertical;
+  font-family: "DM Sans", sans-serif;
+  line-height: 1.45;
+}

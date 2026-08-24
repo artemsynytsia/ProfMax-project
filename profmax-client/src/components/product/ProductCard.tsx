@@ -12,6 +12,12 @@ import type { Product, ProductBadge } from "../../type/product";
 interface Props {
   product: Product;
   onAddToCart: (product: Product) => void;
+  /**
+   * Підпис кнопки, коли товар у наявності. Менеджер нічого не
+   * купує — він докладає позицію в чуже замовлення, і «Купити» в
+   * його панелі читалося б як покупка від свого імені.
+   */
+  addLabel?: string;
 }
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -30,7 +36,7 @@ function variantsLabel(count: number): string {
   return `${count} варіантів`;
 }
 
-export default function ProductCard({ product, onAddToCart }: Props) {
+export default function ProductCard({ product, onAddToCart, addLabel = "Купити" }: Props) {
   const [specsOpen, setSpecsOpen] = useState(false);
   const [added, setAdded] = useState(false);
 
@@ -189,7 +195,7 @@ export default function ProductCard({ product, onAddToCart }: Props) {
           ) : (
             <CartIcon className={styles.cartIcon} />
           )}
-          {added ? "Додано!" : product.inStock ? "Купити" : "Немає в наявності"}
+          {added ? "Додано!" : product.inStock ? addLabel : "Немає в наявності"}
         </button>
       </div>
 

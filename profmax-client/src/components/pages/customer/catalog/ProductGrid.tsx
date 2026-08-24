@@ -25,6 +25,8 @@ interface Props {
   onLoadMore: () => void;
   onRetry: () => void;
   onAddToCart: (product: Product) => void;
+  /** Підпис кнопки товару — у менеджера він інший. */
+  addLabel?: string;
 }
 
 export default function ProductGrid({
@@ -36,6 +38,7 @@ export default function ProductGrid({
   onLoadMore,
   onRetry,
   onAddToCart,
+  addLabel,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -87,7 +90,12 @@ export default function ProductGrid({
     <>
       <div className={styles.grid}>
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} />
+          <ProductCard
+            key={product.id}
+            product={product}
+            onAddToCart={onAddToCart}
+            addLabel={addLabel}
+          />
         ))}
       </div>
 

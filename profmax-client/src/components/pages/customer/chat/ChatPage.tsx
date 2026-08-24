@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import EditIcon from "../../../../assets/icons/edit.svg?react";
 import DeleteIcon from "../../../../assets/icons/delete.svg?react";
 import CancelIcon from "../../../../assets/icons/cancel.svg?react";
+import BackIcon from "../../../../assets/icons/back.svg?react";
 import styles from "./ChatPage.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react";
@@ -31,6 +32,8 @@ interface ChatThread {
   customer_phone?: string | null;
   last_message?: string | null;
   last_message_at?: string | null;
+  /** Хто написав останнім. Якщо клієнт — черга менеджера. */
+  last_sender_role?: "customer" | "manager" | "worker" | null;
 }
 
 type ChatMessage = ChatMessagePayload;
@@ -399,7 +402,16 @@ export default function ChatPage() {
                 <span className={styles.threadName}>
                   {t.customer_name?.trim() || t.customer_phone || `Розмова #${t.id}`}
                 </span>
-                <span className={styles.threadLast}>
+                {/* Останнє повідомлення світиться, коли воно ВІД
+                    КЛІЄНТА: тоді черга відповідати за менеджером, і
+                    саме такі розмови треба знаходити в списку
+                    поглядом. Якщо останнім писав сам менеджер —
+                    підсвічувати нічого, він уже відповів. */}
+                <span
+                  className={`${styles.threadLast} ${
+                    t.last_sender_role === 'customer' ? styles.threadLastNew : ''
+                  }`}
+                >
                   {t.last_message?.trim() || 'Вкладення'}
                 </span>
               </button>
@@ -576,7 +588,11 @@ if (!list.length) {
           className={styles.backToList}
           onClick={() => setSelectedThreadId(null)}
         >
-          ← {activeThread.customer_name?.trim() || activeThread.customer_phone || 'До списку'}
+          {/* Значок, а не символ «←»: типографська стрілка бере кегль
+              і накреслення від шрифту, тож поруч із текстом сиділа
+              то вище, то нижче за базову лінію. */}
+          <BackIcon className={styles.backIcon} aria-hidden="true" />
+          {activeThread.customer_name?.trim() || activeThread.customer_phone || 'До списку'}
         </button>
       )}
 

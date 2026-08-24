@@ -39,6 +39,10 @@ export interface ManagerCopy {
   actionConfirm: string;
   /** Доти «Пізніше» — кнопка без обробника. Тепер веде в чат клієнта. */
   actionWrite: string;
+  /** Менеджер докладає товар у замовлення клієнта. */
+  addProduct: string;
+  addProductSearch: string;
+  addProductEmpty: string;
 
   /** Етапи заявки. Це саме ЕТАПИ, а не журнал подій: кожен —
       питання до полів самої заявки, тож часу «коли» в них немає. */
@@ -65,6 +69,8 @@ export interface ManagerCopy {
   paymentTitle: string;
   paymentCash: string;
   paymentOnline: string;
+  /** Онлайн-оплата ще не під’єднана. */
+  paymentSoon: string;
   actionFailed: string;
   workersHint: string;
   mapUnavailable: string;
@@ -162,6 +168,9 @@ export const MANAGER_COPY = {
     requestsNoName: "Гість",
     actionConfirm: "Підтвердити",
     actionWrite: "Написати",
+    addProduct: "Додати товар",
+    addProductSearch: "Знайти товар",
+    addProductEmpty: "Нічого не знайдено",
 
     stagesLabel: "Етапи заявки",
     stageCreated: "Заявка",
@@ -185,6 +194,7 @@ export const MANAGER_COPY = {
     paymentTitle: "Спосіб оплати",
     paymentCash: "Готівка",
     paymentOnline: "Оплата онлайн",
+    paymentSoon: "Ще недоступно",
     actionFailed: "Не вдалося зберегти. Спробуйте ще раз",
     workersHint: "Робітників можна додати в розділі «Робітники»",
     mapUnavailable: "Карта недоступна",
@@ -273,6 +283,9 @@ export const MANAGER_COPY = {
     requestsNoName: "Guest",
     actionConfirm: "Confirm",
     actionWrite: "Write",
+    addProduct: "Add a product",
+    addProductSearch: "Find a product",
+    addProductEmpty: "Nothing found",
 
     stagesLabel: "Request stages",
     stageCreated: "Request",
@@ -296,6 +309,7 @@ export const MANAGER_COPY = {
     paymentTitle: "Payment method",
     paymentCash: "Cash",
     paymentOnline: "Online payment",
+    paymentSoon: "Not available yet",
     actionFailed: "Could not save. Please try again",
     workersHint: "You can add workers in the Workers section",
     mapUnavailable: "Map unavailable",
