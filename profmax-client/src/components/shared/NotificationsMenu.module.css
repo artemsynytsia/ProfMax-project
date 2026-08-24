@@ -198,12 +198,15 @@
   gap: 12px;
 }
 
+/* Кнопка закриття на телефоні більша за звичайну: панель на весь
+   екран, і єдиний вихід із неї — саме вона. Дрібний хрестик у кутку
+   такого шару шукають довше, ніж він того вартий. */
 .close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -213,8 +216,8 @@
 }
 
 .closeIcon {
-  width: 15px;
-  height: 15px;
+  width: 19px;
+  height: 19px;
 }
 
 /* ── Порожній стан ──

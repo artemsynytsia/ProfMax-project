@@ -114,7 +114,7 @@ const MapContent: React.FC<OrderMapProps> = ({
       case 'completed':
         return { background: '#34A853', glyph: '#137333' };
       default:
-        return { background: '#EA4335', glyph: '#C5221F' };
+        return { background: '#C8A96E', glyph: '#97783e' };
     }
   };
 

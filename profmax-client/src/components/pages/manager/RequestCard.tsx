@@ -217,7 +217,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           {/* Етапи над фактами: спершу «де ми зараз», потім подробиці.
               Кожен етап — питання до полів самої заявки, окремого
               журналу подій у системі немає. */}
-          <StageTimeline
+          <StageTimeline padding-top={20}
             label={copy.stagesLabel}
             stages={[
               // Заявка існує — інакше картки на екрані не було б.

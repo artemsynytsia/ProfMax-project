@@ -6,6 +6,7 @@ import styles from './Profile.module.css';
 import type { ThemeMode, UserRole } from '../../../type/index';
 import LanguageIcon from '../../../assets/icons/language.svg?react';
 import SignInIcon from '../../../assets/icons/signIn.svg?react';
+import CancelIcon from '../../../assets/icons/cancel.svg?react';
 import DarkMode from '../../../assets/icons/dark-theme-icon.svg?react';
 import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
 // Замок закритий, поки форма входу співробітника згорнута, і відкритий,
@@ -688,7 +689,7 @@ export const ProfilePage = ({
               onClick={() => setIsLoginModalOpen(false)}
               aria-label={text.close}
             >
-              ×
+              <CancelIcon className={styles.closeIcon} aria-hidden="true" />
             </button>
             <h2 id="login-modal-title">{text.loginTitle}</h2>
             <div className={`${styles.customerLoginSection} ${isStaffFormOpen ? styles.customerLoginDimmed : ''}`}>
@@ -830,7 +831,7 @@ export const ProfilePage = ({
               onClick={() => setIsLogoutConfirmOpen(false)}
               aria-label={text.close}
             >
-              ×
+              <CancelIcon className={styles.closeIcon} aria-hidden="true" />
             </button>
             <h2 id="logout-confirm-title">{text.logoutConfirmTitle}</h2>
             <p>{text.logoutConfirmText}</p>

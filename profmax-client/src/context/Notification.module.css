@@ -127,3 +127,9 @@
     padding: 14px 16px;
   }
 }
+
+/* Хрестик у тості — той самий значок, що й у решті вікон. */
+.toastCloseIcon {
+  width: 12px;
+  height: 12px;
+}

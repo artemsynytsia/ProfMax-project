@@ -203,9 +203,17 @@
   /* Ліворуч більше, ніж праворуч: стрілка тепер перша, і при однакових
      відступах вона притискалася до краю */
   padding: 13px 30px 13px 40px;
-  background-color: var(--accent);   
-  color: var(--btn-text);           
-  border: none;
+  background-color: var(--accent);
+  color: var(--btn-text);
+  /* Та сама тонка світла обвідка, що в карток кроків нижче: обидва
+     елементи залиті var(--accent), і рамка кольору акценту була б на
+     них невидима. Тому світлий тон тексту картки — він однаково
+     працює в обох темах, бо в обох accent темніший за нього.
+
+     Висоту не чіпає: box-sizing: border-box глобальний, тож 1.5px
+     входять усередину 54px, а не додаються до них. Саме тому й
+     .ctaSecondary поруч лишається тієї самої висоти. */
+  border: 1.5px solid rgba(249, 247, 244, 0.4);
   border-radius: 50px;
   font-family: "DM Sans", sans-serif;
   font-size: 20px;
