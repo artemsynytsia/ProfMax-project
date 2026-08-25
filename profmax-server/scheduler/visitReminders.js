@@ -9,11 +9,17 @@
 //  поле стало б четвертим місцем, де зберігається те саме.
 // ============================================================
 
+// `../routes/orderEvents` тягне тільки визначення подій — бази не чіпає,
+// тож лишається зверху. А от `../push` і `../pushPayloads` через нього
+// одразу тягнуть підключення до бази (`./db` пробує конектитись при
+// require). Якщо тягнути їх тут, `node --test` на цьому файлі — де
+// перевіряється чиста функція `reminderWindow` — чекає ще ~60 секунд на
+// невдалу автентифікацію. Тому обидва require переїхали всередину
+// `startVisitReminders`, де вони й насправді потрібні: Node кешує
+// модуль, тож повторний require нічого не коштує.
 const { EVENT, logEvent, hasEvent } = require('../routes/orderEvents');
-const { sendToUser } = require('../push');
-const { visitReminder } = require('../pushPayloads');
 
-/** Крок планувальника. Він же ширина вікна — див. reminderWindow. */
+/** Крок планувальника. */
 const STEP_MS = 15 * 60 * 1000;
 
 /** За скільки до виїзду попереджаємо. */
@@ -22,13 +28,18 @@ const LEAD_MS = 2 * 60 * 60 * 1000;
 /**
  * Вікно вибірки на цей прохід.
  *
- * Ширина дорівнює кроку навмисно: вікна сусідніх проходів стикаються
- * краями, тож жоден виїзд не проскочить між ними й жоден не потрапить
- * у вибірку двічі.
+ * Свідомо ширше за крок і з запасом назад: вікна сусідніх проходів
+ * ПЕРЕКРИВАЮТЬСЯ. Стикові краї виглядали надійно лише на папері —
+ * setInterval не гарантує точного кроку, і будь-яка затримка проходу
+ * лишала між вікнами щілину, з якої виїзд уже не діставався ніколи.
+ *
+ * Ціна перекриття — нуль: той самий виїзд потрапляє у вибірку двічі,
+ * але подія reminder_sent не дає надіслати push удруге. Втратити
+ * нагадування дорожче, ніж вибрати зайвий рядок.
  */
 function reminderWindow(now = new Date()) {
-  const from = new Date(now.getTime() + LEAD_MS);
-  return { from, to: new Date(from.getTime() + STEP_MS) };
+  const lead = now.getTime() + LEAD_MS;
+  return { from: new Date(lead - STEP_MS), to: new Date(lead + STEP_MS) };
 }
 
 /** Виїзди, до яких лишилося рівно дві години. */
@@ -54,9 +65,25 @@ async function findDueVisits(db, now = new Date()) {
 
 /** Запустити нагадування. Повертає функцію зупинки. */
 function startVisitReminders({ pool }) {
+  // Див. коментар зверху файлу: require тут, а не на верхньому рівні
+  // модуля, щоб імпорт чистої функції reminderWindow не тягнув за собою
+  // підключення до бази.
+  const { sendToUser } = require('../push');
+  const { visitReminder } = require('../pushPayloads');
+
   const tick = async () => {
+    // Падіння самого запиту — це втрачений увесь прохід, тут ловити
+    // нема що: без списку виїздів обробляти нічого.
+    let visits;
     try {
-      for (const visit of await findDueVisits(pool)) {
+      visits = await findDueVisits(pool);
+    } catch (err) {
+      console.error('❌ Вибірку виїздів на нагадування не отримано:', err.message);
+      return;
+    }
+
+    for (const visit of visits) {
+      try {
         // Перевіряємо ПЕРЕД надсиланням: процес міг перезапуститися
         // всередині того самого вікна, і тоді прохід повторюється.
         if (await hasEvent(pool, visit.id, EVENT.REMINDER_SENT)) continue;
@@ -67,9 +94,13 @@ function startVisitReminders({ pool }) {
           kind: EVENT.REMINDER_SENT,
           actorRole: 'system',
         });
+      } catch (err) {
+        // try/catch НАВКОЛО ОДНОГО виїзду навмисно: майстри не мають
+        // залежати один від одного. Якщо впаде один push, решта
+        // проходу однаково дійде до своїх адресатів, а не зникне мовчки
+        // до наступного вікна (яке цей виїзд уже не побачить).
+        console.error(`❌ Нагадування про виїзд ${visit.id} не пішло:`, err.message);
       }
-    } catch (err) {
-      console.error('❌ Нагадування про виїзд не пішли:', err.message);
     }
   };
 
