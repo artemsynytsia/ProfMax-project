@@ -25,6 +25,19 @@ export interface WorkerCopy {
   requestsNoDate: string;
   requestsNoName: string;
 
+  /** Три секції головної замість плаского списку — заміри, монтажі,
+      виконане. */
+  sectionMeasure: string;
+  sectionInstall: string;
+  sectionHistory: string;
+  showAllMeasure: string;
+  showAllInstall: string;
+  showAllHistory: string;
+  emptyMeasure: string;
+  emptyInstall: string;
+  emptyHistory: string;
+  badgeNew: string;
+
   /** Тип виїзду. Сплутати замір із монтажем дорого: на перший їдуть
       із рулеткою, на другий — із готовим виробом. */
   kindMeasure: string;
@@ -92,6 +105,17 @@ export const WORKER_COPY: Record<Language, WorkerCopy> = {
     requestsNoDate: "час узгоджується",
     requestsNoName: "Гість",
 
+    sectionMeasure: "Заміри",
+    sectionInstall: "Монтажі",
+    sectionHistory: "Історія",
+    showAllMeasure: "Показати всі заміри",
+    showAllInstall: "Показати всі монтажі",
+    showAllHistory: "Показати всю історію",
+    emptyMeasure: "Замірів поки немає",
+    emptyInstall: "Монтажів поки немає",
+    emptyHistory: "Виконані виїзди зберігаються тут",
+    badgeNew: "Нова",
+
     kindMeasure: "Замір",
     kindInstall: "Монтаж",
 
@@ -150,6 +174,17 @@ export const WORKER_COPY: Record<Language, WorkerCopy> = {
     requestsPickOne: "Pick a visit to open it",
     requestsNoDate: "to be agreed",
     requestsNoName: "Guest",
+
+    sectionMeasure: "Surveys",
+    sectionInstall: "Installations",
+    sectionHistory: "History",
+    showAllMeasure: "Show all surveys",
+    showAllInstall: "Show all installations",
+    showAllHistory: "Show full history",
+    emptyMeasure: "No surveys yet",
+    emptyInstall: "No installations yet",
+    emptyHistory: "Completed visits are kept here",
+    badgeNew: "New",
 
     kindMeasure: "Survey",
     kindInstall: "Installation",

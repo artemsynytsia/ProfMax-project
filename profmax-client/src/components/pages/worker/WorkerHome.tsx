@@ -1,5 +1,6 @@
 import { useState } from "react";
 import styles from "./WorkerHome.module.css";
+import SectionList from "../../shared/SectionList";
 import WorkerCard from "./WorkerCard";
 import { WORKER_COPY } from "./Worker.copy";
 import { pickGreeting } from "../../../lib/greeting";
@@ -8,20 +9,23 @@ import { useUser } from "../../../hooks/useUser";
 import { useTheme } from "../../../hooks/useTheme";
 import { useWorkerRequests } from "../../../hooks/useWorkerRequests";
 import { apiFetch } from "../../../lib/api";
+import type { WorkerRequest } from "../../../hooks/useWorkerRequests";
 
 import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 import InstallerIcon from "../../../assets/icons/installer.svg?react";
+import SizeIcon from "../../../assets/icons/measurment.svg?react";
+import ClockIcon from "../../../assets/icons/clock.svg?react";
 
 // ============================================================
 //  WorkerHome — виїзди майстра
 //
-//  Список, а не одна картка з переліком у вікні, як у менеджера. У них
-//  різні задачі: менеджер веде десятки заявок і шукає потрібну, майстер
-//  має на день дві-три й дивиться на них усі одразу. Ховати їх у вікно
-//  означало б змусити його клікати заради того, що вміщається на екран.
+//  Три секції, та сама механіка, що в менеджера (SectionList): заміри,
+//  монтажі, історія. Доти був один плаский список, і виконані виїзди
+//  ніколи з нього не зникали — за тиждень роботи майстер гортав щоранку
+//  ті самі закриті заявки, шукаючи серед них живі.
 //
-//  Порядок задає сервер — за часом візиту. Найближчий виїзд згори, і це
+//  Порядок усередині кожної секції — за часом візиту, найближчий згори:
 //  єдиний порядок, який має сенс для того, хто в дорозі.
 // ============================================================
 
@@ -84,6 +88,48 @@ export default function WorkerHome() {
       }),
     );
 
+  /** Найближчий виїзд згори; ті, кому час ще не призначили, — в кінець:
+      доти вони спливали нагору, бо NULL сортувався як найменше. */
+  const byVisitTime = (a: WorkerRequest, b: WorkerRequest) => {
+    if (!a.scheduled_at && !b.scheduled_at) return 0;
+    if (!a.scheduled_at) return 1;
+    if (!b.scheduled_at) return -1;
+    return a.scheduled_at.localeCompare(b.scheduled_at);
+  };
+
+  const done = (r: WorkerRequest) => r.measurement_status === "completed";
+
+  const history = requests.filter(done).sort(byVisitTime);
+  const measures = requests.filter((r) => !done(r) && !r.is_installation).sort(byVisitTime);
+  const installs = requests.filter((r) => !done(r) && r.is_installation).sort(byVisitTime);
+
+  const row = (request: WorkerRequest) => (
+    <>
+      <span className={styles.rowTop}>
+        <span className={styles.rowName}>{request.customer_name ?? copy.requestsNoName}</span>
+        {/* «Нова» — виїзд, за яким майстер ще не натиснув «Я в дорозі».
+            Окремого поля для цього не заводимо: статус заявки вже має
+            рівно три значення, і pending означає саме це. */}
+        {request.measurement_status === "pending" && (
+          <span className={styles.rowBadge}>{copy.badgeNew}</span>
+        )}
+        <span className={styles.rowWhen}>{when(request.scheduled_at) ?? copy.requestsNoDate}</span>
+      </span>
+      <span className={styles.rowAddress}>{request.address}</span>
+    </>
+  );
+
+  const card = (request: WorkerRequest) => (
+    <WorkerCard
+      request={request}
+      copy={copy}
+      onEvent={onEvent}
+      onQuote={onQuote}
+      busy={busyId === request.id}
+      when={when}
+    />
+  );
+
   return (
     <div className={styles.page}>
       <header className={styles.greetingRow}>
@@ -101,35 +147,64 @@ export default function WorkerHome() {
         </h1>
       </header>
 
-      {loading && <p className={styles.status}>{copy.requestsLoading}</p>}
-      {!loading && failed && <p className={styles.status}>{copy.requestsFailed}</p>}
-      {/* Помилка дії — окремо від помилки завантаження: заявки на
-          екрані, просто натискання не дійшло. */}
-      {actionError && <p className={styles.status}>{copy.actionFailed}</p>}
+      <SectionList
+        items={measures}
+        loading={loading}
+        failed={failed}
+        icon={SizeIcon}
+        showAllLabel={copy.showAllMeasure}
+        allTitle={copy.sectionMeasure}
+        emptyLabel={copy.emptyMeasure}
+        emptyIcon={ClockIcon}
+        pickHint={copy.requestsPickOne}
+        closeLabel={copy.requestsClose}
+        loadingLabel={copy.requestsLoading}
+        failedLabel={copy.requestsFailed}
+        actionError={actionError ? copy.actionFailed : null}
+        getKey={(r) => r.id}
+        renderRow={row}
+        renderCard={card}
+      />
 
-      {!loading && !failed && requests.length === 0 && (
-        <div className={styles.empty}>
-          <InstallerIcon className={styles.emptyIcon} aria-hidden="true" />
-          <p className={styles.emptyText}>{copy.requestsEmpty}</p>
-        </div>
-      )}
+      <SectionList
+        items={installs}
+        loading={loading}
+        failed={failed}
+        icon={InstallerIcon}
+        showAllLabel={copy.showAllInstall}
+        allTitle={copy.sectionInstall}
+        emptyLabel={copy.emptyInstall}
+        emptyIcon={ClockIcon}
+        pickHint={copy.requestsPickOne}
+        closeLabel={copy.requestsClose}
+        loadingLabel={copy.requestsLoading}
+        failedLabel={copy.requestsFailed}
+        actionError={actionError ? copy.actionFailed : null}
+        getKey={(r) => r.id}
+        renderRow={row}
+        renderCard={card}
+      />
 
-      {!loading && !failed && requests.length > 0 && (
-        <ul className={styles.list}>
-          {requests.map((request) => (
-            <li key={request.id}>
-              <WorkerCard
-                request={request}
-                copy={copy}
-                onEvent={onEvent}
-                onQuote={onQuote}
-                busy={busyId === request.id}
-                when={when}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Історія — той самий механізм: виконані виїзди нікуди не діваються,
+          але й не заважають тим, куди ще треба їхати. */}
+      <SectionList
+        items={history}
+        loading={loading}
+        failed={failed}
+        icon={ClockIcon}
+        showAllLabel={copy.showAllHistory}
+        allTitle={copy.sectionHistory}
+        emptyLabel={copy.emptyHistory}
+        emptyIcon={ClockIcon}
+        pickHint={copy.requestsPickOne}
+        closeLabel={copy.requestsClose}
+        loadingLabel={copy.requestsLoading}
+        failedLabel={copy.requestsFailed}
+        actionError={actionError ? copy.actionFailed : null}
+        getKey={(r) => r.id}
+        renderRow={row}
+        renderCard={card}
+      />
     </div>
   );
 }

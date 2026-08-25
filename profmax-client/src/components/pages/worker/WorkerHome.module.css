@@ -67,23 +67,60 @@
   line-height: 1.28;
 }
 
-.status {
-  margin: 0;
-  font-family: "DM Sans", sans-serif;
-  font-size: 15px;
-  color: var(--muted);
+/* ── Рядок переліку ──
+   Та сама розмітка, що в менеджера (.allTop/.allName/.allWhen/.allAddress
+   у SectionList.module.css), але свій клас: чужу семантику сюди не
+   тягнемо, бо там немає позначки «Нова» — вона майстрова.
+
+   .rowName росте й забирає вільне місце — тому бейдж і час завжди
+   стоять поруч праворуч, а не розʼїжджаються по краях, як було б із
+   justify-content: space-between на трьох елементах. */
+.rowTop {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
-/* ── Список виїздів ──
-   Саме список, а не одна картка з вікном: у майстра на день дві-три
-   заявки, і ховати їх у перелік означало б клікати заради того, що
-   вміщається на екран. */
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 20px;
+.rowName {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Пігулка на латунному тлі — той самий --accent-secondary, що й
+   лічильник «Показати всі», тож обидві позначки читаються як одна
+   родина акцентів, а не два випадкові кольори. */
+.rowBadge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-secondary);
+  color: var(--btn-text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rowWhen {
+  flex-shrink: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowAddress {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Тіло картки в одну колонку. У менеджера тут сітка з картою ліворуч —
@@ -94,34 +131,6 @@
   flex-direction: column;
   gap: 14px;
   padding-top: 20px;
-}
-
-/* ── Порожній стан ── */
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 48px 24px;
-  text-align: center;
-  background: var(--surface);
-  border-radius: 20px;
-}
-
-.emptyIcon {
-  width: 46px;
-  height: 46px;
-  color: var(--muted);
-  opacity: 0.5;
-}
-
-.emptyText {
-  margin: 0;
-  max-width: 32ch;
-  font-family: "DM Sans", sans-serif;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--muted);
 }
 
 /* ── Поля суми ── */
