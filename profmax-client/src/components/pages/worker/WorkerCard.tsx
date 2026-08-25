@@ -17,6 +17,7 @@ import UserIcon from "../../../assets/icons/profile.svg?react";
 import SizeIcon from "../../../assets/icons/measurment.svg?react";
 import EditIcon from "../../../assets/icons/edit.svg?react";
 import InstallerIcon from "../../../assets/icons/installer.svg?react";
+import RoadIcon from "../../../assets/icons/road.svg?react";
 
 // ============================================================
 //  WorkerCard — картка одного виїзду
@@ -248,14 +249,22 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
               вибору немає. */}
           {!finished && (
             <>
-              <button
-                type="button"
-                className={card.ghost}
-                disabled={busy}
-                onClick={() => onEvent(request.id, install ? "install_on_way" : "measure_on_way")}
-              >
-                {install ? copy.onWayInstall : copy.onWayMeasure}
-              </button>
+              {/* «Я в дорозі» зникає, щойно на неї натиснули.
+                  Доти вона лишалася на екрані до самого «Виконано», і
+                  майстер не бачив, чи його дотик узагалі дійшов: підпис
+                  той самий, кнопка на місці. Тепер її зникнення і є
+                  відповіддю — виїзд уже позначений. */}
+              {!onWay && (
+                <button
+                  type="button"
+                  className={card.ghost}
+                  disabled={busy}
+                  onClick={() => onEvent(request.id, install ? "install_on_way" : "measure_on_way")}
+                >
+                  <RoadIcon className={card.ghostIcon} aria-hidden="true" />
+                  {install ? copy.onWayInstall : copy.onWayMeasure}
+                </button>
+              )}
 
               <button
                 type="button"
