@@ -339,7 +339,15 @@ export default function OrdersPage() {
                   stages={[
                     { label: copy.stageCreated, done: true },
                     {
-                      label: request.status === 'in_progress' ? copy.stageOnWay : copy.stageMeasure,
+                      // У монтажної заявки request.status — те саме поле,
+                      // що й order.installation_status етапу «Монтаж»
+                      // (заповнена рівно одна група полів). Без перевірки
+                      // kind підпис «Я в дорозі» засвічувався б одразу на
+                      // двох етапах: тут і на монтажі нижче.
+                      label:
+                        request.kind === 'measurement' && request.status === 'in_progress'
+                          ? copy.stageOnWay
+                          : copy.stageMeasure,
                       done: request.kind === 'installation' || request.status === 'completed',
                     },
                     // Прорахунок називає жива людина після заміру —
