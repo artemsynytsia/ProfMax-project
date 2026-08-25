@@ -99,9 +99,22 @@ export default function WorkerHome() {
 
   const done = (r: WorkerRequest) => r.measurement_status === "completed";
 
-  const history = requests.filter(done).sort(byVisitTime);
-  const measures = requests.filter((r) => !done(r) && !r.is_installation).sort(byVisitTime);
-  const installs = requests.filter((r) => !done(r) && r.is_installation).sort(byVisitTime);
+  /**
+   * Виконані лишаються у СВОЇЙ секції, просто в кінці.
+   *
+   * Спершу вони жили окремою «Історією». Виявилося зайвим: майстер шукає
+   * минулий виїзд там само, де робив його, — серед замірів або серед
+   * монтажів, — а не в третьому списку, куди ще треба здогадатися
+   * зазирнути. Від активних їх відрізняє не місце, а те, що з ними
+   * більше нічого не зробиш.
+   */
+  const byDoneThenTime = (a: WorkerRequest, b: WorkerRequest) => {
+    if (done(a) !== done(b)) return done(a) ? 1 : -1;
+    return byVisitTime(a, b);
+  };
+
+  const measures = requests.filter((r) => !r.is_installation).sort(byDoneThenTime);
+  const installs = requests.filter((r) => r.is_installation).sort(byDoneThenTime);
 
   const row = (request: WorkerRequest) => (
     <>
@@ -185,26 +198,6 @@ export default function WorkerHome() {
         renderCard={card}
       />
 
-      {/* Історія — той самий механізм: виконані виїзди нікуди не діваються,
-          але й не заважають тим, куди ще треба їхати. */}
-      <SectionList
-        items={history}
-        loading={loading}
-        failed={failed}
-        icon={ClockIcon}
-        showAllLabel={copy.showAllHistory}
-        allTitle={copy.sectionHistory}
-        emptyLabel={copy.emptyHistory}
-        emptyIcon={ClockIcon}
-        pickHint={copy.requestsPickOne}
-        closeLabel={copy.requestsClose}
-        loadingLabel={copy.requestsLoading}
-        failedLabel={copy.requestsFailed}
-        actionError={actionError ? copy.actionFailed : null}
-        getKey={(r) => r.id}
-        renderRow={row}
-        renderCard={card}
-      />
     </div>
   );
 }

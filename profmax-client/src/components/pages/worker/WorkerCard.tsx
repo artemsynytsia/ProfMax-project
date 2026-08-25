@@ -126,7 +126,7 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
   const hasPoint = request.lat != null && request.lng != null;
 
   return (
-    <article className={card.card}>
+    <article className={`${card.card} ${finished ? styles.cardDone : ""}`}>
       <header className={card.head}>
         {request.customer_avatar ? (
           <img className={card.avatar} src={`${API_BASE}${request.customer_avatar}`} alt={name} loading="lazy" />
@@ -136,6 +136,9 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
           </span>
         )}
         <h3 className={card.name}>{name}</h3>
+        {/* Позначка замість зниклих кнопок: картка без жодної дії
+            інакше читалася б як зламана, а не як закрита. */}
+        {finished && <span className={styles.doneBadge}>{copy.stageDone}</span>}
 
         {request.customer_phone && (
           <a className={card.phone} href={`tel:${request.customer_phone.replace(/\s/g, "")}`}>
@@ -278,8 +281,13 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
           )}
 
           {/* Суму називають ПІСЛЯ заміру, тож на монтажі кнопки немає:
-              там ціна вже відома, і міняти її на місці нема підстав. */}
-          {!install && (
+              там ціна вже відома, і міняти її на місці нема підстав.
+
+              На ЗАКРИТОМУ виїзді кнопки теж немає: виконана заявка
+              нередагована. Далі нею розпоряджається менеджер, і тихо
+              переписана заднім числом сума ставила б під сумнів усе,
+              що на ній побудовано. */}
+          {!install && !finished && (
             <button
               ref={quoteRef}
               type="button"

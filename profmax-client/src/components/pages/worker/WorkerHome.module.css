@@ -157,3 +157,29 @@
     gap: 12px;
   }
 }
+
+/* ── Виконаний виїзд ──
+   Приглушений, але не схований: майстер шукає минулий виїзд там само,
+   де його робив. Від активного його відрізняє те, що з ним більше
+   нічого не зробиш — кнопок у ньому немає взагалі. */
+.cardDone {
+  opacity: 0.62;
+}
+
+/* Позначка стоїть на місці зниклих кнопок: картка без жодної дії
+   інакше читалася б як зламана. */
+.doneBadge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(124, 166, 132, 0.18);
+  color: #3b4a3f;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+:global(:root[data-theme='dark']) .doneBadge {
+  color: #7ca684;
+}

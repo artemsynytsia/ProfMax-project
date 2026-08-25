@@ -63,8 +63,14 @@ async function findDueVisits(db, now = new Date()) {
   return rows;
 }
 
-/** Запустити нагадування. Повертає функцію зупинки. */
-function startVisitReminders({ pool }) {
+/**
+ * Один прохід нагадувань.
+ *
+ * Винесений із таймера окремо навмисно: інакше перевірити його можна
+ * було б лише чеканням чверті години, а «чому не прийшло сповіщення» —
+ * питання, на яке відповідають зараз.
+ */
+async function runReminderPass({ pool }) {
   // Див. коментар зверху файлу: require тут, а не на верхньому рівні
   // модуля, щоб імпорт чистої функції reminderWindow не тягнув за собою
   // підключення до бази.
@@ -104,10 +110,26 @@ function startVisitReminders({ pool }) {
     }
   };
 
-  const timer = setInterval(tick, STEP_MS);
+  await tick();
+}
+
+/** Запустити нагадування за розкладом. Повертає функцію зупинки. */
+function startVisitReminders({ pool }) {
+  const timer = setInterval(() => {
+    runReminderPass({ pool }).catch((err) =>
+      console.error('❌ Прохід нагадувань упав:', err.message),
+    );
+  }, STEP_MS);
   // unref, щоб таймер не тримав процес живим сам по собі.
   timer.unref?.();
   return () => clearInterval(timer);
 }
 
-module.exports = { reminderWindow, findDueVisits, startVisitReminders, STEP_MS, LEAD_MS };
+module.exports = {
+  reminderWindow,
+  findDueVisits,
+  runReminderPass,
+  startVisitReminders,
+  STEP_MS,
+  LEAD_MS,
+};
