@@ -19,6 +19,15 @@ const MAX_ADDRESS = 64;
 
 const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
 
+/**
+ * Гроші людською мовою.
+ *
+ * NUMERIC приїжджає з `pg` рядком («8700.00»), тому спершу Number:
+ * інакше toLocaleString відпрацював би на рядку й лишив копійки, яких
+ * у сповіщенні ніхто не читає.
+ */
+const money = (value) => `${Math.round(Number(value)).toLocaleString('uk-UA')} ₴`;
+
 /** Обрізає по межі слова — обірване посеред слова читається як збій. */
 function shorten(text, limit) {
   if (text.length <= limit) return text;
@@ -120,7 +129,7 @@ function formatVisit(iso) {
  * заміщує попереднє. Чотири картки поспіль про одне замовлення — це
  * шум, а важлива з них завжди остання.
  */
-function requestUpdated({ action, workerName, scheduledAt, paymentSystem } = {}) {
+function requestUpdated({ action, workerName, scheduledAt, paymentSystem, goods, service } = {}) {
   let body;
 
   if (action === 'confirm') {
@@ -129,6 +138,25 @@ function requestUpdated({ action, workerName, scheduledAt, paymentSystem } = {})
     body = clean(workerName) ? `Майстер: ${clean(workerName)}` : 'Призначено майстра';
   } else if (action === 'schedule') {
     body = scheduledAt ? `Час візиту: ${formatVisit(scheduledAt)}` : 'Призначено час візиту';
+  } else if (action === 'quote') {
+    // Сума — головне, чого клієнт чекає після заміру, тож вона в тілі
+    // повідомлення, а не ховається за «щось змінилося».
+    //
+    // Монтаж окремим доданком, а не однією сумою: питання завжди
+    // «скільки вироби і скільки робота», і злите число цю відповідь
+    // ховає.
+    const parts = [];
+    if (goods !== null && goods !== undefined) parts.push(`вироби ${money(goods)}`);
+    if (service !== null && service !== undefined) parts.push(`монтаж ${money(service)}`);
+    body = parts.length ? `Прорахунок: ${parts.join(', ')}` : 'Прорахунок готовий';
+  } else if (action === 'in_production') {
+    body = 'Замовлення у виробництві';
+  } else if (action === 'ready') {
+    body = 'Замовлення готове';
+  } else if (action === 'delivered') {
+    body = 'Замовлення закрито. Дякуємо!';
+  } else if (action === 'cancelled') {
+    body = 'Замовлення скасовано';
   } else {
     body = paymentSystem === 'cash' ? 'Оплата: готівка' : 'Оплата: онлайн';
   }

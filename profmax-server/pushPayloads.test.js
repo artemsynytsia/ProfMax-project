@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { measurementCreated, installationCreated, visitReminder } = require('./pushPayloads');
+const { measurementCreated, installationCreated, visitReminder, requestUpdated } = require('./pushPayloads');
 
 test('у сповіщенні видно, хто залишив заявку і куди їхати', () => {
   const p = measurementCreated({ customerName: 'Вася Петров', address: 'вул. Головна, 100', itemsCount: 0 });
@@ -85,4 +85,23 @@ test('нагадування називає тип виїзду й адресу'
   assert.match(push.title, /монтаж/);
   assert.match(push.body, /Головна 1/);
   assert.equal(push.url, '/worker');
+});
+
+test('прорахунок називає обидві суми окремо', () => {
+  const push = requestUpdated({ action: 'quote', goods: '8700.00', service: '1500.00' });
+  assert.match(push.body, /вироби/);
+  assert.match(push.body, /монтаж/);
+  assert.match(push.body, /8\s?700/);
+});
+
+test('прорахунок без монтажу не вигадує другу суму', () => {
+  const push = requestUpdated({ action: 'quote', goods: '8700.00', service: null });
+  assert.match(push.body, /вироби/);
+  assert.ok(!/монтаж/.test(push.body));
+});
+
+test('етапи виробництва мають власні тексти, а не оплату за замовчуванням', () => {
+  assert.match(requestUpdated({ action: 'in_production' }).body, /виробництв/i);
+  assert.match(requestUpdated({ action: 'ready' }).body, /готове/i);
+  assert.match(requestUpdated({ action: 'delivered' }).body, /закрито/i);
 });

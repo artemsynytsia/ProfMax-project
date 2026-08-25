@@ -16,6 +16,9 @@
 
 const pool = require('../db');
 const { EVENT, logEvent } = require('./orderEvents');
+const { emitRequestUpdated } = require('../sockets/chat');
+const { sendToUser, sendToManagers } = require('../push');
+const { requestUpdated } = require('../pushPayloads');
 
 /** Гроші з тіла запиту. null — поле не надсилали, undefined — сміття. */
 function parseMoney(value) {
@@ -87,6 +90,38 @@ async function setQuote(req, res, next) {
     });
 
     await client.query('COMMIT');
+
+    // Сповіщаємо ПІСЛЯ коміта: якби транзакція відкотилася, клієнт
+    // отримав би push про суму, якої в базі немає.
+    //
+    // Доти цей обробник не сповіщав НІКОГО. Майстер називав суму на
+    // місці, вона тихо лягала в базу — і ні клієнт, ні менеджер про це
+    // не дізнавалися, поки хтось не перезавантажить сторінку. А саме
+    // суми після заміру люди й чекають найбільше.
+    const notice = requestUpdated({
+      action: 'quote',
+      goods: rows[0].quoted_goods,
+      service: rows[0].quoted_service,
+    });
+
+    try {
+      emitRequestUpdated(req.app.get('io'), rows[0].customer_id, {
+        orderId: rows[0].id,
+        action: 'quote',
+      });
+    } catch (err) {
+      console.error('❌ Сокет про суму не пішов:', err.message);
+    }
+
+    sendToUser('customer', rows[0].customer_id, notice).catch((err) =>
+      console.error('❌ Push клієнту про суму не пішов:', err.message),
+    );
+    // Менеджерові теж: суму міг назвати майстер на місці, а веде
+    // замовлення далі саме менеджер — у виробництво воно піде з його руки.
+    sendToManagers(notice).catch((err) =>
+      console.error('❌ Push менеджерам про суму не пішов:', err.message),
+    );
+
     res.json(rows[0]);
   } catch (err) {
     await client.query('ROLLBACK');

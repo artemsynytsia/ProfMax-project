@@ -92,10 +92,11 @@ export default function RequestSection({
     setActionError(null);
     try {
       await apiFetch(`/api/manager/orders/${id}/${path}`, {
-        // Дії міняють наявну заявку, тому PATCH. Виняток — "items":
-        // додавання товару СТВОРЮЄ рядок у замовленні, і сервер чекає
-        // саме POST.
-        method: path === "items" ? "POST" : "PATCH",
+        // Дії міняють наявну заявку, тому PATCH. Два винятки: "items"
+        // СТВОРЮЄ рядок (POST), а "status" заміщує поле цілком і
+        // написаний на сервері як PUT. Метод тут не косметика —
+        // помилка дає 404 на живому ендпоінті.
+        method: path === "items" ? "POST" : path === "status" ? "PUT" : "PATCH",
         body: body ? JSON.stringify(body) : undefined,
       });
       reload();

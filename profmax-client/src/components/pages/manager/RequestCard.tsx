@@ -23,6 +23,7 @@ import SizeIcon from "../../../assets/icons/measurment.svg?react";
 import EditIcon from "../../../assets/icons/edit.svg?react";
 import AddIcon from "../../../assets/icons/add.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
+import ReloadIcon from "../../../assets/icons/reload.svg?react";
 
 // ============================================================
 //  RequestCard — картка однієї заявки на замір
@@ -119,6 +120,22 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   /** Позиції замовлення. Поле спільне з майстром, у чиїй відповіді його
    *  немає, тому підстраховка порожнім масивом. */
   const items = request.items ?? [];
+
+  /**
+   * Наступний крок виробництва — рівно один, за поточним статусом.
+   *
+   * Порядок тут жорсткий, і показувати всі три кнопки одразу означало б
+   * запропонувати вибір, якого немає. Скасовану заявку не рухаємо
+   * взагалі: у неї свій кінець.
+   */
+  const nextStep =
+    request.status === "confirmed"
+      ? { status: "in_production", label: copy.toProduction }
+      : request.status === "in_production"
+        ? { status: "ready", label: copy.productionDone }
+        : request.status === "ready"
+          ? { status: "delivered", label: copy.markDelivered }
+          : null;
 
   /**
    * Попап тримається своєї кнопки, але не вилазить за край вікна.
@@ -406,6 +423,42 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
             </div>
           )}
 
+          {/* Прорахунок після заміру — окремо від каталожної суми вище.
+              Каталожна це орієнтир ДО візиту, а ця — те, що назвала жива
+              людина після нього. Розмір майже завжди нестандартний, тож
+              числа розходяться, і зливати їх в одне не можна.
+
+              Доти менеджер не бачив цієї суми НІДЕ: майстер вписував її
+              на місці, вона лягала в базу, і в панелі про це не було ні
+              рядка. */}
+          {confirmed && (
+            <div className={styles.items}>
+              <p className={styles.itemsTitle}>{copy.quoteTitle}</p>
+              {request.quoted_goods === null ? (
+                <p className={styles.itemsEmpty}>{copy.quoteEmpty}</p>
+              ) : (
+                <>
+                  <p className={styles.itemsRow}>
+                    <span className={styles.itemsName}>{copy.quoteGoods}</span>
+                    <span className={styles.itemsQty}>{money(request.quoted_goods)}</span>
+                  </p>
+                  {request.quoted_service !== null && (
+                    <p className={styles.itemsRow}>
+                      <span className={styles.itemsName}>{copy.quoteService}</span>
+                      <span className={styles.itemsQty}>{money(request.quoted_service)}</span>
+                    </p>
+                  )}
+                  <p className={styles.itemsTotal}>
+                    <span>{copy.itemsTotal}</span>
+                    <span>
+                      {money(Number(request.quoted_goods) + Number(request.quoted_service ?? 0))}
+                    </span>
+                  </p>
+                </>
+              )}
+            </div>
+          )}
+
           {!confirmed ? (
             <div className={styles.actions}>
               <button
@@ -469,6 +522,28 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                   />
                 </button>
               </div>
+
+              {/* Виробництво. Клієнт бачив ці етапи в таймлайні від
+                  самого початку, а рухати їх не було чим: ендпоінт
+                  статусу існував, але жоден екран його не викликав.
+                  Через це жодне замовлення не доходило до кінця.
+
+                  Кнопка рівно ОДНА — наступний крок. Три поруч читалися
+                  б як вибір, хоч порядок тут жорсткий: у виробництво →
+                  готово → видано. */}
+              {nextStep && (
+                <div className={styles.actions}>
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    disabled={busy}
+                    onClick={() => onAction(request.id, "status", { status: nextStep.status })}
+                  >
+                    <ReloadIcon className={styles.ghostIcon} aria-hidden="true" />
+                    {nextStep.label}
+                  </button>
+                </div>
+              )}
 
               {/* Спосіб оплати теж попапом, як і робітник: дві дії підряд
                   просто в картці читалися як перемикач, хоч це вибір, і

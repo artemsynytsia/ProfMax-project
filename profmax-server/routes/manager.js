@@ -25,7 +25,7 @@ const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser } = require('../push');
 const { requestUpdated } = require('../pushPayloads');
 const { setQuote } = require('./quote');
-const { listEvents } = require('./orderEvents');
+const { EVENT, logEvent, listEvents } = require('./orderEvents');
 
 // Всі ендпоінти в цьому файлі потребують ролі 'manager'
 router.use(auth, requireRole('manager'));
@@ -206,11 +206,34 @@ router.put('/orders/:id/status', async (req, res, next) => {
 
     const { rows } = await pool.query(
       `UPDATE "order" SET status=$1, updated_at=NOW()
-       WHERE id=$2 RETURNING id, status`,
+       WHERE id=$2 RETURNING id, status, customer_id`,
       [status, req.params.id]
     );
 
     if (!rows.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
+
+    // Виробництво лягає в журнал подій нарівні з рештою кроків. Доти
+    // цей обробник не писав нічого й не сповіщав нікого: замовлення
+    // мовчки міняло статус, клієнт бачив зміну лише перезавантаживши
+    // сторінку, а в історії замовлення виробництва не існувало взагалі.
+    const EVENT_BY_STATUS = {
+      in_production: EVENT.PRODUCTION_STARTED,
+      ready: EVENT.PRODUCTION_DONE,
+      cancelled: EVENT.CANCELLED,
+    };
+    if (EVENT_BY_STATUS[status]) {
+      await logEvent(pool, {
+        orderId: rows[0].id,
+        kind: EVENT_BY_STATUS[status],
+        actorRole: 'manager',
+        actorId: req.user.id,
+      });
+    }
+
+    // Той самий набір адресатів, що й у решти дій менеджера: тост
+    // тому, хто дивиться в екран, push тому, хто закрив застосунок.
+    notifyCustomer(req, rows[0].customer_id, { orderId: rows[0].id, action: status });
+
     res.json(rows[0]);
   } catch (err) {
     next(err);

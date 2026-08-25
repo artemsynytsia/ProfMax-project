@@ -63,6 +63,17 @@ export interface ManagerCopy {
   itemsEmpty: string;
   itemsTotal: string;
 
+  /** Прорахунок після заміру — те, що назвала жива людина. */
+  quoteTitle: string;
+  quoteGoods: string;
+  quoteService: string;
+  quoteEmpty: string;
+
+  /** Виробництво: кроки, якими менеджер доводить замовлення до кінця. */
+  toProduction: string;
+  productionDone: string;
+  markDelivered: string;
+
   /** Етапи заявки. Це саме ЕТАПИ, а не журнал подій: кожен —
       питання до полів самої заявки, тож часу «коли» в них немає. */
   stagesLabel: string;
@@ -207,6 +218,15 @@ export const MANAGER_COPY = {
     itemsEmpty: "Товарів ще немає",
     itemsTotal: "Разом",
 
+    quoteTitle: "Прорахунок після заміру",
+    quoteGoods: "Вироби",
+    quoteService: "Монтаж",
+    quoteEmpty: "Суму ще не названо",
+
+    toProduction: "У виробництво",
+    productionDone: "Виробництво завершено",
+    markDelivered: "Замовлення видано",
+
     stagesLabel: "Етапи заявки",
     stageCreated: "Заявка",
     stageConfirmed: "Підтверджено",
@@ -337,6 +357,15 @@ export const MANAGER_COPY = {
     itemsTitle: "Products in the order",
     itemsEmpty: "No products yet",
     itemsTotal: "Total",
+
+    quoteTitle: "Quote after the survey",
+    quoteGoods: "Products",
+    quoteService: "Installation",
+    quoteEmpty: "No amount named yet",
+
+    toProduction: "Send to production",
+    productionDone: "Production finished",
+    markDelivered: "Order handed over",
 
     stagesLabel: "Request stages",
     stageCreated: "Request",
