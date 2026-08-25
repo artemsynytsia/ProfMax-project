@@ -23,3 +23,6 @@ codegraph-main/
 Thumbs.db
 
 
+
+# Робочий каталог виконання планів (superpowers SDD) — чернетки, не код.
+.superpowers/

@@ -551,20 +551,29 @@ const isManager = user?.role === "MANAGER";
 const isWorker = user?.role === "WORKER";
 ```
 
-- [ ] **Крок 2: набори тредів майстра**
+- [ ] **Крок 2: майстер бачить ЗАМОВЛЕННЯ, а не наявні треди**
 
-Сервер уже віддає майстрові рівно два види: внутрішній тред (у ньому
-`customer_id` порожній) і треди його замовлень. Розводимо їх тим самим
-полем:
+Список будується з його виїздів, а не з тредів. Різниця принципова:
+треда може ще не існувати — клієнт мовчав, — і тоді список із тредів
+порожній, а написати першим майстер не може взагалі. Спека каже прямо:
+«по одному рядку на замовлення, де він призначений».
 
 ```tsx
-/** Треди майстра: розмови з клієнтами по замовленнях і одна з панеллю.
-    Розрізняє їх customer_id — у внутрішнього треда клієнта немає. */
-const workerClientThreads = allThreads.filter((t) => t.customer_id !== null);
+import { useWorkerRequests } from "../../../../hooks/useWorkerRequests";
+
+// Виїзди майстра — джерело списку співрозмовників. Хук уже є й уже
+// вміє перечитуватися по сокету, коли менеджер призначив новий виїзд.
+const { requests: workerOrders } = useWorkerRequests();
+
+/** Внутрішня розмова з панеллю. У неї немає клієнта — цим і впізнається. */
 const workerManagerThread = allThreads.find((t) => t.thread_type === "internal") ?? null;
+
+/** Тред цього замовлення, якщо його вже створено. */
+const threadForOrder = (orderId: number) =>
+  allThreads.find((t) => t.order_id === orderId) ?? null;
 ```
 
-`activeThread` доповнюється третьою гілкою:
+`activeThread` дістає третю гілку:
 
 ```tsx
 const activeThread = isManager
@@ -578,15 +587,46 @@ const activeThread = isManager
       : orderThread;
 ```
 
-- [ ] **Крок 3: полагодити поле вводу**
+- [ ] **Крок 3: відкрити розмову по замовленню**
+
+Клік по рядку знаходить тред або створює його. Створення саме тут, а не
+в `handleSend`: майстер має побачити порожню розмову й поле вводу ще до
+того, як щось напише.
+
+```tsx
+const [openingOrder, setOpeningOrder] = useState<number | null>(null);
+
+const openOrderThread = async (orderId: number) => {
+  const existing = threadForOrder(orderId);
+  if (existing) return setSelectedThreadId(existing.id);
+
+  setOpeningOrder(orderId);
+  try {
+    const created = await apiFetch<{ threadId: number }>("/api/chat/threads", {
+      method: "POST",
+      body: JSON.stringify({ orderId }),
+    });
+    // Перечитуємо список: далі тред шукається в allThreads за id, і
+    // дописати його лише в локальний стан означало б розходження.
+    await loadThreads();
+    setSelectedThreadId(created.threadId);
+  } catch {
+    setSendError("Не вдалося відкрити розмову");
+  } finally {
+    setOpeningOrder(null);
+  }
+};
+```
+
+- [ ] **Крок 4: полагодити поле вводу**
 
 Зараз умова написана під дві ролі, і майстер потрапляє в гілку, де поле
 вимкнене завжди:
 
 ```tsx
 // Писати нема кому, поки не обрано співрозмовника. У майстра це
-// стосується лише вкладки з клієнтами: розмова з панеллю в нього одна
-// й існує завжди.
+// стосується лише вкладки з клієнтами: розмова з панеллю в нього одна,
+// і якщо її ще немає, її створить перше ж надіслане повідомлення.
 const isComposerDisabled =
   isLoadingThreads ||
   (isManager
@@ -596,7 +636,27 @@ const isComposerDisabled =
       : activeTab === "worker" && !orderThread);
 ```
 
-- [ ] **Крок 4: підписи**
+- [ ] **Крок 5: створення внутрішнього треду при першому повідомленні**
+
+У `handleSend` гілка `if (!thread)` дописує створений тред у
+`supportThread` або `orderThread` — жодного з них гілка майстра не
+читає, тож після відправлення розмова лишалася б порожньою. Замінити
+дві останні присвоювання на три гілки:
+
+```tsx
+if (isWorker) {
+  // Майстер читає треди з allThreads, а не з локальних полів —
+  // перечитуємо список і одразу обираємо створений.
+  await loadThreads();
+  setSelectedThreadId(created.threadId);
+} else if (activeTab === "manager") {
+  setSupportThread(thread);
+} else {
+  setOrderThread(thread);
+}
+```
+
+- [ ] **Крок 6: підписи**
 
 ```tsx
 if (isWorker) {
@@ -606,11 +666,10 @@ if (isWorker) {
 }
 ```
 
-Вкладки для майстра підписуються «Менеджер» і «Клієнти»; друга не
-вимикається, бо список у неї свій:
+Вкладки для майстра — «Менеджер» і «Клієнти»:
 
 ```tsx
-<span>{isManager ? "Клієнти" : isWorker ? "Менеджер" : "Менеджер"}</span>
+<span>{isManager ? "Клієнти" : "Менеджер"}</span>
 <span>{isManager ? "Майстри" : isWorker ? "Клієнти" : "Майстер"}</span>
 ```
 
@@ -618,14 +677,13 @@ if (isWorker) {
 змінюється на `disabled={!isManager && !isWorker && !orderThread}` —
 інакше майстер не потрапить у свій же список.
 
-- [ ] **Крок 5: список клієнтів у вкладці майстра**
+- [ ] **Крок 7: список замовлень у вкладці майстра**
 
-`renderConversation` дістає гілку перед клієнтською. Розмітка та сама,
-що в менеджера, — інакше це друга копія списку:
+`renderConversation` дістає гілку перед клієнтською:
 
 ```tsx
 if (isWorker && activeTab === "worker" && !activeThread) {
-  if (!workerClientThreads.length) {
+  if (!workerOrders.length) {
     return (
       <p className={styles.emptyMessages}>
         Розмови з клієнтами з'являться, щойно вам призначать виїзд.
@@ -634,18 +692,33 @@ if (isWorker && activeTab === "worker" && !activeThread) {
   }
   return (
     <ul className={styles.threadList}>
-      {workerClientThreads.map((t) => (
-        <li key={t.id}>
-          <button type="button" className={styles.threadItem} onClick={() => setSelectedThreadId(t.id)}>
-            <span className={styles.threadName}>
-              {t.customer_name?.trim() || t.customer_phone || `Розмова #${t.id}`}
-            </span>
-            <span className={`${styles.threadLast} ${t.last_sender_role === 'customer' ? styles.threadLastNew : ''}`}>
-              {t.last_message?.trim() || 'Вкладення'}
-            </span>
-          </button>
-        </li>
-      ))}
+      {workerOrders.map((order) => {
+        const thread = threadForOrder(order.id);
+        return (
+          <li key={order.id}>
+            <button
+              type="button"
+              className={styles.threadItem}
+              disabled={openingOrder === order.id}
+              onClick={() => void openOrderThread(order.id)}
+            >
+              <span className={styles.threadName}>
+                {order.customer_name?.trim() || order.customer_phone || `Замовлення #${order.id}`}
+              </span>
+              {/* Підсвічуємо, коли останнім писав КЛІЄНТ: тоді черга
+                  відповідати за майстром. Якщо треда ще немає —
+                  показуємо адресу, щоб рядок було з чим упізнати. */}
+              <span
+                className={`${styles.threadLast} ${
+                  thread?.last_sender_role === "customer" ? styles.threadLastNew : ""
+                }`}
+              >
+                {thread?.last_message?.trim() || order.address || "Написати першим"}
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -655,14 +728,14 @@ if (isWorker && activeTab === "worker" && !activeThread) {
 `isManager && activeThread` замінити на
 `(isManager || (isWorker && activeTab === "worker")) && activeThread`.
 
-- [ ] **Крок 6: перевірити типи й правила**
+- [ ] **Крок 8: перевірити типи й правила**
 
 ```bash
 cd profmax-client && npx tsc -b && npx eslint src/components/pages/customer/chat/ChatPage.tsx
 ```
 Очікується: без виводу.
 
-- [ ] **Крок 7: перевірити відправлення наскрізь**
+- [ ] **Крок 9: перевірити відправлення наскрізь**
 
 Увійти майстром `DemaTkachyk`, відкрити `/chat`:
 
@@ -681,7 +754,7 @@ cd profmax-client && npx tsc -b && npx eslint src/components/pages/customer/chat
 Далі надіслати повідомлення в розмову з панеллю й переконатися, що воно
 з'явилося. Прибрати тестове повідомлення з бази після перевірки.
 
-- [ ] **Крок 8: коміт**
+- [ ] **Крок 10: коміт**
 
 ```bash
 git add profmax-client/src/components/pages/customer/chat/ChatPage.tsx
