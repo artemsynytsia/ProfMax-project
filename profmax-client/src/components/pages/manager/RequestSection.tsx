@@ -1,5 +1,7 @@
 import { useState, type ComponentType, type SVGProps } from "react";
-import styles from "./ManagerHome.module.css";
+import styles from "../../shared/SectionList.module.css";
+import pageStyles from "./ManagerHome.module.css";
+import SectionList from "../../shared/SectionList";
 import RequestCard from "./RequestCard";
 import ManagerCharacter from "../../animations/ManagerCharacter";
 import { apiFetch, ApiError } from "../../../lib/api";
@@ -11,18 +13,19 @@ import ClockIcon from "../../../assets/icons/clock.svg?react";
 // ============================================================
 //  RequestSection — один список заявок: заміри або монтажі
 //
-//  Винесено з ManagerHome, коли списків стало два. Обидва влаштовані
-//  однаково — кнопка «Показати всі», одна картка на головній, решта у
-//  вікні, — і другий список копією розмітки розійшовся б із першим із
-//  першої ж правки. Рівно з тієї ж причини колись винесли RequestCard.
+//  Кнопка «Показати всі», картка на головній і вікно-перелік — це
+//  тепер SectionList, спільна оболонка з ../../shared. Тут лишається
+//  тільки те, чим заявки відрізняються від будь-якого іншого списку:
+//  дії над замовленням (act, busyId, actionError), робітники для
+//  призначення й сама RequestCard.
 //
-//  Стан у кожного списку СВІЙ: обрана заявка, відкрите вікно, зайнятий
-//  рядок. Спільний стан означав би, що вибір монтажу міняє те, що видно
-//  в замірах.
+//  Стан у кожного списку СВІЙ — про це дбає SectionList: обрана
+//  заявка, відкрите вікно і зайнятий рядок не течуть між замірами й
+//  монтажами.
 //
-//  Дії в обох списків теж однакові й ідуть на /api/manager/orders/:id —
-//  підтвердження, робітник і оплата стосуються ЗАМОВЛЕННЯ, а не того,
-//  яким списком воно прийшло.
+//  Дії в обох списків ідуть на /api/manager/orders/:id — підтвердження,
+//  робітник і оплата стосуються ЗАМОВЛЕННЯ, а не того, яким списком
+//  воно прийшло.
 // ============================================================
 
 interface Props {
@@ -62,7 +65,7 @@ export default function RequestSection({
   failed,
   reload,
   copy,
-  icon: Icon,
+  icon,
   showAllLabel,
   allTitle,
   emptyLabel,
@@ -71,20 +74,6 @@ export default function RequestSection({
   character = false,
   onOpenChange,
 }: Props) {
-  const [showAll, setShowAll] = useState(false);
-
-  /**
-   * Вікно відкриваємо ТІЛЬКИ через цю обгортку. Сторінці треба знати
-   * про відкриття, і повідомляти її ефектом на showAll було б гірше:
-   * ефект спрацював би ще й на першому рендері, коли нічого не
-   * відкривали.
-   */
-  const setListOpen = (open: boolean) => {
-    setShowAll(open);
-    onOpenChange?.(open);
-  };
-  /** Яку заявку менеджер обрав із переліку; null — показуємо найсвіжішу. */
-  const [pickedId, setPickedId] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   /**
    * Текст помилки останньої дії, а не просто прапорець.
@@ -117,122 +106,62 @@ export default function RequestSection({
     }
   };
 
-  /** Що показуємо на головній: обрану заявку або найсвіжішу. */
-  const shown = requests.find((request) => request.id === pickedId) ?? requests[0] ?? null;
-  const empty = !loading && !failed && requests.length === 0;
-
   return (
-    <>
-      {/* Кнопка стоїть над карткою, за її межею — вона керує тим, що
-          нижче, і всередині картки читалася б як частина самої заявки.
-
-          Показуємо її від ПЕРШОЇ заявки, а не від другої. Доти умова
-          була «більше однієї», і список монтажів із єдиним записом
-          лишався взагалі без підпису: на екрані висіла картка, про яку
-          неможливо здогадатися, що вона з іншого списку. Підпис зі
-          значком тут головніший за саму дію. */}
-      {!loading && !failed && requests.length > 0 && (
-        <button type="button" className={styles.showAll} onClick={() => setListOpen(true)}>
-          <Icon className={styles.showAllIcon} aria-hidden="true" />
-          <span>{showAllLabel}</span>
-          <span className={styles.showAllCount}>{requests.length}</span>
-        </button>
+    <SectionList
+      items={requests}
+      loading={loading}
+      failed={failed}
+      icon={icon}
+      showAllLabel={showAllLabel}
+      allTitle={allTitle}
+      emptyLabel={emptyLabel}
+      pickHint={copy.requestsPickOne}
+      closeLabel={copy.requestsClose}
+      loadingLabel={copy.requestsLoading}
+      failedLabel={copy.requestsFailed}
+      actionError={actionError}
+      getKey={(request) => request.id}
+      onOpenChange={onOpenChange}
+      renderRow={(request) => (
+        <>
+          {/* Ім'я і час стоять в одному рядку: у переліку заявку
+              шукають саме за «коли» — адреси часто схожі, а імена
+              повторюються. */}
+          <span className={styles.allTop}>
+            <span className={styles.allName}>{request.customer_name ?? copy.requestsNoName}</span>
+            <span className={styles.allWhen}>{stamp(request.created_at)}</span>
+          </span>
+          <span className={styles.allAddress}>{request.address}</span>
+        </>
       )}
-
-      <section className={styles.card}>
-        {/* Підпис із годинником лишається ЛИШЕ порожнім станом. Коли
-            заявки є, він нічого не додає: сама картка вже про них. */}
-        {empty && (
+      renderCard={(request) => (
+        <RequestCard
+          request={request}
+          workers={workers}
+          copy={copy}
+          onAction={act}
+          busy={busyId === request.id}
+          when={when}
+        />
+      )}
+      emptyExtra={
+        <>
+          {/* Годинник лишається турботою RequestSection, а не оболонки:
+              SectionList знає лише текстовий emptyLabel, тож значок
+              малюється тут, у своєму cardHint-рядку. */}
           <p className={styles.cardHint}>
             <ClockIcon className={`${styles.cardIcon} ${styles.cardIconStroke}`} aria-hidden="true" />
-            {emptyLabel}
           </p>
-        )}
-
-        {loading && <p className={styles.requestsStatus}>{copy.requestsLoading}</p>}
-        {!loading && failed && <p className={styles.requestsStatus}>{copy.requestsFailed}</p>}
-        {/* Помилка дії — окремо від помилки завантаження: заявки на
-            екрані, просто натискання не дійшло. */}
-        {actionError && (
-          <p className={styles.requestsStatus} role="alert">{actionError}</p>
-        )}
-
-        {/* Персонаж — це і є порожній стан картки: щойно з'являється
-            перша заявка, список займає його місце. */}
-        {empty && character && (
-          <div className={styles.character}>
-            <ManagerCharacter width={260} height={214} />
-          </div>
-        )}
-
-        {/* На головній видно РІВНО ОДНУ заявку — щойно вибрану або
-            найсвіжішу. Решта живе в переліку: п'ять карток із картами
-            поспіль перетворювали головну на стрічку без початку. */}
-        {!loading && !failed && shown && (
-          <RequestCard
-            request={shown}
-            workers={workers}
-            copy={copy}
-            onAction={act}
-            busy={busyId === shown.id}
-            when={when}
-          />
-        )}
-      </section>
-
-      {/* Вікно з усіма заявками. Висота не задана: воно росте від
-          кількості заявок і впирається в межу екрана, а далі
-          прокручується всередині себе. */}
-      {showAll && (
-        <div
-          className={styles.allOverlay}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setListOpen(false);
-          }}
-        >
-          <div className={styles.allCard} role="dialog" aria-modal="true" aria-label={allTitle}>
-            <header className={styles.allHead}>
-              <h2 className={styles.allTitle}>
-                <Icon className={styles.allTitleIcon} aria-hidden="true" />
-                {allTitle}
-              </h2>
-              <button type="button" className={styles.allClose} onClick={() => setListOpen(false)}>
-                {copy.requestsClose}
-              </button>
-            </header>
-            <p className={styles.allHint}>{copy.requestsPickOne}</p>
-
-            {/* Рядки, а не картки: у переліку потрібно швидко знайти
-                свою заявку, а не роздивлятися кожну. Клік відкриває її
-                на головній — саме там усі дії. */}
-            <ul className={styles.allList}>
-              {requests.map((request) => (
-                <li key={request.id}>
-                  <button
-                    type="button"
-                    className={`${styles.allItem} ${shown?.id === request.id ? styles.allItemActive : ""}`}
-                    onClick={() => {
-                      setPickedId(request.id);
-                      setListOpen(false);
-                    }}
-                  >
-                    {/* Ім'я і час стоять в одному рядку: у переліку
-                        заявку шукають саме за «коли» — адреси часто
-                        схожі, а імена повторюються. */}
-                    <span className={styles.allTop}>
-                      <span className={styles.allName}>
-                        {request.customer_name ?? copy.requestsNoName}
-                      </span>
-                      <span className={styles.allWhen}>{stamp(request.created_at)}</span>
-                    </span>
-                    <span className={styles.allAddress}>{request.address}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-    </>
+          {/* Персонаж — лише в одного списку, і клас звідси, бо він
+              так і не переїхав із ManagerHome.module.css: більше ніде
+              не використовується. */}
+          {character && (
+            <div className={pageStyles.character}>
+              <ManagerCharacter width={260} height={214} />
+            </div>
+          )}
+        </>
+      }
+    />
   );
 }

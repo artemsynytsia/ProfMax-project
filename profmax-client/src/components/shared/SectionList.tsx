@@ -1,0 +1,126 @@
+import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import styles from "./SectionList.module.css";
+
+// ============================================================
+//  SectionList — секція зі списком, схованим у вікно
+//
+//  Механіка одна на дві ролі: кнопка «Показати всі» з лічильником над
+//  карткою, РІВНО ОДНА картка на екрані, решта — у вікні-переліку,
+//  звідки запис обирається на головну.
+//
+//  Компонент нічого не знає ні про заявки, ні про виїзди: що малювати
+//  рядком і що карткою, вирішує той, хто його вставляє. Саме тому в
+//  менеджера всередині RequestCard із його діями, а в майстра
+//  WorkerCard зі своїми — і копії розмітки не існує.
+// ============================================================
+
+export interface SectionListProps<T> {
+  items: T[];
+  loading: boolean;
+  failed: boolean;
+  /** Значок, що називає секцію. */
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  showAllLabel: string;
+  allTitle: string;
+  emptyLabel: string;
+  pickHint: string;
+  closeLabel: string;
+  loadingLabel: string;
+  failedLabel: string;
+  /** Помилка останньої дії — окремо від помилки завантаження. */
+  actionError?: string | null;
+  getKey: (item: T) => number | string;
+  /** Рядок у вікні-переліку. */
+  renderRow: (item: T) => ReactNode;
+  /** Те, що видно на головній. */
+  renderCard: (item: T) => ReactNode;
+  /** Домальовка порожнього стану — персонаж у менеджера. */
+  emptyExtra?: ReactNode;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export default function SectionList<T>({
+  items, loading, failed, icon: Icon, showAllLabel, allTitle, emptyLabel,
+  pickHint, closeLabel, loadingLabel, failedLabel, actionError,
+  getKey, renderRow, renderCard, emptyExtra, onOpenChange,
+}: SectionListProps<T>) {
+  const [open, setOpen] = useState(false);
+  const [pickedKey, setPickedKey] = useState<number | string | null>(null);
+
+  /** Вікно відкриваємо ТІЛЬКИ через обгортку: сторінці треба знати про
+      відкриття, а ефект на стан спрацював би ще й на першому рендері. */
+  const setListOpen = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
+
+  const shown = items.find((item) => getKey(item) === pickedKey) ?? items[0] ?? null;
+  const empty = !loading && !failed && items.length === 0;
+
+  return (
+    <>
+      {/* Кнопка над карткою, за її межею: вона керує тим, що нижче, і
+          всередині картки читалася б як частина самого запису.
+          Показуємо від ПЕРШОГО запису — інакше секція з єдиним записом
+          лишається без підпису, і незрозуміло, з якого вона списку. */}
+      {!loading && !failed && items.length > 0 && (
+        <button type="button" className={styles.showAll} onClick={() => setListOpen(true)}>
+          <Icon className={styles.showAllIcon} aria-hidden="true" />
+          <span>{showAllLabel}</span>
+          <span className={styles.showAllCount}>{items.length}</span>
+        </button>
+      )}
+
+      <section className={styles.card}>
+        {empty && <p className={styles.cardHint}>{emptyLabel}</p>}
+        {empty && emptyExtra}
+        {loading && <p className={styles.requestsStatus}>{loadingLabel}</p>}
+        {!loading && failed && <p className={styles.requestsStatus}>{failedLabel}</p>}
+        {actionError && (
+          <p className={styles.requestsStatus} role="alert">{actionError}</p>
+        )}
+        {!loading && !failed && shown && renderCard(shown)}
+      </section>
+
+      {open && (
+        <div
+          className={styles.allOverlay}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setListOpen(false);
+          }}
+        >
+          <div className={styles.allCard} role="dialog" aria-modal="true" aria-label={allTitle}>
+            <header className={styles.allHead}>
+              <h2 className={styles.allTitle}>
+                <Icon className={styles.allTitleIcon} aria-hidden="true" />
+                {allTitle}
+              </h2>
+              <button type="button" className={styles.allClose} onClick={() => setListOpen(false)}>
+                {closeLabel}
+              </button>
+            </header>
+            <p className={styles.allHint}>{pickHint}</p>
+            <ul className={styles.allList}>
+              {items.map((item) => (
+                <li key={getKey(item)}>
+                  <button
+                    type="button"
+                    className={`${styles.allItem} ${
+                      shown && getKey(shown) === getKey(item) ? styles.allItemActive : ""
+                    }`}
+                    onClick={() => {
+                      setPickedKey(getKey(item));
+                      setListOpen(false);
+                    }}
+                  >
+                    {renderRow(item)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

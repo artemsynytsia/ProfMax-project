@@ -1,0 +1,292 @@
+/* SectionList.module.css */
+
+/* ── Картки ──
+   .card і .cardIcon дублюють однойменні правила з ManagerHome.module.css
+   навмисно, а не помилково. ManagerHome.tsx досі малює ними власну
+   картку статистики (styles.card на слайді, styles.cardIcon на значку
+   графіка) — ці елементи до оболонки списку не мають стосунку, і
+   прибрати звідти правила означало б лишити статистику без стилю.
+   Оболонка отримує свою копію, а не спільний імпорт: обидва місця
+   міняються незалежно. */
+.card {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 32px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.cardHint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  color: #6B6760;
+}
+
+/* Обидва значки по 18px — рівно в розмір рядка поруч.
+
+   Доти в годинника коробка була 24px: у clock.svg viewBox мав 32
+   одиниці, а сам малюнок займав із них 24, і роздута коробка
+   зрівнювала його з сусідами. Тепер viewBox обрізано по малюнку, тож
+   милиця не потрібна, а годинник перестав бути більшим за текст.
+
+   Колір штриха успадковується: clock.svg на currentColor, як і решта
+   значків, тож адресних підмін [stroke='black'] теж більше немає. */
+.cardIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.cardIconStroke {
+  color: var(--muted);
+}
+
+/* analytics.svg — растрова картинка всередині <pattern>, перефарбувати її
+   не можна в принципі. На темному тлі освітлюємо фільтром: це єдиний
+   спосіб, який працює для растру. */
+:global(:root[data-theme='dark']) .cardIcon {
+  filter: brightness(0) invert(0.65);
+}
+
+/* ...але годинник ми вже перефарбували штрихом, тож фільтр йому зайвий */
+:global(:root[data-theme='dark']) .cardIconStroke {
+  filter: none;
+}
+
+:global(:root[data-theme='dark']) .card {
+  background: #242526;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Було об'єднано з .noData в ManagerHome.module.css — там воно про
+   статистику, тут про порожній стан списку. Той самий колір, різні
+   класи, тому правило розведено на два окремі. */
+:global(:root[data-theme='dark']) .cardHint {
+  color: #9A9790;
+}
+
+/* ── Заявки на замір ── */
+.requestsStatus {
+  margin: 16px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted, #6B6760);
+}
+
+/* ── Кнопка «показати всі» ── */
+.showAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  /* Саме var(--text), а не inherit. Кнопка стоїть ПОЗА карткою, і
+     успадковувала колір від застосунку, а не від сторінки — у темній
+     темі підпис лишався чорним на темному тлі. Токен же перевизначено
+     в :root[data-theme='dark'] .page, тому міняється разом із темою. */
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.showAllIcon {
+  width: 18px;
+  height: auto;
+  flex-shrink: 0;
+  color: var(--muted, #6B6760);
+}
+
+/* Кількість піднята над рядком: це позначка, а не частина підпису. */
+.showAllCount {
+  align-self: flex-start;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #C8A96E;
+  color: #FFFFFF;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .showAll:hover {
+    opacity: 0.75;
+  }
+}
+
+/* ── Вікно з усіма замірами ──
+   Тло розмите, а не просто затемнене: під ним лишається впізнаваною та
+   сама сторінка, і вікно читається як шар над нею, а не як перехід. */
+.allOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* Спільний рецепт підложки — див. :root в index.css. */
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+}
+
+/* Висота не задана — вікно росте від кількості заявок і зупиняється,
+   лише впершись у межу екрана. */
+.allCard {
+  width: min(100%, 560px);
+  max-height: min(86vh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface, #FFFFFF);
+  /* Колір тексту задаємо явно, з тієї ж причини, що й у .showAll: вікно
+     лежить у порталі поверх сторінки й успадковувало б колір від
+     застосунку, а не від .page з її токенами теми. */
+  color: var(--text, #2C2A26);
+  border: 1px solid var(--border, #EDE8E0);
+  border-radius: 24px;
+  box-shadow: 0 18px 44px rgba(26, 18, 8, 0.16);
+  overflow: hidden;
+}
+
+:global(:root[data-theme='dark']) .allCard {
+  background: #242526;
+  border-color: #2E2F30;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+
+.allHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 14px;
+}
+
+.allTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Значок біля заголовка називає список, а не прикрашає його: вікна
+   замірів і монтажів однакові, і розрізняє їх лише він. */
+.allTitleIcon {
+  width: 20px;
+  height: auto;
+  flex-shrink: 0;
+  color: var(--muted, #6B6760);
+}
+
+.allClose {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted, #6B6760);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.allList {
+  margin: 0;
+  /* list-style: none — інакше браузер малює власні маркери-точки перед
+     кожним рядком. padding: 0 з боків їх не прибирає, лише зсуває під
+     край картки, де вони й висіли. */
+  list-style: none;
+  padding: 0 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+/* ── Перелік усіх заявок ──
+   Рядки, а не картки: тут треба швидко знайти свою заявку, а не
+   роздивлятися кожну. Клік відкриває її на головній — усі дії там. */
+.allHint {
+  margin: 0;
+  padding: 0 22px 12px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.allItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .allItem:hover {
+    border-color: var(--muted);
+  }
+}
+
+/* Заявка, відкрита зараз на головній, позначена акцентом — інакше після
+   закриття вікна незрозуміло, яку саме ти щойно обрав. */
+.allItemActive {
+  border-color: var(--accent-secondary);
+  background: rgba(200, 169, 110, 0.1);
+}
+
+:global(:root[data-theme='dark']) .allItemActive {
+  background: rgba(212, 176, 122, 0.12);
+}
+
+/* Ім'я ліворуч, час праворуч. Час у переліку головніший за адресу:
+   адреси схожі між собою, а «коли прийшла» відрізняє заявки одразу. */
+.allTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.allName {
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.allWhen {
+  flex-shrink: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.allAddress {
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
