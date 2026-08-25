@@ -168,10 +168,27 @@ function workerMoved(kind) {
   };
 }
 
+/**
+ * Нагадування майстрові за дві години до виїзду.
+ *
+ * Адреса в тілі важливіша за час: час людина щойно прочитала в
+ * заголовку, а поїхати їй треба саме туди.
+ */
+function visitReminder({ scheduled_at, address, is_installation } = {}) {
+  const what = is_installation ? 'монтаж' : 'замір';
+  return {
+    title: `Через дві години ${what}`,
+    body: [formatVisit(scheduled_at), shorten(address || '', 80)].filter(Boolean).join(' · '),
+    url: '/worker',
+    tag: 'profmax-visit-reminder',
+  };
+}
+
 module.exports = {
   measurementCreated,
   installationCreated,
   requestUpdated,
   workerMoved,
+  visitReminder,
   MAX_BODY,
 };

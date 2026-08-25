@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { measurementCreated, installationCreated } = require('./pushPayloads');
+const { measurementCreated, installationCreated, visitReminder } = require('./pushPayloads');
 
 test('у сповіщенні видно, хто залишив заявку і куди їхати', () => {
   const p = measurementCreated({ customerName: 'Вася Петров', address: 'вул. Головна, 100', itemsCount: 0 });
@@ -74,4 +74,15 @@ test('монтаж без розмірів не лишає обірваного 
   const p = installationCreated({ customerName: 'Вася', address: 'вул. Головна' });
   assert.equal(/[·,]\s*$/.test(p.body), false, `текст обривається: «${p.body}»`);
   assert.ok(p.body.length <= 120);
+});
+
+test('нагадування називає тип виїзду й адресу', () => {
+  const push = visitReminder({
+    scheduled_at: '2026-08-25T12:00:00.000Z',
+    address: 'вул. Головна 1',
+    is_installation: true,
+  });
+  assert.match(push.title, /монтаж/);
+  assert.match(push.body, /Головна 1/);
+  assert.equal(push.url, '/worker');
 });
