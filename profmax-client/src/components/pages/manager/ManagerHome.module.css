@@ -370,10 +370,9 @@
     border-radius: 16px;
   }
 
-  .cardHint {
-    font-size: 13px;
-    text-align: left;
-  }
+  /* .cardHint мобільних правил тут більше нема — так само, як і темна
+     тема вище, воно переїхало в SectionList.module.css, коли оболонка
+     забрала клас собі. ManagerHome.tsx .cardHint більше не малює. */
 
   .chartWrap {
     align-self: center;

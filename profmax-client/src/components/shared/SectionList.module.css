@@ -290,3 +290,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ── Мобільний вигляд картки ──
+   Перенесено з ManagerHome.module.css разом із оболонкою: .card тут —
+   власна копія (див. коментар на початку файлу), тому й мобільні
+   правила для неї копіюються сюди окремо, а не лишаються спільними з
+   ManagerHome, де .card означає геть іншу картку (слайд статистики). */
+@media (max-width: 640px) {
+  .card {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+
+  .cardHint {
+    font-size: 13px;
+    text-align: left;
+  }
+}
