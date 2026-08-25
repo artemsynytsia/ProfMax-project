@@ -43,6 +43,7 @@ export interface OrdersCopy {
   stagesLabel: string;
   stageCreated: string;
   stageMeasure: string;
+  stageOnWay: string;
   stageQuote: string;
   stageProduction: string;
   stageInstall: string;
@@ -93,6 +94,7 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
     stagesLabel: 'Етапи замовлення',
     stageCreated: 'Заявка',
     stageMeasure: 'Замір',
+    stageOnWay: 'Майстер у дорозі',
     stageQuote: 'Прорахунок',
     stageProduction: 'Виробництво',
     stageInstall: 'Монтаж',
@@ -151,6 +153,7 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
     stagesLabel: 'Order stages',
     stageCreated: 'Request',
     stageMeasure: 'Survey',
+    stageOnWay: 'Specialist on the way',
     stageQuote: 'Quote',
     stageProduction: 'Production',
     stageInstall: 'Installation',

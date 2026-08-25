@@ -339,7 +339,7 @@ export default function OrdersPage() {
                   stages={[
                     { label: copy.stageCreated, done: true },
                     {
-                      label: copy.stageMeasure,
+                      label: request.status === 'in_progress' ? copy.stageOnWay : copy.stageMeasure,
                       done: request.kind === 'installation' || request.status === 'completed',
                     },
                     // Прорахунок називає жива людина після заміру —
@@ -353,7 +353,7 @@ export default function OrdersPage() {
                       done: order.status === 'ready' || order.status === 'delivered',
                     },
                     {
-                      label: copy.stageInstall,
+                      label: order.installation_status === 'in_progress' ? copy.stageOnWay : copy.stageInstall,
                       done: order.installation_status === 'completed',
                     },
                     { label: copy.stageDone, done: order.status === 'delivered' },
