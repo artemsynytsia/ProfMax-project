@@ -9,8 +9,6 @@
 /** Чернівці, магазин ProfMax. */
 export const SHOP_POINT = { lat: 48.2693, lng: 25.9244 };
 
-export const SHOP_NAME = "ProfMax";
-
 /** Підпис і адреса магазину — те, що показує інфо-вікно на карті. */
 export const SHOP_TITLE = "Головний магазин ProfMax";
 export const SHOP_ADDRESS = "м. Чернівці, проспект Незалежності, 131 (ТЦ Проспект, магазин 140)";

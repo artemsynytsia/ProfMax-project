@@ -17,7 +17,6 @@ export interface WorkerCopy {
   /** Заявки, призначені майстрові. */
   requestsShowAll: string;
   requestsAllTitle: string;
-  requestsEmpty: string;
   requestsClose: string;
   requestsLoading: string;
   requestsFailed: string;
@@ -97,7 +96,6 @@ export const WORKER_COPY: Record<Language, WorkerCopy> = {
 
     requestsShowAll: "Показати всі виїзди",
     requestsAllTitle: "Усі виїзди",
-    requestsEmpty: "На вас поки нічого не призначено",
     requestsClose: "Закрити",
     requestsLoading: "Завантажуємо заявки…",
     requestsFailed: "Не вдалося завантажити заявки",
@@ -167,7 +165,6 @@ export const WORKER_COPY: Record<Language, WorkerCopy> = {
 
     requestsShowAll: "Show all visits",
     requestsAllTitle: "All visits",
-    requestsEmpty: "Nothing assigned to you yet",
     requestsClose: "Close",
     requestsLoading: "Loading requests…",
     requestsFailed: "Could not load the requests",
