@@ -63,9 +63,8 @@ export default function ChatPage() {
   // на мобільному, права кнопка миші на десктопі)
   const [actionsForId, setActionsForId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
-  /** Чому не вийшло надіслати: 'auth' — гість без акаунта, решта —
-   *  довільний текст (наприклад, невдале відкриття розмови в майстра). */
-  const [sendError, setSendError] = useState<"auth" | "network" | string | null>(null);
+  /** Чому не вийшло надіслати: 'auth' — гість без акаунта, 'network' — решта. */
+  const [sendError, setSendError] = useState<"auth" | "network" | null>(null);
   /** Замовлення, для якого зараз створюється тред — блокує повторний клік. */
   const [openingOrder, setOpeningOrder] = useState<number | null>(null);
 
@@ -113,7 +112,9 @@ export default function ChatPage() {
       await loadThreads();
       setSelectedThreadId(created.threadId);
     } catch {
-      setSendError("Не вдалося відкрити розмову");
+      // Той самий текст, що й для невдалого надсилання: для людини це
+      // однаково «зв'язок не спрацював», окремий напис нічого не додав би.
+      setSendError("network");
     } finally {
       setOpeningOrder(null);
     }
