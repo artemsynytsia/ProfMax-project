@@ -18,6 +18,7 @@ import { useTheme } from "../../../../hooks/useTheme";
 import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
 import { ChatMessagesSkeleton } from "../../../shared/Skeletons";
+import { useWorkerRequests } from "../../../../hooks/useWorkerRequests";
 
 type ThreadType = "order" | "support" | "internal";
 
@@ -62,8 +63,11 @@ export default function ChatPage() {
   // на мобільному, права кнопка миші на десктопі)
   const [actionsForId, setActionsForId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
-  /** Чому не вийшло надіслати: 'auth' — гість без акаунта, 'network' — решта. */
-  const [sendError, setSendError] = useState<"auth" | "network" | null>(null);
+  /** Чому не вийшло надіслати: 'auth' — гість без акаунта, решта —
+   *  довільний текст (наприклад, невдале відкриття розмови в майстра). */
+  const [sendError, setSendError] = useState<"auth" | "network" | string | null>(null);
+  /** Замовлення, для якого зараз створюється тред — блокує повторний клік. */
+  const [openingOrder, setOpeningOrder] = useState<number | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -90,6 +94,31 @@ export default function ChatPage() {
     loadThreads();
   }, [loadThreads]);
 
+  // ── Відкрити розмову по замовленню (майстер) ──
+  //
+  // Створення саме тут, а не в handleSend: майстер має побачити порожню
+  // розмову й поле вводу ще до того, як щось напише.
+  const openOrderThread = async (orderId: number) => {
+    const existing = threadForOrder(orderId);
+    if (existing) return setSelectedThreadId(existing.id);
+
+    setOpeningOrder(orderId);
+    try {
+      const created = await apiFetch<{ threadId: number }>("/api/chat/threads", {
+        method: "POST",
+        body: JSON.stringify({ orderId }),
+      });
+      // Перечитуємо список: далі тред шукається в allThreads за id, і
+      // дописати його лише в локальний стан означало б розходження.
+      await loadThreads();
+      setSelectedThreadId(created.threadId);
+    } catch {
+      setSendError("Не вдалося відкрити розмову");
+    } finally {
+      setOpeningOrder(null);
+    }
+  };
+
   // ── Прихід із картки заявки: /chat?customer=12 ──
   //
   // Кнопка «Написати» в панелі менеджера веде саме до цього клієнта,
@@ -110,6 +139,7 @@ export default function ChatPage() {
   }, [askedCustomer, allThreads, setSearchParams]);
 
   const isManager = user?.role === "MANAGER";
+  const isWorker = user?.role === "WORKER";
 
   // У менеджера вкладки означають інше: не «з ким я говорю», а «чиї
   // розмови показати». Сам співрозмовник обирається зі списку нижче.
@@ -117,11 +147,26 @@ export default function ChatPage() {
     activeTab === "manager" ? t.customer_id !== null : t.customer_id === null,
   );
 
+  // Виїзди майстра — джерело списку співрозмовників. Хук уже є й уже
+  // вміє перечитуватися по сокету, коли менеджер призначив новий виїзд.
+  const { requests: workerOrders } = useWorkerRequests();
+
+  /** Внутрішня розмова з панеллю. У неї немає клієнта — цим і впізнається. */
+  const workerManagerThread = allThreads.find((t) => t.thread_type === "internal") ?? null;
+
+  /** Тред цього замовлення, якщо його вже створено. */
+  const threadForOrder = (orderId: number) =>
+    allThreads.find((t) => t.order_id === orderId) ?? null;
+
   const activeThread = isManager
     ? allThreads.find((t) => t.id === selectedThreadId) ?? null
-    : activeTab === "manager"
-      ? supportThread
-      : orderThread;
+    : isWorker
+      ? activeTab === "manager"
+        ? workerManagerThread
+        : allThreads.find((t) => t.id === selectedThreadId) ?? null
+      : activeTab === "manager"
+        ? supportThread
+        : orderThread;
 
   // ── Підвантажуємо/опитуємо повідомлення активного треду ──
   const loadMessages = useCallback(async (threadId: number) => {
@@ -229,8 +274,16 @@ export default function ChatPage() {
           body: JSON.stringify(activeTab === "worker" && orderThread?.order_id ? { orderId: orderThread.order_id } : {}),
         });
         thread = { id: created.threadId, customer_id: null, order_id: null, thread_type: activeTab === "manager" ? "support" : "order", status: "open", employee_id: null };
-        if (activeTab === "manager") setSupportThread(thread);
-        else setOrderThread(thread);
+        if (isWorker) {
+          // Майстер читає треди з allThreads, а не з локальних полів —
+          // перечитуємо список і одразу обираємо створений.
+          await loadThreads();
+          setSelectedThreadId(created.threadId);
+        } else if (activeTab === "manager") {
+          setSupportThread(thread);
+        } else {
+          setOrderThread(thread);
+        }
       }
 
       // З файлом ідемо через FormData — apiFetch тоді сам не чіпає
@@ -354,8 +407,16 @@ export default function ChatPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  // Менеджер не може писати, поки не обрав співрозмовника зі списку
-  const isComposerDisabled = isLoadingThreads || (isManager ? !activeThread : activeTab === "worker" && !orderThread);
+  // Писати нема кому, поки не обрано співрозмовника. У майстра це
+  // стосується лише вкладки з клієнтами: розмова з панеллю в нього одна,
+  // і якщо її ще немає, її створить перше ж надіслане повідомлення.
+  const isComposerDisabled =
+    isLoadingThreads ||
+    (isManager
+      ? !activeThread
+      : isWorker
+        ? activeTab === "worker" && !activeThread
+        : activeTab === "worker" && !orderThread);
 
   /**
    * Що написано в порожньому полі вводу.
@@ -370,6 +431,11 @@ export default function ChatPage() {
     if (isManager) {
       const who = activeThread?.customer_name?.trim();
       return who ? `Відповісти: ${who}` : "Відповісти клієнту";
+    }
+    if (isWorker) {
+      if (activeTab === "manager") return "Напишіть менеджеру";
+      const who = activeThread?.customer_name?.trim();
+      return who ? `Відповісти: ${who}` : "Оберіть клієнта зі списку";
     }
     return `Напишіть нашому ${activeTab === "worker" ? "майстру" : "менеджеру"}`;
   })();
@@ -417,6 +483,49 @@ export default function ChatPage() {
               </button>
             </li>
           ))}
+        </ul>
+      );
+    }
+
+    // Майстер спершу обирає клієнта — список будується з його виїздів,
+    // а не з наявних тредів: тред клієнт міг ще й не почати.
+    if (isWorker && activeTab === "worker" && !activeThread) {
+      if (!workerOrders.length) {
+        return (
+          <p className={styles.emptyMessages}>
+            Розмови з клієнтами з'являться, щойно вам призначать виїзд.
+          </p>
+        );
+      }
+      return (
+        <ul className={styles.threadList}>
+          {workerOrders.map((order) => {
+            const thread = threadForOrder(order.id);
+            return (
+              <li key={order.id}>
+                <button
+                  type="button"
+                  className={styles.threadItem}
+                  disabled={openingOrder === order.id}
+                  onClick={() => void openOrderThread(order.id)}
+                >
+                  <span className={styles.threadName}>
+                    {order.customer_name?.trim() || order.customer_phone || `Замовлення #${order.id}`}
+                  </span>
+                  {/* Підсвічуємо, коли останнім писав КЛІЄНТ: тоді черга
+                      відповідати за майстром. Якщо треда ще немає —
+                      показуємо адресу, щоб рядок було з чим упізнати. */}
+                  <span
+                    className={`${styles.threadLast} ${
+                      thread?.last_sender_role === "customer" ? styles.threadLastNew : ""
+                    }`}
+                  >
+                    {thread?.last_message?.trim() || order.address || "Написати першим"}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       );
     }
@@ -567,7 +676,7 @@ if (!list.length) {
   className={`${styles.tab} ${activeTab === "worker" ? styles.tabActive : ""}`}
   onClick={() => setActiveTab("worker")}
   aria-current={activeTab === "worker" ? "true" : undefined}
-  disabled={!isManager && !orderThread}
+  disabled={!isManager && !isWorker && !orderThread}
   title={orderThread ? undefined : "З'явиться, коли буде оформлено заявку на замір"}
 >
   {activeTab === "worker" ? (
@@ -575,14 +684,14 @@ if (!list.length) {
   ) : (
     <WorkerIcon className={styles.tabIcon} aria-hidden="true" />
   )}
-  <span>{isManager ? "Майстри" : "Майстер"}</span>
+  <span>{isManager ? "Майстри" : isWorker ? "Клієнти" : "Майстер"}</span>
 </button>
         </div>
       </nav>
 
       {/* Менеджер зайшов у конкретну розмову — даємо шлях назад до списку.
           Без цього єдиним способом повернутись було б перезавантаження. */}
-      {isManager && activeThread && (
+      {(isManager || (isWorker && activeTab === "worker")) && activeThread && (
         <button
           type="button"
           className={styles.backToList}
