@@ -7,7 +7,6 @@ import { ErrorBoundary } from "../../shared/ErrorBoundary";
 import { OrderMap } from "../../map-google-api/mapSection";
 import { useTheme } from "../../../hooks/useTheme";
 import { API_BASE } from "../../../lib/api";
-import { SHOP_POINT, SHOP_NAME } from "../../../lib/company";
 import type { WorkerCopy } from "./Worker.copy";
 import type { WorkerRequest } from "../../../hooks/useWorkerRequests";
 
@@ -172,16 +171,8 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
                     clientName: name,
                     status: request.status as never,
                   },
-                  // Магазин другою точкою: майстер щоразу відповідає собі на питання
-                  // «звідки і куди» — виріб він забирає тут.
-                  {
-                    id: "shop",
-                    lat: SHOP_POINT.lat,
-                    lng: SHOP_POINT.lng,
-                    address: "",
-                    clientName: SHOP_NAME,
-                    status: request.status as never,
-                  },
+                  // Магазин на карті малюється сталим маркером у mapSection.tsx,
+                  // тому тут його не додаємо — друга мітка в одній точці була б дефектом.
                 ]}
               />
             </ErrorBoundary>
