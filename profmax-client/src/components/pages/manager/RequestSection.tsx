@@ -115,6 +115,7 @@ export default function RequestSection({
       showAllLabel={showAllLabel}
       allTitle={allTitle}
       emptyLabel={emptyLabel}
+      emptyIcon={ClockIcon}
       pickHint={copy.requestsPickOne}
       closeLabel={copy.requestsClose}
       loadingLabel={copy.requestsLoading}
@@ -145,22 +146,16 @@ export default function RequestSection({
         />
       )}
       emptyExtra={
-        <>
-          {/* Годинник лишається турботою RequestSection, а не оболонки:
-              SectionList знає лише текстовий emptyLabel, тож значок
-              малюється тут, у своєму cardHint-рядку. */}
-          <p className={styles.cardHint}>
-            <ClockIcon className={`${styles.cardIcon} ${styles.cardIconStroke}`} aria-hidden="true" />
-          </p>
-          {/* Персонаж — лише в одного списку, і клас звідси, бо він
-              так і не переїхав із ManagerHome.module.css: більше ніде
-              не використовується. */}
-          {character && (
-            <div className={pageStyles.character}>
-              <ManagerCharacter width={260} height={214} />
-            </div>
-          )}
-        </>
+        /* Персонаж — лише в одного списку, і клас звідси, бо він так і
+           не переїхав із ManagerHome.module.css: більше ніде не
+           використовується. Годинник сюди більше не пишемо — тепер
+           це emptyIcon вище, малюється ВСЕРЕДИНІ cardHint поруч із
+           текстом, а не окремим рядком під ним. */
+        character && (
+          <div className={pageStyles.character}>
+            <ManagerCharacter width={260} height={214} />
+          </div>
+        )
       }
     />
   );

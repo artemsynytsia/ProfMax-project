@@ -23,6 +23,13 @@ export interface SectionListProps<T> {
   showAllLabel: string;
   allTitle: string;
   emptyLabel: string;
+  /**
+   * Значок біля тексту порожнього стану. Окремий проп, а не щось
+   * жорстко намальоване всередині: секція не знає, чим підписаний її
+   * власний порожній стан, — інакше друга роль отримала б чужий
+   * значок (годинник заявок там, де мав би бути свій).
+   */
+  emptyIcon?: ComponentType<SVGProps<SVGSVGElement>>;
   pickHint: string;
   closeLabel: string;
   loadingLabel: string;
@@ -41,7 +48,7 @@ export interface SectionListProps<T> {
 
 export default function SectionList<T>({
   items, loading, failed, icon: Icon, showAllLabel, allTitle, emptyLabel,
-  pickHint, closeLabel, loadingLabel, failedLabel, actionError,
+  emptyIcon: EmptyIcon, pickHint, closeLabel, loadingLabel, failedLabel, actionError,
   getKey, renderRow, renderCard, emptyExtra, onOpenChange,
 }: SectionListProps<T>) {
   const [open, setOpen] = useState(false);
@@ -72,7 +79,18 @@ export default function SectionList<T>({
       )}
 
       <section className={styles.card}>
-        {empty && <p className={styles.cardHint}>{emptyLabel}</p>}
+        {/* Значок і текст — один рядок, а не два: .cardHint стилізовано
+            саме під пару «іконка + підпис» (flex, gap). emptyExtra —
+            це домальовка ПІД цим рядком (персонаж у менеджера), не
+            частина його самого. */}
+        {empty && (
+          <p className={styles.cardHint}>
+            {EmptyIcon && (
+              <EmptyIcon className={`${styles.cardIcon} ${styles.cardIconStroke}`} aria-hidden="true" />
+            )}
+            {emptyLabel}
+          </p>
+        )}
         {empty && emptyExtra}
         {loading && <p className={styles.requestsStatus}>{loadingLabel}</p>}
         {!loading && failed && <p className={styles.requestsStatus}>{failedLabel}</p>}
