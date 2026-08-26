@@ -11,6 +11,8 @@ import OrdersPage from '../pages/customer/orders/OrdersPage';
 import {ProfilePage} from '../pages/shared/ProfilePage';
 import ManagerLayout from '../layouts/manager/managerLayout';
 import ManagerHome from '../pages/manager/ManagerHome';
+import WorkerLayout from '../layouts/worker/workerLayout';
+import WorkerHome from '../pages/worker/WorkerHome';
 import RequireRole from './RequireRole';
 
 export default function AppRoutes() {
@@ -48,6 +50,16 @@ export default function AppRoutes() {
       <Route element={<RequireRole role="MANAGER" />}>
         <Route element={<ManagerLayout />}>
           <Route path="/manager" element={<ManagerHome />} />
+        </Route>
+      </Route>
+
+      {/* Виїзди майстра. Захист той самий, що в панелі менеджера:
+          поки летить /api/auth/me, RequireRole показує скелетон, а не
+          редірект — інакше майстра викидало б звідси при кожному
+          оновленні сторінки. */}
+      <Route element={<RequireRole role="WORKER" />}>
+        <Route element={<WorkerLayout />}>
+          <Route path="/worker" element={<WorkerHome />} />
         </Route>
       </Route>
 

@@ -27,6 +27,8 @@ interface Props {
   onAddToCart: (product: Product) => void;
   /** Підпис кнопки товару — у менеджера він інший. */
   addLabel?: string;
+  /** Чи блимати «Додано!» одразу по кліку — див. ProductCard. */
+  flashAdded?: boolean;
 }
 
 export default function ProductGrid({
@@ -39,6 +41,7 @@ export default function ProductGrid({
   onRetry,
   onAddToCart,
   addLabel,
+  flashAdded,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -95,6 +98,7 @@ export default function ProductGrid({
             product={product}
             onAddToCart={onAddToCart}
             addLabel={addLabel}
+            flashAdded={flashAdded}
           />
         ))}
       </div>

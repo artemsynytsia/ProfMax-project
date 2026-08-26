@@ -11,6 +11,7 @@ import {
 } from '@vis.gl/react-google-maps';
 
 import type { ThemeMode, UserRole, OrderStatus } from '../../type';
+import { SHOP_POINT, SHOP_TITLE, SHOP_ADDRESS } from '../../lib/company';
 import styles from './mapSection.module.css';
 
 export interface OrderLocation {
@@ -42,14 +43,17 @@ export interface OrderMapProps {
   width?: string;
 }
 
+// Координата, назва й адреса магазину живуть у company.ts для централізації:
+// коли знадобляться вдруге (на карті майстра, у скасуванні замовлення),
+// дані візьмуться звідти ж і не розійдуться.
 const STORE_LOCATION = {
-  lat: 48.2693,
-  lng: 25.9244,
-  title: "Головний магазин ProfMax",
-  address: "м. Чернівці, проспект Незалежності, 131 (ТЦ Проспект, магазин 140)",
+  lat: SHOP_POINT.lat,
+  lng: SHOP_POINT.lng,
+  title: SHOP_TITLE,
+  address: SHOP_ADDRESS,
 };
 
-const DEFAULT_CENTER = { lat: 48.2693, lng: 25.9244 };
+const DEFAULT_CENTER = SHOP_POINT;
 
 
 const MapContent: React.FC<OrderMapProps> = ({

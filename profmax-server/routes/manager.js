@@ -25,10 +25,35 @@ const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser } = require('../push');
 const { requestUpdated } = require('../pushPayloads');
 const { setQuote } = require('./quote');
-const { listEvents } = require('./orderEvents');
+const { EVENT, logEvent, listEvents } = require('./orderEvents');
 
 // Всі ендпоінти в цьому файлі потребують ролі 'manager'
 router.use(auth, requireRole('manager'));
+
+// ─── Позиції замовлення для списків ──────────────────────────
+//
+// Підзапит, а не JOIN із json_agg: JOIN розмножив би рядок замовлення
+// по кожній позиції й змусив би дописувати GROUP BY до всіх двадцяти
+// колонок обох списків.
+//
+// Потрібне саме СПИСКУ, а не лише деталям: картка менеджера доти не
+// показувала товарів узагалі. Менеджер натискав «Додати товар», сервер
+// чесно повертав 201 — і на екрані не змінювалося нічого. Дія виглядала
+// як така, що не спрацювала, хоч позиція вже лежала в базі.
+const ORDER_ITEMS_JSON = `
+         COALESCE((
+           SELECT json_agg(
+                    json_build_object(
+                      'product_id', oi.product_id,
+                      'name',       p.name,
+                      'quantity',   oi.quantity,
+                      'price',      oi.price
+                    ) ORDER BY oi.id
+                  )
+             FROM order_item oi
+             JOIN product p ON p.id = oi.product_id
+            WHERE oi.order_id = o.id
+         ), '[]'::json) AS items`;
 
 // ─── Сповістити клієнта про зміну в його заявці ──────────────
 //
@@ -83,6 +108,12 @@ router.get('/orders', async (req, res, next) => {
          o.id,
          o.status,
          o.total_amount,
+         -- Суми після заміру. Каталожна total_amount — це орієнтир до
+         -- візиту, quoted_* — те, що назвала жива людина після нього.
+         -- Картці потрібні обидві, і таймлайн менеджера відповідає на
+         -- «прорахунок уже названо?» саме за quoted_goods.
+         o.quoted_goods,
+         o.quoted_service,
          o.created_at,
          -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
          o.customer_id,
@@ -103,7 +134,7 @@ router.get('/orders', async (req, res, next) => {
          mr.scheduled_at,
          mr.extra_notes,
          mr.status AS measurement_status,
-         pay.status AS payment_status
+         pay.status AS payment_status,${ORDER_ITEMS_JSON}
        FROM "order" o
        JOIN customer c                    ON c.id  = o.customer_id
        LEFT JOIN employee e               ON e.id  = o.employee_id
@@ -175,11 +206,34 @@ router.put('/orders/:id/status', async (req, res, next) => {
 
     const { rows } = await pool.query(
       `UPDATE "order" SET status=$1, updated_at=NOW()
-       WHERE id=$2 RETURNING id, status`,
+       WHERE id=$2 RETURNING id, status, customer_id`,
       [status, req.params.id]
     );
 
     if (!rows.length) return res.status(404).json({ error: 'Замовлення не знайдено' });
+
+    // Виробництво лягає в журнал подій нарівні з рештою кроків. Доти
+    // цей обробник не писав нічого й не сповіщав нікого: замовлення
+    // мовчки міняло статус, клієнт бачив зміну лише перезавантаживши
+    // сторінку, а в історії замовлення виробництва не існувало взагалі.
+    const EVENT_BY_STATUS = {
+      in_production: EVENT.PRODUCTION_STARTED,
+      ready: EVENT.PRODUCTION_DONE,
+      cancelled: EVENT.CANCELLED,
+    };
+    if (EVENT_BY_STATUS[status]) {
+      await logEvent(pool, {
+        orderId: rows[0].id,
+        kind: EVENT_BY_STATUS[status],
+        actorRole: 'manager',
+        actorId: req.user.id,
+      });
+    }
+
+    // Той самий набір адресатів, що й у решти дій менеджера: тост
+    // тому, хто дивиться в екран, push тому, хто закрив застосунок.
+    notifyCustomer(req, rows[0].customer_id, { orderId: rows[0].id, action: status });
+
     res.json(rows[0]);
   } catch (err) {
     next(err);
@@ -232,6 +286,12 @@ router.get('/installations', async (req, res, next) => {
          o.id,
          o.status,
          o.total_amount,
+         -- Суми після заміру. Каталожна total_amount — це орієнтир до
+         -- візиту, quoted_* — те, що назвала жива людина після нього.
+         -- Картці потрібні обидві, і таймлайн менеджера відповідає на
+         -- «прорахунок уже названо?» саме за quoted_goods.
+         o.quoted_goods,
+         o.quoted_service,
          o.created_at,
          -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
          o.customer_id,
@@ -255,7 +315,7 @@ router.get('/installations', async (req, res, next) => {
          -- відрізняють монтаж від заміру, і додати рядок буде дешево.
          ir.width_mm,
          ir.height_mm,
-         pay.status AS payment_status
+         pay.status AS payment_status,${ORDER_ITEMS_JSON}
        FROM "order" o
        JOIN customer c                    ON c.id  = o.customer_id
        JOIN installation_request ir       ON ir.order_id = o.id
@@ -703,46 +763,81 @@ router.patch('/orders/:id/payment', async (req, res, next) => {
 });
 
 // ─── ДОДАТИ РОБІТНИКА / МЕНЕДЖЕРА ────────────────────────────
-// Тіло: { full_name, phone, email, password, role: 'measurer_installer'|'manager' }
+// Тіло: { full_name, login, phone, email, password, role }
+//
+// LOGIN ОБОВʼЯЗКОВИЙ, і доти його тут не було зовсім. Працівник
+// створювався з login = NULL, а /api/auth/login шукає рядок саме за
+// логіном (`login IS NOT NULL AND lower(login) = lower($1)`). Тобто
+// КОЖЕН, кого додавали через панель, увійти не міг — і єдиним способом
+// видати доступ лишалося правити базу руками.
 router.post('/workers', async (req, res, next) => {
   try {
-    const { full_name, phone, email, password, role } = req.body;
+    const { full_name, login, phone, email, password, role } = req.body;
 
-    if (!full_name || !phone || !password) {
-      return res.status(400).json({ error: 'ПІБ, телефон і пароль обов\'язкові' });
+    if (!full_name || !phone || !password || !login) {
+      return res.status(400).json({ error: 'ПІБ, логін, телефон і пароль обовʼязкові' });
     }
 
     const hash = await bcrypt.hash(password, 10);
     const { rows } = await pool.query(
-      `INSERT INTO employee (full_name, phone, email, password_hash, role)
-       VALUES ($1,$2,$3,$4,$5)
-       RETURNING id, full_name, phone, role`,
-      [full_name, phone, email, hash, role || 'measurer_installer']
+      `INSERT INTO employee (full_name, login, phone, email, password_hash, role)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       RETURNING id, full_name, login, phone, role`,
+      [full_name, String(login).trim(), phone, email, hash, role || 'measurer_installer']
     );
 
     res.status(201).json(rows[0]);
   } catch (err) {
     if (err.code === '23505') {
-      return res.status(409).json({ error: 'Телефон вже зареєстровано' });
+      // Унікальних полів у таблиці три, і сказати «телефон уже
+      // зареєстровано» на конфлікт логіна означало б відправити людину
+      // шукати неіснуючу проблему.
+      const detail = String(err.detail || '');
+      const message = detail.includes('login')
+        ? 'Такий логін уже зайнято'
+        : detail.includes('email')
+          ? 'Пошту вже зареєстровано'
+          : 'Телефон вже зареєстровано';
+      return res.status(409).json({ error: message });
     }
     next(err);
   }
 });
 
 // ─── РЕДАГУВАТИ РОБІТНИКА ─────────────────────────────────────
+// Тіло: { full_name, phone, email, is_active, login?, password? }
+//
+// Логін і пароль НЕОБОВʼЯЗКОВІ й міняються лише тоді, коли їх надіслали:
+// інакше редагування імені щоразу скидало б пароль. Доти змінити їх не
+// було як узагалі — навіть забутий пароль лікувався правкою бази.
 router.put('/workers/:id', async (req, res, next) => {
   try {
-    const { full_name, phone, email, is_active } = req.body;
+    const { full_name, phone, email, is_active, login, password } = req.body;
+
+    // Порожній рядок означає «не міняти», а не «стерти логін»: людина
+    // просто не заповнила поле у формі.
+    const nextLogin = String(login ?? '').trim() || null;
+    const rawPassword = String(password ?? '').trim();
+    const nextHash = rawPassword ? await bcrypt.hash(rawPassword, 10) : null;
+
     const { rows } = await pool.query(
       `UPDATE employee
-       SET full_name=$1, phone=$2, email=$3, is_active=$4
-       WHERE id=$5
-       RETURNING id, full_name, phone, role, is_active`,
-      [full_name, phone, email, is_active ?? true, req.params.id]
+          SET full_name = $1,
+              phone     = $2,
+              email     = $3,
+              is_active = $4,
+              login         = COALESCE($6, login),
+              password_hash = COALESCE($7, password_hash)
+        WHERE id = $5
+    RETURNING id, full_name, login, phone, role, is_active`,
+      [full_name, phone, email, is_active ?? true, req.params.id, nextLogin, nextHash]
     );
     if (!rows.length) return res.status(404).json({ error: 'Не знайдено' });
     res.json(rows[0]);
   } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Такий логін уже зайнято' });
+    }
     next(err);
   }
 });

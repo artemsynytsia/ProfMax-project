@@ -13,6 +13,7 @@ const path         = require('path');
 require('dotenv').config();
 
 const { initChatSocket } = require('./sockets/chat');
+const pool = require('./db');
 
 // Підключаємо всі маршрути (routes)
 const authRoutes     = require('./routes/auth');
@@ -97,6 +98,11 @@ app.use((err, req, res, next) => {
 const httpServer = http.createServer(app);
 const io = initChatSocket(httpServer, corsOptions);
 app.set('io', io);
+
+// Нагадування «через дві години замір». Тримаємо разом із запуском
+// сервера: окремого процесу під планувальник у проєкті немає.
+const { startVisitReminders } = require('./scheduler/visitReminders');
+startVisitReminders({ pool });
 
 httpServer.listen(PORT, () => {
   console.log(`✅ ProfMax сервер запущений: http://localhost:${PORT}`);

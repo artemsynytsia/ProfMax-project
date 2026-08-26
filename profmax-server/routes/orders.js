@@ -11,6 +11,9 @@ const { normalizeSize, INVALID_SIZE } = require('./openingSize');
 const { sendToManagers } = require('../push');
 const { emitRequestCreated } = require('../sockets/chat');
 const { measurementCreated, installationCreated } = require('../pushPayloads');
+// Порівняння номерів живе окремо: те саме правило потрібне і пошуку
+// клієнта за телефоном, і відповіді на питання «це та сама людина?».
+const { phoneTail, samePhone } = require('../phone');
 
 // Допоміжна функція для встановлення куки гостю (копіюємо з auth.js)
 const setTokenCookie = (res, payload) => {
@@ -289,30 +292,79 @@ router.post('/measurement', async (req, res, next) => {
         isNewGuest = true;
       }
     } else if (phone || first_name) {
-      // 2.1 ГІСТЬ ВПІЗНАНИЙ ПО КУЦІ, АЛЕ НАЗВАВСЯ ІНАКШЕ
+      // 2.1 КУКА Є — АЛЕ ЧИ ТА САМА ЦЕ ЛЮДИНА?
       //
-      // Дірка, через яку менеджер дзвонив не туди. Якщо кука вже була,
-      // ім'я й телефон із форми не використовувалися ЖОДНОГО разу:
-      // customerId брався з токена, а введене просто зникало. Людина
-      // виправляла номер у формі, бачила «Заявку прийнято» — і лишалася
-      // з тим номером, який колись увела вперше.
+      // Доти будь-що введене у форму просто перезаписувало картку
+      // власника куки. Через це заявка й дані «підтягувалися до того,
+      // хто вводив», а не до того, чий номер у формі.
       //
-      // Оновлюємо тільки ГОСТЯ (password_hash IS NULL). У
-      // зареєстрованого профіль веде він сам, і форма заявки не має
-      // права мовчки переписувати його дані.
+      // Ламалося це на найзвичайнішому: один телефон або один комп'ютер
+      // на двох. Сусід, дружина, клієнт у салоні на планшеті продавця —
+      // кожен наступний переписував номер попереднього в тій самій
+      // картці. У базі це вже сталося: чотири пари РІЗНИХ клієнтів
+      // мають однаковий хвіст телефону (id 7 і 19, 5 і 18, 29 і 30,
+      // 32 і 37), тобто пошук за номером тепер може віддати заявку
+      // сторонній людині.
       //
-      // COALESCE із NULLIF: порожнє поле форми не має стирати те, що
-      // вже збережено.
-      const { rows: updated } = await client.query(
-        `UPDATE customer
-            SET first_name = COALESCE(NULLIF($2, ''), first_name),
-                phone      = COALESCE(NULLIF($3, ''), phone),
-                address    = COALESCE(NULLIF($4, ''), address)
-          WHERE id = $1 AND password_hash IS NULL
-          RETURNING first_name`,
-        [customerId, (first_name || '').trim(), (phone || '').trim(), (address || '').trim()],
+      // Тому спершу питаємо, чия це заявка, і лише потім щось пишемо.
+      const { rows: [owner] } = await client.query(
+        `SELECT id, first_name, phone, password_hash IS NULL AS is_guest
+           FROM customer WHERE id = $1`,
+        [customerId],
       );
-      if (updated.length) customerName = updated[0].first_name;
+
+      // Номера у формі немає — питання «хто це» не виникає, лишається
+      // той самий власник куки.
+      const anotherHuman = phoneTail(phone) !== null && !samePhone(phone, owner?.phone);
+
+      if (anotherHuman) {
+        // Це ІНША людина за тим самим браузером. Картку власника куки не
+        // чіпаємо взагалі — вона не має жодного стосунку до цієї заявки.
+        const digitsOnly = String(phone).replace(/\D/g, '');
+        const { rows: byPhone } = await client.query(
+          `SELECT id, first_name FROM customer
+            WHERE right(regexp_replace(phone, '\\D', '', 'g'), 9) = right($1, 9)
+            ORDER BY id
+            LIMIT 1`,
+          [digitsOnly],
+        );
+
+        if (byPhone.length) {
+          customerId = byPhone[0].id;
+          customerName = byPhone[0].first_name;
+          // Куку НЕ перевидаємо: інакше досить було б набрати чужий
+          // номер, щоб отримати чужий кабінет разом із його історією.
+        } else {
+          const { rows: created } = await client.query(
+            `INSERT INTO customer (first_name, phone, address)
+             VALUES ($1, $2, $3)
+             RETURNING id, first_name`,
+            [first_name || 'Гість', phone, address],
+          );
+          customerId = created[0].id;
+          customerName = created[0].first_name;
+          // Картка щойно створена й нічого чужого не містить — цьому
+          // браузеру можна віддати саме її.
+          isNewGuest = true;
+        }
+      } else if (owner?.is_guest) {
+        // Та сама людина уточнила себе. Оновлюємо тільки ГОСТЯ: у
+        // зареєстрованого профіль веде він сам, і форма заявки не має
+        // права мовчки переписувати його дані.
+        //
+        // COALESCE із NULLIF: порожнє поле форми не має стирати те, що
+        // вже збережено.
+        const { rows: updated } = await client.query(
+          `UPDATE customer
+              SET first_name = COALESCE(NULLIF($2, ''), first_name),
+                  phone      = COALESCE(NULLIF($3, ''), phone),
+                  address    = COALESCE(NULLIF($4, ''), address)
+            WHERE id = $1 AND password_hash IS NULL
+            RETURNING first_name`,
+          [customerId, (first_name || '').trim(), (phone || '').trim(), (address || '').trim()],
+        );
+        if (updated.length) customerName = updated[0].first_name;
+      }
     }
 
     // 3. ГЕОКОДУВАННЯ (Твій код без змін)

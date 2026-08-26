@@ -138,6 +138,82 @@
   line-height: 1.45;
 }
 
+/* ── Товари в замовленні ──
+   Окремим блоком із підкладкою, а не ще одним рядком .line: рядки
+   картки — це по одному факту в кожному, а тут перелік, який росте. */
+.items {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-muted, #f4f1eb);
+}
+
+:global(:root[data-theme='dark']) .items {
+  background: #2e2f30;
+}
+
+.itemsTitle {
+  margin: 0 0 8px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted, #6b6760);
+}
+
+.itemsEmpty {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  color: var(--muted, #6b6760);
+}
+
+.itemsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.itemsRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+}
+
+/* Назва може бути довша за картку — ріжемо саме її, а не ціну:
+   без ціни рядок втрачає сенс, без хвоста назви — ні. */
+.itemsName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemsQty {
+  flex-shrink: 0;
+  color: var(--muted, #6b6760);
+  font-variant-numeric: tabular-nums;
+}
+
+.itemsTotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, #ede8e0);
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 .lineIcon {
   width: 18px;
   height: 18px;
@@ -289,14 +365,20 @@
 /* ── Попап робітників ──
    Стилі ті самі, що в попапа характеристик товару: портал у body,
    фіксовані координати, м'яка тінь і коротка поява. */
+/* Висоту задає JS через style.maxHeight — рівно стільки, скільки
+   лишилося до краю екрана. Звідси flex-колонка: заголовок і поле пошуку
+   стоять на місці, а прокручується всередині себе лише список. */
 .picker {
   position: fixed;
   z-index: 60;
+  display: flex;
+  flex-direction: column;
   padding: 16px;
   background: var(--surface, #ffffff);
   border-radius: 16px;
   box-shadow: 0 10px 28px rgba(26, 18, 8, 0.16);
   animation: pickerPop 0.18s ease;
+  overflow: hidden;
 }
 
 :global(:root[data-theme='dark']) .picker {
@@ -337,6 +419,11 @@
   padding: 0;
   display: grid;
   gap: 8px;
+  /* min-height: 0 обовʼязковий: без нього flex-елемент не стискається
+     нижче свого вмісту, maxHeight попапа не діє, і список знову вилазить
+     за екран. */
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .pickerItem {
@@ -412,6 +499,25 @@
   .head {
     flex-wrap: wrap;
     gap: 12px;
+  }
+
+  /* Кнопки в стовпчик і на всю ширину.
+     Доти тут був flex-wrap: row, і поки майстер призначений, підпис
+     кнопки — коротке імʼя («Дема»), тож обидві кнопки ставали в один
+     рядок. Щойно майстра не було, підпис ставав довгим — рядок не
+     вміщався, кнопки переносилися й лягали двома пігулками різної
+     ширини, притиснутими вліво. Однакова ширина прибирає цей
+     випадковий вигляд, який залежав від довжини чужого імені. */
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions .primary,
+  .actions .ghost {
+    width: 100%;
+    padding-left: 16px;
+    padding-right: 16px;
   }
 
   .name {

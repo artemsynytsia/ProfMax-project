@@ -9,7 +9,7 @@ import MapMarkerIcon from "../../../../assets/icons/mapMarker.svg?react";
 import CartStepIcon from "../../../../assets/icons/cart.svg?react";
 import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
 import ProfileStepIcon from "../../../../assets/icons/profile.svg?react";
-import {useUser} from "../../../../hooks/useUser"; 
+import {useUser} from "../../../../hooks/useUser";
 import photoAreaUrl from "../../../../assets/photoarea/photoarea.png";
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import ProductsTopSection from "../../../product/Productstopsection";
@@ -21,6 +21,7 @@ import { useLanguage } from "../../../../context/LanguageContext";
 import MeasurementModal from "../measurement/MeasurementModal";
 import { HOME_COPY, getGreeting } from "./Home.copy";
 import PhotoAreaSkeleton from "./PhotoAreaSkeleton";
+import { SHOP_POINT } from "../../../../lib/company";
 
 
 
@@ -286,7 +287,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
            <OrderMap
               width="100%"
               height="300px"
-              initialCenter={{ lat: 48.2693, lng: 25.9244 }}
+              initialCenter={SHOP_POINT}
               apiKey={apiKey}
               mapId={mapId}
               role={user?.role || 'CUSTOMER'}

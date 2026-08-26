@@ -1,5 +1,6 @@
 import CustomerLayout from './customer/customerLayout';
 import ManagerLayout from './manager/managerLayout';
+import WorkerLayout from './worker/workerLayout';
 import { useUser } from '../../hooks/useUser';
 
 // ============================================================
@@ -17,5 +18,12 @@ import { useUser } from '../../hooks/useUser';
 
 export default function RoleLayout() {
   const { user } = useUser();
-  return user?.role === 'MANAGER' ? <ManagerLayout /> : <CustomerLayout />;
+
+  if (user?.role === 'MANAGER') return <ManagerLayout />;
+  // У майстра оболонка своя — та сама, що в менеджера, але без
+  // завантаження прайсів. Без цієї гілки він, зайшовши в чат,
+  // опинявся б у вітрині магазину.
+  if (user?.role === 'WORKER') return <WorkerLayout />;
+
+  return <CustomerLayout />;
 }

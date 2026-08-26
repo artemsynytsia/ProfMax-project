@@ -11,7 +11,7 @@ import type { Product } from '../../../../type/product';
 import SearchIcon from '../../../../assets/icons/search.svg?react';
 import ClearIcon from '../../../../assets/icons/clear.svg?react';
 import EditIcon from '../../../../assets/icons/edit.svg?react';
-import ApprovedIcon from '../../../../assets/icons/approved-green.svg?react';
+import ApprovedIcon from '../../../../assets/icons/approved.svg?react';
 
 // ============================================================
 //  MeasurementModal — заявка на замір у чотири кроки

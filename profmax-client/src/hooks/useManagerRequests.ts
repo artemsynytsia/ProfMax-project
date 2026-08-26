@@ -20,6 +20,14 @@ import { useChatSocket } from '../context/ChatSocketContext';
 //  такого не потребують — у них ендпоінт свій і зайвого не віддає.
 // ============================================================
 
+/** Позиція в замовленні — те, що додав менеджер або обрав сам клієнт. */
+export interface ManagerOrderItem {
+  product_id: number;
+  name: string;
+  quantity: number;
+  price: number | string;
+}
+
 export interface ManagerRequest {
   id: number;
   status: string;
@@ -27,6 +35,9 @@ export interface ManagerRequest {
       чат саме цього клієнта, а не загальний список розмов. */
   customer_id: number;
   total_amount: number | string | null;
+  /** Суми після заміру: null, поки їх ніхто не назвав. */
+  quoted_goods: number | string | null;
+  quoted_service: number | string | null;
   created_at: string;
   customer_name: string | null;
   customer_phone: string | null;
@@ -46,6 +57,10 @@ export interface ManagerRequest {
   height_mm?: number | null;
   /** Вільний опис отвору від клієнта — те, що в два числа не влізло. */
   extra_notes?: string | null;
+  /** Товари в замовленні. Порожній масив — крок вибору просто пропустили.
+   *  Необовʼязкове: списки менеджера їх віддають, ендпоінт майстра — ні,
+   *  і тип не має обіцяти те, чого в його відповіді немає. */
+  items?: ManagerOrderItem[];
 }
 
 export interface ManagerWorker {

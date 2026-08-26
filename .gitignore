@@ -15,8 +15,14 @@ profmax-client/.env
 # а важить близько 140 МБ.
 codegraph-main/
 
+# Значення для docker-compose (ключі Google, пароль бази).
+/.env
+
 # Загальні системні файли
 .DS_Store
 Thumbs.db
 
 
+
+# Робочий каталог виконання планів (superpowers SDD) — чернетки, не код.
+.superpowers/

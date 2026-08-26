@@ -320,18 +320,51 @@ export default function OrdersPage() {
                 </span>
               </header>
 
-              {/* Етапи — той самий компонент, що в панелі менеджера.
-                  Клієнт бачить рівно ту саму дорогу, включно з тим, чи
-                  вже призначений майстер: це його головне питання. */}
+              {/* Етапи. Компонент той самий, що в менеджера й майстра, а
+                  ось перелік — власний, і це навмисно.
+
+                  Доти клієнт бачив менеджерську дорогу: «Підтверджено»,
+                  «Майстер», «Час». Це відповіді на питання МЕНЕДЖЕРА
+                  («що зробити далі»), а клієнт питає інше — «де моє
+                  вікно». Після заміру його заявка в старому переліку
+                  впиралася у «Виконано» й далі не рухалась зовсім, хоч
+                  попереду ще прорахунок, виробництво й монтаж.
+
+                  Замір пропускаємо для тих, хто назвав розміри сам: у
+                  такої заявки візиту з рулеткою не буде взагалі, і
+                  вічно відкритий етап читався б як забутий крок. */}
               {request && (
                 <StageTimeline
                   label={copy.stagesLabel}
                   stages={[
                     { label: copy.stageCreated, done: true },
-                    { label: copy.stageConfirmed, done: order.status !== 'new' },
-                    { label: copy.stageWorker, done: Boolean(order.worker_name) },
-                    { label: copy.stageScheduled, done: Boolean(request.date) },
-                    { label: copy.stageDone, done: request.status === 'completed' },
+                    {
+                      // У монтажної заявки request.status — те саме поле,
+                      // що й order.installation_status етапу «Монтаж»
+                      // (заповнена рівно одна група полів). Без перевірки
+                      // kind підпис «Я в дорозі» засвічувався б одразу на
+                      // двох етапах: тут і на монтажі нижче.
+                      label:
+                        request.kind === 'measurement' && request.status === 'in_progress'
+                          ? copy.stageOnWay
+                          : copy.stageMeasure,
+                      done: request.kind === 'installation' || request.status === 'completed',
+                    },
+                    // Прорахунок називає жива людина після заміру —
+                    // майстер на місці або менеджер у розмові.
+                    { label: copy.stageQuote, done: order.quoted_goods !== null },
+                    // Замовлення поїхало у виробництво й повернулося:
+                    // 'ready' і 'delivered' обидва означають, що виріб
+                    // уже є.
+                    {
+                      label: copy.stageProduction,
+                      done: order.status === 'ready' || order.status === 'delivered',
+                    },
+                    {
+                      label: order.installation_status === 'in_progress' ? copy.stageOnWay : copy.stageInstall,
+                      done: order.installation_status === 'completed',
+                    },
+                    { label: copy.stageDone, done: order.status === 'delivered' },
                   ]}
                 />
               )}

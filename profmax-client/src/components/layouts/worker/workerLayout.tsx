@@ -1,0 +1,179 @@
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import shared from "../header.shared.module.css";
+import styles from "../manager/managerLayout.module.css";
+import { useChatSocket } from "../../../context/ChatSocketContext";
+import { useLanguage } from "../../../context/LanguageContext";
+import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
+import { WORKER_COPY } from "../../pages/worker/Worker.copy";
+import CatalogMenu from "../customer/CatalogMenu";
+import SearchBox from "../customer/SearchBox";
+import NotificationsMenu from "../../shared/NotificationsMenu";
+
+import BackIcon from "../../../assets/icons/back.svg?react";
+import ChatIcon from "../../../assets/icons/chat.svg?react";
+import ChatActiveIcon from "../../../assets/icons/chat-active.svg?react";
+import WorkerIcon from "../../../assets/icons/worker.svg?react";
+import WorkerActiveIcon from "../../../assets/icons/worker-active.svg?react";
+
+// ============================================================
+//  workerLayout — оболонка сторінок майстра
+//
+//  Це та сама шапка, що в менеджера, з ОДНИМ вилученням: немає
+//  завантаження прайсів. Це не його інструмент — майстер їздить і
+//  міряє, а не веде каталог.
+//
+//  Стилі беремо з managerLayout.module.css навмисно, замість копії:
+//  дві оболонки мають бути однакові з точністю до тієї кнопки, і два
+//  файли розійшлися б із першої ж правки. Так само вже зроблено з
+//  header.shared.module.css, спільним для клієнта й менеджера.
+//
+//  Значок кабінету свій — worker.svg замість manager.svg: у навбарі має
+//  читатися, чиє це робоче місце.
+// ============================================================
+
+export default function WorkerLayout() {
+  const { hasUnread } = useChatSocket();
+  const { language } = useLanguage();
+  const copy = WORKER_COPY[language];
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // «Додому» для майстра — його список заявок. На ньому самому кнопки
+  // немає й місця під неї не тримаємо, інакше «Каталог» виглядав би
+  // зсунутим, ніби там ще щось є.
+  const isPanelHome = location.pathname === "/worker";
+
+  const notifications = {
+    title: copy.notifications,
+    empty: copy.notificationsEmpty,
+    clear: copy.notificationsClear,
+    close: copy.notificationsClose,
+  };
+
+  return (
+    <div className={styles.layout}>
+      <header className={shared.header}>
+        <div className={shared.headerContainer}>
+          <div className={shared.leftSection}>
+            {!isPanelHome && (
+              <button
+                className={shared.iconBtn}
+                type="button"
+                onClick={() => navigate("/worker")}
+                aria-label={copy.toPanel}
+                title={copy.toPanel}
+              >
+                <BackIcon className={shared.svgIcon} />
+              </button>
+            )}
+
+            {/* Каталог лишається: майстер дивиться, що саме за виріб він
+                везе, і характеристики йому потрібні не менше, ніж
+                менеджеру. Змінювати каталог він усе одно не може. */}
+            <CatalogMenu
+              triggerClassName={shared.catalogBtn}
+              iconClassName={shared.svgIcon}
+              label={CATALOG_COPY[language].pageTitle}
+            />
+
+            <SearchBox />
+          </div>
+
+          <div className={shared.rightSection}>
+            <NotificationsMenu
+              copy={notifications}
+              triggerClassName={shared.navItem}
+              iconClassName={shared.svgIcon}
+              labelClassName={shared.navLabel}
+            />
+
+            <NavLink to="/chat" className={shared.navItem}>
+              {({ isActive }) => (
+                <>
+                  <span className={shared.iconBadgeWrap}>
+                    {isActive ? (
+                      <ChatActiveIcon className={shared.svgIcon} />
+                    ) : (
+                      <ChatIcon className={shared.svgIcon} />
+                    )}
+                    {hasUnread && <span className={shared.unreadDot} aria-label={copy.hasUnread} />}
+                  </span>
+                  <span className={shared.navLabel}>{copy.chat}</span>
+                </>
+              )}
+            </NavLink>
+
+            <NavLink to="/profile" className={shared.navItem}>
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <WorkerActiveIcon className={shared.svgIcon} />
+                  ) : (
+                    <WorkerIcon className={shared.svgIcon} />
+                  )}
+                  <span className={shared.navLabel}>{copy.account}</span>
+                </>
+              )}
+            </NavLink>
+          </div>
+        </div>
+      </header>
+
+      <main className={styles.mainContent}>
+        <Outlet />
+      </main>
+
+      <footer className={styles.footer}>
+        <div className={styles.footerContainer}>
+          <p>© 2026 ProfMax. Всі права захищені.</p>
+        </div>
+      </footer>
+
+      <nav className={shared.bottomNav} aria-label={copy.navigation}>
+        <NotificationsMenu
+          copy={notifications}
+          triggerClassName={shared.bottomNavItem}
+          iconClassName={shared.svgIcon}
+          labelClassName={shared.bottomNavLabel}
+        />
+
+        <NavLink
+          to="/chat"
+          className={({ isActive }) => `${shared.bottomNavItem} ${isActive ? shared.bottomNavActive : ""}`}
+          aria-label={copy.chat}
+        >
+          {({ isActive }) => (
+            <>
+              <span className={shared.iconBadgeWrap}>
+                {isActive ? (
+                  <ChatActiveIcon className={shared.svgIcon} />
+                ) : (
+                  <ChatIcon className={shared.svgIcon} />
+                )}
+                {hasUnread && <span className={shared.unreadDot} aria-label={copy.hasUnread} />}
+              </span>
+              <span className={shared.bottomNavLabel}>{copy.chats}</span>
+            </>
+          )}
+        </NavLink>
+
+        <NavLink
+          to="/profile"
+          className={({ isActive }) => `${shared.bottomNavItem} ${isActive ? shared.bottomNavActive : ""}`}
+          aria-label={copy.account}
+        >
+          {({ isActive }) => (
+            <>
+              {isActive ? (
+                <WorkerActiveIcon className={shared.svgIcon} />
+              ) : (
+                <WorkerIcon className={shared.svgIcon} />
+              )}
+              <span className={shared.bottomNavLabel}>{copy.profile}</span>
+            </>
+          )}
+        </NavLink>
+      </nav>
+    </div>
+  );
+}
