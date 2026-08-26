@@ -103,8 +103,8 @@
 }
 
 .map {
-  height: 220px;
-  border-radius: 14px;
+  height: auto;
+  border-radius: 16px;
   overflow: hidden;
   background: var(--surface-muted);
 }
