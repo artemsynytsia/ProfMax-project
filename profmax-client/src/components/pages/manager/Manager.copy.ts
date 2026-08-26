@@ -71,6 +71,9 @@ export interface ManagerCopy {
   quoteOpen: string;
   quoteHint: string;
   quoteSave: string;
+  /** Підпис закритого замовлення в шапці картки. */
+  closedDelivered: string;
+  closedCancelled: string;
 
   /** Виробництво: кроки, якими менеджер доводить замовлення до кінця. */
   toProduction: string;
@@ -228,6 +231,8 @@ export const MANAGER_COPY = {
     quoteOpen: "Вказати суму",
     quoteHint: "Порожнє поле не міняє того, що вже збережено. Клієнт побачить суму одразу.",
     quoteSave: "Зберегти",
+    closedDelivered: "Виконано",
+    closedCancelled: "Скасовано",
 
     toProduction: "У виробництво",
     productionDone: "Виробництво завершено",
@@ -371,6 +376,8 @@ export const MANAGER_COPY = {
     quoteOpen: "Set the amount",
     quoteHint: "An empty field keeps what is already saved. The customer sees the amount right away.",
     quoteSave: "Save",
+    closedDelivered: "Completed",
+    closedCancelled: "Cancelled",
 
     toProduction: "Send to production",
     productionDone: "Production finished",

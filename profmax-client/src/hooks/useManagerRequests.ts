@@ -106,7 +106,10 @@ function useRequests(endpoint: string, keep: (row: ManagerRequest) => boolean): 
     ])
       .then(([rows, staff]) => {
         const list = Array.isArray(rows) ? rows : [];
-        setRequests(list.filter(keep));
+        // Закриті — в кінець. Сервер сортує за датою, і видане вчора
+        // замовлення опинялося ПЕРШИМ на головній: менеджер бачив
+        // роботу, якої вже немає, замість тієї, що чекає.
+        setRequests(list.filter(keep).sort(closedLast));
         setWorkers(
           (Array.isArray(staff) ? staff : []).filter(
             (person) => person.role === 'measurer_installer' && person.is_active,
@@ -131,6 +134,14 @@ function useRequests(endpoint: string, keep: (row: ManagerRequest) => boolean): 
 // Обидва предикати оголошені ЗА МЕЖАМИ хуків. Новий обʼєкт функції на
 // кожному рендері міняв би залежність useCallback, і список
 // перезавантажувався б нескінченно.
+
+// Закриті замовлення внизу списку, всередині груп порядок сервера.
+const isClosed = (row: ManagerRequest) =>
+  row.status === 'delivered' || row.status === 'cancelled';
+
+const closedLast = (a: ManagerRequest, b: ManagerRequest) =>
+  Number(isClosed(a)) - Number(isClosed(b));
+
 const hasAddress = (row: ManagerRequest) => Boolean(row.address);
 const keepAll = () => true;
 

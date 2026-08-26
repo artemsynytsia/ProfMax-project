@@ -126,6 +126,16 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
 
   const name = request.customer_name ?? copy.requestsNoName;
   const confirmed = request.status !== "new";
+  /**
+   * Замовлення закрите: видане клієнту або скасоване.
+   *
+   * Доти панель цього не показувала ніяк. Видана заявка лишалася
+   * першою в списку з повним набором дій — «Додати товар», «Вказати
+   * суму», вибір майстра, — тобто виглядала як робота, яку ще треба
+   * зробити. Саме звідси й бралося відчуття, що замовлення не
+   * завершуються.
+   */
+  const closed = request.status === "delivered" || request.status === "cancelled";
   const hasPoint = request.lat != null && request.lng != null;
 
   /** Той самий формат, що й на сторінці замовлень клієнта. */
@@ -322,6 +332,13 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
       <header className={styles.head}>
         {avatar(request.customer_avatar, name)}
         <h3 className={styles.name}>{name}</h3>
+        {/* Позначка замість зниклих дій: картка без жодної кнопки
+            інакше читалася б як зламана, а не як закрита. */}
+        {closed && (
+          <span className={styles.closedBadge}>
+            {request.status === "cancelled" ? copy.closedCancelled : copy.closedDelivered}
+          </span>
+        )}
 
         {request.customer_phone && (
           <a className={styles.phone} href={`tel:${request.customer_phone.replace(/\s/g, "")}`}>
@@ -500,8 +517,9 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                   дій: вона про це число, і поруч із ним зрозуміло, що
                   саме вона змінить. Обробник спільний із майстром —
                   routes/quote.js, і він уже сповіщає клієнта. */}
-              <button
-                ref={quoteRef}
+              {!closed && (
+                <button
+                  ref={quoteRef}
                 type="button"
                 className={styles.quoteBtn}
                 disabled={busy}
@@ -511,6 +529,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                 <EditIcon className={styles.quoteBtnIcon} aria-hidden="true" />
                 {copy.quoteOpen}
               </button>
+              )}
             </div>
           )}
 
@@ -538,6 +557,11 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                 {copy.actionWrite}
               </button>
             </div>
+          ) : closed ? (
+            // Закрите замовлення не редагують: воно вже поїхало до
+            // клієнта або скасоване. Дії тут обіцяли б те, чого система
+            // більше не робить, — а позначка в шапці вже все сказала.
+            null
           ) : (
             <>
               <p className={styles.confirmed}>{copy.actionConfirmed}</p>

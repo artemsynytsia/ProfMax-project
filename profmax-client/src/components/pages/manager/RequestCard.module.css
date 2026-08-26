@@ -793,3 +793,23 @@
   flex-shrink: 0;
   margin-right: 8px;
 }
+
+/* ── Закрите замовлення ──
+   Позначка стоїть у шапці, на місці зниклих дій: картка без жодної
+   кнопки інакше читалася б як зламана, а не як завершена. */
+.closedBadge {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(124, 166, 132, 0.18);
+  color: #3b4a3f;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+:global(:root[data-theme='dark']) .closedBadge {
+  color: #7ca684;
+}
