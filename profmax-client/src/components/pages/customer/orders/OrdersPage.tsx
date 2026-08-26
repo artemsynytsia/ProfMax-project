@@ -9,6 +9,7 @@ import HandymanCharacter from '../../../animations/Handymancharacter';
 import MeasurementModal from '../measurement/MeasurementModal';
 import StageTimeline from '../../../shared/StageTimeline';
 import ListOrder from '../../../../assets/icons/list-orders.svg?react';
+import ApprovedIcon from '../../../../assets/icons/approved.svg?react';
 import MeasurementIcon from '../../../../assets/icons/measurment.svg?react';
 import AddIcon from '../../../../assets/icons/add.svg?react';
 import DeleteIcon from '../../../../assets/icons/delete.svg?react';
@@ -333,7 +334,23 @@ export default function OrdersPage() {
                   Замір пропускаємо для тих, хто назвав розміри сам: у
                   такої заявки візиту з рулеткою не буде взагалі, і
                   вічно відкритий етап читався б як забутий крок. */}
-              {request && (
+              {/* Закрите замовлення таймлайну більше не потребує: усі
+                  шість крапок зелені, і читати їх нема навіщо. Замість
+                  них — пряма відповідь на питання, з яким людина сюди
+                  заходить. Доти замовлення не завершувалося ВЗАГАЛІ:
+                  таймлайн упирався в останню крапку й лишався таким
+                  назавжди. */}
+              {order.status === 'delivered' && (
+                <div className={styles.doneBanner}>
+                  <ApprovedIcon className={styles.doneIcon} aria-hidden="true" />
+                  <div>
+                    <p className={styles.doneTitle}>{copy.doneTitle}</p>
+                    <p className={styles.doneText}>{copy.doneText}</p>
+                  </div>
+                </div>
+              )}
+
+              {request && order.status !== 'delivered' && (
                 <StageTimeline
                   label={copy.stagesLabel}
                   stages={[

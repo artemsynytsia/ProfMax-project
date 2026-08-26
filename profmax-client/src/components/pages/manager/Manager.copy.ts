@@ -68,6 +68,9 @@ export interface ManagerCopy {
   quoteGoods: string;
   quoteService: string;
   quoteEmpty: string;
+  quoteOpen: string;
+  quoteHint: string;
+  quoteSave: string;
 
   /** Виробництво: кроки, якими менеджер доводить замовлення до кінця. */
   toProduction: string;
@@ -222,6 +225,9 @@ export const MANAGER_COPY = {
     quoteGoods: "Вироби",
     quoteService: "Монтаж",
     quoteEmpty: "Суму ще не названо",
+    quoteOpen: "Вказати суму",
+    quoteHint: "Порожнє поле не міняє того, що вже збережено. Клієнт побачить суму одразу.",
+    quoteSave: "Зберегти",
 
     toProduction: "У виробництво",
     productionDone: "Виробництво завершено",
@@ -362,6 +368,9 @@ export const MANAGER_COPY = {
     quoteGoods: "Products",
     quoteService: "Installation",
     quoteEmpty: "No amount named yet",
+    quoteOpen: "Set the amount",
+    quoteHint: "An empty field keeps what is already saved. The customer sees the amount right away.",
+    quoteSave: "Save",
 
     toProduction: "Send to production",
     productionDone: "Production finished",

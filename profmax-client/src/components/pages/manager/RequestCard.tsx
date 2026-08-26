@@ -22,6 +22,7 @@ import ChevronIcon from "../../../assets/icons/chevron.svg?react";
 import SizeIcon from "../../../assets/icons/measurment.svg?react";
 import EditIcon from "../../../assets/icons/edit.svg?react";
 import AddIcon from "../../../assets/icons/add.svg?react";
+import ApprovedIcon from "../../../assets/icons/approved.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import ReloadIcon from "../../../assets/icons/reload.svg?react";
 
@@ -95,6 +96,19 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   const [timePos, setTimePos] = useState<PopoverPos | null>(null);
   const timeRef = useRef<HTMLButtonElement>(null);
   const [timeValue, setTimeValue] = useState("");
+
+  // ── Сума прорахунку ──
+  //
+  // Обробник спільний із майстром (routes/quote.js), і менеджер має ту
+  // саму потребу: суму часто називають у розмові, а не на місці. Доти
+  // вписати її з панелі не було чим — лишалося просити майстра.
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quotePos, setQuotePos] = useState<PopoverPos | null>(null);
+  const quoteRef = useRef<HTMLButtonElement>(null);
+  // Поля відкриваються заповненими: суму частіше уточнюють, ніж вводять
+  // уперше, і починати щоразу з порожнього означало б набирати її знову.
+  const [goods, setGoods] = useState(request.quoted_goods?.toString() ?? "");
+  const [service, setService] = useState(request.quoted_service?.toString() ?? "");
 
   const navigate = useNavigate();
 
@@ -189,6 +203,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   const placePay = positionFor(payRef, setPayPos, 260);
   const placeTime = positionFor(timeRef, setTimePos, 300);
   const placeItems = positionFor(itemsRef, setItemsPos, 340);
+  const placeQuote = positionFor(quoteRef, setQuotePos, 300);
 
   useEffect(() => {
     if (!payOpen) return;
@@ -245,6 +260,30 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
       document.removeEventListener("pointerdown", close);
     };
   }, [timeOpen]);
+
+  useEffect(() => {
+    if (!quoteOpen) return;
+    placeQuote();
+    // Другий замір після відмальовки: перший робиться до того, як попап
+    // потрапив у дерево, і кнопка ще може стояти не там, де стане.
+    const settle = requestAnimationFrame(placeQuote);
+    const close = (event: PointerEvent) => {
+      // Клік ВСЕРЕДИНІ попапа не закриває його: інакше торкнутися поля
+      // суми було б неможливо — воно зникало б під пальцем.
+      const insideTrigger = quoteRef.current?.contains(event.target as Node);
+      const insidePopover = (event.target as HTMLElement)?.closest?.("[data-quote-popover]");
+      if (!insideTrigger && !insidePopover) setQuoteOpen(false);
+    };
+    window.addEventListener("resize", placeQuote);
+    window.addEventListener("scroll", placeQuote, true);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      window.removeEventListener("resize", placeQuote);
+      window.removeEventListener("scroll", placeQuote, true);
+      document.removeEventListener("pointerdown", close);
+      cancelAnimationFrame(settle);
+    };
+  }, [quoteOpen]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -456,6 +495,22 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                   </p>
                 </>
               )}
+
+              {/* Кнопка стоїть під самою сумою, а не в загальному ряду
+                  дій: вона про це число, і поруч із ним зрозуміло, що
+                  саме вона змінить. Обробник спільний із майстром —
+                  routes/quote.js, і він уже сповіщає клієнта. */}
+              <button
+                ref={quoteRef}
+                type="button"
+                className={styles.quoteBtn}
+                disabled={busy}
+                aria-expanded={quoteOpen}
+                onClick={() => setQuoteOpen((open) => !open)}
+              >
+                <EditIcon className={styles.quoteBtnIcon} aria-hidden="true" />
+                {copy.quoteOpen}
+              </button>
             </div>
           )}
 
@@ -765,6 +820,67 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
               }}
             >
               {copy.timeSave}
+            </button>
+          </div>,
+          document.body,
+        )}
+
+      {/* Попап суми. Той самий портал і ті самі координати, що в решти
+          попапів картки: чотири різні механіки в одному місці читалися б
+          як чотири різні застосунки. */}
+      {quoteOpen &&
+        quotePos &&
+        createPortal(
+          <div
+            className={styles.picker}
+            data-quote-popover
+            style={quotePos}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <p className={styles.pickerTitle}>{copy.quoteTitle}</p>
+
+            <label className={styles.quoteField}>
+              <span className={styles.quoteLabel}>{copy.quoteGoods}</span>
+              <input
+                className={styles.timeInput}
+                // inputMode, а не type="number": лічильник зі стрілками в
+                // полі суми нікому не потрібен, а цифрову клавіатуру на
+                // телефоні дає й так.
+                inputMode="decimal"
+                value={goods}
+                onChange={(event) => setGoods(event.target.value)}
+              />
+            </label>
+
+            <label className={styles.quoteField}>
+              <span className={styles.quoteLabel}>{copy.quoteService}</span>
+              <input
+                className={styles.timeInput}
+                inputMode="decimal"
+                value={service}
+                onChange={(event) => setService(event.target.value)}
+              />
+            </label>
+
+            <p className={styles.pickerHint}>{copy.quoteHint}</p>
+
+            <button
+              type="button"
+              className={styles.pickBtn}
+              disabled={busy || (!goods.trim() && !service.trim())}
+              onClick={() => {
+                setQuoteOpen(false);
+                // Порожнє поле НЕ надсилаємо: на сервері це означає
+                // «не міняти», а не нуль. Інакше менеджер, уточнивши
+                // лише монтаж, обнуляв би товар.
+                onAction(request.id, "quote", {
+                  goods: goods.trim() || undefined,
+                  service: service.trim() || undefined,
+                });
+              }}
+            >
+              <ApprovedIcon className={styles.pickBtnIcon} aria-hidden="true" />
+              {copy.quoteSave}
             </button>
           </div>,
           document.body,

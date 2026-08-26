@@ -378,7 +378,11 @@
   border-radius: 16px;
   box-shadow: 0 10px 28px rgba(26, 18, 8, 0.16);
   animation: pickerPop 0.18s ease;
-  overflow: hidden;
+  /* auto, а не hidden: попап суми вищий за решту, і на невисокому
+     екрані його нижній край із кнопкою «Зберегти» просто зрізало.
+     Список усередині має власний скрол, тож тут це страховка для
+     самого попапа. */
+  overflow-y: auto;
 }
 
 :global(:root[data-theme='dark']) .picker {
@@ -726,4 +730,66 @@
 
 .itemSearchInput::-webkit-search-cancel-button {
   display: none;
+}
+
+/* ── Сума прорахунку ──
+   Кнопка стоїть під самим числом, а не в загальному ряду дій: вона про
+   цю суму, і поруч із нею зрозуміло, що саме вона змінить. */
+.quoteBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.quoteBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quoteBtn:hover:not(:disabled) {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+}
+
+.quoteBtnIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* Поля суми в попапі. Проміжок між ними більший за проміжок усередині
+   пари «підпис + поле»: без цього два поля читалися як одне на чотири
+   рядки, і людина промахувалася повз потрібне. */
+.quoteField {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.quoteLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Значок у кнопці збереження: сам напис «Зберегти» нічим не
+   відрізняється від решти кнопок попапа, а ця — завершальна. */
+.pickBtnIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-right: 8px;
 }

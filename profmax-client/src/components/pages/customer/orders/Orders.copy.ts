@@ -48,6 +48,9 @@ export interface OrdersCopy {
   stageProduction: string;
   stageInstall: string;
   stageDone: string;
+  /** Замовлення закрите — плашка замість таймлайну. */
+  doneTitle: string;
+  doneText: string;
   address: string;
   scheduled: string;
   scheduledUnknown: string;
@@ -99,6 +102,8 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
     stageProduction: 'Виробництво',
     stageInstall: 'Монтаж',
     stageDone: 'Готово',
+    doneTitle: 'Замовлення виконано',
+    doneText: 'Дякуємо, що обрали ProfMax. Якщо щось піде не так — напишіть нам у чат.',
     address: 'Адреса',
     scheduled: 'Час візиту',
     scheduledUnknown: 'узгоджуємо',
@@ -158,6 +163,8 @@ export const ORDERS_COPY: Record<Language, OrdersCopy> = {
     stageProduction: 'Production',
     stageInstall: 'Installation',
     stageDone: 'Ready',
+    doneTitle: 'Order complete',
+    doneText: 'Thank you for choosing ProfMax. If anything goes wrong, write to us in the chat.',
     address: 'Address',
     scheduled: 'Visit time',
     scheduledUnknown: 'to be agreed',

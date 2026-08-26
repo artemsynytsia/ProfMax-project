@@ -611,3 +611,39 @@
   font-size: 14px;
   color: var(--muted);
 }
+
+/* ── Замовлення закрите ──
+   Плашка стоїть замість таймлайну, а не поруч: шість зелених крапок
+   нічого не додають до слова «виконано», а місце займають. */
+.doneBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(124, 166, 132, 0.14);
+}
+
+.doneIcon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.doneTitle {
+  margin: 0 0 4px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.doneText {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
