@@ -5,16 +5,14 @@ import DeleteIcon from "../../../../assets/icons/delete.svg?react";
 import CancelIcon from "../../../../assets/icons/cancel.svg?react";
 import BackIcon from "../../../../assets/icons/back.svg?react";
 import styles from "./ChatPage.module.css";
-import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
-import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react";
 import ManagerIcon from "../../../../assets/icons/manager.svg?react";
 import ManagerActiveIcon from '../../../../assets/icons/manager-active.svg?react'
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
 import WorkerActiveIcon from '../../../../assets/icons/worker-active.svg?react'
 import SendIcon from "../../../../assets/icons/send.svg?react";
+import ProfileIcon from "../../../../assets/icons/profile.svg?react";
 import { useUser } from "../../../../hooks/useUser";
-import { useTheme } from "../../../../hooks/useTheme";
 import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
 import { ChatMessagesSkeleton } from "../../../shared/Skeletons";
@@ -31,6 +29,10 @@ interface ChatThread {
   employee_id: number | null;
   customer_name?: string | null;
   customer_phone?: string | null;
+  customer_avatar?: string | null;
+  /** Ім'я майстра — для внутрішніх розмов, де клієнта немає. */
+  worker_name?: string | null;
+  worker_avatar?: string | null;
   last_message?: string | null;
   last_message_at?: string | null;
   /** Хто написав останнім. Якщо клієнт — черга менеджера. */
@@ -43,7 +45,6 @@ type Section = "manager" | "worker";
 
 export default function ChatPage() {
   const { user } = useUser();
-  const theme = useTheme();
   const { onMessage, onMessageUpdated, onMessageDeleted, markThreadRead } = useChatSocket();
 
   // Менеджер бачить усі розмови — сервер віддає їх без фільтра за роллю
@@ -141,6 +142,24 @@ export default function ChatPage() {
 
   const isManager = user?.role === "MANAGER";
   const isWorker = user?.role === "WORKER";
+
+  /**
+   * Як підписати розмову.
+   *
+   * Порядок не випадковий: у клієнтської є ім'я клієнта, у внутрішньої —
+   * ім'я майстра, і лише коли немає ні того, ні того, лишається номер
+   * рядка. Доти внутрішні треди підписувалися саме номером, і менеджер
+   * бачив «Розмова #12» замість людини, з якою говорить.
+   */
+  const threadTitle = (thread: ChatThread) =>
+    thread.customer_name?.trim() ||
+    thread.worker_name?.trim() ||
+    thread.customer_phone ||
+    `Розмова #${thread.id}`;
+
+  /** Обличчя розмови; null — намалюємо заглушку. */
+  const threadAvatar = (thread: ChatThread) =>
+    thread.customer_avatar || thread.worker_avatar || null;
 
   // У менеджера вкладки означають інше: не «з ким я говорю», а «чиї
   // розмови показати». Сам співрозмовник обирається зі списку нижче.
@@ -430,7 +449,9 @@ export default function ChatPage() {
   const composerHint = (() => {
     if (editingId !== null) return "Змініть повідомлення";
     if (isManager) {
-      const who = activeThread?.customer_name?.trim();
+      // Через спільний помічник: у внутрішній розмові співрозмовник —
+      // майстер, і поле вводу має називати саме його.
+      const who = activeThread ? threadTitle(activeThread) : null;
       return who ? `Відповісти: ${who}` : "Відповісти клієнту";
     }
     if (isWorker) {
@@ -466,20 +487,39 @@ export default function ChatPage() {
                 className={styles.threadItem}
                 onClick={() => setSelectedThreadId(t.id)}
               >
-                <span className={styles.threadName}>
-                  {t.customer_name?.trim() || t.customer_phone || `Розмова #${t.id}`}
-                </span>
-                {/* Останнє повідомлення світиться, коли воно ВІД
-                    КЛІЄНТА: тоді черга відповідати за менеджером, і
-                    саме такі розмови треба знаходити в списку
-                    поглядом. Якщо останнім писав сам менеджер —
-                    підсвічувати нічого, він уже відповів. */}
-                <span
-                  className={`${styles.threadLast} ${
-                    t.last_sender_role === 'customer' ? styles.threadLastNew : ''
-                  }`}
-                >
-                  {t.last_message?.trim() || 'Вкладення'}
+                {/* Обличчя розмови. Той самий прийом, що в картці
+                    заявки: своя аватарка, а без неї — загальний значок.
+                    Рядок без обличчя відрізняється від сусіднього лише
+                    написом, і потрібну розмову доводилося читати. */}
+                {threadAvatar(t) ? (
+                  <img
+                    className={styles.threadAvatar}
+                    src={`${API_BASE}${threadAvatar(t)}`}
+                    alt=""
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className={styles.threadAvatar} aria-hidden="true">
+                    <ProfileIcon className={styles.threadAvatarIcon} />
+                  </span>
+                )}
+
+                <span className={styles.threadText}>
+                  <span className={styles.threadName}>
+                    {threadTitle(t)}
+                  </span>
+                  {/* Останнє повідомлення світиться, коли воно ВІД
+                      КЛІЄНТА: тоді черга відповідати за менеджером, і
+                      саме такі розмови треба знаходити в списку
+                      поглядом. Якщо останнім писав сам менеджер —
+                      підсвічувати нічого, він уже відповів. */}
+                  <span
+                    className={`${styles.threadLast} ${
+                      t.last_sender_role === 'customer' ? styles.threadLastNew : ''
+                    }`}
+                  >
+                    {t.last_message?.trim() || 'Вкладення'}
+                  </span>
                 </span>
               </button>
             </li>
@@ -646,17 +686,12 @@ if (!list.length) {
     <div className={styles.chatPage}>
       
 
-      {/* Лого стоїть у одному рядку з вкладками, а не окремою шапкою:
-          персонаж звідси прибраний, і кожен вивільнений піксель висоти
-          дістається самій розмові — заради неї сюди й заходять.
-          Розмов завжди рівно дві, тому вони вкладками, а не списком. */}
+      {/* Вкладки НАКЛАДАЮТЬСЯ на стрічку, а не стоять окремим рядом над
+          нею. Разом із лого цей ряд забирав до чверті висоти екрана — на
+          комп'ютері розмова стискалася в смужку. Саме лого тут і зовсім
+          зайве: людина вже в застосунку, і нагадувати їй про це коштом
+          повідомлень нема сенсу. */}
       <nav className={styles.tabs} aria-label="Розмови">
-        {theme === "dark" ? (
-          <LogoDarkIcon className={styles.logo} />
-        ) : (
-          <LogoLightIcon className={styles.logo} />
-        )}
-
         <div className={styles.tabsGroup}>
        <button
   type="button"

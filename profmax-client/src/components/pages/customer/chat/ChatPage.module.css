@@ -100,13 +100,29 @@
 .tabs {
   display: flex;
   align-items: center;
-  /* Лого зліва, вкладки притиснуті вправо — між ними живий проміжок,
-     який і робить це одним рядком, а не двома блоками поспіль */
-  justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 16px;
- 
-  flex-shrink: 0;
+  justify-content: center;
+  gap: 8px;
+
+  /* Поверх стрічки, а не над нею. Разом із лого цей ряд з'їдав до
+     чверті висоти екрана, і на комп'ютері розмова лишалася смужкою.
+     Тепер повідомлення прокручуються ПІД вкладками. */
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+
+  padding: 6px;
+  border-radius: 999px;
+  /* Напівпрозоро з розмиттям: під вкладками має вгадуватися розмова,
+     інакше це та сама суцільна смуга, лише в іншому місці. */
+  background: rgba(249, 247, 244, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+:global(:root[data-theme='dark']) .tabs {
+  background: rgba(24, 25, 26, 0.72);
 }
 
 .tabsGroup {
@@ -217,7 +233,9 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 4px 0;
+  /* Верхній відступ — рівно під накладні вкладки: без нього перше
+     повідомлення ховалося б за ними. */
+  padding: 64px 0 4px;
 }
 
 /* Притискаємо стрічку до низу через auto-відступ, а не через
@@ -632,7 +650,10 @@
   background: transparent;
   outline: none;
   font-family: "DM Sans", sans-serif;
-  font-size: 15px;
+  /* Рівно 16px, і жодного пікселя менше: мобільний Safari сам наближає
+     сторінку, щойно фокус потрапляє в дрібніше поле, — після відповіді
+     в чаті екран лишався збільшеним. */
+  font-size: 16px;
   color: var(--text);
 }
 
@@ -844,4 +865,38 @@
   width: 15px;
   height: 15px;
   flex-shrink: 0;
+}
+
+
+/* ── Обличчя розмови ──
+   Та сама заглушка, що в картці заявки: коло з загальним значком, коли
+   своєї аватарки немає. Без обличчя рядки списку відрізняються лише
+   написом, і потрібну розмову доводиться читати, а не впізнавати. */
+.threadAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  object-fit: cover;
+  color: var(--muted);
+}
+
+.threadAvatarIcon {
+  width: 20px;
+  height: 20px;
+}
+
+
+/* Текстова колонка рядка розмови — праворуч від обличчя. */
+.threadText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
 }

@@ -87,11 +87,21 @@ router.get('/threads', auth, async (req, res, next) => {
          -- routes/manager.js, там її описано докладніше.
          NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone AS customer_phone,
+         -- Аватарки обох боків. Рядок без обличчя відрізняється від
+         -- сусіднього лише написом, і потрібну розмову доводиться
+         -- ЧИТАТИ, а не впізнавати поглядом.
+         c.avatar_url AS customer_avatar,
+         -- Ім'я МАЙСТРА для внутрішніх розмов. Без нього тред без
+         -- клієнта підписувався «Розмова #12» — менеджер бачив номер
+         -- рядка замість людини, з якою говорить.
+         e.full_name  AS worker_name,
+         e.avatar_url AS worker_avatar,
          lm.message      AS last_message,
          lm.created_at   AS last_message_at,
          lm.sender_role  AS last_sender_role
        FROM chat_threads t
        LEFT JOIN customer c ON c.id = t.customer_id
+       LEFT JOIN employee e ON e.id = t.employee_id
        LEFT JOIN LATERAL (
          SELECT message, created_at, sender_role
          FROM chat_message
