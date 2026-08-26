@@ -219,6 +219,7 @@ router.put('/orders/:id/status', async (req, res, next) => {
     const EVENT_BY_STATUS = {
       in_production: EVENT.PRODUCTION_STARTED,
       ready: EVENT.PRODUCTION_DONE,
+      delivered: EVENT.DELIVERED,
       cancelled: EVENT.CANCELLED,
     };
     if (EVENT_BY_STATUS[status]) {
