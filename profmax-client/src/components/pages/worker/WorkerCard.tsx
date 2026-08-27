@@ -212,7 +212,7 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
         </p>
 
         <p className={card.line}>
-          <MarkerIcon className={card.lineIcon} aria-hidden="true" />
+          <MarkerIcon className={`${card.lineIcon} ${card.lineIconMarker}`} aria-hidden="true" />
           <span>{request.address}</span>
         </p>
 

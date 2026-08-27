@@ -395,7 +395,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           <StageTimeline label={copy.stagesLabel} stages={managerStages(request, copy)} />
 
           <p className={styles.line}>
-            <MarkerIcon className={styles.lineIcon} aria-hidden="true" />
+            <MarkerIcon className={`${styles.lineIcon} ${styles.lineIconMarker}`} aria-hidden="true" />
             <span>{request.address}</span>
           </p>
 
