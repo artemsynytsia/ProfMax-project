@@ -8,6 +8,7 @@ import { useTheme } from "../../../hooks/useTheme";
 import { ErrorBoundary } from "../../shared/ErrorBoundary";
 import { OrderMap } from "../../map-google-api/mapSection";
 import StageTimeline from "../../shared/StageTimeline";
+import { managerStages } from "../../shared/timelines";
 import type { ManagerCopy } from "./Manager.copy";
 import type { ManagerRequest, ManagerWorker } from "../../../hooks/useManagerRequests";
 
@@ -388,21 +389,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           {/* Етапи над фактами: спершу «де ми зараз», потім подробиці.
               Кожен етап — питання до полів самої заявки, окремого
               журналу подій у системі немає. */}
-          <StageTimeline padding-top={20}
-            label={copy.stagesLabel}
-            stages={[
-              // Заявка існує — інакше картки на екрані не було б.
-              { label: copy.stageCreated, done: true },
-              { label: copy.stageConfirmed, done: request.status !== "new" },
-              { label: copy.stageWorker, done: Boolean(request.worker_name) },
-              { label: copy.stageScheduled, done: Boolean(request.scheduled_at) },
-              { label: copy.stageDone, done: request.measurement_status === "completed" },
-              // Прорахунок — те, що чекає на менеджера після закритого
-              // заміру: поки суми немає, замовлення нікуди не рухається,
-              // а таймлайн доти про це мовчав.
-              { label: copy.stageQuote, done: request.quoted_goods !== null },
-            ]}
-          />
+          <StageTimeline label={copy.stagesLabel} stages={managerStages(request, copy)} />
 
           <p className={styles.line}>
             <MarkerIcon className={styles.lineIcon} aria-hidden="true" />

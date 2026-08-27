@@ -40,49 +40,51 @@ const ALLOWED = new Set([
 // спільної.
 router.get('/orders', async (req, res, next) => {
   try {
+    // ДВА РЯДКИ НА ЗАМОВЛЕННЯ, а не один.
+    //
+    // Доти тут стояв COALESCE(mr.*, ir.*) — і це працювало рівно доти,
+    // доки в замовлення існувала ОДНА заявка з двох. Тепер після
+    // виробництва з'являється монтаж поруч із уже виконаним заміром,
+    // і той самий COALESCE віддавав би статус ЗАМІРУ під позначкою
+    // монтажу: майстер бачив би новий виїзд одразу «виконаним» і
+    // ніколи б на нього не поїхав.
+    //
+    // UNION ALL: кожен виїзд — власний рядок із власним часом,
+    // статусом і власним id заявки. Замовлення в них спільне, і саме
+    // його id іде в дії — сервер розрізняє замір і монтаж за kind.
     const { rows } = await pool.query(
-      `SELECT
-         o.id,
-         o.status,
-         o.total_amount,
-         o.quoted_goods,
-         o.quoted_service,
-         o.created_at,
-         o.customer_id,
-         -- CONCAT_WS, а не «||»: у гостя прізвища немає ніколи, і «||»
-         -- зʼїдав би підпис цілком. Та сама пастка вже ловилася в
-         -- замовленнях і в списку розмов.
-         NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
-         c.phone      AS customer_phone,
-         c.avatar_url AS customer_avatar,
-         o.employee_id,
-         e.full_name  AS worker_name,
-         -- Заявка буває або на замір, або на монтаж — COALESCE зводить
-         -- дві групи полів в одну, як це вже робить сторінка клієнта.
-         COALESCE(mr.address, ir.address)           AS address,
-         COALESCE(mr.lat, ir.lat)                   AS lat,
-         COALESCE(mr.lng, ir.lng)                   AS lng,
-         COALESCE(mr.scheduled_at, ir.scheduled_at) AS scheduled_at,
-         COALESCE(mr.status, ir.status)             AS measurement_status,
-         COALESCE(mr.extra_notes, ir.extra_notes)   AS extra_notes,
-         ir.width_mm,
-         ir.height_mm,
-         -- Чи це монтаж. Майстру важливо: на замір він їде з рулеткою,
-         -- на монтаж — з готовим виробом.
-         (ir.id IS NOT NULL) AS is_installation,
-         pay.payment_system,
-         pay.status AS payment_status
-       FROM "order" o
-       JOIN customer c                    ON c.id = o.customer_id
-       LEFT JOIN employee e               ON e.id = o.employee_id
-       LEFT JOIN measurement_request mr   ON mr.order_id = o.id
-       LEFT JOIN installation_request ir  ON ir.order_id = o.id
-       LEFT JOIN payment pay              ON pay.order_id = o.id
-       WHERE o.employee_id = $1
-         -- Скасовані в роботі не потрібні: майстер дивиться сюди, щоб
-         -- зрозуміти, куди їхати сьогодні.
-         AND o.status <> 'cancelled'
-       ORDER BY COALESCE(mr.scheduled_at, ir.scheduled_at) NULLS LAST, o.created_at DESC`,
+      `WITH base AS (
+         SELECT o.id, o.status, o.total_amount, o.quoted_goods, o.quoted_service,
+                o.created_at, o.customer_id, o.employee_id,
+                NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
+                c.phone AS customer_phone, c.avatar_url AS customer_avatar,
+                e.full_name AS worker_name,
+                pay.payment_system, pay.status AS payment_status
+           FROM "order" o
+           JOIN customer c      ON c.id = o.customer_id
+           LEFT JOIN employee e ON e.id = o.employee_id
+           LEFT JOIN payment pay ON pay.order_id = o.id
+          WHERE o.employee_id = $1
+            -- Скасовані в роботі не потрібні: майстер дивиться сюди,
+            -- щоб зрозуміти, куди їхати сьогодні.
+            AND o.status <> 'cancelled'
+       )
+       SELECT b.*, mr.id AS visit_id, mr.address, mr.lat, mr.lng,
+              mr.scheduled_at, mr.status AS measurement_status,
+              mr.extra_notes,
+              NULL::int AS width_mm, NULL::int AS height_mm,
+              FALSE AS is_installation
+         FROM base b
+         JOIN measurement_request mr ON mr.order_id = b.id
+       UNION ALL
+       SELECT b.*, ir.id AS visit_id, ir.address, ir.lat, ir.lng,
+              ir.scheduled_at, ir.status AS measurement_status,
+              ir.extra_notes,
+              ir.width_mm, ir.height_mm,
+              TRUE AS is_installation
+         FROM base b
+         JOIN installation_request ir ON ir.order_id = b.id
+       ORDER BY scheduled_at NULLS LAST, created_at DESC`,
       [req.user.id],
     );
 

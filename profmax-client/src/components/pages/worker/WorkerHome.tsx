@@ -174,7 +174,7 @@ export default function WorkerHome() {
         loadingLabel={copy.requestsLoading}
         failedLabel={copy.requestsFailed}
         actionError={actionError ? copy.actionFailed : null}
-        getKey={(r) => r.id}
+        getKey={(r) => `${r.is_installation ? "i" : "m"}-${r.visit_id}`}
         renderRow={row}
         renderCard={card}
       />
@@ -193,7 +193,7 @@ export default function WorkerHome() {
         loadingLabel={copy.requestsLoading}
         failedLabel={copy.requestsFailed}
         actionError={actionError ? copy.actionFailed : null}
-        getKey={(r) => r.id}
+        getKey={(r) => `${r.is_installation ? "i" : "m"}-${r.visit_id}`}
         renderRow={row}
         renderCard={card}
       />

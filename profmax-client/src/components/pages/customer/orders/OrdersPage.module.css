@@ -647,3 +647,37 @@
   line-height: 1.45;
   color: var(--muted);
 }
+
+/* ── Ціна після заміру ──
+   Порядок рядків: вироби → монтаж → разом. Підсумок найнижче, бо саме
+   він відповідає на питання «скільки платити»: доти першим стояло
+   «Разом», яке насправді дорівнювало лише вартості виробів, а монтаж
+   дописувався під ним і в підсумок не входив. */
+.priceBlock {
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.priceRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 8px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.priceTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  color: var(--text);
+}

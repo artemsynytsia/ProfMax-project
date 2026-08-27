@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import styles from "./WorkerHome.module.css";
 import card from "../manager/RequestCard.module.css";
 import StageTimeline from "../../shared/StageTimeline";
+import { workerStages } from "../../shared/timelines";
 import { ErrorBoundary } from "../../shared/ErrorBoundary";
 import { OrderMap } from "../../map-google-api/mapSection";
 import { useTheme } from "../../../hooks/useTheme";
@@ -193,23 +194,11 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
             нього є САМЕ тому, що заявку підтвердили й призначили на
             нього, тобто два з п'яти етапів були закриті завжди. Тут
             перелік про сам виїзд. */}
-        <StageTimeline
-          label={copy.stagesLabel}
-          stages={[
-            { label: copy.stageAssigned, done: true },
-            { label: copy.stageScheduled, done: Boolean(request.scheduled_at) },
-            // «В дорозі» тепер видно з поля, а не лише з журналу подій:
-            // подія виїзду ставить заявці status = 'in_progress'.
-            { label: copy.stageOnWay, done: onWay || finished },
-            { label: copy.stageVisitDone, done: finished },
-            // Сума потрібна лише після заміру: з монтажу майстер
-            // повертається без прорахунку.
-            {
-              label: install ? copy.stageDone : copy.stageQuote,
-              done: install ? finished : request.quoted_goods !== null,
-            },
-          ]}
-        />
+        {/* Перелік етапів — у shared/timelines.tsx, поруч із наборами
+            інших ролей. Доти він складався просто тут, і побачити, чим
+            виїзд майстра відрізняється від дороги клієнта, можна було
+            лише відкривши два файли поруч. */}
+        <StageTimeline label={copy.stagesLabel} stages={workerStages(request, copy)} />
 
         {/* Тип виїзду першим рядком: на замір їдуть із рулеткою, на
             монтаж — із готовим виробом, і сплутати їх дорого. */}
