@@ -140,15 +140,50 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
           })
         : "";
 
-      const text =
-        payload.action === "confirm"
-          ? copy.confirmed
-          : payload.action === "worker"
-            ? copy.workerAssigned
-            : payload.action === "schedule"
-              ? copy.scheduled(when)
-              : copy.paymentChosen;
-      notifyRef.current(text);
+      // Кожна дія має СВІЙ текст, а невідома не має жодного.
+      //
+      // Доти це був ланцюг тернарників, який закінчувався на
+      // copy.paymentChosen — тобто БУДЬ-ЯКА дія поза трьома відомими
+      // оголошувала клієнтові, що йому обрали інший спосіб оплати.
+      // Сервер тим часом слав ще й 'quote' та 'worker-event', тож
+      // натиснувши «Замір виконано» або вписавши суму, майстер
+      // відправляв клієнтові повідомлення про оплату.
+      const text = (() => {
+        switch (payload.action) {
+          case 'confirm':
+            return copy.confirmed;
+          case 'worker':
+            return copy.workerAssigned;
+          case 'schedule':
+            return copy.scheduled(when);
+          case 'payment':
+            return copy.paymentChosen;
+          case 'quote':
+            return copy.quoteReady;
+          case 'worker-event':
+            // Клієнту цікаві саме ці два кроки: коли майстер виїхав і
+            // коли закінчив. Решта подій виїзду — його внутрішня кухня.
+            if (payload.kind === 'measure_on_way' || payload.kind === 'install_on_way') {
+              return copy.workerOnWay;
+            }
+            if (payload.kind === 'measure_done' || payload.kind === 'install_done') {
+              return copy.workerDone;
+            }
+            return null;
+          case 'in_production':
+            return copy.inProduction;
+          case 'ready':
+            return copy.orderReady;
+          case 'delivered':
+            return copy.orderDelivered;
+          default:
+            // Мовчання чесніше за вигаданий текст: список дій росте, і
+            // кожна нова не має видавати себе за оплату.
+            return null;
+        }
+      })();
+
+      if (text) notifyRef.current(text);
       requestHandlersRef.current.forEach((handler) => handler());
     });
 
