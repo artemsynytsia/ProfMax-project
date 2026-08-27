@@ -24,6 +24,9 @@ import SizeIcon from "../../../assets/icons/measurment.svg?react";
 import EditIcon from "../../../assets/icons/edit.svg?react";
 import AddIcon from "../../../assets/icons/add.svg?react";
 import ApprovedIcon from "../../../assets/icons/approved.svg?react";
+// Саме зелений варіант: він самодостатній — обидва кольори задані в
+// самому файлі, тож не зникає ні в світлій темі, ні в темній.
+import ApprovedGreenIcon from "../../../assets/icons/approved-green.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import ReloadIcon from "../../../assets/icons/reload.svg?react";
 
@@ -830,6 +833,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                 });
               }}
             >
+              <ApprovedGreenIcon className={styles.pickBtnIcon} aria-hidden="true" />
               {copy.timeSave}
             </button>
           </div>,
