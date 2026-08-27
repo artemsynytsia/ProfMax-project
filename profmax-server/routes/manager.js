@@ -23,8 +23,9 @@ const auth   = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser } = require('../push');
-const { requestUpdated } = require('../pushPayloads');
+const { requestUpdated, installationCreated } = require('../pushPayloads');
 const { setQuote } = require('./quote');
+const { ensureInstallation } = require('./installation');
 const { EVENT, logEvent, listEvents } = require('./orderEvents');
 
 // Всі ендпоінти в цьому файлі потребують ролі 'manager'
@@ -229,6 +230,37 @@ router.put('/orders/:id/status', async (req, res, next) => {
         actorRole: 'manager',
         actorId: req.user.id,
       });
+    }
+
+    // Виріб готовий — заводимо МОНТАЖ. Це і є момент, коли замовлення
+    // отримує другий виїзд: до цього везти на адресу не було чого.
+    //
+    // Помилка тут НЕ повинна валити відповідь: статус уже змінено й
+    // записано, і повернути 500 через незаведений монтаж означало б
+    // показати менеджеру збій там, де головне спрацювало.
+    if (status === 'ready') {
+      try {
+        const created = await ensureInstallation(pool, rows[0].id);
+        // Сповіщаємо майстра так само, як при призначенні на замір:
+        // сокет тому, хто в застосунку, push тому, хто його закрив.
+        if (created?.employee_id) {
+          const notice = installationCreated({ address: created.address });
+          try {
+            const io = req.app.get('io');
+            if (io) io.to(`user:worker:${created.employee_id}`).emit('request:new', {
+              orderId: rows[0].id,
+              kind: 'installation',
+            });
+          } catch (err) {
+            console.error('❌ Сокет майстрові про монтаж не пішов:', err.message);
+          }
+          sendToUser('worker', created.employee_id, notice).catch((err) =>
+            console.error('❌ Push майстрові про монтаж не пішов:', err.message),
+          );
+        }
+      } catch (err) {
+        console.error('❌ Монтаж не заведено:', err.message);
+      }
     }
 
     // Той самий набір адресатів, що й у решти дій менеджера: тост
@@ -643,11 +675,17 @@ router.patch('/orders/:id/schedule', async (req, res, next) => {
 
     const [measurement, installation] = await Promise.all([
       pool.query(
-        'UPDATE measurement_request SET scheduled_at = $1 WHERE order_id = $2 RETURNING id',
+        // Тільки НЕЗАКРИТА заявка. Доти тут не було цієї умови, бо в
+        // замовлення існувала рівно одна з двох. Тепер після заміру
+        // з'являється ще й монтаж, і без фільтра призначення часу
+        // переписувало б час уже виконаного візиту.
+        `UPDATE measurement_request SET scheduled_at = $1
+          WHERE order_id = $2 AND status <> 'completed' RETURNING id`,
         [when, req.params.id],
       ),
       pool.query(
-        'UPDATE installation_request SET scheduled_at = $1 WHERE order_id = $2 RETURNING id',
+        `UPDATE installation_request SET scheduled_at = $1
+          WHERE order_id = $2 AND status <> 'completed' RETURNING id`,
         [when, req.params.id],
       ),
     ]);

@@ -35,6 +35,8 @@ const EVENT = {
   // Самовивіз — рідкісний, але не виняток: клієнт забирає зі складу, і
   // заявки на монтаж не створюється взагалі.
   PICKUP_CHOSEN: 'pickup_chosen',
+  /** Монтаж заведено автоматично, коли виріб став готовий. */
+  INSTALL_CREATED: 'install_created',
   INSTALL_ON_WAY: 'install_on_way',
   INSTALL_DONE: 'install_done',
 

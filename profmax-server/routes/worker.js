@@ -173,6 +173,31 @@ router.post('/orders/:id/event', async (req, res, next) => {
           WHERE order_id = $1`,
         [order[0].id],
       );
+
+      // Завершений монтаж САМ закриває замовлення.
+      //
+      // Доти його закривав менеджер окремою кнопкою «Видано» — тобто
+      // рукою підтверджував те, що вже сталося й було записано. Зайвий
+      // крок, який до того ж легко забути: виріб у клієнта, майстер
+      // поїхав, а в системі замовлення висить незакритим.
+      //
+      // Кнопка менеджера лишається для САМОВИВОЗУ — там монтажу немає
+      // взагалі, і закрити замовлення нема чому.
+      const { rows: closed } = await pool.query(
+        `UPDATE \"order\" SET status = 'delivered', updated_at = NOW()
+          WHERE id = $1 AND status <> 'delivered'
+      RETURNING id, customer_id`,
+        [order[0].id],
+      );
+
+      if (closed.length) {
+        await logEvent(pool, {
+          orderId: order[0].id,
+          kind: EVENT.DELIVERED,
+          actorRole: 'worker',
+          actorId: req.user.id,
+        });
+      }
     }
 
     // Бачать ОБИДВА: клієнт — бо чекає майстра, менеджер — бо веде
