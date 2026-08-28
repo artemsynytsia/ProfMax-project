@@ -659,7 +659,7 @@ if (!list.length) {
 }
     return (
       <div className={styles.messageList}>
-        {list.map((m) => {
+        {list.map((m, index) => {
           // Правити й видаляти можна лише своє — сервер це теж перевіряє,
           // тут просто не показуємо дій, яких усе одно не дозволять.
           // Порівнюємо з тим, хто ЗАРАЗ увійшов, а не з роллю «customer».
@@ -672,13 +672,29 @@ if (!list.length) {
             m.sender_id === Number(user.id) &&
             m.sender_role === user.role.toLowerCase();
 
+          // ── Серія реплік одного автора ──
+          //
+          // Порівнюємо ПАРУ «id + роль», а не самий id: employee й
+          // customer нумеруються незалежно, тож клієнт 7 і майстер 7 —
+          // різні люди, і за самим числом їхні репліки склеїлися б в
+          // одну серію.
+          const sameAuthor = (other?: ChatMessage) =>
+            !!other && other.sender_id === m.sender_id && other.sender_role === m.sender_role;
+
+          const contAbove = sameAuthor(list[index - 1]);
+          const contBelow = sameAuthor(list[index + 1]);
+
           return (
           <div
             key={m.id}
-            className={`${styles.bubbleRow} ${isMine ? styles.bubbleRowMine : ""}`}
+            className={`${styles.bubbleRow} ${isMine ? styles.bubbleRowMine : ""} ${
+              contAbove ? styles.bubbleRowCont : ""
+            }`}
           >
           <div
             className={`${styles.bubble} ${isMine ? styles.bubbleMine : styles.bubbleTheirs} ${
+              contAbove ? styles.bubbleContAbove : ""
+            } ${contBelow ? styles.bubbleContBelow : ""} ${
               editingId === m.id ? styles.bubbleEditing : ""
             }`}
             onPointerDown={isMine ? () => startLongPress(m.id) : undefined}

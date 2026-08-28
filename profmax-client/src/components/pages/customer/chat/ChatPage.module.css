@@ -592,10 +592,12 @@
   text-align: center;
 }
 
+/* Проміжок задають самі рядки, а не gap: він тут різний. Дві репліки
+   однієї людини поспіль стоять майже впритул, а між різними людьми
+   з'являється повітря — саме воно й читається як «слово перейшло». */
 .messageList {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   /* flex-shrink: 0 — інакше стрічка стискається під контейнер замість
      того, щоб виходити за нього й давати прокрутку */
   flex-shrink: 0;
@@ -608,6 +610,19 @@
   flex-direction: column;
   align-items: flex-start;
   max-width: 72%;
+  /* Між різними авторами — повітря. */
+  margin-top: 12px;
+}
+
+/* Продовження серії того самого автора: майже впритул. Саме цей
+   контраст і робить із набору бульбашок розмову — видно, де людина
+   дописала думку, а де відповіла інша. */
+.bubbleRowCont {
+  margin-top: 3px;
+}
+
+.bubbleRow:first-child {
+  margin-top: 0;
 }
 
 .bubbleRowMine {
@@ -618,7 +633,10 @@
 .bubble {
   max-width: 100%;
   padding: 10px 14px;
-  border-radius: 16px;
+  /* Рівний радіус з усіх боків — базовий стан одинокої репліки.
+     Кути з боку автора «підбираються», коли репліка стоїть у серії:
+     правила нижче. */
+  border-radius: 18px;
   /* Утримання пальцем не має виділяти текст і викликати системне меню
      копіювання — інакше воно перекриє наше */
   user-select: none;
@@ -762,13 +780,36 @@
 .bubbleMine {
   background: var(--accent);
   color: #f9f7f4;
-  border-bottom-right-radius: 4px;
 }
 
 .bubbleTheirs {
   background: var(--surface-muted);
   color: var(--text);
-  border-bottom-left-radius: 4px;
+}
+
+/* ── Серія реплік одного автора ──
+   Кути з боку автора підтискаються, коли поруч по вертикалі стоїть
+   ще одна його репліка: так кілька бульбашок читаються як одна
+   висловлена думка, а не як три окремі повідомлення від трьох людей.
+   Той самий прийом, що в будь-якому месенджері.
+
+   Підтискається САМЕ той бік, з якого людина «говорить»: у своїх це
+   правий край, у чужих — лівий. Протилежний бік лишається круглим
+   завжди, інакше бульбашка перестає бути бульбашкою. */
+.bubbleContAbove.bubbleMine {
+  border-top-right-radius: 6px;
+}
+
+.bubbleContBelow.bubbleMine {
+  border-bottom-right-radius: 6px;
+}
+
+.bubbleContAbove.bubbleTheirs {
+  border-top-left-radius: 6px;
+}
+
+.bubbleContBelow.bubbleTheirs {
+  border-bottom-left-radius: 6px;
 }
 
 :global(:root[data-theme='dark']) .bubbleTheirs {
