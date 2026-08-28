@@ -216,19 +216,29 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--muted);
+  /* Не --muted: це єдиний вихід із шару на весь екран, і приглушений
+     колір робив його непомітним рівно там, де його шукають. */
+  color: var(--text);
   cursor: pointer;
 }
 
+/* Товщина лінії задається тут, а не у файлі: cancel.svg стоїть у
+   десятку місць застосунку, і в попапах картки він якраз дрібний і
+   тонкий. Потовщувати треба саме цей — на екрані завбільшки з телефон
+   хрестик у дві тонкі риски на 19px просто не читається. */
 .closeIcon {
-  width: 19px;
-  height: 19px;
+  width: 24px;
+  height: 24px;
+}
+
+.closeIcon path {
+  stroke-width: 2.6;
 }
 
 /* ── Порожній стан ──

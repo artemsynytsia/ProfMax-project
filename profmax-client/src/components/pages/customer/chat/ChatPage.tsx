@@ -83,6 +83,11 @@ export default function ChatPage() {
   // ПОСИЛАННЯ в нову вкладку — тобто людина йшла з застосунку в голий
   // браузер і поверталася кнопкою «назад».
   const [preview, setPreview] = useState<{ url: string; type: "image" | "video" } | null>(null);
+
+  // Мініатюра ще не надісланого вкладення. Локальний blob-URL, а не
+  // читання файлу в base64: браузер віддає його миттєво й не тримає
+  // копію знімка в пам'яті сторінки.
+  const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isLoadingThreads, setIsLoadingThreads] = useState(true);
 
@@ -214,6 +219,19 @@ export default function ChatPage() {
         ? supportThread
         : orderThread;
 
+  /**
+   * Чи ця роль заходить у розмову зі СПИСКУ.
+   *
+   * Менеджер обирає клієнта, майстер на своїй вкладці — теж. У клієнта
+   * списку немає взагалі: сервер віддає йому один тред із менеджером і
+   * один із майстром, і перемикається він вкладками.
+   *
+   * Від цього залежить і кнопка «назад», і те, чи ховати острівець
+   * вкладок: обидві відповідають на одне питання — «звідки я сюди
+   * прийшов».
+   */
+  const isFromList = isManager || (isWorker && activeTab === "worker");
+
   // ── Підвантажуємо/опитуємо повідомлення активного треду ──
   const loadMessages = useCallback(async (threadId: number) => {
     const after = afterIdsRef.current[threadId] ?? 0;
@@ -300,6 +318,18 @@ export default function ChatPage() {
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [actionsForId]);
+
+  // blob-URL треба відкликати, інакше кожен перегляданий файл лишає по
+  // собі посилання, яке браузер тримає до кінця життя вкладки.
+  useEffect(() => {
+    if (!attachment || !attachment.type.startsWith("image/")) {
+      setAttachmentPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(attachment);
+    setAttachmentPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [attachment]);
 
   // ── Шари поверх розмови: перелік файлів і фото на весь екран ──
   //
@@ -784,6 +814,18 @@ if (!list.length) {
           комп'ютері розмова стискалася в смужку. Саме лого тут і зовсім
           зайве: людина вже в застосунку, і нагадувати їй про це коштом
           повідомлень нема сенсу. */}
+      {/* Острівець зникає, коли розмову ОБРАЛИ зі списку.
+          Він лежить поверх стрічки в позиції absolute й накривав собою
+          рядок «назад до списку» разом із кнопкою «Файли». Сенсу в
+          ньому там теж немає: вкладка вже обрана, а вихід із розмови
+          веде назад у список, де острівець знову на місці.
+
+          Умова саме така, як у кнопки «назад», і це принципово. У
+          КЛІЄНТА розмова активна завжди — сервер віддає йому один тред
+          із менеджером і один із майстром, — і вкладки для нього єдиний
+          спосіб перемкнутися між ними. За умовою «є активна розмова»
+          він не побачив би їх ніколи. */}
+      {!(isFromList && activeThread) && (
       <nav className={styles.tabs} aria-label="Розмови">
         <div className={styles.tabsGroup}>
        <button
@@ -817,16 +859,16 @@ if (!list.length) {
 </button>
         </div>
       </nav>
+      )}
 
       {/* Рядок над розмовою: шлях назад до списку й перелік файлів.
           Обидві кнопки стосуються ВІДКРИТОЇ розмови, тож стоять разом,
           а не по різних кутках екрана. */}
       {activeThread && (
         <div className={styles.threadBar}>
-          {/* Менеджер зайшов у конкретну розмову — даємо шлях назад до
-              списку. Без цього єдиним способом повернутись було б
-              перезавантаження. */}
-          {(isManager || (isWorker && activeTab === "worker")) && (
+          {/* Зайшли в розмову зі списку — даємо шлях назад. Без цього
+              єдиним способом повернутись було б перезавантаження. */}
+          {isFromList && (
             <button
               type="button"
               className={styles.backToList}
@@ -856,7 +898,13 @@ if (!list.length) {
         </div>
       )}
 
-      <div className={styles.conversation}>{renderConversation()}</div>
+      <div
+        className={`${styles.conversation} ${
+          isFromList && activeThread ? styles.conversationOpen : ""
+        }`}
+      >
+        {renderConversation()}
+      </div>
 
       <div className={styles.composerArea}>
         {editingId !== null && (
@@ -872,6 +920,13 @@ if (!list.length) {
             вводу, щоб було видно, що саме поїде разом із підписом. */}
         {attachment && (
           <div className={styles.attachmentChip}>
+            {/* Мініатюра, а не сама лише назва файлу. «IMG_2342.png»
+                не відповідає на єдине питання, яке тут виникає, — чи
+                те саме фото я обрав. Особливо на телефоні, де в
+                галереї поспіль лежать двадцять майже однакових. */}
+            {attachmentPreview && (
+              <img className={styles.attachmentPreview} src={attachmentPreview} alt="" />
+            )}
             <span className={styles.attachmentName}>{attachment.name}</span>
             <button
               type="button"
@@ -969,7 +1024,12 @@ if (!list.length) {
             onClick={(event) => event.stopPropagation()}
           >
             <header className={styles.mediaHead}>
-              <h2 className={styles.mediaTitle}>Файли розмови</h2>
+              {/* Той самий значок, що на кнопці, яка сюди привела:
+                  вікно має впізнаватися як її продовження. */}
+              <h2 className={styles.mediaTitle}>
+                <MediaIcon className={styles.mediaTitleIcon} aria-hidden="true" />
+                Файли розмови
+              </h2>
               <button
                 type="button"
                 className={styles.mediaClose}

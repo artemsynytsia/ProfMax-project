@@ -357,7 +357,11 @@ export default function OrdersPage() {
 
               {request && (
                 <dl className={styles.facts}>
-                  <div className={styles.fact}>
+                  {/* Окремий клас, бо на телефоні решта фактів
+                      складається в стовпчик, а цей — ні: значення тут
+                      коротка пігулка, і стояти вона має справа від
+                      підпису, як «Доставлено» в шапці картки. */}
+                  <div className={`${styles.fact} ${styles.factStatus}`}>
                     {/* Підпис називає ТИП заявки: «Замір» на монтажі
                         збивав би з пантелику сильніше, ніж порожнє поле. */}
                     <dt>{request.kind === 'installation' ? copy.installation : copy.measurement}</dt>
