@@ -260,6 +260,37 @@
 /* Скільки людей описує діаграма присутності. Частки відповідають на
    «хто саме зараз тут», а «40%» без загального числа не важить нічого:
    сорок відсотків від двох і від двохсот — різні новини. */
+/* Перехід до людей за цифрою. Пігулка з рамкою — другорядна дія:
+   картка про співвідношення, а перелік лише уточнює його. */
+.statsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px auto 0;
+  padding: 7px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .statsLink:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.statsLinkIcon {
+  width: 18px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
 .statsOnline {
   margin: 6px 0 0;
   font-family: "DM Sans", sans-serif;

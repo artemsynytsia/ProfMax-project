@@ -251,7 +251,11 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
     );
   };
 
-  const place = positionFor(triggerRef, setPickerPos, 360);
+  // 420, а не 360: у рядку майстра чотири речі поспіль — обличчя, ім'я,
+  // стан і кнопка. На 360 вони не вміщалися, і список отримував власну
+  // горизонтальну смугу прокрутки: «Підтвердити» стояла за краєм, а
+  // дістати її можна було лише прогорнувши список убік.
+  const place = positionFor(triggerRef, setPickerPos, 420);
   const placePay = positionFor(payRef, setPayPos, 260);
   const placeTime = positionFor(timeRef, setTimePos, 300);
   const placeItems = positionFor(itemsRef, setItemsPos, 340);
@@ -411,6 +415,15 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
             {request.status === "cancelled" ? copy.closedCancelled : copy.closedDelivered}
           </span>
         )}
+
+        {/* Стан клієнта поруч із його іменем. Саме тут, а не в кінці
+            картки: ім'я читають першим, і «дзвонити не варто» має
+            стояти там само, а не через півекрана. */}
+        {request.customer_anonymized_at ? (
+          <span className={styles.removedBadge}>{copy.customers.removedBadge}</span>
+        ) : request.customer_blocked_at ? (
+          <span className={styles.blockedBadge}>{copy.customers.blockedBadge}</span>
+        ) : null}
 
         {request.customer_phone && (
           <a className={styles.phone} href={`tel:${request.customer_phone.replace(/\s/g, "")}`}>

@@ -532,50 +532,47 @@
   flex-shrink: 0;
 }
 
-/* ── Сповіщення як стрічка повідомлень ──
-   Кожне сповіщення — це репліка застосунку до людини, тож і виглядає
-   вона як репліка: суцільна бульбашка, а не картка з рамкою й значком.
-   Рамка з підкладкою читалися як поле форми, а однаковий значок у
-   кожному рядку не додавав нічого — він скрізь був той самий.
-
-   Хвостик у нижньому лівому куті — той самий, що в чужої репліки чату
-   (.bubbleTheirs): пише сюди застосунок, тобто не ти. Радіус лишається
-   тим, що був. */
 .notificationsList {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  /* Тісніше за картки: репліки в стрічці стоять поруч, а не окремими
-     блоками з повітрям між ними. */
-  gap: 6px;
+  display: grid;
+  gap: 10px;
 }
 
+/* Картка, а не бульбашка чату. Форму репліки тут пробували, і вона
+   хибна: сповіщення — не розмова, відповісти на нього нема кому, а
+   вигляд повідомлення обіцяв саме це. */
 .notificationItem {
-  max-width: min(100%, 34rem);
-  padding: 12px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
   border-radius: 16px;
-  border-bottom-left-radius: 4px;
-  background: var(--surface-muted);
-  color: var(--text);
+  background: var(--tint);
+}
+
+.notificationItemIcon {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--accent);
+  flex-shrink: 0;
 }
 
 .notificationMessage {
   margin: 0;
-  color: inherit;
+  color: var(--text);
   font-size: 0.9rem;
   line-height: 1.45;
 }
 
-/* Час усередині бульбашки й приглушений — як у чаті: він уточнює
-   репліку, а не стоїть поруч із нею окремим рядком. */
 .notificationTime {
   display: inline-block;
   margin-top: 4px;
-  font-size: 0.72rem;
-  opacity: 0.65;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .notificationsToggle {

@@ -444,18 +444,31 @@
      за екран. */
   min-height: 0;
   overflow-y: auto;
+  /* Тільки вертикальна прокрутка. Горизонтальна тут завжди означає
+     верстку, що не вмістилася, — і ховає дію за краєм замість того,
+     щоб перенести її. */
+  overflow-x: hidden;
 }
 
+/* Рядок переноситься, коли інакше не вміщається. Доти він був жорстким
+   flex-рядком, і на вузькому екрані вміст вилазив за межі попапа —
+   список отримував власну горизонтальну смугу, а кнопка «Підтвердити»
+   опинялася за краєм. Перенесення чесніше: краще другий рядок, ніж
+   кнопка, до якої треба прогортати. */
 .pickerItem {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
   font-family: "DM Sans", sans-serif;
   font-size: 15px;
 }
 
+/* Основа 90px, а не 0: ім'я має право стиснутися, але не до трьох
+   літер із трикрапкою — тоді рядок перестає відповідати на питання
+   «хто це». */
 .pickerName {
-  flex: 1;
+  flex: 1 1 90px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -913,6 +926,40 @@
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+}
+
+/* ── Стан клієнта ──
+   Позначки поруч з іменем: «заблоковано» — рішення про доступ,
+   «видалено» — стерті на запит дані. Обидві стосуються людини, а не
+   замовлення, тому й колір інший, ніж у закритої заявки. */
+.blockedBadge,
+.removedBadge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Цегляний — той самий, що в руйнівних дій застосунку. */
+.blockedBadge {
+  background: rgba(138, 32, 32, 0.14);
+  color: #8a2020;
+}
+
+:global(:root[data-theme='dark']) .blockedBadge {
+  color: #d98a8a;
+}
+
+/* Сірий, а не червоний: видалення даних — стан запису, а не оцінка
+   людини й не порушення. */
+.removedBadge {
+  background: var(--border);
+  color: var(--muted);
 }
 
 /* ── Закрите замовлення ──

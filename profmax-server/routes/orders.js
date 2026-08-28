@@ -6,6 +6,7 @@ const router = require('express').Router();
 const jwt    = require('jsonwebtoken');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
+const { isCustomerBlocked, requireUnblockedCustomer, BLOCKED_MESSAGE } = require('./customerAccess');
 const { normalizeItems } = require('./orderItems');
 const { normalizeSize, INVALID_SIZE } = require('./openingSize');
 const { sendToManagers } = require('../push');
@@ -99,7 +100,7 @@ router.get('/', auth, async (req, res, next) => {
 });
 
 // ─── СТВОРИТИ ЗАМОВЛЕННЯ З КОШИКА (Потрібна авторизація) ─────
-router.post('/', auth, async (req, res, next) => {
+router.post('/', auth, requireUnblockedCustomer, async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -365,6 +366,20 @@ router.post('/measurement', async (req, res, next) => {
         );
         if (updated.length) customerName = updated[0].first_name;
       }
+    }
+
+    // 2.5 ЗАБЛОКОВАНОМУ ЗАЯВКУ НЕ СТВОРЮЄМО
+    //
+    // Саме тут, а не на вході: до цього рядка ще не відомо, ХТО це.
+    // Людина приходить сюди або кукою, або номером телефону, і обидва
+    // шляхи сходяться щойно вище — перевіряти раніше означало б
+    // перевіряти невідомо кого.
+    //
+    // Блокування не приховуємо за мовчазною відмовою: людина має
+    // розуміти, що це рішення, а не збій, і кому дзвонити.
+    if (await isCustomerBlocked(customerId)) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: BLOCKED_MESSAGE });
     }
 
     // 3. ГЕОКОДУВАННЯ (Твій код без змін)

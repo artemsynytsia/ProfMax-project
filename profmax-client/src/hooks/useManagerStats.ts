@@ -54,6 +54,9 @@ interface Result {
   stats: ManagerStats | null;
   loading: boolean;
   failed: boolean;
+  /** Перечитати. Потрібне діям, які міняють самі числа, — наприклад
+      видаленню даних клієнта з переліку. */
+  reload: () => void;
 }
 
 export function useManagerStats(): Result {
@@ -85,5 +88,5 @@ export function useManagerStats(): Result {
   // не був би показником присутності взагалі.
   useEffect(() => onPresenceChanged(load), [onPresenceChanged, load]);
 
-  return { stats, loading, failed };
+  return { stats, loading, failed, reload: load };
 }

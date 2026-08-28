@@ -26,6 +26,7 @@ import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
 import { notifyAuthChanged, useUser } from '../../../hooks/useUser';
 import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
+import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import StaffSection from './StaffSection';
 
 
@@ -682,20 +683,19 @@ export const ProfilePage = ({
                     <ul className={styles.notificationsList}>
                       {(notificationsExpanded ? notificationHistory.slice(0, 5) : notificationHistory.slice(0, 1)).map(
                         (item) => (
-                          // Значка в рядку більше немає: він був той
-                          // самий у кожному сповіщенні, тобто не
-                          // розрізняв їх ніяк, а бульбашку перетворював
-                          // на картку.
                           <li key={item.id} className={styles.notificationItem}>
-                            <p className={styles.notificationMessage}>{item.message}</p>
-                            <span className={styles.notificationTime}>
-                              {new Date(item.createdAt).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-US', {
-                                day: '2-digit',
-                                month: '2-digit',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </span>
+                            <NotificationIcon className={styles.notificationItemIcon} />
+                            <div>
+                              <p className={styles.notificationMessage}>{item.message}</p>
+                              <span className={styles.notificationTime}>
+                                {new Date(item.createdAt).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-US', {
+                                  day: '2-digit',
+                                  month: '2-digit',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            </div>
                           </li>
                         ),
                       )}

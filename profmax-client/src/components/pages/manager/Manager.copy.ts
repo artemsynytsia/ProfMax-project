@@ -1,5 +1,6 @@
 import type { Language } from "../../../context/LanguageContext";
 import type { GreetingSet } from "../../../lib/greeting";
+import type { CustomersCopy } from "./CustomersModal";
 
 // ============================================================
 //  Manager.copy.ts — надписи панелі менеджера
@@ -152,6 +153,11 @@ export interface ManagerCopy {
   statsBrowsing: string;
   /** Підпис під діаграмою присутності: скільки людей вона описує. */
   statsOnlineNow: (count: number) => string;
+
+  /** Перелік клієнтів із діями — відкривається з картки «Клієнти».
+      Цифра й люди за нею мають бути в одному місці. */
+  customersOpen: string;
+  customers: CustomersCopy;
 
   uploadPrices: string;
   notifications: string;
@@ -312,6 +318,35 @@ export const MANAGER_COPY = {
     statsGuests: "Гості",
     statsMeasurements: "Заміри",
     statsInstallations: "Монтажі",
+    customersOpen: "Керувати клієнтами",
+    customers: {
+      title: "Клієнти",
+      search: "Пошук за іменем або номером",
+      close: "Закрити",
+      empty: "Нікого не знайдено.",
+      loading: "Завантажуємо…",
+      guest: "Гість",
+      registered: "Зареєстрований",
+      orders: (count: number) => (count === 1 ? "1 замовлення" : `замовлень: ${count}`),
+      block: "Заблокувати",
+      unblock: "Розблокувати",
+      remove: "Видалити",
+      blockedBadge: "Заблоковано",
+      removedBadge: "Видалено",
+      blockTitle: "Заблокувати клієнта?",
+      blockText: (name: string) =>
+        `${name} більше не зможе увійти, лишити заявку чи написати в чат. Замовлення, які вже є, лишаються в панелі — це облік. Розблокувати можна тією ж кнопкою.`,
+      blockReason: "Причина",
+      blockReasonHint: "Напр.: спам у чаті",
+      blockConfirm: "Так, заблокувати",
+      removeTitle: "Видалити дані клієнта?",
+      removeText: (name: string) =>
+        `Ім’я, телефон, пошта, адреса й листування «${name}» будуть стерті назовсім. Замовлення лишаться в обліку без імені — зносити їх не можна, це виручка. Скасувати це неможливо.`,
+      removeConfirm: "Так, видалити дані",
+      cancel: "Скасувати",
+      failed: "Не вдалося. Спробуйте ще раз.",
+      noName: "Без імені",
+    },
     statsInChat: "У чаті",
     statsInRequest: "Оформлюють заявку",
     statsBrowsing: "Дивляться каталог",
@@ -472,6 +507,35 @@ export const MANAGER_COPY = {
     statsGuests: "Guests",
     statsMeasurements: "Surveys",
     statsInstallations: "Installations",
+    customersOpen: "Manage customers",
+    customers: {
+      title: "Customers",
+      search: "Search by name or phone",
+      close: "Close",
+      empty: "Nobody found.",
+      loading: "Loading…",
+      guest: "Guest",
+      registered: "Registered",
+      orders: (count: number) => (count === 1 ? "1 order" : `orders: ${count}`),
+      block: "Block",
+      unblock: "Unblock",
+      remove: "Delete",
+      blockedBadge: "Blocked",
+      removedBadge: "Deleted",
+      blockTitle: "Block this customer?",
+      blockText: (name: string) =>
+        `${name} will no longer be able to sign in, place a request or write in chat. Existing orders stay in the panel — that is bookkeeping. The same button unblocks them.`,
+      blockReason: "Reason",
+      blockReasonHint: "e.g. spam in chat",
+      blockConfirm: "Yes, block",
+      removeTitle: "Delete this customer's data?",
+      removeText: (name: string) =>
+        `The name, phone, email, address and chat history of "${name}" will be erased for good. Orders stay in the books without a name — they cannot be removed, that is revenue. This cannot be undone.`,
+      removeConfirm: "Yes, delete the data",
+      cancel: "Cancel",
+      failed: "That did not work. Please try again.",
+      noName: "No name",
+    },
     statsInChat: "In chat",
     statsInRequest: "Filling a request",
     statsBrowsing: "Browsing the catalogue",

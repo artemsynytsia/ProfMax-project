@@ -52,6 +52,16 @@ export interface ManagerRequest {
   customer_name: string | null;
   customer_phone: string | null;
   customer_avatar: string | null;
+  /**
+   * Стан клієнта. Заявка від заблокованого нікуди не зникає — це
+   * облік, — але дзвонити за її номером уже не варто, і знати про це
+   * треба ДО того, як менеджер набере номер.
+   *
+   * anonymized_at — дані стерті на запит: імені й телефону в рядку
+   * більше немає, і це рішення, а не зіпсований запис.
+   */
+  customer_blocked_at?: string | null;
+  customer_anonymized_at?: string | null;
   worker_name: string | null;
   employee_id: number | null;
   address: string | null;

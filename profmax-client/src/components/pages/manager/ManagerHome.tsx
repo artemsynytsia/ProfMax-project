@@ -10,11 +10,14 @@ import { useTheme } from "../../../hooks/useTheme";
 import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 import ChartIcon from "../../../assets/icons/analytics.svg?react";
+import PeopleIcon from "../../../assets/icons/peopleaddsomething.svg?react";
 import MeasurementIcon from "../../../assets/icons/measurment.svg?react";
 import InstallerIcon from "../../../assets/icons/installer.svg?react";
 import { useMeasurementRequests, useInstallationRequests } from "../../../hooks/useManagerRequests";
 import { useManagerStats } from "../../../hooks/useManagerStats";
 import RequestSection from "./RequestSection";
+import CustomersModal from "./CustomersModal";
+import { useNotifications } from "../../../context/NotificationContext";
 import type { PieSegment } from "./StatsPie";
 
 // ============================================================
@@ -32,8 +35,12 @@ export default function ManagerHome() {
   const theme = useTheme();
   const copy = MANAGER_COPY[language];
 
-  // Який із трьох показників зараз малює діаграма
+  // Який із показників зараз малює діаграма
   const [activeMetric, setActiveMetric] = useState(0);
+
+  // Перелік клієнтів із діями. Відкривається з картки «Клієнти» —
+  // цифра й люди за нею мають бути в одному місці.
+  const [customersOpen, setCustomersOpen] = useState(false);
 
   // Два списки: заміри й монтажі. Розводить їх сервер — заявка з
   // розмірами створює installation_request замість measurement_request,
@@ -70,7 +77,8 @@ export default function ManagerHome() {
 
   // Числа для діаграми. Доти тут стояли самі null — три рівні сектори з
   // «%» замість чисел, бо джерела не існувало взагалі.
-  const { stats } = useManagerStats();
+  const { stats, reload: reloadStats } = useManagerStats();
+  const { notify } = useNotifications();
 
   /**
    * Частки того показника, який зараз на екрані.
@@ -206,6 +214,20 @@ export default function ManagerHome() {
                 inert={!current ? true : undefined}
               >
                 <h3 className={styles.statsMetric}>{metric}</h3>
+                {/* Люди за цифрою — тут же. Доти ендпоінт списку
+                    клієнтів існував, але жоден екран його не викликав:
+                    менеджер бачив співвідношення «зареєстровані /
+                    гості» й нікого поіменно. */}
+                {index === 1 && (
+                  <button
+                    type="button"
+                    className={styles.statsLink}
+                    onClick={() => setCustomersOpen(true)}
+                  >
+                    <PeopleIcon className={styles.statsLinkIcon} aria-hidden="true" />
+                    {copy.customersOpen}
+                  </button>
+                )}
                 {/* Тільки в присутності: частки відповідають «хто саме
                     зараз тут», а скільки їх усього — з них не видно, і
                     «40%» без цього числа нічого не важить. */}
@@ -240,6 +262,19 @@ export default function ManagerHome() {
           })}
         </div>
       </div>
+
+      {customersOpen && (
+        <CustomersModal
+          copy={copy.customers}
+          onClose={() => setCustomersOpen(false)}
+          onNotify={notify}
+          // Блокування міняє не сам показник «зареєстровані / гості»,
+          // але видалення — міняє: знеособлений клієнт лишається
+          // рядком, проте перестає бути зареєстрованим. Тому діаграму
+          // перечитуємо після кожної дії.
+          onChanged={reloadStats}
+        />
+      )}
 
       {/* Крапки ховаємо, поки відкрито вікно з переліком: тло в нього
           напівпрозоре, і вони просвічували крізь нього так, ніби

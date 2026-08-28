@@ -1,0 +1,429 @@
+/* ============================================================
+   CustomersModal.module.css — клієнти й доступ до сервісу
+
+   Токени свої: вікно живе в порталі просто в body, тобто поза будь-якою
+   сторінкою з її змінними, і успадкувати їх нема від кого. Те саме
+   правило, що в попапів картки заявки.
+   ============================================================ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Спільний рецепт підложки — див. :root в index.css. */
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+}
+
+.sheet {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+  --danger: #8a2020;
+
+  /* margin: auto разом із flex — центрування по обох осях, яке не ріже
+     високий вміст згори. */
+  margin: auto;
+  width: min(100%, 620px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 55px rgba(26, 18, 8, 0.28);
+}
+
+:global(:root[data-theme='dark']) .sheet {
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+  --danger: #d98a8a;
+
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.5);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.title {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.closeIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Той самий рядок-пігулка, що в пошуку товару в картці заявки. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 14px;
+  border: 1.5px solid var(--accent-secondary);
+  border-radius: 999px;
+}
+
+.searchIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  /* Рівно 16px: на меншому Safari сам наближає сторінку при фокусі. */
+  font-size: 16px;
+}
+
+.searchInput::-webkit-search-cancel-button {
+  display: none;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  /* min-height: 0 обовʼязковий: без нього елемент flex-колонки не
+     стискається нижче свого вмісту, і список вилазить за вікно. */
+  min-height: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+
+/* Заблокований не зникає зі списку — його ще можна розблокувати, і
+   сховати його означало б зробити цю дію недосяжною. */
+.rowOff {
+  opacity: 0.65;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--border);
+  color: var(--muted);
+}
+
+.avatarIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.metaIcon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+/* Причина блокування власним рядком: через місяць ніхто не згадає, за
+   що саме закрили доступ, а рішення це не з дрібних. */
+.reason {
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ── Позначки стану ──
+   Стоять біля самого імені: його читають першим, і стан людини має
+   бути видно там само, а не в кінці рядка. */
+.badgeBlocked,
+.badgeRemoved {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badgeBlocked {
+  background: rgba(138, 32, 32, 0.14);
+  color: var(--danger);
+}
+
+/* Видалений — не помилка й не порушення, тому сірим, а не червоним:
+   це стан запису, а не оцінка людини. */
+.badgeRemoved {
+  background: var(--border);
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Цегляний, як руйнівна дія в чаті: цей колір у застосунку скрізь
+   означає «назад не буде». */
+.actionDanger {
+  border-color: rgba(138, 32, 32, 0.35);
+  color: var(--danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .actionDanger:hover:not(:disabled) {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+}
+
+.actionIcon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.note {
+  margin: 20px 0;
+  text-align: center;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ── Підтвердження ──
+   Окремий шар поверх переліку, а не заміна йому: дію підтверджують,
+   не втрачаючи з очей того, над ким вона. */
+.confirmOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 410;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--overlay-bg);
+}
+
+.confirm {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --danger: #8a2020;
+
+  margin: auto;
+  width: min(100%, 420px);
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 55px rgba(26, 18, 8, 0.32);
+}
+
+:global(:root[data-theme='dark']) .confirm {
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+  --danger: #d98a8a;
+
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
+}
+
+.confirmTitle {
+  margin: 0 0 8px;
+  font-family: "Playfair Display", serif;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.confirmText {
+  margin: 0 0 16px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.field {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--accent-secondary);
+  border-radius: 12px;
+  outline: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--surface);
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .overlay,
+  .confirmOverlay {
+    padding: 12px;
+  }
+
+  .sheet {
+    padding: 18px 16px;
+  }
+
+  .row {
+    align-items: flex-start;
+  }
+
+  /* Дії під даними, а не поруч: на 375px три пігулки в рядку з іменем
+     не вміщаються, і кнопки лягали різної ширини по два поверхи. */
+  .actions {
+    width: 100%;
+  }
+
+  .action {
+    flex: 1;
+    justify-content: center;
+  }
+}

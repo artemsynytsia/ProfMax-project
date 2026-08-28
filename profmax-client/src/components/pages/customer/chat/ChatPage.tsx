@@ -11,7 +11,9 @@ import ManagerCharacter from "../../../animations/ManagerCharacter";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
 import WorkerActiveIcon from '../../../../assets/icons/worker-active.svg?react'
 import SendIcon from "../../../../assets/icons/send.svg?react";
-import MediaIcon from "../../../../assets/icons/open.svg?react";
+// lookfiles.svg переведено на currentColor: у файлі стояв зашитий
+// stroke="black", і в темній темі значок зникав на темному тлі.
+import MediaIcon from "../../../../assets/icons/lookfiles.svg?react";
 import ProfileIcon from "../../../../assets/icons/profile.svg?react";
 import { useUser } from "../../../../hooks/useUser";
 import { API_BASE, apiFetch } from "../../../../lib/api";
@@ -31,6 +33,11 @@ interface ChatThread {
   customer_name?: string | null;
   customer_phone?: string | null;
   customer_avatar?: string | null;
+  /** Стан клієнта: розмова з заблокованим лишається в списку — це
+      історія, — але писати в неї вже нема кому, і сказати про це має
+      сам рядок, а не мовчазна помилка при надсиланні. */
+  customer_blocked_at?: string | null;
+  customer_anonymized_at?: string | null;
   /** Ім'я майстра — для внутрішніх розмов, де клієнта немає. */
   worker_name?: string | null;
   worker_avatar?: string | null;
@@ -550,6 +557,15 @@ export default function ChatPage() {
                 <span className={styles.threadText}>
                   <span className={styles.threadName}>
                     {threadTitle(t)}
+                    {/* Стан клієнта поруч з іменем: розмова лишається в
+                        списку як історія, але писати в неї вже нема
+                        кому — і про це має сказати сам рядок, а не
+                        мовчазна помилка при надсиланні. */}
+                    {t.customer_anonymized_at ? (
+                      <span className={styles.threadBadgeOff}>видалено</span>
+                    ) : t.customer_blocked_at ? (
+                      <span className={styles.threadBadgeBlocked}>заблоковано</span>
+                    ) : null}
                   </span>
                   {/* Останнє повідомлення світиться, коли воно ВІД
                       КЛІЄНТА: тоді черга відповідати за менеджером, і

@@ -8,6 +8,7 @@ const jwt    = require('jsonwebtoken');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const uploadAvatar = require('../middleware/upload');
+const { BLOCKED_MESSAGE } = require('./customerAccess');
 
 
 const setTokenCookie = (res, payload) => {
@@ -32,7 +33,18 @@ router.post('/register', async (req, res, next) => {
       return res.status(400).json({ error: 'Телефон обов\'язковий' });
     }
 
-    const existingUser = await pool.query('SELECT id FROM customer WHERE phone = $1', [phone]);
+    const existingUser = await pool.query(
+      'SELECT id, blocked_at FROM customer WHERE phone = $1',
+      [phone],
+    );
+
+    // Заблокованому не видаємо токен узагалі. Без цього блокування
+    // трималося б лише на перевірках у діях, а сам вхід відбувався —
+    // тобто людина заходила в кабінет, бачила свої замовлення й
+    // натикалася на відмову вже в дії, без пояснення чому.
+    if (existingUser.rows[0]?.blocked_at) {
+      return res.status(403).json({ error: BLOCKED_MESSAGE });
+    }
 
     let user;
 

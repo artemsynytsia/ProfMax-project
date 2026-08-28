@@ -130,6 +130,12 @@ router.get('/orders', async (req, res, next) => {
          NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone      AS customer_phone,
          c.avatar_url AS customer_avatar,
+         -- Стан клієнта — щоб картка могла сказати про це вголос.
+         -- Заявка від заблокованого нікуди не зникає (це облік), але
+         -- дзвонити за її номером уже не варто, і знати про це треба
+         -- ДО того, як менеджер набере номер.
+         c.blocked_at    AS customer_blocked_at,
+         c.anonymized_at AS customer_anonymized_at,
          o.employee_id,
          pay.payment_system,
          e.full_name  AS worker_name,
@@ -343,6 +349,12 @@ router.get('/installations', async (req, res, next) => {
          NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone      AS customer_phone,
          c.avatar_url AS customer_avatar,
+         -- Стан клієнта — щоб картка могла сказати про це вголос.
+         -- Заявка від заблокованого нікуди не зникає (це облік), але
+         -- дзвонити за її номером уже не варто, і знати про це треба
+         -- ДО того, як менеджер набере номер.
+         c.blocked_at    AS customer_blocked_at,
+         c.anonymized_at AS customer_anonymized_at,
          o.employee_id,
          pay.payment_system,
          e.full_name  AS worker_name,
@@ -448,6 +460,16 @@ router.get('/customers', async (req, res, next) => {
     const { rows } = await pool.query(
       `SELECT
          c.id, c.first_name, c.last_name, c.phone, c.email, c.created_at,
+         c.avatar_url,
+         -- Стан доступу. Дві РІЗНІ речі, і плутати їх не можна:
+         -- blocked_at — «більше не можна», оборотно;
+         -- anonymized_at — «цієї людини в нас немає», необоротно.
+         c.blocked_at,
+         c.blocked_reason,
+         c.anonymized_at,
+         -- Гість — це рядок без пароля: заявку лишити можна й не
+         -- реєструючись, і саме це співвідношення менеджеру цікаве.
+         (c.password_hash IS NULL) AS is_guest,
          COUNT(o.id) AS orders_count,
          SUM(o.total_amount) AS total_spent
        FROM customer c
@@ -903,6 +925,92 @@ router.put('/workers/:id', async (req, res, next) => {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Такий логін уже зайнято' });
     }
+    next(err);
+  }
+});
+
+// ─── ЗАБЛОКУВАТИ / РОЗБЛОКУВАТИ КЛІЄНТА ──────────────────────
+//
+// Тіло: { blocked: boolean, reason?: string }
+//
+// Блокування закриває ДОСТУП, а не стирає людину: замовлення лишаються
+// в панелі як були. Це облік, а не привілей клієнта — виручка й
+// історія від блокування не міняються.
+//
+// Перевірок про всяк випадок тут дві, і обидві потрібні: сам прапорець
+// у базі нічого не забороняє, забороняють його читачі —
+// routes/customerAccess.js і хендшейк сокета.
+router.patch('/customers/:id/block', async (req, res, next) => {
+  try {
+    const blocked = req.body?.blocked !== false;
+    // Причина — текст для живої людини, тому лише обрізаємо довжину.
+    const reason = String(req.body?.reason ?? '').trim().slice(0, 500) || null;
+
+    const { rows } = await pool.query(
+      `UPDATE customer
+          SET blocked_at     = CASE WHEN $2 THEN COALESCE(blocked_at, NOW()) ELSE NULL END,
+              blocked_reason = CASE WHEN $2 THEN $3 ELSE NULL END
+        WHERE id = $1
+    RETURNING id, blocked_at, blocked_reason`,
+      [req.params.id, blocked, reason],
+    );
+
+    if (!rows.length) return res.status(404).json({ error: 'Клієнта не знайдено' });
+
+    // COALESCE вище навмисно: повторне блокування не переписує дату
+    // першого. «Коли саме закрили доступ» — питання, на яке має бути
+    // одна відповідь, а не остання з натиснутих кнопок.
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── ЗНЕОСОБИТИ КЛІЄНТА ──────────────────────────────────────
+//
+// Це і є «видалити» — інакше не можна, і не через обережність.
+// Зовнішні ключі на customer у order, measurement_request,
+// installation_request і review стоять на RESTRICT: база ФІЗИЧНО не
+// дасть видалити людину, за якою є хоч одне замовлення. Каскадом же
+// зносити замовлення не можна — це виручка й податковий облік.
+//
+// Тому персональні дані стираємо, а рядок лишаємо: замовлення
+// зберігають суми й дати, але більше не ведуть до живої людини.
+// Позначка anonymized_at потрібна саме для того, щоб «Клієнт #34» без
+// телефону читався як свідомо стертий, а не як зіпсований рядок.
+//
+// Разом із даними закривається й доступ: людини для нас більше немає,
+// і лишити їй вхід означало б, що вона зайде й створить себе наново.
+router.delete('/customers/:id', async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `UPDATE customer
+          SET first_name    = 'Видалений клієнт',
+              last_name     = NULL,
+              -- Телефон унікальний у таблиці, тож NULL, а не порожній
+              -- рядок: два стерті клієнти з '' зіткнулися б на другому.
+              phone         = NULL,
+              email         = NULL,
+              address       = NULL,
+              avatar_url    = NULL,
+              password_hash = NULL,
+              anonymized_at = COALESCE(anonymized_at, NOW()),
+              blocked_at    = COALESCE(blocked_at, NOW()),
+              blocked_reason = COALESCE(blocked_reason, 'Дані видалено на запит')
+        WHERE id = $1
+    RETURNING id, anonymized_at`,
+      [req.params.id],
+    );
+
+    if (!rows.length) return res.status(404).json({ error: 'Клієнта не знайдено' });
+
+    // Листування йде разом із даними: воно теж персональне, і лишати
+    // його після стирання профілю не має сенсу. Замовлення —
+    // навпаки: вони облік, і їх ми не чіпаємо.
+    await pool.query('DELETE FROM chat_threads WHERE customer_id = $1', [rows[0].id]);
+
+    res.json(rows[0]);
+  } catch (err) {
     next(err);
   }
 });

@@ -22,6 +22,7 @@ const fs     = require('fs');
 const path   = require('path');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
+const { requireUnblockedCustomer } = require('./customerAccess');
 const { attachmentKind, singleAttachment } = require('../middleware/uploadChat');
 const attachmentRateLimit = require('../middleware/attachmentRateLimit');
 const { recordUpload } = require('../middleware/attachmentRateLimit');
@@ -91,6 +92,11 @@ router.get('/threads', auth, async (req, res, next) => {
          -- сусіднього лише написом, і потрібну розмову доводиться
          -- ЧИТАТИ, а не впізнавати поглядом.
          c.avatar_url AS customer_avatar,
+         -- Стан клієнта: розмова із заблокованим лишається в списку —
+         -- це історія, — але писати в неї вже нема кому, і сказати про
+         -- це має сам рядок, а не мовчазна помилка при надсиланні.
+         c.blocked_at    AS customer_blocked_at,
+         c.anonymized_at AS customer_anonymized_at,
          -- Ім'я МАЙСТРА для внутрішніх розмов. Без нього тред без
          -- клієнта підписувався «Розмова #12» — менеджер бачив номер
          -- рядка замість людини, з якою говорить.
@@ -360,7 +366,9 @@ async function notifyOfflineParticipants(io, thread, message, sender) {
 // просто нічого не робить, тому окремого маршруту під текст не треба.
 // Порядок middleware важливий: auth дає req.user, ліміт спирається на
 // нього і відмовляє ще до запису файлу, і аж потім multer пише на диск.
-router.post('/threads/:threadId/messages', auth, attachmentRateLimit, singleAttachment, async (req, res, next) => {
+// requireUnblockedCustomer ПЕРЕД завантаженням файлу: інакше вкладення
+// заблокованого встигало б лягти на диск, і тільки потім ми відмовляли.
+router.post('/threads/:threadId/messages', auth, requireUnblockedCustomer, attachmentRateLimit, singleAttachment, async (req, res, next) => {
   try {
     const { threadId } = req.params;
     const { message } = req.body;
