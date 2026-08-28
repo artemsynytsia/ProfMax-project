@@ -71,6 +71,19 @@ export interface ManagerCopy {
   quoteOpen: string;
   quoteHint: string;
   quoteSave: string;
+
+  /** Розміри, зняті на місці. Поле ОДНЕ й вільне: набір характеристик
+      у ролети, сітки й дверей різний, і розписувати його полями
+      означало б новий рядок форми на кожен товар у прайсі. */
+  sizesTitle: string;
+  sizesEmpty: string;
+  sizesOpen: string;
+  sizesChange: string;
+  sizesLabel: string;
+  sizesPlaceholder: string;
+  sizesHint: string;
+  sizesSave: string;
+
   /** Підпис закритого замовлення в шапці картки. */
   closedDelivered: string;
   closedCancelled: string;
@@ -93,6 +106,9 @@ export interface ManagerCopy {
   /** Призначення часу візиту. */
   timeSet: string;
   timeChange: string;
+  /** Підпис над самим полем: порожній datetime-local на телефоні —
+      просто сіра смуга, і без підпису попап нічого про неї не каже. */
+  timeLabel: string;
   timeTitle: string;
   timeHint: string;
   timeSave: string;
@@ -116,8 +132,8 @@ export interface ManagerCopy {
   paymentChoose: string;
   statsTitle: string;
 
-  /** Підписи трьох показників — і в списку, і під діаграмою. */
-  metrics: [string, string, string];
+  /** Підписи показників — і в списку, і під діаграмою. */
+  metrics: [string, string, string, string];
   /** Читається з екрана замість «крапка 2»: «Показник 2 з 3». */
   metricPagerLabel: string;
   noData: string;
@@ -128,6 +144,14 @@ export interface ManagerCopy {
   statsGuests: string;
   statsMeasurements: string;
   statsInstallations: string;
+
+  /** Присутність: три частки, що в сумі дають онлайн. Рахується не в
+      базі, а в пам'яті сервера — див. sockets/presence.js. */
+  statsInChat: string;
+  statsInRequest: string;
+  statsBrowsing: string;
+  /** Підпис під діаграмою присутності: скільки людей вона описує. */
+  statsOnlineNow: (count: number) => string;
 
   uploadPrices: string;
   notifications: string;
@@ -231,6 +255,15 @@ export const MANAGER_COPY = {
     quoteOpen: "Вказати суму",
     quoteHint: "Порожнє поле не міняє того, що вже збережено. Клієнт побачить суму одразу.",
     quoteSave: "Зберегти",
+
+    sizesTitle: "Розміри з місця",
+    sizesEmpty: "Розмірів ще немає",
+    sizesOpen: "Вказати розміри",
+    sizesChange: "Змінити розміри",
+    sizesLabel: "Розміри та характеристики",
+    sizesPlaceholder: "Напр.: 1180 × 1420, вал 45, короб 165, відкривання праве",
+    sizesHint: "Пишіть так, як зручно: у кожного виробу свої характеристики. Це поле бачать і майстер, і менеджер.",
+    sizesSave: "Зберегти",
     closedDelivered: "Виконано",
     closedCancelled: "Скасовано",
 
@@ -246,8 +279,9 @@ export const MANAGER_COPY = {
     stageDone: "Виконано",
     stageQuote: "Прорахунок",
 
-    timeSet: "призначити",
-    timeChange: "змінити",
+    timeSet: "Призначити час",
+    timeChange: "Змінити час",
+    timeLabel: "Дата й час візиту",
     timeTitle: "Час візиту",
     timeHint: "Час узгоджують у дзвінку або чаті — тут його лише записують. Клієнт одразу побачить його в себе.",
     timeSave: "Зберегти",
@@ -270,7 +304,7 @@ export const MANAGER_COPY = {
     requestsPickOne: "Оберіть заявку, щоб відкрити її на головній",
     statsTitle: "Тут статистика вашої компанії",
 
-    metrics: ["Продані товари", "Клієнти", "Монтажі та заміри"],
+    metrics: ["Продані товари", "Клієнти", "Монтажі та заміри", "Хто зараз онлайн"],
     metricPagerLabel: "Показник",
     noData: "Даних поки немає",
 
@@ -278,6 +312,11 @@ export const MANAGER_COPY = {
     statsGuests: "Гості",
     statsMeasurements: "Заміри",
     statsInstallations: "Монтажі",
+    statsInChat: "У чаті",
+    statsInRequest: "Оформлюють заявку",
+    statsBrowsing: "Дивляться каталог",
+    statsOnlineNow: (count) =>
+      count === 1 ? "1 людина в застосунку" : `${count} людей у застосунку`,
 
     uploadPrices: "Завантажити прайси",
     notifications: "Сповіщення",
@@ -376,6 +415,15 @@ export const MANAGER_COPY = {
     quoteOpen: "Set the amount",
     quoteHint: "An empty field keeps what is already saved. The customer sees the amount right away.",
     quoteSave: "Save",
+
+    sizesTitle: "Sizes from the site",
+    sizesEmpty: "No sizes yet",
+    sizesOpen: "Add sizes",
+    sizesChange: "Change sizes",
+    sizesLabel: "Sizes and specifics",
+    sizesPlaceholder: "e.g. 1180 × 1420, shaft 45, box 165, right-hand opening",
+    sizesHint: "Write it the way it suits you — every product has its own specifics. Both the installer and the manager see this field.",
+    sizesSave: "Save",
     closedDelivered: "Completed",
     closedCancelled: "Cancelled",
 
@@ -391,8 +439,9 @@ export const MANAGER_COPY = {
     stageDone: "Done",
     stageQuote: "Quote",
 
-    timeSet: "set",
-    timeChange: "change",
+    timeSet: "Set the time",
+    timeChange: "Change the time",
+    timeLabel: "Visit date and time",
     timeTitle: "Visit time",
     timeHint: "The time is agreed on a call or in chat — here you only record it. The customer sees it right away.",
     timeSave: "Save",
@@ -415,7 +464,7 @@ export const MANAGER_COPY = {
     requestsPickOne: "Pick a request to open it on the main page",
     statsTitle: "Your company's statistics will be here",
 
-    metrics: ["Products sold", "Customers", "Installations and surveys"],
+    metrics: ["Products sold", "Customers", "Installations and surveys", "Who is online now"],
     metricPagerLabel: "Metric",
     noData: "No data yet",
 
@@ -423,6 +472,10 @@ export const MANAGER_COPY = {
     statsGuests: "Guests",
     statsMeasurements: "Surveys",
     statsInstallations: "Installations",
+    statsInChat: "In chat",
+    statsInRequest: "Filling a request",
+    statsBrowsing: "Browsing the catalogue",
+    statsOnlineNow: (count) => (count === 1 ? "1 person in the app" : `${count} people in the app`),
 
     uploadPrices: "Upload price lists",
     notifications: "Notifications",

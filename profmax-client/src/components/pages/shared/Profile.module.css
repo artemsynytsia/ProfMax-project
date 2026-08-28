@@ -158,7 +158,6 @@
 
 .themeControl button,
 .tabs button,
-.primaryButton,
 .secondaryButton,
 .accentButton,
 .closeButton {
@@ -356,6 +355,32 @@
   text-align: center;
 }
 
+/* ── Розділ усередині картки налаштувань ──
+   Мова з темою, конфіденційність і сповіщення — це три розділи одного
+   й того самого, тож і виглядають однаково: заголовок і вміст під ним.
+   Доти мова з темою жили окремим рядком ПІД карткою — тобто поруч із
+   карткою «Налаштування» лежало ще щось, що ними не називалося. */
+.settingsSection {
+  margin-top: 28px;
+}
+
+.settingsSectionTitle {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Розділи всередині картки центровані так само, як її заголовок: інакше
+   мова з темою стояли б окремою колонкою при центрованій шапці. */
+.settingsSection .preferenceControls {
+  justify-content: flex-start;
+}
+
+.settingsSection .emptyState {
+  margin-top: 0;
+}
+
 .notificationsSection {
   margin-top: 28px;
 }
@@ -445,7 +470,9 @@
   transform: rotate(180deg);
 }
 
-.addressForm,
+/* .addressForm звідси прибрано разом із самою формою: «основна адреса»
+   дублювала ту, що клієнт однаково вводить у заявці разом із картою й
+   підʼїздом, а телефон був полем readonly — рядком, який вдавав поле. */
 .loginForm {
   display: grid;
   gap: 18px;
@@ -495,13 +522,6 @@
   gap: 16px;
 }
 
-.successMessage {
-  color: var(--accent);
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.primaryButton,
 .secondaryButton,
 .accentButton {
   min-height: 46px;
@@ -509,17 +529,6 @@
   border-radius: 12px;
   font-weight: 800;
   transition: transform 160ms ease, filter 160ms ease, background-color 160ms ease, border-color 160ms ease;
-}
-
-.primaryButton {
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--btn-text);
-}
-
-.primaryButton:hover {
-  filter: brightness(0.92);
-  transform: translateY(-1px);
 }
 
 .secondaryButton {
@@ -551,10 +560,22 @@
   display: none;
 }
 
+/* Вікно стоїть по центру екрана — і по горизонталі, і по вертикалі.
+   Доти підложка була звичайним блоком, і `margin: auto` на картці
+   центрував її лише вбік: у блоковому потоці автоматичні поля зверху
+   й знизу обчислюються в нуль. Вікно входу через це прилипало до
+   верхнього краю — і на телефоні, і на широкому моніторі, де під ним
+   лишалася половина порожнього екрана.
+
+   Саме flex із `margin: auto` на дитині, а не `align-items: center`:
+   при центруванні через align-items вікно, вище за екран, обрізається
+   ЗВЕРХУ, і до заголовка вже не докрутити. Автоматичні поля такого не
+   роблять — вони просто зникають, коли місця немає. */
 .modalOverlay {
   position: fixed;
   inset: 0;
   z-index: 100;
+  display: flex;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 24px;
@@ -566,12 +587,33 @@
 .modalCard {
   position: relative;
   width: min(100%, 430px);
+  /* Разом із flex на підложці це і є центрування по обох осях. */
   margin: auto;
+  flex-shrink: 0;
   padding: 36px;
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 20px 55px rgba(44, 42, 38, 0.3);
+}
+
+/* Заголовок вікна входу зі значком. Значок той самий, що позначає
+   доповнення від клієнта в картках заявок, і намальований на
+   currentColor — тобто колір бере від самого заголовка й однаково
+   читається в обох темах. */
+.modalTitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.modalTitleIcon {
+  width: 24px;
+  height: 21px;
+  flex-shrink: 0;
+  color: var(--accent);
 }
 
 .staffLoginToggle {

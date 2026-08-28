@@ -27,6 +27,10 @@ const EVENT = {
   // відповідає, хто назвав останнім.
   QUOTE_SET: 'quote_set',
 
+  /** Розміри, зняті на місці. Пише майстер, іноді уточнює менеджер —
+   *  поле одне, тож саме журнал і відповідає, хто вписав останнім. */
+  SIZES_SET: 'sizes_set',
+
   // ── Виробництво ──
   PRODUCTION_STARTED: 'production_started',
   PRODUCTION_DONE: 'production_done',

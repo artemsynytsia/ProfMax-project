@@ -88,6 +88,22 @@ export default function WorkerHome() {
       }),
     );
 
+  /**
+   * Розміри, зняті на місці.
+   *
+   * Порожній рядок надсилаємо як є: тут це СТИРАННЯ, а не «не міняти».
+   * Поле одне, і не надіслати його означало б не викликати обробник
+   * узагалі — на відміну від пари сум, де порожнє поле справді значить
+   * «другу залиш як була».
+   */
+  const onSizes = (id: number, sizes: string) =>
+    run(id, () =>
+      apiFetch(`/api/worker/orders/${id}/sizes`, {
+        method: "PATCH",
+        body: JSON.stringify({ sizes }),
+      }),
+    );
+
   /** Найближчий виїзд згори; ті, кому час ще не призначили, — в кінець:
       доти вони спливали нагору, бо NULL сортувався як найменше. */
   const byVisitTime = (a: WorkerRequest, b: WorkerRequest) => {
@@ -138,6 +154,7 @@ export default function WorkerHome() {
       copy={copy}
       onEvent={onEvent}
       onQuote={onQuote}
+      onSizes={onSizes}
       busy={busyId === request.id}
       when={when}
     />

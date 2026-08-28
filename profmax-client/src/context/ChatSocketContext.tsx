@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { io, type Socket } from "socket.io-client";
 import { API_BASE } from "../lib/api";
 import { useUser } from "../hooks/useUser";
@@ -41,7 +42,27 @@ interface ChatSocketContextValue {
    * показують. Тому підписка окрема.
    */
   onRequestsChanged: (handler: () => void) => () => void;
+  /**
+   * Хтось прийшов або пішов — четверта крапка статистики менеджера.
+   *
+   * Подія без чисел навмисно: панель перечитує їх тим самим запитом,
+   * що й решту статистики. Інакше та сама відповідь складалася б у
+   * двох місцях і розійшлася б із першої ж правки.
+   */
+  onPresenceChanged: (handler: () => void) => () => void;
+  /**
+   * Людина відкрила або закрила вікно заявки.
+   *
+   * Маршруту в нього немає — це модальне вікно поверх головної, — тож
+   * із адреси сторінки його не видно. А саме воно й відрізняє «просто
+   * дивиться каталог» від «оформлює заявку просто зараз».
+   */
+  reportRequestFlow: (active: boolean) => void;
 }
+
+/** Де людина зараз. Три значення, бо саме на три частки ділиться
+    показник присутності: у чаті, оформлює заявку, просто дивиться. */
+type PresenceWhere = "chat" | "request" | "app";
 
 const ChatSocketContext = createContext<ChatSocketContextValue | null>(null);
 
@@ -51,6 +72,30 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
   const { language } = useLanguage();
   const [unreadThreadIds, setUnreadThreadIds] = useState<Set<number>>(new Set());
   const requestHandlersRef = useRef<Set<() => void>>(new Set());
+  const presenceHandlersRef = useRef<Set<() => void>>(new Set());
+
+  // ── Присутність ──
+  //
+  // Сервер бачить, що з'єднання є, але не бачить, ЩО людина відкрила:
+  // маршрут живе тільки в браузері. А різниця між «дивиться каталог» і
+  // «сидить у чаті» — це весь сенс показника, тож сторінку називає сам
+  // клієнт.
+  //
+  // Вікно заявки окремо від маршруту: воно модальне, поверх головної,
+  // і адреса при цьому не міняється.
+  const { pathname } = useLocation();
+  const [inRequestFlow, setInRequestFlow] = useState(false);
+  const where: PresenceWhere = inRequestFlow
+    ? "request"
+    : pathname.startsWith("/chat")
+      ? "chat"
+      : "app";
+
+  // Сокет у ref, а не в стані: присутність надсилається з іншого
+  // ефекту, і перестворювати з'єднання від зміни сторінки не можна —
+  // разом із ним губилися б підписки чату.
+  const socketRef = useRef<Socket | null>(null);
+  const whereRef = useRef<PresenceWhere>(where);
 
   // Мова й notify живуть у ref, а не в залежностях ефекту із сокетом:
   // інакше перемикання мови рвало б і піднімало з'єднання заново, а
@@ -78,6 +123,16 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
     // withCredentials — щоб httpOnly-кука token (той самий JWT, що й REST)
     // поїхала разом з хендшейком; сервер нею й авторизує сокет.
     const socket: Socket = io(API_BASE, { withCredentials: true });
+    socketRef.current = socket;
+
+    // Саме на 'connect', а не одразу: перше з'єднання ще летить, а
+    // після обриву мережі socket.io підіймає його заново — і сервер
+    // тоді знає лише те, що вкладка є, але не де вона.
+    socket.on("connect", () => socket.emit("presence:where", whereRef.current));
+
+    socket.on("presence:changed", () => {
+      presenceHandlersRef.current.forEach((handler) => handler());
+    });
 
     socket.on("chat:message", ({ threadId, message }: { threadId: number; message: ChatMessagePayload }) => {
       // Власне надіслане повідомлення не рахуємо як «непрочитане для мене»
@@ -189,8 +244,16 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
 
     return () => {
       socket.disconnect();
+      socketRef.current = null;
     };
   }, [user]);
+
+  // Перехід між сторінками — не привід чіпати саме з'єднання, тож
+  // окремий ефект з власною залежністю.
+  useEffect(() => {
+    whereRef.current = where;
+    socketRef.current?.emit("presence:where", where);
+  }, [where]);
 
   // Підписки й markThreadRead оголошені ОКРЕМО від useMemo і з порожнім
   // списком залежностей: вони працюють лише з ref'ами й функціональними
@@ -221,6 +284,13 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
     return () => requestHandlersRef.current.delete(handler);
   }, []);
 
+  const onPresenceChanged = useCallback<ChatSocketContextValue["onPresenceChanged"]>((handler) => {
+    presenceHandlersRef.current.add(handler);
+    return () => presenceHandlersRef.current.delete(handler);
+  }, []);
+
+  const reportRequestFlow = useCallback((active: boolean) => setInRequestFlow(active), []);
+
   const markThreadRead = useCallback((threadId: number) => {
     setUnreadThreadIds((prev) => {
       if (!prev.has(threadId)) return prev;
@@ -239,9 +309,20 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
       onMessageUpdated,
       onMessageDeleted,
       onRequestsChanged,
+      onPresenceChanged,
+      reportRequestFlow,
       markThreadRead,
     }),
-    [hasUnread, onMessage, onMessageUpdated, onMessageDeleted, onRequestsChanged, markThreadRead],
+    [
+      hasUnread,
+      onMessage,
+      onMessageUpdated,
+      onMessageDeleted,
+      onRequestsChanged,
+      onPresenceChanged,
+      reportRequestFlow,
+      markThreadRead,
+    ],
   );
 
   return <ChatSocketContext.Provider value={value}>{children}</ChatSocketContext.Provider>;

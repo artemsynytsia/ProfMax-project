@@ -38,6 +38,16 @@ export interface ManagerRequest {
   /** Суми після заміру: null, поки їх ніхто не назвав. */
   quoted_goods: number | string | null;
   quoted_service: number | string | null;
+  /**
+   * Розміри, зняті на місці — вільний текст, а не пара чисел.
+   *
+   * width_mm/height_mm поруч — це інше: те, що клієнт увів САМ на
+   * кроці «Знаєте розміри?», і саме за ними заявка їде в монтаж
+   * замість заміру. Тут — те, що зняв майстер рулеткою, і в два числа
+   * воно не вкладається: у ролети ще вал і короб, у дверей сторона
+   * відкривання. Одне поле на замовлення, спільне з майстром.
+   */
+  measured_sizes: string | null;
   created_at: string;
   customer_name: string | null;
   customer_phone: string | null;

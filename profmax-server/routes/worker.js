@@ -18,6 +18,7 @@ const auth   = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const { EVENT, logEvent, listEvents } = require('./orderEvents');
 const { setQuote } = require('./quote');
+const { setSizes } = require('./measuredSizes');
 const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser, sendToManagers } = require('../push');
 const { workerMoved } = require('../pushPayloads');
@@ -55,6 +56,9 @@ router.get('/orders', async (req, res, next) => {
     const { rows } = await pool.query(
       `WITH base AS (
          SELECT o.id, o.status, o.total_amount, o.quoted_goods, o.quoted_service,
+                -- Розміри, зняті на місці: те саме поле, що бачить
+                -- менеджер (routes/measuredSizes.js).
+                o.measured_sizes,
                 o.created_at, o.customer_id, o.employee_id,
                 NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
                 c.phone AS customer_phone, c.avatar_url AS customer_avatar,
@@ -231,5 +235,11 @@ router.post('/orders/:id/event', async (req, res, next) => {
 // Той самий обробник, що й у менеджера: обидва вписують повну суму й
 // обидва можуть її змінити.
 router.patch('/orders/:id/quote', setQuote);
+
+// ─── РОЗМІРИ, ЗНЯТІ НА МІСЦІ ─────────────────────────────────
+// Те саме поле, що в менеджера: розміри в замовлення одні, і два
+// різні набори на одне вікно означали б, що правильний з них знає
+// тільки той, хто його вписав.
+router.patch('/orders/:id/sizes', setSizes);
 
 module.exports = router;

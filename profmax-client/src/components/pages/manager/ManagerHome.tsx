@@ -100,9 +100,26 @@ export default function ManagerHome() {
       ];
     }
 
+    if (index === 2) {
+      return [
+        { label: copy.statsMeasurements, value: stats.requests.measurements },
+        { label: copy.statsInstallations, value: stats.requests.installations },
+      ];
+    }
+
+    // Присутність. Єдиний показник, який не з бази: її там немає, і
+    // жодна таблиця її не пам'ятає — рахує сервер у пам'яті процесу
+    // (sockets/presence.js). Три частки в сумі й дають онлайн, тому
+    // діаграма читає їх так само, як решту.
+    //
+    // Порядок від найважливішого: у чаті людину вже чекають, у заявці
+    // вона на півдорозі, каталог — просто цікавість. Насиченість
+    // сектора спадає в тому ж порядку, тож найтемніший сектор — той,
+    // до якого варто підійти першим.
     return [
-      { label: copy.statsMeasurements, value: stats.requests.measurements },
-      { label: copy.statsInstallations, value: stats.requests.installations },
+      { label: copy.statsInChat, value: stats.presence.chat },
+      { label: copy.statsInRequest, value: stats.presence.request },
+      { label: copy.statsBrowsing, value: stats.presence.browsing },
     ];
   };
 
@@ -189,6 +206,12 @@ export default function ManagerHome() {
                 inert={!current ? true : undefined}
               >
                 <h3 className={styles.statsMetric}>{metric}</h3>
+                {/* Тільки в присутності: частки відповідають «хто саме
+                    зараз тут», а скільки їх усього — з них не видно, і
+                    «40%» без цього числа нічого не важить. */}
+                {index === 3 && stats && (
+                  <p className={styles.statsOnline}>{copy.statsOnlineNow(stats.presence.online)}</p>
+                )}
                 <div className={styles.chartWrap}>
                   <StatsPie segments={slices} size={200} />
                   {hasData ? (

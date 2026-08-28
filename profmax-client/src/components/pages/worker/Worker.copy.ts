@@ -57,6 +57,18 @@ export interface WorkerCopy {
   quoteService: string;
   quoteSave: string;
 
+  /** Розміри, зняті на місці. Поле одне й вільне — те саме, що бачить
+      менеджер: у кожного виробу свої характеристики, і розписувати їх
+      окремими полями означало б нову форму на кожен товар у прайсі. */
+  sizesTitle: string;
+  sizesEmpty: string;
+  sizesOpen: string;
+  sizesChange: string;
+  sizesLabel: string;
+  sizesPlaceholder: string;
+  sizesHint: string;
+  sizesSave: string;
+
   /** Етапи заявки — той самий шлях, що бачать менеджер і клієнт. */
   /** Карта у картці виїзду. */
   mapUnavailable: string;
@@ -130,6 +142,15 @@ export const WORKER_COPY: Record<Language, WorkerCopy> = {
     quoteService: "За монтаж, ₴",
     quoteSave: "Зберегти",
 
+    sizesTitle: "Розміри з місця",
+    sizesEmpty: "Розмірів ще немає",
+    sizesOpen: "Вказати розміри",
+    sizesChange: "Змінити розміри",
+    sizesLabel: "Розміри та характеристики",
+    sizesPlaceholder: "Напр.: 1180 × 1420, вал 45, короб 165, відкривання праве",
+    sizesHint: "Пишіть так, як зручно: у кожного виробу свої характеристики. Менеджер бачить це поле одразу.",
+    sizesSave: "Зберегти",
+
     mapUnavailable: "Карта недоступна",
     mapNoPoint: "Адресу ще не розпізнано на карті",
 
@@ -198,6 +219,15 @@ export const WORKER_COPY: Record<Language, WorkerCopy> = {
     quoteGoods: "Goods, ₴",
     quoteService: "Installation, ₴",
     quoteSave: "Save",
+
+    sizesTitle: "Sizes from the site",
+    sizesEmpty: "No sizes yet",
+    sizesOpen: "Add sizes",
+    sizesChange: "Change sizes",
+    sizesLabel: "Sizes and specifics",
+    sizesPlaceholder: "e.g. 1180 × 1420, shaft 45, box 165, right-hand opening",
+    sizesHint: "Write it the way it suits you — every product has its own specifics. The manager sees this field right away.",
+    sizesSave: "Save",
 
     mapUnavailable: "Map unavailable",
     mapNoPoint: "Address not located on the map yet",

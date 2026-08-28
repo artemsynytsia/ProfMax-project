@@ -25,6 +25,8 @@ const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser } = require('../push');
 const { requestUpdated, installationCreated } = require('../pushPayloads');
 const { setQuote } = require('./quote');
+const { setSizes } = require('./measuredSizes');
+const presence = require('../sockets/presence');
 const { ensureInstallation } = require('./installation');
 const { EVENT, logEvent, listEvents } = require('./orderEvents');
 
@@ -115,6 +117,10 @@ router.get('/orders', async (req, res, next) => {
          -- «прорахунок уже названо?» саме за quoted_goods.
          o.quoted_goods,
          o.quoted_service,
+         -- Розміри, зняті на місці. Вільний текст, бо набір
+         -- характеристик у ролети, сітки й дверей різний — див.
+         -- routes/measuredSizes.js.
+         o.measured_sizes,
          o.created_at,
          -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
          o.customer_id,
@@ -325,6 +331,10 @@ router.get('/installations', async (req, res, next) => {
          -- «прорахунок уже названо?» саме за quoted_goods.
          o.quoted_goods,
          o.quoted_service,
+         -- Розміри, зняті на місці. Вільний текст, бо набір
+         -- характеристик у ролети, сітки й дверей різний — див.
+         -- routes/measuredSizes.js.
+         o.measured_sizes,
          o.created_at,
          -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
          o.customer_id,
@@ -411,6 +421,12 @@ router.get('/stats', async (req, res, next) => {
       products: products.rows,
       customers: customers.rows[0],
       requests: requests.rows[0],
+      // Присутність приходить не з бази, а з пам'яті процесу: її там
+      // просто немає, і жодна таблиця її не пам'ятає (sockets/presence.js).
+      // Віддаємо разом з рештою, бо панель однаково читає все одним
+      // запитом, а окремий ендпоінт заради трьох чисел додав би ще один
+      // похід по мережі на кожне оновлення.
+      presence: presence.snapshot(),
     });
   } catch (err) {
     next(err);
@@ -636,6 +652,12 @@ router.post('/orders/:id/items', async (req, res, next) => {
 // Той самий обробник, що й у майстра: обидва вписують ПОВНУ суму й
 // обидва можуть її змінити. Хто назвав останнім — видно з журналу.
 router.patch('/orders/:id/quote', setQuote);
+
+// ─── РОЗМІРИ, ЗНЯТІ НА МІСЦІ ─────────────────────────────────
+// Обробник спільний із майстром (routes/measuredSizes.js): міряє
+// зазвичай він, але половину замовлень уточнюють у дзвінку, і тоді
+// вписує менеджер.
+router.patch('/orders/:id/sizes', setSizes);
 
 // ─── ІСТОРІЯ ЗАМОВЛЕННЯ ──────────────────────────────────────
 // Менеджер веде замовлення й має бачити кожен крок майстра, не

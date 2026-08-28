@@ -4,6 +4,7 @@ import { MEASUREMENT_COPY } from './Measurement.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
 import { useCart } from '../../../../context/CartContext';
+import { useChatSocket } from '../../../../context/ChatSocketContext';
 import { apiFetch } from '../../../../lib/api';
 import { notifyAuthChanged } from '../../../../hooks/useUser';
 import { markOrderPlaced } from '../../../shared/PushPrompt';
@@ -59,6 +60,7 @@ interface Chosen {
 }
 
 export default function MeasurementModal({ open, onClose }: Props) {
+  const { reportRequestFlow } = useChatSocket();
   const { language } = useLanguage();
   const copy = MEASUREMENT_COPY[language];
   const { items: cart, clear: clearCart, markOrderPlaced: markOrdersNews } = useCart();
@@ -132,6 +134,15 @@ export default function MeasurementModal({ open, onClose }: Props) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
+
+  // Поки вікно відкрите, менеджер бачить цю людину як «оформлює
+  // заявку» — четверта крапка його статистики. З адреси сторінки цього
+  // не видно: вікно модальне, і маршрут при ньому лишається тим самим.
+  useEffect(() => {
+    if (!open) return;
+    reportRequestFlow(true);
+    return () => reportRequestFlow(false);
+  }, [open, reportRequestFlow]);
 
   if (!open) return null;
 

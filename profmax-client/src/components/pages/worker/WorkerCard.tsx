@@ -19,6 +19,9 @@ import SizeIcon from "../../../assets/icons/measurment.svg?react";
 import EditIcon from "../../../assets/icons/edit.svg?react";
 import InstallerIcon from "../../../assets/icons/installer.svg?react";
 import RoadIcon from "../../../assets/icons/road.svg?react";
+// approved.svg на currentColor: галочка бере колір самої кнопки, тож
+// однаково читається і в світлій, і в темній темі.
+import ApprovedIcon from "../../../assets/icons/approved.svg?react";
 
 // ============================================================
 //  WorkerCard — картка одного виїзду
@@ -50,20 +53,38 @@ interface Props {
   onEvent: (id: number, kind: string) => void;
   /** Зберегти суми після заміру. */
   onQuote: (id: number, goods: string, service: string) => void;
+  /** Зберегти розміри, зняті на місці. Поле те саме, що в менеджера. */
+  onSizes: (id: number, sizes: string) => void;
   busy: boolean;
   when: (value: string | null) => string | null;
 }
 
-export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when }: Props) {
+/** Координати попапа — ті самі, що в картці менеджера. */
+type PopoverPos = {
+  left: number;
+  width: number;
+  maxHeight: number;
+  top?: number;
+  bottom?: number;
+};
+
+export default function WorkerCard({ request, copy, onEvent, onQuote, onSizes, busy, when }: Props) {
   const [quoteOpen, setQuoteOpen] = useState(false);
-  const [quotePos, setQuotePos] = useState<{
-    left: number;
-    width: number;
-    maxHeight: number;
-    top?: number;
-    bottom?: number;
-  } | null>(null);
+  const [quotePos, setQuotePos] = useState<PopoverPos | null>(null);
   const quoteRef = useRef<HTMLButtonElement>(null);
+
+  // ── Розміри з місця ──
+  //
+  // Головне поле майстра: саме він стоїть із рулеткою біля отвору.
+  // Одне й вільне, бо характеристики в кожного виробу свої — у ролети
+  // вал і короб, у сітки глибина чверті, у дверей сторона відкривання.
+  // Те саме поле бачить менеджер, обробник спільний
+  // (routes/measuredSizes.js).
+  const [sizesOpen, setSizesOpen] = useState(false);
+  const [sizesPos, setSizesPos] = useState<PopoverPos | null>(null);
+  const sizesRef = useRef<HTMLButtonElement>(null);
+  const [sizes, setSizes] = useState(request.measured_sizes ?? "");
+
   const theme = useTheme();
 
   // Поля відкриваються заповненими: суму частіше уточнюють, ніж вводять
@@ -80,24 +101,29 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
    * областю: майстер натискав — і не бачив нічого. У нього це критичніше,
    * ніж у менеджера: телефон — його єдиний екран.
    */
-  const place = () => {
-    const rect = quoteRef.current?.getBoundingClientRect();
-    if (!rect) return;
+  const positionFor =
+    (ref: React.RefObject<HTMLButtonElement | null>, set: (pos: PopoverPos) => void, maxWidth: number) =>
+    () => {
+      const rect = ref.current?.getBoundingClientRect();
+      if (!rect) return;
 
-    const edge = 12;
-    const minHeight = 180;
-    const width = Math.min(300, window.innerWidth - edge * 2);
-    const left = Math.max(edge, Math.min(rect.left, window.innerWidth - width - edge));
+      const edge = 12;
+      const minHeight = 180;
+      const width = Math.min(maxWidth, window.innerWidth - edge * 2);
+      const left = Math.max(edge, Math.min(rect.left, window.innerWidth - width - edge));
 
-    const below = window.innerHeight - rect.bottom - 8 - edge;
-    const above = rect.top - 8 - edge;
+      const below = window.innerHeight - rect.bottom - 8 - edge;
+      const above = rect.top - 8 - edge;
 
-    setQuotePos(
-      below < minHeight && above > below
-        ? { left, width, bottom: window.innerHeight - rect.top + 8, maxHeight: Math.max(minHeight, above) }
-        : { left, width, top: rect.bottom + 8, maxHeight: Math.max(minHeight, below) },
-    );
-  };
+      set(
+        below < minHeight && above > below
+          ? { left, width, bottom: window.innerHeight - rect.top + 8, maxHeight: Math.max(minHeight, above) }
+          : { left, width, top: rect.bottom + 8, maxHeight: Math.max(minHeight, below) },
+      );
+    };
+
+  const place = positionFor(quoteRef, setQuotePos, 300);
+  const placeSizes = positionFor(sizesRef, setSizesPos, 340);
 
   useEffect(() => {
     if (!quoteOpen) return;
@@ -118,6 +144,29 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
       document.removeEventListener("pointerdown", close);
     };
   }, [quoteOpen]);
+
+  useEffect(() => {
+    if (!sizesOpen) return;
+    // Розміри могли змінитися, поки картка була відкрита: те саме поле
+    // редагує й менеджер.
+    setSizes(request.measured_sizes ?? "");
+    placeSizes();
+    const settle = requestAnimationFrame(placeSizes);
+    const close = (event: PointerEvent) => {
+      const inTrigger = sizesRef.current?.contains(event.target as Node);
+      const inPopover = (event.target as HTMLElement)?.closest?.("[data-sizes-popover]");
+      if (!inTrigger && !inPopover) setSizesOpen(false);
+    };
+    window.addEventListener("resize", placeSizes);
+    window.addEventListener("scroll", placeSizes, true);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      window.removeEventListener("resize", placeSizes);
+      window.removeEventListener("scroll", placeSizes, true);
+      document.removeEventListener("pointerdown", close);
+      cancelAnimationFrame(settle);
+    };
+  }, [sizesOpen]);
 
   const name = request.customer_name ?? copy.requestsNoName;
   const install = request.is_installation;
@@ -235,6 +284,40 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
           <span>{when(request.scheduled_at) ?? copy.requestsNoDate}</span>
         </p>
 
+        {/* Розміри з місця — та сама сіра підкладка, що в картці
+            менеджера, і те саме поле в базі. Це головне, заради чого
+            майстер приїхав, тож стоїть просто над кнопками.
+
+            Пара чисел вище (якщо вона є) — інше: її ввів сам клієнт, і
+            саме через неї виїзд став монтажем. Тут — те, що зняв
+            рулеткою майстер, і в два числа воно не вкладається. */}
+        <div className={card.items}>
+          <p className={card.itemsTitle}>{copy.sizesTitle}</p>
+          {request.measured_sizes ? (
+            <p className={card.sizesValue}>{request.measured_sizes}</p>
+          ) : (
+            <p className={card.itemsEmpty}>{copy.sizesEmpty}</p>
+          )}
+
+          {/* На виконаному виїзді кнопки немає — з тієї ж причини, що й
+              у суми: закритий виїзд нередагований, і тихо переписані
+              заднім числом розміри ставили б під сумнів усе, що на них
+              побудовано. */}
+          {!finished && (
+            <button
+              ref={sizesRef}
+              type="button"
+              className={card.quoteBtn}
+              disabled={busy}
+              aria-expanded={sizesOpen}
+              onClick={() => setSizesOpen((open) => !open)}
+            >
+              <SizeIcon className={card.quoteBtnIcon} aria-hidden="true" />
+              {request.measured_sizes ? copy.sizesChange : copy.sizesOpen}
+            </button>
+          )}
+        </div>
+
         <div className={card.actions}>
           {/* Порядок дій — це і є порядок виїзду: спершу виїхав, потім
               виконав. Обидві кнопки одразу читалися б як вибір, хоча
@@ -330,14 +413,62 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, busy, when
 
             <button
               type="button"
-              className={card.pickBtn}
+              className={card.saveBtn}
               disabled={busy || (!goods.trim() && !service.trim())}
               onClick={() => {
                 setQuoteOpen(false);
                 onQuote(request.id, goods.trim(), service.trim());
               }}
             >
+              <ApprovedIcon className={card.saveBtnIcon} aria-hidden="true" />
               {copy.quoteSave}
+            </button>
+          </div>,
+          document.body,
+        )}
+
+      {/* Попап розмірів — той самий портал і ті самі координати, що в
+          суми. Одне велике поле, а не форма з рядків: набір
+          характеристик у кожного виробу свій, і анкета під них
+          наполовину стояла б порожня. */}
+      {sizesOpen &&
+        sizesPos &&
+        createPortal(
+          <div
+            className={card.picker}
+            data-sizes-popover
+            style={sizesPos}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <p className={card.pickerTitle}>
+              <SizeIcon className={card.pickerTitleIcon} aria-hidden="true" />
+              {copy.sizesTitle}
+            </p>
+
+            <label className={styles.quoteField}>
+              <span className={styles.quoteLabel}>{copy.sizesLabel}</span>
+              <textarea
+                className={card.sizesInput}
+                rows={4}
+                value={sizes}
+                placeholder={copy.sizesPlaceholder}
+                onChange={(event) => setSizes(event.target.value)}
+              />
+            </label>
+
+            <p className={card.pickerHint}>{copy.sizesHint}</p>
+
+            <button
+              type="button"
+              className={card.saveBtn}
+              disabled={busy}
+              onClick={() => {
+                setSizesOpen(false);
+                onSizes(request.id, sizes);
+              }}
+            >
+              <ApprovedIcon className={card.saveBtnIcon} aria-hidden="true" />
+              {copy.sizesSave}
             </button>
           </div>,
           document.body,

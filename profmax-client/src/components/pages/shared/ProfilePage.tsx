@@ -6,6 +6,10 @@ import styles from './Profile.module.css';
 import type { ThemeMode, UserRole } from '../../../type/index';
 import LanguageIcon from '../../../assets/icons/language.svg?react';
 import SignInIcon from '../../../assets/icons/signIn.svg?react';
+// Той самий значок, що позначає доповнення від клієнта в картках
+// заявок: скрізь у застосунку він про те, що людина додає себе або
+// свої дані. Намальований на currentColor — колір бере від заголовка.
+import PeopleAddIcon from '../../../assets/icons/peopleaddsomething.svg?react';
 import CancelIcon from '../../../assets/icons/cancel.svg?react';
 import DarkMode from '../../../assets/icons/dark-theme-icon.svg?react';
 import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
@@ -39,7 +43,6 @@ interface ProfileProps {
   onLoginCustomer?: (phone: string, name: string) => void;
   onLogout?: () => void;
   onUpdateAvatar?: (file: File) => void;
-  onUpdateAddress?: (address: string) => void;
 }
 
 type Language = 'uk' | 'en';
@@ -73,16 +76,14 @@ const COPY = {
     theme: 'Тема',
     light: 'Світла',
     dark: 'Темна',
-    detailsTitle: 'Налаштування профілю',
-    detailsText: 'Керуйте адресою, яку буде використано під час оформлення замовлення.',
-    phone: 'Номер телефону',
+    detailsTitle: 'Налаштування',
+    detailsText: 'Вигляд застосунку, сповіщення й доступ до ваших даних.',
     name: "Ім'я",
     nameHint: "Введіть ваше ім'я",
-    deliveryAddress: 'Основна адреса',
-    addressHint: 'м. Чернівці, вул. Головна, 10, кв. 4',
-    saveAddress: 'Зберегти адресу',
-    saved: 'Адресу збережено',
-    guestSettings: 'Увійдіть в акаунт, щоб додати та зберегти основну адресу.',
+    appearanceTitle: 'Вигляд',
+    privacyTitle: 'Конфіденційність',
+    privacySoon: 'Керування даними й згодами з’явиться тут.',
+    guestSettings: 'Увійдіть в акаунт, щоб бачити тут сповіщення про свої замовлення.',
     ordersTitle: 'Мої замовлення',
     guestOrders: 'Після входу тут відображатимуться ваші замовлення та їхній статус.',
     ordersEmpty: 'У вас поки немає активних замовлень.',
@@ -123,16 +124,14 @@ const COPY = {
     theme: 'Theme',
     light: 'Light',
     dark: 'Dark',
-    detailsTitle: 'Profile settings',
-    detailsText: 'Manage the address that will be used when placing an order.',
-    phone: 'Phone number',
+    detailsTitle: 'Settings',
+    detailsText: 'App appearance, notifications and access to your data.',
     name: 'Name',
     nameHint: 'Enter your name',
-    deliveryAddress: 'Primary address',
-    addressHint: '10 Holovna St., Apt. 4, Chernivtsi',
-    saveAddress: 'Save address',
-    saved: 'Address saved',
-    guestSettings: 'Sign in to add and save your primary address.',
+    appearanceTitle: 'Appearance',
+    privacyTitle: 'Privacy',
+    privacySoon: 'Managing your data and consents will live here.',
+    guestSettings: 'Sign in to see notifications about your orders here.',
     ordersTitle: 'My orders',
     guestOrders: 'Your orders and their status will appear here after you sign in.',
     ordersEmpty: 'You do not have any active orders yet.',
@@ -242,7 +241,6 @@ export const ProfilePage = ({
   onLoginCustomer = () => {},
   onLogout = () => {},
   onUpdateAvatar = () => {},
-  onUpdateAddress = () => {},
 }: ProfileProps) => {
   const navigate = useNavigate();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -259,8 +257,6 @@ export const ProfilePage = ({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+380');
   const [isCustomerLoginPending, setIsCustomerLoginPending] = useState(false);
-  const [address, setAddress] = useState<string | null>(null);
-  const [isAddressSaved, setIsAddressSaved] = useState(false);
   const [localUser, setLocalUser] = useState<UserProfile | null>(readStoredProfile);
   // Мова тепер спільна для всього застосунку (LanguageContext), а не
   // локальний стан цієї сторінки — інакше перемикач змінював текст лише тут.
@@ -305,7 +301,6 @@ export const ProfilePage = ({
     return () => { document.body.style.overflow = previous; };
   }, [isAnyModalOpen]);
   const text = COPY[language];
-  const addressValue = address ?? currentUser?.address ?? '';
 
   // Збереження мови і document.lang робить LanguageProvider
 
@@ -379,7 +374,6 @@ export const ProfilePage = ({
 
       updateLocalUser(profile);
       onLoginCustomer(trimmedPhone, trimmedName);
-      setAddress(null);
       setIsLoginModalOpen(false);
       // Щоб привітання на головній підхопило ім'я одразу, без перезавантаження
       notifyAuthChanged();
@@ -444,16 +438,6 @@ export const ProfilePage = ({
     }
   };
 
-  const handleAddressSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmedAddress = addressValue.trim();
-    if (!trimmedAddress || !currentUser) return;
-
-    onUpdateAddress(trimmedAddress);
-    if (localUser) updateLocalUser({ ...localUser, address: trimmedAddress });
-    setAddress(trimmedAddress);
-    setIsAddressSaved(true);
-  };
 
   const handleLogout = async () => {
     // Головне: закрити сесію на сервері. Без цього httpOnly-кука з JWT
@@ -473,8 +457,6 @@ export const ProfilePage = ({
     window.localStorage.removeItem(PROFILE_STORAGE_KEY);
     window.localStorage.removeItem('currentUser');
     setLocalUser(null);
-    setAddress(null);
-    setIsAddressSaved(false);
     setIsLogoutConfirmOpen(false);
     notifyAuthChanged();
     onLogout();
@@ -563,6 +545,56 @@ export const ProfilePage = ({
                 <p>{text.detailsText}</p>
               </div>
 
+              {/* Вигляд — перша секція картки, і для гостя теж.
+                  Мова й тема це і є налаштування, а стояли вони окремим
+                  рядком під карткою — тобто поруч із карткою «Налаштування»
+                  лежало ще щось, що ними не називалося. Тепер вони
+                  всередині, а поруч місце для решти розділів: далі сюди
+                  ляже конфіденційність. */}
+              <section className={styles.settingsSection}>
+                <h3 className={styles.settingsSectionTitle}>{text.appearanceTitle}</h3>
+
+                <div className={styles.preferenceControls}>
+                  <label className={styles.preferenceControl}>
+                    <LanguageIcon className={styles.languageIcon} />
+                    <span>{text.language}</span>
+                    <select
+                      value={language}
+                      onChange={(event) => setLanguage(event.target.value as Language)}
+                      aria-label={text.language}
+                    >
+                      <option value="uk">Українська</option>
+                      <option value="en">English</option>
+                    </select>
+                  </label>
+
+                  <div className={styles.themeControl} aria-label={text.theme}>
+                    <span>{text.theme}</span>
+                    <button
+                      className={styles.actionBtn}
+                      type="button"
+                      onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                      title={text.theme}
+                    >
+                      <span className={styles.themeMode}>
+                        {theme === 'light' ? <DarkMode /> : <LightMode />}
+                      </span>
+                      <span>{theme === 'light' ? text.dark : text.light}</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              {/* Конфіденційність поки що підпис, а не розділ, і саме
+                  тому вона тут. Місце в картці показує, куди ляжуть
+                  згоди й керування даними, коли до них дійдуть руки, —
+                  а порожня обіцянка в переліку чесніша за розділ, який
+                  доведеться шукати десь інде. */}
+              <section className={styles.settingsSection}>
+                <h3 className={styles.settingsSectionTitle}>{text.privacyTitle}</h3>
+                <p className={styles.emptyState}>{text.privacySoon}</p>
+              </section>
+
               {isGuest ? (
                 <p className={styles.emptyState}>{text.guestSettings}</p>
               ) : (
@@ -610,68 +642,20 @@ export const ProfilePage = ({
                   )}
                 </section>
 
-                <form className={styles.addressForm} onSubmit={handleAddressSubmit}>
-                  <div className={styles.inputGroup}>
-                    <label htmlFor="profile-phone">{text.phone}</label>
-                    <input id="profile-phone" value={currentUser.phone} readOnly />
-                  </div>
-                  <div className={styles.inputGroup}>
-                    <label htmlFor="profile-address">{text.deliveryAddress}</label>
-                    <input
-                      id="profile-address"
-                      value={addressValue}
-                      onChange={(event) => {
-                        setAddress(event.target.value);
-                        setIsAddressSaved(false);
-                      }}
-                      placeholder={text.addressHint}
-                      required
-                    />
-                  </div>
-                  <div className={styles.formFooter}>
-                    {isAddressSaved && <span className={styles.successMessage}>{text.saved}</span>}
-                    <button type="submit" className={styles.primaryButton}>
-                      {text.saveAddress}
-                    </button>
-                  </div>
-                </form>
+                {/* Форми з адресою й телефоном тут більше немає.
+                    Телефон був полем readOnly — тобто просто рядком, який
+                    вдавав поле, — а «основна адреса» дублювала ту, що
+                    клієнт однаково вводить у самій заявці, разом із
+                    картою й підʼїздом. Дві адреси на одну людину
+                    означали одне: одна з них завжди застаріла, і яка
+                    саме — не знав ніхто. Адресу тепер питають там, де
+                    вона потрібна: у формі замовлення. */}
                 </>
               )}
             </div>
           )}
         </main>
 
-        {/* Мова й тема стоять унизу, а не в шапці: їх міняють раз на все
-            життя акаунта, а місце над карткою профілю займали щодня. */}
-        <div className={styles.preferenceControls}>
-          <label className={styles.preferenceControl}>
-            <LanguageIcon className={styles.languageIcon} />
-            <span>{text.language}</span>
-            <select
-              value={language}
-              onChange={(event) => setLanguage(event.target.value as Language)}
-              aria-label={text.language}
-            >
-              <option value="uk">Українська</option>
-              <option value="en">English</option>
-            </select>
-          </label>
-
-          <div className={styles.themeControl} aria-label={text.theme}>
-            <span>{text.theme}</span>
-            <button
-              className={styles.actionBtn}
-              type="button"
-              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-              title={text.theme}
-            >
-              <span className={styles.themeMode}>
-                {theme === 'light' ? <DarkMode /> : <LightMode />}
-              </span>
-              <span>{theme === 'light' ? text.dark : text.light}</span>
-            </button>
-          </div>
-        </div>
       </div>
 
       {isLoginModalOpen && (
@@ -691,7 +675,15 @@ export const ProfilePage = ({
             >
               <CancelIcon className={styles.closeIcon} aria-hidden="true" />
             </button>
-            <h2 id="login-modal-title">{text.loginTitle}</h2>
+            {/* Значок поруч із заголовком — той самий peopleaddsomething,
+                що позначає доповнення від клієнта в картках заявок:
+                скрізь у застосунку він означає «людина додає себе або
+                свої дані». На currentColor, тож обидві теми бере від
+                заголовка. */}
+            <h2 id="login-modal-title" className={styles.modalTitle}>
+              <PeopleAddIcon className={styles.modalTitleIcon} aria-hidden="true" />
+              {text.loginTitle}
+            </h2>
             <div className={`${styles.customerLoginSection} ${isStaffFormOpen ? styles.customerLoginDimmed : ''}`}>
               <p>{text.loginText}</p>
               <form className={styles.loginForm} onSubmit={handleLoginSubmit} inert={isStaffFormOpen}>

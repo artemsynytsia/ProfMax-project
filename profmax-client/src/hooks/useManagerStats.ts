@@ -22,11 +22,32 @@ export interface StatsSlice {
   value: number;
 }
 
+/**
+ * Хто зараз у застосунку.
+ *
+ * Єдиний показник панелі, який не лежить у базі: присутності там просто
+ * немає, і жодна таблиця її не пам'ятає. Рахує її сервер у пам'яті
+ * процесу (sockets/presence.js), і живе вона рівно стільки, скільки
+ * відкрита вкладка.
+ *
+ * Три частки дають онлайн у сумі — тому показник і лягає на кругову
+ * діаграму так само, як решта.
+ */
+export interface PresenceStats {
+  online: number;
+  chat: number;
+  request: number;
+  /** Онлайн, але ні в чаті, ні в заявці — просто дивиться. */
+  browsing: number;
+  roles: { customer: number; manager: number; worker: number };
+}
+
 export interface ManagerStats {
   /** Продані штуки за категоріями товару. */
   products: StatsSlice[];
   customers: { registered: number; guests: number };
   requests: { measurements: number; installations: number };
+  presence: PresenceStats;
 }
 
 interface Result {
@@ -54,8 +75,15 @@ export function useManagerStats(): Result {
   // Нова заявка міняє показник «Монтажі та заміри» просто зараз — тією
   // ж подією, що оновлює списки. Інакше діаграма показувала б стан на
   // момент завантаження сторінки.
-  const { onRequestsChanged } = useChatSocket();
+  const { onRequestsChanged, onPresenceChanged } = useChatSocket();
   useEffect(() => onRequestsChanged(load), [onRequestsChanged, load]);
+
+  // Присутність міняється щоразу, коли хтось відкрив або закрив
+  // вкладку. Сервер склеює такі зміни в одну подію на секунду, тож
+  // перечитування тут не частіше за раз на секунду навіть у найгучнішу
+  // годину — а показник, що оновлюється раз на завантаження сторінки,
+  // не був би показником присутності взагалі.
+  useEffect(() => onPresenceChanged(load), [onPresenceChanged, load]);
 
   return { stats, loading, failed };
 }

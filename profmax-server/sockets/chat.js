@@ -14,6 +14,7 @@
 const cookie = require('cookie');
 const jwt    = require('jsonwebtoken');
 const { Server } = require('socket.io');
+const presence = require('./presence');
 
 function userRoom(role, id) {
   return `user:${role}:${id}`;
@@ -41,6 +42,42 @@ function initChatSocket(httpServer, corsOptions) {
     const { role, id } = socket.user;
     socket.join(userRoom(role, id));
     if (role === 'manager') socket.join('role:manager');
+
+    // ── Присутність ──
+    //
+    // Рахуємо тут, а не окремим механізмом: з'єднання вже є, воно вже
+    // впізнане, і його поява й зникнення — це рівно те, що означає
+    // «людина в застосунку». Другий канал заради тих самих двох подій
+    // був би дорожчим за сам показник.
+    presence.join(socket.id, role, id);
+
+    // Де саме людина — каже сама сторінка. Сервер маршруту браузера не
+    // бачить, а різниця між «дивиться каталог» і «сидить у чаті» — це
+    // весь сенс показника.
+    socket.on('presence:where', (where) => presence.move(socket.id, where));
+
+    socket.on('disconnect', () => presence.leave(socket.id));
+  });
+
+  // ── Живі числа менеджерам ──
+  //
+  // Присутність міняється щоразу, коли хтось відкрив або закрив
+  // вкладку, тобто в контору з десятком клієнтів — десятки разів на
+  // хвилину. Розсилати кожну таку зміну означало б смикати панель
+  // безперервно, тому склеюємо їх у одну подію на секунду.
+  //
+  // У події немає самих чисел навмисно: панель перечитає їх запитом,
+  // як і решту статистики. Інакше та сама відповідь складалася б у
+  // двох місцях і розійшлася б із першої ж правки.
+  let pending = null;
+  presence.onChange(() => {
+    if (pending) return;
+    pending = setTimeout(() => {
+      pending = null;
+      io.to('role:manager').emit('presence:changed');
+    }, 1000);
+    // Таймер не тримає процес: живі числа не привід відкладати вихід.
+    if (typeof pending.unref === 'function') pending.unref();
   });
 
   return io;

@@ -257,6 +257,17 @@
   text-align: center;
 }
 
+/* Скільки людей описує діаграма присутності. Частки відповідають на
+   «хто саме зараз тут», а «40%» без загального числа не важить нічого:
+   сорок відсотків від двох і від двохсот — різні новини. */
+.statsOnline {
+  margin: 6px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
 .chartWrap {
   display: flex;
   flex-direction: column;
