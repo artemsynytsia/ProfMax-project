@@ -114,12 +114,14 @@
   position: absolute;
   /* Відʼємний, і це навмисно: лінія під шапкою проходить рівно по
      верхньому краю сторінки чату, тож острівець на неї НАЇЖДЖАЄ.
-     Трьох пікселів було замало — лінія проходила рівно по бордеру
-     острівця, і разом вони читались як один потовщений кант. На
-     дванадцяти лінія ховається під верхнім краєм острівця, і видно
-     саме те, що потрібно: пігулка лежить ПОВЕРХ шапки, а не
-     продовжує її. Далі вгору не можна — почне випирати над шапкою. */
-  top: -12px;
+
+     Число тут вибиралося втретє, і крайнощі вже перевірені обидві.
+     На -3px лінія проходила рівно по бордеру острівця, і разом вони
+     читалися як один потовщений кант. На -12px пігулка забиралася під
+     шапку настільки, що виглядала приплюснутою — зрізаною згори.
+     Шість — це рівно та середина, де верх острівця цілий, а лінія
+     ховається за ним: пігулка ЛЕЖИТЬ на шапці, а не врізається в неї. */
+  top: -6px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
@@ -335,6 +337,220 @@
   flex-shrink: 0;
 }
 
+/* ── Рядок над розмовою ──
+   Шлях назад ліворуч, файли праворуч. Обидві кнопки про ВІДКРИТУ
+   розмову, тож стоять в одному рядку, а не по різних кутках екрана.
+   Коли кнопки «назад» немає (клієнт бачить одну розмову й нікуди не
+   вертається), файли лишаються праворуч самі — тому justify-content,
+   а не проміжок. */
+.threadBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Пігулка з рамкою, як решта другорядних дій застосунку. */
+.mediaButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mediaButton:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.mediaButtonIcon {
+  width: 16px;
+  height: 14px;
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+/* Лічильник, а не просто число в тексті: скільки саме файлів — це
+   підказка, а не частина назви кнопки. */
+.mediaCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+:global(:root[data-theme='dark']) .mediaCount {
+  background: #2e2f30;
+}
+
+/* ── Перелік файлів розмови ── */
+.mediaOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Спільний рецепт підложки — див. :root в index.css. */
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+}
+
+.mediaSheet {
+  /* margin: auto разом із flex — центрування по обох осях, яке не
+     ріже високий вміст згори (див. те саме у вікні входу). */
+  margin: auto;
+  width: min(100%, 640px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 55px rgba(26, 18, 8, 0.28);
+}
+
+:global(:root[data-theme='dark']) .mediaSheet {
+  background: #242526;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.5);
+}
+
+.mediaHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.mediaTitle {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.mediaClose,
+.previewClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--text);
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+:global(:root[data-theme='dark']) .mediaClose {
+  background: #2e2f30;
+}
+
+.mediaCloseIcon,
+.previewCloseIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Сітка мініатюр: шукають тут очима, а не за назвою — імена файлів у
+   месенджері однаково нічого не кажуть. auto-fill, щоб на телефоні
+   лягли три в ряд, а на комп'ютері стільки, скільки вміститься. */
+.mediaGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  /* min-height: 0 обовʼязковий: без нього елемент flex-колонки не
+     стискається нижче свого вмісту, і сітка вилазить за вікно. */
+  min-height: 0;
+}
+
+.mediaCell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-muted);
+  cursor: zoom-in;
+}
+
+/* Саме cover: у сітці важлива рівна клітинка, а не пропорції знімка —
+   роздивитися його все одно можна лише на весь екран. */
+.mediaThumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── Вкладення на весь екран ──
+   Окремий шар поверх усього, включно з переліком файлів: у нього
+   заходять саме звідти, і закриття має вертати назад у перелік. */
+.previewOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* Темніше за звичайну підложку й без розмиття: тут дивляться саме
+     на знімок, і все навколо має піти з очей. */
+  background: rgba(0, 0, 0, 0.86);
+}
+
+.previewMedia {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+  object-fit: contain;
+  cursor: default;
+}
+
+.previewClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  /* Світлий кружечок на темному тлі: на самому знімку хрестик міг би
+     загубитися в будь-якому кольорі. */
+  background: rgba(255, 255, 255, 0.16);
+  color: #f9f7f4;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mediaClose:hover,
+  .previewClose:hover {
+    filter: brightness(1.25);
+  }
+}
 
 .emptyMessages {
   margin: auto;
@@ -489,10 +705,16 @@
 }
 
 /* Показане в бульбашці зображення — зменшена копія; клік відкриває
-   оригінал у повній роздільності */
+   оригінал у вікні поверх розмови.
+
+   Тепер це кнопка, а не посилання, тож потрібне скидання власного
+   вигляду: рамки, підкладки й полів, які браузер дає <button>. */
 .attachmentLink {
   display: block;
   margin-bottom: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
   cursor: zoom-in;
 }
 

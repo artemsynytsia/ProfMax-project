@@ -907,4 +907,65 @@ router.put('/workers/:id', async (req, res, next) => {
   }
 });
 
+// ─── ВИДАЛИТИ СПІВРОБІТНИКА ───────────────────────────────────
+//
+// Видалення тут СПРАВЖНЄ, і саме тому воно обставлене умовами.
+//
+// Зовнішні ключі на employee налаштовані на SET NULL (замовлення,
+// заміри, монтажі, відгуки) і на CASCADE (внутрішні розмови). Тобто
+// звичайний DELETE не впаде — він тихо зробить гірше: живі замовлення
+// лишаться без майстра, минулі втратять автора, а листування з ним
+// зникне разом із ним. Дізнатися про це можна було б лише постфактум.
+//
+// Тому:
+//   • свій власний запис не видаляємо взагалі — менеджер вимкнув би
+//     сам себе з панелі, і повернути доступ було б нікому;
+//   • за ким числиться бодай один виїзд, замовлення чи відгук — не
+//     видаляємо, а пропонуємо ВИМКНУТИ (is_active = false). Вимкнений
+//     не отримує нових виїздів і не може увійти, але історія лишається
+//     з іменем;
+//   • зовсім новий запис, за яким нічого немає, видаляємо назовсім:
+//     помилку в імені при створенні не варто лікувати вимкненням.
+router.delete('/workers/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: 'Невірний ідентифікатор' });
+
+    if (id === req.user.id) {
+      return res.status(400).json({ error: 'Не можна видалити власний акаунт' });
+    }
+
+    // Один запит на всі сліди: три походи в базу заради трьох чисел не
+    // додали б нічого, а відповідь тут все одно одна на всіх.
+    const { rows: traces } = await pool.query(
+      `SELECT
+         (SELECT COUNT(*)::int FROM "order"                WHERE employee_id = $1) AS orders,
+         (SELECT COUNT(*)::int FROM measurement_request    WHERE employee_id = $1) AS measurements,
+         (SELECT COUNT(*)::int FROM installation_request   WHERE employee_id = $1) AS installations,
+         (SELECT COUNT(*)::int FROM review                 WHERE employee_id = $1) AS reviews`,
+      [id],
+    );
+
+    const trace = traces[0];
+    const total = trace.orders + trace.measurements + trace.installations + trace.reviews;
+
+    if (total > 0) {
+      return res.status(409).json({
+        error:
+          'За цим співробітником уже числиться робота. Видалення стерло б її автора — вимкніть доступ замість цього.',
+        // Числа потрібні самій панелі: вона показує їх у поясненні,
+        // щоб відмова не виглядала як примха.
+        trace,
+      });
+    }
+
+    const { rowCount } = await pool.query('DELETE FROM employee WHERE id = $1', [id]);
+    if (!rowCount) return res.status(404).json({ error: 'Не знайдено' });
+
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

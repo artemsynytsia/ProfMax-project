@@ -20,12 +20,13 @@ import StaffOpenIcon from '../../../assets/icons/unblocked.svg?react';
 import ApprovedIcon from '../../../assets/icons/approved.svg?react';
 import InfoIcon from '../../../assets/icons/info.svg?react';
 import ChevronIcon from '../../../assets/icons/chevron.svg?react';
-import NotificationIcon from '../../../assets/icons/notification.svg?react';
+
 import { useNotifications } from '../../../context/NotificationContext';
 import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
 import { notifyAuthChanged, useUser } from '../../../hooks/useUser';
 import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
+import StaffSection from './StaffSection';
 
 
 export interface UserProfile {
@@ -67,7 +68,7 @@ const COPY = {
     account: 'Мій профіль',
     guest: 'Гість',
     notSignedIn: 'Ви не авторизовані',
-    settings: 'Налаштування',
+
     orders: 'Замовлення',
     login: 'Увійти',
     logout: 'Вийти з акаунту',
@@ -83,6 +84,36 @@ const COPY = {
     appearanceTitle: 'Вигляд',
     privacyTitle: 'Конфіденційність',
     privacySoon: 'Керування даними й згодами з’явиться тут.',
+    staff: {
+      title: 'Майстри',
+      empty: 'Майстрів ще немає.',
+      add: 'Додати майстра',
+      addTitle: 'Новий майстер',
+      name: 'ПІБ',
+      namePlaceholder: 'Іван Ткачук',
+      login: 'Логін',
+      loginPlaceholder: 'IvanTkachuk',
+      phone: 'Номер телефону',
+      phonePlaceholder: '+380 (99) 000-00-00',
+      password: 'Пароль',
+      passwordPlaceholder: 'Придумайте пароль',
+      passwordHint: 'Пароль від 6 символів. Продиктуйте його майстрові — змінити пароль зможе тільки менеджер.',
+      save: 'Створити майстра',
+      cancel: 'Скасувати',
+      disable: 'Вимкнути',
+      enable: 'Увімкнути',
+      remove: 'Видалити',
+      removeTitle: 'Видалити майстра?',
+      removeText: (name: string) =>
+        `Запис «${name}» зникне назовсім. Якщо за ним уже числяться виїзди, система запропонує вимкнути доступ замість видалення — щоб історія не втратила автора.`,
+      removeConfirm: 'Так, видалити',
+      roleWorker: 'Майстер монтажу',
+      roleManager: 'Менеджер',
+      disabled: 'доступ вимкнено',
+      added: (name: string) => `Майстра ${name} додано`,
+      invalid: 'Перевірте ПІБ і логін: ім’я від 2 символів, логін від 3.',
+      failed: 'Не вдалося. Спробуйте ще раз.',
+    },
     guestSettings: 'Увійдіть в акаунт, щоб бачити тут сповіщення про свої замовлення.',
     ordersTitle: 'Мої замовлення',
     guestOrders: 'Після входу тут відображатимуться ваші замовлення та їхній статус.',
@@ -115,7 +146,7 @@ const COPY = {
     account: 'My profile',
     guest: 'Guest',
     notSignedIn: 'You are not signed in',
-    settings: 'Settings',
+
     orders: 'Orders',
     login: 'Sign in',
     logout: 'Sign out',
@@ -131,6 +162,36 @@ const COPY = {
     appearanceTitle: 'Appearance',
     privacyTitle: 'Privacy',
     privacySoon: 'Managing your data and consents will live here.',
+    staff: {
+      title: 'Installers',
+      empty: 'No installers yet.',
+      add: 'Add an installer',
+      addTitle: 'New installer',
+      name: 'Full name',
+      namePlaceholder: 'Ivan Tkachuk',
+      login: 'Login',
+      loginPlaceholder: 'IvanTkachuk',
+      phone: 'Phone number',
+      phonePlaceholder: '+380 (99) 000-00-00',
+      password: 'Password',
+      passwordPlaceholder: 'Choose a password',
+      passwordHint: 'At least 6 characters. Pass it on to the installer — only a manager can change it later.',
+      save: 'Create installer',
+      cancel: 'Cancel',
+      disable: 'Disable',
+      enable: 'Enable',
+      remove: 'Delete',
+      removeTitle: 'Delete this installer?',
+      removeText: (name: string) =>
+        `"${name}" will be gone for good. If they already have visits on record, the system will offer to disable access instead — so the history keeps its author.`,
+      removeConfirm: 'Yes, delete',
+      roleWorker: 'Installation specialist',
+      roleManager: 'Manager',
+      disabled: 'access disabled',
+      added: (name: string) => `${name} added`,
+      invalid: 'Check the name and login: at least 2 and 3 characters.',
+      failed: 'That did not work. Please try again.',
+    },
     guestSettings: 'Sign in to see notifications about your orders here.',
     ordersTitle: 'My orders',
     guestOrders: 'Your orders and their status will appear here after you sign in.',
@@ -531,12 +592,10 @@ export const ProfilePage = ({
 
        
 
-        {/* Розділ тут лишився один, тому це підпис, а не перемикач:
-            вкладка, між якою нема куди перемикатися, обіцяє друге місце,
-            якого не існує. Замовлення переїхали на власну сторінку
-            /cart — на неї ведуть «Замовлення» в шапці й нижній панелі. */}
-        <p className={styles.sectionLabel}>{text.settings}</p>
-
+        {/* Підпису «НАЛАШТУВАННЯ» між картками більше немає: сама
+            картка починається заголовком «Налаштування», тож напис над
+            нею повторював його вдруге — і між двома блоками висів
+            самотній рядок ні про що. */}
         <main className={styles.contentCard}>
           {(
             <div className={styles.settingsContent}>
@@ -585,6 +644,20 @@ export const ProfilePage = ({
                 </div>
               </section>
 
+              {/* Майстри — тільки менеджерові. Доти завести майстра
+                  можна було ЛИШЕ правкою бази руками: ендпоінти
+                  існували з першого дня, але жоден екран їх не
+                  викликав. Сервер перевіряє роль сам — це не єдиний
+                  замок, а те, що не показує дії, якої однаково не
+                  дозволять. */}
+              {currentUser?.role === 'MANAGER' && (
+                <StaffSection
+                  copy={text.staff}
+                  selfId={currentUser ? Number(currentUser.id) : null}
+                  onNotify={notify}
+                />
+              )}
+
               {/* Конфіденційність поки що підпис, а не розділ, і саме
                   тому вона тут. Місце в картці показує, куди ляжуть
                   згоди й керування даними, коли до них дійдуть руки, —
@@ -609,19 +682,20 @@ export const ProfilePage = ({
                     <ul className={styles.notificationsList}>
                       {(notificationsExpanded ? notificationHistory.slice(0, 5) : notificationHistory.slice(0, 1)).map(
                         (item) => (
+                          // Значка в рядку більше немає: він був той
+                          // самий у кожному сповіщенні, тобто не
+                          // розрізняв їх ніяк, а бульбашку перетворював
+                          // на картку.
                           <li key={item.id} className={styles.notificationItem}>
-                            <NotificationIcon className={styles.notificationItemIcon} />
-                            <div>
-                              <p className={styles.notificationMessage}>{item.message}</p>
-                              <span className={styles.notificationTime}>
-                                {new Date(item.createdAt).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-US', {
-                                  day: '2-digit',
-                                  month: '2-digit',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </span>
-                            </div>
+                            <p className={styles.notificationMessage}>{item.message}</p>
+                            <span className={styles.notificationTime}>
+                              {new Date(item.createdAt).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-US', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
                           </li>
                         ),
                       )}

@@ -11,6 +11,7 @@ import ManagerCharacter from "../../../animations/ManagerCharacter";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
 import WorkerActiveIcon from '../../../../assets/icons/worker-active.svg?react'
 import SendIcon from "../../../../assets/icons/send.svg?react";
+import MediaIcon from "../../../../assets/icons/open.svg?react";
 import ProfileIcon from "../../../../assets/icons/profile.svg?react";
 import { useUser } from "../../../../hooks/useUser";
 import { API_BASE, apiFetch } from "../../../../lib/api";
@@ -57,6 +58,24 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Record<number, ChatMessage[]>>({});
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
+
+  // ── Перегляд надісланих файлів ──
+  //
+  // Доти вкладення жили ТІЛЬКИ там, де їх надіслали: щоб знайти фото
+  // отвору, зроблене два тижні тому, треба було прогорнути всю
+  // розмову. Тому окремий перелік — те саме, що «Медіа» в будь-якому
+  // месенджері.
+  //
+  // Список беремо з уже завантажених повідомлень, а не окремим
+  // запитом: сторінка й так тримає в собі всю розмову (loadMessages
+  // добирає нове за курсором і накопичує), тож другий похід у мережу
+  // дав би рівно ті самі рядки.
+  const [mediaOpen, setMediaOpen] = useState(false);
+
+  // Що саме зараз відкрито на весь екран. Доти клік по фото вів на
+  // ПОСИЛАННЯ в нову вкладку — тобто людина йшла з застосунку в голий
+  // браузер і поверталася кнопкою «назад».
+  const [preview, setPreview] = useState<{ url: string; type: "image" | "video" } | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isLoadingThreads, setIsLoadingThreads] = useState(true);
 
@@ -274,6 +293,30 @@ export default function ChatPage() {
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [actionsForId]);
+
+  // ── Шари поверх розмови: перелік файлів і фото на весь екран ──
+  //
+  // Esc закриває ВЕРХНІЙ шар, а не обидва: у перегляд заходять із
+  // переліку, і закриття має вертати назад у нього.
+  useEffect(() => {
+    if (!mediaOpen && !preview) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (preview) setPreview(null);
+      else setMediaOpen(false);
+    };
+
+    // Сторінка під шаром не прокручується: інакше на телефоні палець
+    // гортає розмову замість того, що зверху.
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mediaOpen, preview]);
 
   // ── Надсилання повідомлення (створює тред, якщо його ще нема) ──
   const handleSend = async (event: FormEvent) => {
@@ -632,16 +675,22 @@ if (!list.length) {
               m.attachment_type === "video" ? (
                 <video className={styles.attachmentVideo} src={`${API_BASE}${m.attachment_url}`} controls preload="metadata" />
               ) : (
-                // Клік відкриває оригінал: у бульбашці фото стиснуте до
-                // 340px, а замір чи дефект часто треба роздивитись
-                <a
+                // Клік відкриває оригінал у вікні поверх розмови, а не
+                // посиланням у новій вкладці. Доти фото вело в голий
+                // браузер: людина виходила із застосунку заради одного
+                // погляду й поверталася кнопкою «назад», а на телефоні
+                // це ще й втрачало місце в стрічці.
+                //
+                // Кнопка, а не <a>: це дія всередині сторінки, і
+                // посилання обіцяло б перехід, якого більше немає.
+                <button
+                  type="button"
                   className={styles.attachmentLink}
-                  href={`${API_BASE}${m.attachment_url}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  onClick={() => setPreview({ url: `${API_BASE}${m.attachment_url}`, type: "image" })}
+                  aria-label="Відкрити фото"
                 >
                   <img className={styles.attachment} src={`${API_BASE}${m.attachment_url}`} alt="Вкладення" loading="lazy" />
-                </a>
+                </button>
               )
             )}
             {m.message && <p>{m.message}</p>}
@@ -681,6 +730,18 @@ if (!list.length) {
       </div>
     );
   };
+
+  // Вкладення цієї розмови, найновіші згори — так само, як у «Медіа»
+  // будь-якого месенджера: шукають зазвичай щойно надіслане.
+  const threadMedia = (activeThread ? messages[activeThread.id] ?? [] : [])
+    .filter((m) => m.attachment_url)
+    .map((m) => ({
+      id: m.id,
+      url: `${API_BASE}${m.attachment_url}`,
+      type: m.attachment_type === "video" ? ("video" as const) : ("image" as const),
+      at: m.created_at,
+    }))
+    .reverse();
 
   return (
     <div className={styles.chatPage}>
@@ -725,20 +786,42 @@ if (!list.length) {
         </div>
       </nav>
 
-      {/* Менеджер зайшов у конкретну розмову — даємо шлях назад до списку.
-          Без цього єдиним способом повернутись було б перезавантаження. */}
-      {(isManager || (isWorker && activeTab === "worker")) && activeThread && (
-        <button
-          type="button"
-          className={styles.backToList}
-          onClick={() => setSelectedThreadId(null)}
-        >
-          {/* Значок, а не символ «←»: типографська стрілка бере кегль
-              і накреслення від шрифту, тож поруч із текстом сиділа
-              то вище, то нижче за базову лінію. */}
-          <BackIcon className={styles.backIcon} aria-hidden="true" />
-          {activeThread.customer_name?.trim() || activeThread.customer_phone || 'До списку'}
-        </button>
+      {/* Рядок над розмовою: шлях назад до списку й перелік файлів.
+          Обидві кнопки стосуються ВІДКРИТОЇ розмови, тож стоять разом,
+          а не по різних кутках екрана. */}
+      {activeThread && (
+        <div className={styles.threadBar}>
+          {/* Менеджер зайшов у конкретну розмову — даємо шлях назад до
+              списку. Без цього єдиним способом повернутись було б
+              перезавантаження. */}
+          {(isManager || (isWorker && activeTab === "worker")) && (
+            <button
+              type="button"
+              className={styles.backToList}
+              onClick={() => setSelectedThreadId(null)}
+            >
+              {/* Значок, а не символ «←»: типографська стрілка бере кегль
+                  і накреслення від шрифту, тож поруч із текстом сиділа
+                  то вище, то нижче за базову лінію. */}
+              <BackIcon className={styles.backIcon} aria-hidden="true" />
+              {activeThread.customer_name?.trim() || activeThread.customer_phone || 'До списку'}
+            </button>
+          )}
+
+          {/* Кнопки немає, поки в розмові немає жодного файлу: порожній
+              перелік — це обіцянка, за якою нічого немає. */}
+          {threadMedia.length > 0 && (
+            <button
+              type="button"
+              className={styles.mediaButton}
+              onClick={() => setMediaOpen(true)}
+            >
+              <MediaIcon className={styles.mediaButtonIcon} aria-hidden="true" />
+              Файли
+              <span className={styles.mediaCount}>{threadMedia.length}</span>
+            </button>
+          )}
+        </div>
       )}
 
       <div className={styles.conversation}>{renderConversation()}</div>
@@ -835,6 +918,100 @@ if (!list.length) {
         </form>
         )}
       </div>
+
+      {/* ── Перелік файлів розмови ──
+          Сітка мініатюр замість списку рядків: шукають тут очима, а не
+          за назвою — імена файлів у месенджері однаково нічого не
+          кажуть («IMG_20260828_141233.jpg»). */}
+      {mediaOpen && (
+        <div
+          className={styles.mediaOverlay}
+          role="presentation"
+          onClick={() => setMediaOpen(false)}
+        >
+          <section
+            className={styles.mediaSheet}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Файли розмови"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className={styles.mediaHead}>
+              <h2 className={styles.mediaTitle}>Файли розмови</h2>
+              <button
+                type="button"
+                className={styles.mediaClose}
+                onClick={() => setMediaOpen(false)}
+                aria-label="Закрити"
+              >
+                <CancelIcon className={styles.mediaCloseIcon} aria-hidden="true" />
+              </button>
+            </header>
+
+            <ul className={styles.mediaGrid}>
+              {threadMedia.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={styles.mediaCell}
+                    onClick={() => setPreview({ url: item.url, type: item.type })}
+                  >
+                    {item.type === "video" ? (
+                      // Відео мініатюрою малює сам браузер за першим
+                      // кадром — preload="metadata" саме для цього.
+                      // Керування вимкнене: тут це картинка, а
+                      // дивитися його треба на весь екран.
+                      <video className={styles.mediaThumb} src={item.url} preload="metadata" muted />
+                    ) : (
+                      <img className={styles.mediaThumb} src={item.url} alt="" loading="lazy" />
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
+
+      {/* ── Фото на весь екран ──
+          Окремий шар поверх усього, включно з переліком файлів: у нього
+          заходять саме звідти, і закриття має вертати назад у перелік,
+          а не на сторінку. */}
+      {preview && (
+        <div
+          className={styles.previewOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Перегляд вкладення"
+          onClick={() => setPreview(null)}
+        >
+          <button
+            type="button"
+            className={styles.previewClose}
+            onClick={() => setPreview(null)}
+            aria-label="Закрити"
+          >
+            <CancelIcon className={styles.previewCloseIcon} aria-hidden="true" />
+          </button>
+
+          {preview.type === "video" ? (
+            <video
+              className={styles.previewMedia}
+              src={preview.url}
+              controls
+              autoPlay
+              onClick={(event) => event.stopPropagation()}
+            />
+          ) : (
+            <img
+              className={styles.previewMedia}
+              src={preview.url}
+              alt="Вкладення"
+              onClick={(event) => event.stopPropagation()}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

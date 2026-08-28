@@ -81,17 +81,6 @@
   flex-wrap: wrap;
 }
 
-/* Назва розділу. Була вкладкою-перемикачем, але перемикатися стало
-   нікуди, тож лишився підпис. */
-.sectionLabel {
-  margin: 0;
-  text-align: center;
-  font-family: "DM Sans", sans-serif;
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 
 .preferenceControl {
   gap: 0 !important;
@@ -381,6 +370,147 @@
   margin-top: 0;
 }
 
+/* ── Майстри в налаштуваннях менеджера ── */
+.staffList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.staffRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface-muted);
+}
+
+/* Вимкнений не зникає зі списку — його ще можна ввімкнути назад, і
+   сховати його означало б зробити цю дію недосяжною. Від активного
+   його відрізняє те, що з ним нічого не відбувається. */
+.staffRowOff {
+  opacity: 0.6;
+}
+
+.staffWho {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.staffName {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.staffMeta {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.staffActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Пігулки, як решта другорядних дій застосунку. */
+.staffAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.staffAction:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Цегляний, як руйнівна дія в чаті: цей колір у застосунку скрізь
+   означає «назад не буде». */
+.staffActionDanger {
+  border-color: rgba(138, 32, 32, 0.35);
+  color: #8a2020;
+}
+
+:global(:root[data-theme='dark']) .staffActionDanger {
+  color: #d98a8a;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .staffAction:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .staffActionDanger:hover:not(:disabled) {
+    border-color: #8a2020;
+    color: #8a2020;
+  }
+}
+
+.staffActionIcon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Кнопка додавання — акцентна пігулка з рамкою: дія тут головна в
+   розділі, але не в усій сторінці. */
+.staffAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 20px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .staffAdd:hover {
+    background: var(--accent);
+    color: var(--btn-text);
+  }
+}
+
+.staffAddIcon {
+  width: 20px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* Підказка про пароль стоїть під полями, а не в плейсхолдері: у
+   плейсхолдері її видно рівно доти, доки поле порожнє. */
+.staffHint {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
 .notificationsSection {
   margin-top: 28px;
 }
@@ -402,44 +532,50 @@
   flex-shrink: 0;
 }
 
+/* ── Сповіщення як стрічка повідомлень ──
+   Кожне сповіщення — це репліка застосунку до людини, тож і виглядає
+   вона як репліка: суцільна бульбашка, а не картка з рамкою й значком.
+   Рамка з підкладкою читалися як поле форми, а однаковий значок у
+   кожному рядку не додавав нічого — він скрізь був той самий.
+
+   Хвостик у нижньому лівому куті — той самий, що в чужої репліки чату
+   (.bubbleTheirs): пише сюди застосунок, тобто не ти. Радіус лишається
+   тим, що був. */
 .notificationsList {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  /* Тісніше за картки: репліки в стрічці стоять поруч, а не окремими
+     блоками з повітрям між ними. */
+  gap: 6px;
 }
 
 .notificationItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
+  max-width: min(100%, 34rem);
+  padding: 12px 16px;
   border-radius: 16px;
-  background: var(--tint);
-}
-
-.notificationItemIcon {
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
-  color: var(--accent);
-  flex-shrink: 0;
+  border-bottom-left-radius: 4px;
+  background: var(--surface-muted);
+  color: var(--text);
 }
 
 .notificationMessage {
   margin: 0;
-  color: var(--text);
+  color: inherit;
   font-size: 0.9rem;
   line-height: 1.45;
 }
 
+/* Час усередині бульбашки й приглушений — як у чаті: він уточнює
+   репліку, а не стоїть поруч із нею окремим рядком. */
 .notificationTime {
   display: inline-block;
   margin-top: 4px;
-  color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  opacity: 0.65;
 }
 
 .notificationsToggle {
@@ -597,23 +733,31 @@
   box-shadow: 0 20px 55px rgba(44, 42, 38, 0.3);
 }
 
-/* Заголовок вікна входу зі значком. Значок той самий, що позначає
-   доповнення від клієнта в картках заявок, і намальований на
-   currentColor — тобто колір бере від самого заголовка й однаково
-   читається в обох темах. */
+/* Заголовок вікна входу зі значком.
+
+   По лівому краю, а не по центру: під ним іде форма, і всі її підписи
+   починаються зліва — центрований заголовок над лівим стовпцем
+   виглядав як чужий рядок.
+
+   Колір значка — від самого заголовка (currentColor через
+   `color: inherit`), а не --accent. Саме там і був зелений: у темній
+   темі --accent це #5a7a5f, тож значок ставав зеленим, хоча підпис
+   поруч лишався звичайним. Тепер обидва одного кольору в обох темах. */
 .modalTitle {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  text-align: center;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
 }
 
 .modalTitleIcon {
-  width: 24px;
-  height: 21px;
+  /* Більший за початкові 24×21: поруч із заголовком у 1.35rem той
+     розмір читався як значок-приписка, а не як частина рядка. */
+  width: 30px;
+  height: 26px;
   flex-shrink: 0;
-  color: var(--accent);
+  color: inherit;
 }
 
 .staffLoginToggle {
