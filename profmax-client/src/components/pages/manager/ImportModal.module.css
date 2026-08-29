@@ -41,9 +41,14 @@
   flex-direction: column;
   overflow-y: auto;
   background: #ffffff;
-  /* Зверху — безпечна зона: у встановленому застосунку шар починається
-     від самого верху екрана, під годинником. */
-  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Безпечна зона лише у встановленому застосунку — див. .sheetFull у
+   CustomersModal.module.css. */
+@media (display-mode: standalone) {
+  .cardFull {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
 }
 
 :global(:root[data-theme='dark']) .cardFull {
@@ -52,14 +57,16 @@
 
 /* Стрілка назад замість хрестика — як у каталозі: це вихід з екрана, а
    не закриття вікна. */
+/* Мішень під палець і помітний значок — як у переліку клієнтів: це
+   головна навігація екрана, єдиний спосіб із нього вийти. */
 .back {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
-  margin-left: -6px;
+  margin-left: -8px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -72,9 +79,10 @@
   color: #e8e6e1;
 }
 
+/* Пропорції з viewBox back.svg, а не квадрат. */
 .backIcon {
-  width: 18px;
-  height: 14px;
+  width: 24px;
+  height: 19px;
 }
 
 @keyframes fade {
@@ -98,6 +106,28 @@
   gap: 12px;
   padding: 22px 24px;
   border-bottom: 1px solid #EDE8E0;
+}
+
+/* На окремому екрані лінія йде з відступами від країв, а не впритул:
+   рамка малюється по краю коробки, тобто по самих краях телефона, і
+   виглядала приплюснутою до них. Той самий токен, що в решти ліній. */
+.cardFull .head {
+  position: relative;
+  border-bottom: none;
+}
+
+.cardFull .head::after {
+  content: "";
+  position: absolute;
+  left: var(--rule-inset);
+  right: var(--rule-inset);
+  bottom: 0;
+  height: 1px;
+  background: #EDE8E0;
+}
+
+:global(:root[data-theme='dark']) .cardFull .head::after {
+  background: #2E2F30;
 }
 
 .headIcon {

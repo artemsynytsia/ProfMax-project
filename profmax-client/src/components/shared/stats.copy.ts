@@ -30,9 +30,7 @@ export interface StatsCopy {
   /** Підпис під діаграмою присутності: скільки людей вона описує. */
   onlineNow: (count: number) => string;
 
-  /** Підказка про те, що картки гортаються пальцем. Кнопок під ними
-      немає — див. коментар у StatsSlider. */
-  swipeHint: string;
+
 }
 
 export const STATS_COPY: Record<Language, StatsCopy> = {
@@ -52,7 +50,6 @@ export const STATS_COPY: Record<Language, StatsCopy> = {
     onlineNow: (count) =>
       count === 1 ? "1 людина в застосунку" : `${count} людей у застосунку`,
 
-    swipeHint: "Гортайте вбік",
   },
   en: {
     title: "Company statistics",
@@ -69,6 +66,5 @@ export const STATS_COPY: Record<Language, StatsCopy> = {
     browsing: "Browsing the catalogue",
     onlineNow: (count) => (count === 1 ? "1 person in the app" : `${count} people in the app`),
 
-    swipeHint: "Swipe sideways",
   },
 };
