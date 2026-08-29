@@ -190,8 +190,22 @@
 }
 
 .sheet .head {
+  position: relative;
   padding: 18px 18px 12px;
-  border-bottom: 1px solid var(--border);
+}
+
+/* Лінія окремим шаром, а не border-bottom: рамка малюється по краю
+   коробки, тобто впритул до країв екрана, і на телефоні виглядала
+   приплюснутою до них. Відступ той самий, що в решти ліній
+   застосунку, — токен --rule-inset. */
+.sheet .head::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: var(--rule-inset);
+  right: var(--rule-inset);
+  height: 1px;
+  background: var(--border);
 }
 
 .sheet .title {

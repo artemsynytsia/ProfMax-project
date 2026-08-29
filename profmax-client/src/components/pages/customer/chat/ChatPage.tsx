@@ -18,8 +18,13 @@ import ProfileIcon from "../../../../assets/icons/profile.svg?react";
 import { useUser } from "../../../../hooks/useUser";
 import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
-import { ChatMessagesSkeleton } from "../../../shared/Skeletons";
+import {
+  ChatMessagesSkeleton,
+  MediaGridSkeleton,
+  PeopleListSkeleton,
+} from "../../../shared/Skeletons";
 import { useWorkerRequests } from "../../../../hooks/useWorkerRequests";
+import { useIsMobile } from "../../../../hooks/useIsMobile";
 
 type ThreadType = "order" | "support" | "internal";
 
@@ -54,6 +59,7 @@ type Section = "manager" | "worker";
 export default function ChatPage() {
   const { user } = useUser();
   const { onMessage, onMessageUpdated, onMessageDeleted, markThreadRead } = useChatSocket();
+  const isMobile = useIsMobile();
 
   // Менеджер бачить усі розмови — сервер віддає їх без фільтра за роллю
   const [allThreads, setAllThreads] = useState<ChatThread[]>([]);
@@ -545,7 +551,21 @@ export default function ChatPage() {
   const renderConversation = () => {
     // Поки треди ще їдуть з сервера, невідомо чи розмова порожня —
     // показувати "повідомлень немає" в цей момент було б брехнею.
-    if (isLoadingThreads) return <ChatMessagesSkeleton />;
+    //
+    // Заглушка САМЕ ТА, що відповідає майбутньому екрану. Доти тут
+    // завжди стояли бульбашки, і менеджер бачив форму розмови там, де
+    // за секунду зʼявиться перелік клієнтів. Скелетон, що показує не
+    // те, що приїде, гірший за його відсутність: він обіцяє інший
+    // екран.
+    if (isLoadingThreads) {
+      return isFromList && !activeThread ? (
+        <div className={styles.threadListSkeleton}>
+          <PeopleListSkeleton count={5} />
+        </div>
+      ) : (
+        <ChatMessagesSkeleton />
+      );
+    }
 
     // Менеджер спершу обирає, з ким говорити
     if (isManager && !activeThread) {
@@ -666,6 +686,14 @@ export default function ChatPage() {
           Розмова з майстром з'явиться, коли буде оформлено заявку на замір.
         </p>
       );
+    }
+
+    // Розмову відкрили, а повідомлень ще не приносили: у сховищі просто
+    // немає ключа цього треда. Це НЕ порожня розмова — відрізняти їх
+    // обовʼязково, інакше на секунду показується «повідомлень поки
+    // немає» там, де їх сотня.
+    if (activeThread && messages[activeThread.id] === undefined) {
+      return <ChatMessagesSkeleton />;
     }
 
     const list = activeThread ? messages[activeThread.id] ?? [] : [];
@@ -1048,35 +1076,59 @@ if (!list.length) {
           за назвою — імена файлів у месенджері однаково нічого не
           кажуть («IMG_20260828_141233.jpg»). */}
       {mediaOpen && (
+        // На телефоні це окремий екран, а не вікно поверх розмови: з
+        // нього відкривається ще один шар — фото на весь екран, — і
+        // два затемнення одне на одному перетворювали чат під ними на
+        // чорний прямокутник. Той самий прийом, що в пошуку.
         <div
-          className={styles.mediaOverlay}
+          className={isMobile ? styles.mediaScreen : styles.mediaOverlay}
           role="presentation"
-          onClick={() => setMediaOpen(false)}
+          onClick={isMobile ? undefined : () => setMediaOpen(false)}
         >
           <section
-            className={styles.mediaSheet}
+            className={isMobile ? styles.mediaSheetFull : styles.mediaSheet}
             role="dialog"
             aria-modal="true"
             aria-label="Файли розмови"
             onClick={(event) => event.stopPropagation()}
           >
             <header className={styles.mediaHead}>
+              {/* Стрілка назад замість хрестика: це вихід з екрана, а
+                  не закриття вікна, і жест той самий, що в каталозі. */}
+              {isMobile && (
+                <button
+                  type="button"
+                  className={styles.mediaBack}
+                  onClick={() => setMediaOpen(false)}
+                  aria-label="Назад"
+                >
+                  <BackIcon className={styles.mediaBackIcon} aria-hidden="true" />
+                </button>
+              )}
               {/* Той самий значок, що на кнопці, яка сюди привела:
-                  вікно має впізнаватися як її продовження. */}
+                  екран має впізнаватися як її продовження. */}
               <h2 className={styles.mediaTitle}>
                 <MediaIcon className={styles.mediaTitleIcon} aria-hidden="true" />
                 Файли розмови
               </h2>
-              <button
-                type="button"
-                className={styles.mediaClose}
-                onClick={() => setMediaOpen(false)}
-                aria-label="Закрити"
-              >
-                <CancelIcon className={styles.mediaCloseIcon} aria-hidden="true" />
-              </button>
+              {!isMobile && (
+                <button
+                  type="button"
+                  className={styles.mediaClose}
+                  onClick={() => setMediaOpen(false)}
+                  aria-label="Закрити"
+                >
+                  <CancelIcon className={styles.mediaCloseIcon} aria-hidden="true" />
+                </button>
+              )}
             </header>
 
+            {/* Повідомлення цього треда ще їдуть — значить, і файли теж:
+                перелік будується саме з них. Порожня сітка в цей момент
+                читалася б як «файлів немає». */}
+            {activeThread && messages[activeThread.id] === undefined ? (
+              <MediaGridSkeleton />
+            ) : (
             <ul className={styles.mediaGrid}>
               {threadMedia.map((item) =>
                 item.type === "file" ? (
@@ -1121,6 +1173,7 @@ if (!list.length) {
                 ),
               )}
             </ul>
+            )}
           </section>
         </div>
       )}

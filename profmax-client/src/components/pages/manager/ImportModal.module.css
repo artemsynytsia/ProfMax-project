@@ -16,6 +16,67 @@
   animation: fade 0.18s ease;
 }
 
+/* ── Окремий екран на телефоні ──
+   Тут два стовпці, перетягування файлу й довгий звіт про результат. У
+   вікні на 375px усе це стискалося в смужку, з якої нічого не
+   прочитати. Той самий прийом, що в пошуку. */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  /* Підложки немає: під шаром нічого не видно, затемнювати нічого. */
+  background: #f9f7f4;
+  animation: fade 0.18s ease;
+}
+
+:global(:root[data-theme='dark']) .screen {
+  background: #18191a;
+}
+
+.cardFull {
+  width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: #ffffff;
+  /* Зверху — безпечна зона: у встановленому застосунку шар починається
+     від самого верху екрана, під годинником. */
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+:global(:root[data-theme='dark']) .cardFull {
+  background: #18191a;
+}
+
+/* Стрілка назад замість хрестика — як у каталозі: це вихід з екрана, а
+   не закриття вікна. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  margin-left: -6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #2c2a26;
+  cursor: pointer;
+}
+
+:global(:root[data-theme='dark']) .back {
+  color: #e8e6e1;
+}
+
+.backIcon {
+  width: 18px;
+  height: 14px;
+}
+
 @keyframes fade {
   from { opacity: 0; }
   to   { opacity: 1; }

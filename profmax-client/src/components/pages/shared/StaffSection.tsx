@@ -7,6 +7,7 @@ import DeleteIcon from '../../../assets/icons/delete.svg?react';
 import BlockedIcon from '../../../assets/icons/blocked.svg?react';
 import UnblockedIcon from '../../../assets/icons/unblocked.svg?react';
 import InfoIcon from '../../../assets/icons/info.svg?react';
+import { PeopleListSkeleton } from '../../shared/Skeletons';
 
 // ============================================================
 //  StaffSection — майстри в налаштуваннях менеджера
@@ -208,7 +209,12 @@ export default function StaffSection({ copy, selfId, onNotify }: Props) {
     <section className={styles.settingsSection}>
       <h3 className={styles.settingsSectionTitle}>{copy.title}</h3>
 
-      {loading ? null : staff.length === 0 ? (
+      {/* Доти тут було просто null: розділ стояв порожнім, поки список
+          їхав, і виглядав як зламаний. Заглушка показує, що саме тут
+          зʼявиться. */}
+      {loading ? (
+        <PeopleListSkeleton count={3} />
+      ) : staff.length === 0 ? (
         <p className={styles.emptyState}>{copy.empty}</p>
       ) : (
         <ul className={styles.staffList}>

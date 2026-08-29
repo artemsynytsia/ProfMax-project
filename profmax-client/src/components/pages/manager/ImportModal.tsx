@@ -10,6 +10,8 @@ import UpdateIcon from "../../../assets/icons/update.svg?react";
 import CancelIcon from "../../../assets/icons/cancel.svg?react";
 import ApprovedIcon from "../../../assets/icons/approved.svg?react";
 import ImportIcon from "../../../assets/icons/import.svg?react";
+import BackIcon from "../../../assets/icons/back.svg?react";
+import { useIsMobile } from "../../../hooks/useIsMobile";
 import InfoIcon from "../../../assets/icons/info.svg?react";
 import AddIcon from "../../../assets/icons/add.svg?react"
 // ============================================================
@@ -72,6 +74,7 @@ function isSpreadsheet(file: File): boolean {
 export default function ImportModal({ onClose }: Props) {
   const { language } = useLanguage();
   const copy = MANAGER_COPY[language];
+  const isMobile = useIsMobile();
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -173,20 +176,43 @@ export default function ImportModal({ onClose }: Props) {
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose} role="presentation">
+    // На телефоні — окремий екран, а не вікно поверх панелі. Тут два
+    // стовпці, перетягування файлу й довгий звіт про результат; у
+    // вікні на 375px усе це стискалося в смужку, з якої нічого не
+    // прочитати. Той самий прийом, що в пошуку.
+    <div
+      className={isMobile ? styles.screen : styles.overlay}
+      onClick={isMobile ? undefined : onClose}
+      role="presentation"
+    >
       <section
-        className={styles.card}
+        className={isMobile ? styles.cardFull : styles.card}
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={copy.uploadPrices}
       >
         <header className={styles.head}>
-          <UpdateIcon className={styles.headIcon} aria-hidden="true" />
+          {/* Стрілка назад замість хрестика — як у каталозі: це вихід
+              з екрана, а не закриття вікна. */}
+          {isMobile ? (
+            <button
+              type="button"
+              className={styles.back}
+              onClick={onClose}
+              aria-label={copy.importClose}
+            >
+              <BackIcon className={styles.backIcon} aria-hidden="true" />
+            </button>
+          ) : (
+            <UpdateIcon className={styles.headIcon} aria-hidden="true" />
+          )}
           <h2 className={styles.title}>{copy.uploadPrices}</h2>
-          <button type="button" className={styles.close} onClick={onClose} aria-label={copy.importClose}>
-            <CancelIcon className={styles.closeIcon} aria-hidden="true" />
-          </button>
+          {!isMobile && (
+            <button type="button" className={styles.close} onClick={onClose} aria-label={copy.importClose}>
+              <CancelIcon className={styles.closeIcon} aria-hidden="true" />
+            </button>
+          )}
         </header>
 
         <div className={styles.body}>

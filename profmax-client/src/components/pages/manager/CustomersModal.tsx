@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./CustomersModal.module.css";
 import { apiFetch, ApiError, API_BASE } from "../../../lib/api";
+import { useIsMobile } from "../../../hooks/useIsMobile";
+import { PeopleListSkeleton } from "../../shared/Skeletons";
 
 import CancelIcon from "../../../assets/icons/cancel.svg?react";
+import BackIcon from "../../../assets/icons/back.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import UserIcon from "../../../assets/icons/profile.svg?react";
 import BlockedIcon from "../../../assets/icons/blocked.svg?react";
@@ -85,6 +88,7 @@ interface Props {
 }
 
 export default function CustomersModal({ copy, onClose, onNotify, onChanged }: Props) {
+  const isMobile = useIsMobile();
   const [rows, setRows] = useState<ManagerCustomer[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -173,19 +177,43 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
   };
 
   return createPortal(
-    <div className={styles.overlay} role="presentation" onClick={onClose}>
+    // На телефоні це ОКРЕМИЙ ЕКРАН, а не вікно поверх сторінки.
+    //
+    // Причина не в естетиці: усередині є ще два шари підтвердження, і
+    // кожен додає власну підложку. Три затемнення одне на одному
+    // перетворювали панель під ними на чорний прямокутник, і людина
+    // переставала розуміти, де вона. Той самий прийом, що в пошуку й у
+    // сповіщеннях: на вузькому екрані шар займає його цілком, а назад
+    // веде стрілка, як у каталозі.
+    <div
+      className={isMobile ? styles.screen : styles.overlay}
+      role="presentation"
+      onClick={isMobile ? undefined : onClose}
+    >
       <section
-        className={styles.sheet}
+        className={isMobile ? styles.sheetFull : styles.sheet}
         role="dialog"
         aria-modal="true"
         aria-label={copy.title}
         onClick={(event) => event.stopPropagation()}
       >
         <header className={styles.head}>
+          {isMobile && (
+            <button
+              type="button"
+              className={styles.back}
+              onClick={onClose}
+              aria-label={copy.close}
+            >
+              <BackIcon className={styles.backIcon} aria-hidden="true" />
+            </button>
+          )}
           <h2 className={styles.title}>{copy.title}</h2>
-          <button type="button" className={styles.close} onClick={onClose} aria-label={copy.close}>
-            <CancelIcon className={styles.closeIcon} aria-hidden="true" />
-          </button>
+          {!isMobile && (
+            <button type="button" className={styles.close} onClick={onClose} aria-label={copy.close}>
+              <CancelIcon className={styles.closeIcon} aria-hidden="true" />
+            </button>
+          )}
         </header>
 
         <div className={styles.search}>
@@ -199,8 +227,13 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
           />
         </div>
 
+        {/* Скелетон, а не рядок «Завантажуємо…»: він показує форму
+            того, що приїде, і список не стрибає, коли рядок тексту
+            заміщується десятком карток. */}
         {loading ? (
-          <p className={styles.note}>{copy.loading}</p>
+          <div className={styles.loadingList}>
+            <PeopleListSkeleton count={6} />
+          </div>
         ) : visible.length === 0 ? (
           <p className={styles.note}>{copy.empty}</p>
         ) : (

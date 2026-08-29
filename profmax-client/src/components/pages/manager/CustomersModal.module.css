@@ -311,6 +311,13 @@
   flex-shrink: 0;
 }
 
+/* Заглушка списку займає його місце, тож і поле під нею те саме. */
+.loadingList {
+  padding: 4px 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
 .note {
   margin: 20px 0;
   text-align: center;
@@ -417,18 +424,92 @@
   flex-wrap: wrap;
 }
 
+/* ── Окремий екран на телефоні ──
+   Не вікно поверх сторінки, а шар на всю площу: усередині ще два рівні
+   підтвердження, і три затемнення одне на одному перетворювали панель
+   під ними на чорний прямокутник. Той самий прийом, що в пошуку й у
+   сповіщеннях. */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  /* Підложки немає навмисно: під шаром нічого не видно, затемнювати
+     нічого. */
+  background: var(--page-bg, #f9f7f4);
+}
+
+:global(:root[data-theme='dark']) .screen {
+  --page-bg: #18191a;
+}
+
+.sheetFull {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+  --danger: #8a2020;
+
+  width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  /* Зверху — безпечна зона: у встановленому застосунку шар починається
+     від самого верху екрана, під годинником. */
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+:global(:root[data-theme='dark']) .sheetFull {
+  --surface: #18191a;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+  --danger: #d98a8a;
+}
+
+/* Стрілка назад замість хрестика — як у каталозі: це вихід з ЕКРАНА, а
+   не закриття вікна, і жест тут той самий, що в решті навігації. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  margin-right: -4px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.backIcon {
+  width: 18px;
+  height: 14px;
+}
+
 /* ── Телефон ──
-   Вікно тут стискається все: воно й так займає майже весь екран, і
-   кожен зайвий піксель полів забирався в самого списку. */
+   Решта стискається: екран і так вузький, і кожен зайвий піксель полів
+   забирався в самого списку. */
 @media (max-width: 640px) {
-  .overlay,
   .confirmOverlay {
     padding: 8px;
   }
 
-  .sheet {
-    padding: 14px 12px;
-    border-radius: 16px;
+  .head {
+    justify-content: flex-start;
+    gap: 8px;
   }
 
   .title {

@@ -305,6 +305,7 @@
 /* Порожній стан вікна пошуку: поки нічого не введено, екран займає
    персонаж із поясненням, а не порожнеча. */
 .sheetIdle {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -312,8 +313,21 @@
   justify-content: center;
   gap: 12px;
   padding: 24px;
-  border-top: 1px solid var(--border);
   text-align: center;
+}
+
+/* Лінія окремим шаром, а не border-top: рамка малюється по краю
+   коробки, тобто впритул до країв екрана, і на телефоні виглядала
+   приплюснутою до них. Відступ той самий, що в решти ліній
+   застосунку, — токен --rule-inset. */
+.sheetIdle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--rule-inset);
+  right: var(--rule-inset);
+  height: 1px;
+  background: var(--border);
 }
 
 .sheetIdleText {
@@ -328,8 +342,20 @@
 /* У вікні випадайки немає — список іде одразу під полем, і межу між
    ними тримає рамка згори. */
 .sheet .results {
+  position: relative;
   flex: 1;
   max-height: none;
-  border-top: 1px solid var(--border);
   padding: 8px 12px;
+}
+
+/* Та сама лінія з відступом, що й у порожнього стану: border-top
+   тягнувся б упритул до країв екрана. */
+.sheet .results::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--rule-inset);
+  right: var(--rule-inset);
+  height: 1px;
+  background: var(--border);
 }
