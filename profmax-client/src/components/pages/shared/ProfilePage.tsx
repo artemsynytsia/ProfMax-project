@@ -10,6 +10,9 @@ import SignInIcon from '../../../assets/icons/signIn.svg?react';
 // заявок: скрізь у застосунку він про те, що людина додає себе або
 // свої дані. Намальований на currentColor — колір бере від заголовка.
 import PeopleAddIcon from '../../../assets/icons/peopleaddsomething.svg?react';
+// Двері зі стрілкою назовні. У файлі stroke переведено на currentColor:
+// зашитий чорний зникав би в темній темі, як це вже було з lookfiles.
+import LogOutIcon from '../../../assets/icons/logOut.svg?react';
 import CancelIcon from '../../../assets/icons/cancel.svg?react';
 import DarkMode from '../../../assets/icons/dark-theme-icon.svg?react';
 import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
@@ -899,7 +902,13 @@ export const ProfilePage = ({
             >
               <CancelIcon className={styles.closeIcon} aria-hidden="true" />
             </button>
-            <h2 id="logout-confirm-title">{text.logoutConfirmTitle}</h2>
+            {/* Значок поруч із питанням — так само, як у вікні входу.
+                Два вікна про одне й те саме (вхід і вихід) не мають
+                виглядати як різні за родом. */}
+            <h2 id="logout-confirm-title" className={styles.modalTitle}>
+              <LogOutIcon className={`${styles.modalTitleIcon} ${styles.modalTitleIconSquare}`} aria-hidden="true" />
+              {text.logoutConfirmTitle}
+            </h2>
             <p>{text.logoutConfirmText}</p>
             <div className={styles.formFooter}>
               <button type="button" className={styles.secondaryButton} onClick={() => setIsLogoutConfirmOpen(false)}>

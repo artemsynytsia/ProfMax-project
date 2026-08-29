@@ -39,10 +39,6 @@ export interface MeasurementCopy {
   /** Крок 4 — чи людина вже знає розміри. */
   sizesTitle: string;
   sizesHint: string;
-  widthLabel: string;
-  widthPlaceholder: string;
-  heightLabel: string;
-  heightPlaceholder: string;
   /** Вільний опис отвору. Валідації немає навмисно: це людський
       текст, а не поле форми. */
   extraLabel: string;
@@ -61,15 +57,13 @@ export interface MeasurementCopy {
   phoneRequired: string;
   phoneInvalid: string;
   addressRequired: string;
-  sizeIncomplete: string;
-  sizeRange: string;
   failed: string;
 
   /** Підтвердження. */
   doneTitle: string;
   doneText: string;
   /** Те саме, але коли заявка пішла в монтаж, а не в замір. */
-  doneTextInstallation: string;
+
   doneClose: string;
 }
 
@@ -101,13 +95,9 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     productsRemove: 'Прибрати',
 
     sizesTitle: 'Знаєте розміри?',
-    sizesHint: 'Вкажіть розміри, менеджер зв’яжеться з вами і вам створиться заявка на монтаж!',
-    widthLabel: 'Ширина, мм',
-    widthPlaceholder: '1200',
-    heightLabel: 'Висота, мм',
-    heightPlaceholder: '1400',
-    extraLabel: 'Інші характеристики',
-    extraPlaceholder: 'Друге вікно менше, потрібен демонтаж старого…',
+    sizesHint: 'Напишіть усе, що знаєте про отвір, — це зекономить час майстрові на замірі. Можна й пропустити.',
+    extraLabel: 'Розміри та характеристики',
+    extraPlaceholder: '1200 × 1400 мм, друге вікно менше, потрібен демонтаж старого…',
 
     back: 'Назад',
     next: 'Продовжити',
@@ -119,13 +109,12 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     phoneRequired: 'Без номера ми не зможемо зателефонувати',
     phoneInvalid: 'Схоже, у номері бракує цифр',
     addressRequired: 'Вкажіть адресу, куди приїхати',
-    sizeIncomplete: 'Вкажіть і ширину, і висоту — або пропустіть крок',
-    sizeRange: 'Розміри вказують у міліметрах: від 300 до 10000',
+
     failed: 'Не вдалося надіслати заявку. Спробуйте ще раз',
 
     doneTitle: 'Заявку прийнято',
     doneText: 'Ми зателефонуємо найближчим часом, щоб узгодити час замірів.',
-    doneTextInstallation: 'Ми зателефонуємо найближчим часом, щоб узгодити час монтажу.',
+
     doneClose: 'Готово',
   },
 
@@ -154,13 +143,9 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     productsRemove: 'Remove',
 
     sizesTitle: 'Do you know the sizes?',
-    sizesHint: 'Give us the sizes and the manager will call you — we will book an installation instead of a survey!',
-    widthLabel: 'Width, mm',
-    widthPlaceholder: '1200',
-    heightLabel: 'Height, mm',
-    heightPlaceholder: '1400',
-    extraLabel: 'Other details',
-    extraPlaceholder: 'The second window is smaller, the old one needs removing…',
+    sizesHint: 'Write down everything you know about the opening — it saves the installer time on site. You can skip this.',
+    extraLabel: 'Sizes and details',
+    extraPlaceholder: '1200 × 1400 mm, the second window is smaller, the old one needs removing…',
 
     back: 'Back',
     next: 'Continue',
@@ -172,13 +157,12 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     phoneRequired: 'Without a number we cannot call you back',
     phoneInvalid: 'That number looks too short',
     addressRequired: 'Tell us where to come',
-    sizeIncomplete: 'Give both width and height — or skip this step',
-    sizeRange: 'Sizes are in millimetres: from 300 to 10000',
+
     failed: 'Could not send the request. Please try again',
 
     doneTitle: 'Request received',
     doneText: 'We will call you shortly to agree on a time for the measurement.',
-    doneTextInstallation: 'We will call you shortly to agree on a time for the installation.',
+
     doneClose: 'Done',
   },
 };
