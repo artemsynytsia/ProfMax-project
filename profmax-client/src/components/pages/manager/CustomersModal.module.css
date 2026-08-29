@@ -72,6 +72,9 @@
   font-weight: 700;
 }
 
+/* Без підкладки в спокої — так само, як у вікні імпорту прайсів:
+   заповнене коло поруч із заголовком читалося як ще одна кнопка-дія,
+   хоч це вихід. Підкладка зʼявляється лише під курсором. */
 .close {
   display: inline-flex;
   align-items: center;
@@ -82,9 +85,21 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--surface-muted);
-  color: var(--text);
+  background: transparent;
+  color: var(--muted);
   cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .close:hover {
+    background: rgba(59, 74, 63, 0.08);
+    color: var(--text);
+  }
+}
+
+:global(:root[data-theme='dark']) .close:hover {
+  background: rgba(232, 230, 225, 0.1);
 }
 
 .closeIcon {

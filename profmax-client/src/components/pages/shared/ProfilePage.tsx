@@ -31,6 +31,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import StaffSection from './StaffSection';
+import { applyTheme, THEME_KEY } from '../../../lib/theme';
 
 
 export interface UserProfile {
@@ -327,7 +328,7 @@ export const ProfilePage = ({
   // локальний стан цієї сторінки — інакше перемикач змінював текст лише тут.
   const { language, setLanguage } = useLanguage();
   const [theme, setTheme] = useState<ThemeMode>(() =>
-    getStoredValue<ThemeMode>('profmax-theme', 'light'),
+    getStoredValue<ThemeMode>(THEME_KEY, 'light'),
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { notify, history: notificationHistory } = useNotifications();
@@ -370,9 +371,12 @@ export const ProfilePage = ({
   // Збереження мови і document.lang робить LanguageProvider
 
  useEffect(() => {
-  window.localStorage.setItem('profmax-theme', theme);
-  document.documentElement.dataset.theme = theme;
-  window.dispatchEvent(new CustomEvent('themechange')); 
+  window.localStorage.setItem(THEME_KEY, theme);
+  // Атрибут, color-scheme і колір смуги стану — усі три разом, одним
+  // місцем (lib/theme.ts). Доти тут стояв лише атрибут, і смуга під
+  // годинником у встановленому застосунку лишалася світлою.
+  applyTheme(theme);
+  window.dispatchEvent(new CustomEvent('themechange'));
 }, [theme]);
 
   const updateLocalUser = (nextUser: UserProfile) => {

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App.tsx";
 import "./index.css";
+import { applyTheme, readStoredTheme } from "./lib/theme";
 
 // Одноразове прибирання кешів, які встиг створити попередній service
 // worker: він прекешував index.html і після перезбірки віддавав стару
@@ -27,14 +28,7 @@ if ("caches" in window) {
 //
 // Тут, а не в React-ефекті: атрибут має стояти до першого кадру,
 // інакше сторінка встигає блимнути світлим.
-try {
-  const savedTheme = window.localStorage.getItem("profmax-theme");
-  if (savedTheme === "dark" || savedTheme === "light") {
-    document.documentElement.dataset.theme = savedTheme;
-  }
-} catch {
-  // Сховище недоступне (приватний режим) — лишається світла за умовчанням.
-}
+applyTheme(readStoredTheme());
 
 // iOS Safari не застосовує :active до елементів, поки на сторінці немає
 // жодного слухача дотиків. Без цього ефект натискання на кнопках

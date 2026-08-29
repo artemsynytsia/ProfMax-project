@@ -190,9 +190,11 @@
   color: var(--muted, #6B6760);
 }
 
-/* Кругла кнопка з хрестиком — та сама, що в решті вікон застосунку.
-   Розмір під палець: вікно на телефоні займає майже весь екран, і це
-   єдиний вихід із нього. */
+/* Хрестик без підкладки — так само, як у вікні імпорту прайсів.
+   Заповнене коло в спокої читалося як ще одна кнопка-дія поруч із
+   заголовком, хоч це вихід. Підкладка зʼявляється лише під курсором,
+   і то ледь помітна. Розмір лишається під палець: на телефоні вікно
+   займає майже весь екран, і це єдиний вихід із нього. */
 .allClose {
   display: inline-flex;
   align-items: center;
@@ -203,24 +205,28 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--surface-muted, #f9f7f4);
-  color: var(--text, #2c2a26);
+  background: transparent;
+  color: var(--muted, #6b6760);
   cursor: pointer;
-  transition: filter 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .allClose:hover {
-    filter: brightness(0.94);
+    background: rgba(59, 74, 63, 0.08);
+    color: var(--text, #2c2a26);
   }
 }
 
 /* Вікно лежить у порталі поверх сторінки, тобто поза її токенами — з
-   тієї ж причини, що й колір тексту в .allCard, кольори кнопки задаємо
-   явно, а темну тему окремим правилом. Інакше на темній картці
-   лишалося б світле коло із запасного значення. */
+   тієї ж причини, що й колір тексту в .allCard, темну тему задаємо
+   окремим правилом. */
 :global(:root[data-theme='dark']) .allClose {
-  background: #2e2f30;
+  color: #9a9790;
+}
+
+:global(:root[data-theme='dark']) .allClose:hover {
+  background: rgba(232, 230, 225, 0.1);
   color: #e8e6e1;
 }
 
