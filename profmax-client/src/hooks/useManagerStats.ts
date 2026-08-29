@@ -47,7 +47,12 @@ export interface ManagerStats {
   products: StatsSlice[];
   customers: { registered: number; guests: number };
   requests: { measurements: number; installations: number };
-  presence: PresenceStats;
+  /**
+   * Необовʼязкове навмисно: сервер старіший за цю збірку поля не
+   * віддає, і звернення до presence.chat валило б усю панель білим
+   * екраном замість того, щоб показати нулі.
+   */
+  presence?: PresenceStats;
 }
 
 interface Result {
@@ -59,7 +64,12 @@ interface Result {
   reload: () => void;
 }
 
-export function useManagerStats(): Result {
+/**
+ * @param scope роль, чий ендпоінт питати. Числа однакові — обробник на
+ *   сервері спільний (routes/companyStats.js), — але шлях різний, бо
+ *   різні перевірки ролі. Майстрові не можна ходити в /api/manager.
+ */
+export function useManagerStats(scope: 'manager' | 'worker' = 'manager'): Result {
   const [stats, setStats] = useState<ManagerStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -67,11 +77,11 @@ export function useManagerStats(): Result {
   const load = useCallback(() => {
     setLoading(true);
     setFailed(false);
-    apiFetch<ManagerStats>('/api/manager/stats')
+    apiFetch<ManagerStats>(`/api/${scope}/stats`)
       .then((data) => setStats(data ?? null))
       .catch(() => setFailed(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [scope]);
 
   useEffect(load, [load]);
 

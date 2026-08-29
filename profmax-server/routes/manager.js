@@ -26,7 +26,7 @@ const { sendToUser } = require('../push');
 const { requestUpdated, installationCreated } = require('../pushPayloads');
 const { setQuote } = require('./quote');
 const { setSizes } = require('./measuredSizes');
-const presence = require('../sockets/presence');
+const { companyStats } = require('./companyStats');
 const { ensureInstallation } = require('./installation');
 const { EVENT, logEvent, listEvents } = require('./orderEvents');
 
@@ -386,64 +386,9 @@ router.get('/installations', async (req, res, next) => {
 });
 
 // ─── СТАТИСТИКА ДЛЯ ДІАГРАМИ ─────────────────────────────────
-//
-//  Доти діаграма малювала заглушку: три рівні сектори з «%» замість
-//  чисел, бо джерела не існувало взагалі. Тепер кожен показник має свій
-//  зріз, і кожен — це ЧАСТКИ ЦІЛОГО, а не одне число: кругова діаграма
-//  вміє показувати саме частки, і мітрика без поділу лишила б її
-//  суцільним кругом.
-//
-//  Ярлики категорій ідуть із бази (display_name), решту називає клієнт:
-//  «Заміри» й «Гості» — це слова інтерфейсу, і мову знає тільки він.
-//
-//  Один запит на всі три зрізи: три окремі означали б три походи в базу
-//  заради трьох чисел.
-router.get('/stats', async (req, res, next) => {
-  try {
-    const [products, customers, requests] = await Promise.all([
-      // Скільки штук продано в кожній категорії. LEFT JOIN, бо товар
-      // може лишитися без категорії, і мовчки втратити його продажі
-      // гірше, ніж показати їх окремим рядком.
-      pool.query(
-        `SELECT COALESCE(c.display_name, '—') AS label,
-                SUM(oi.quantity)::int        AS value
-           FROM order_item oi
-           JOIN product p       ON p.id = oi.product_id
-           LEFT JOIN category c ON c.id = p.category_id
-          GROUP BY c.display_name
-          HAVING SUM(oi.quantity) > 0
-          ORDER BY value DESC`,
-      ),
-
-      // Гість — це рядок у customer без пароля: заявку лишити можна й
-      // не реєструючись, і саме це співвідношення менеджеру цікаве.
-      pool.query(
-        `SELECT COUNT(*) FILTER (WHERE password_hash IS NOT NULL)::int AS registered,
-                COUNT(*) FILTER (WHERE password_hash IS NULL)::int     AS guests
-           FROM customer`,
-      ),
-
-      pool.query(
-        `SELECT (SELECT COUNT(*)::int FROM measurement_request)  AS measurements,
-                (SELECT COUNT(*)::int FROM installation_request) AS installations`,
-      ),
-    ]);
-
-    res.json({
-      products: products.rows,
-      customers: customers.rows[0],
-      requests: requests.rows[0],
-      // Присутність приходить не з бази, а з пам'яті процесу: її там
-      // просто немає, і жодна таблиця її не пам'ятає (sockets/presence.js).
-      // Віддаємо разом з рештою, бо панель однаково читає все одним
-      // запитом, а окремий ендпоінт заради трьох чисел додав би ще один
-      // похід по мережі на кожне оновлення.
-      presence: presence.snapshot(),
-    });
-  } catch (err) {
-    next(err);
-  }
-});
+// Обробник спільний із майстром — routes/companyStats.js. Числа там
+// ті самі, і дві копії запиту розійшлися б із першої ж правки.
+router.get('/stats', companyStats);
 
 // ─── ВСІ КЛІЄНТИ ─────────────────────────────────────────────
 router.get('/customers', async (req, res, next) => {

@@ -8,6 +8,9 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { useUser } from "../../../hooks/useUser";
 import { useTheme } from "../../../hooks/useTheme";
 import { useWorkerRequests } from "../../../hooks/useWorkerRequests";
+import { useManagerStats } from "../../../hooks/useManagerStats";
+import StatsSlider from "../../shared/StatsSlider";
+import { STATS_COPY } from "../../shared/stats.copy";
 import { apiFetch } from "../../../lib/api";
 import type { WorkerRequest } from "../../../hooks/useWorkerRequests";
 
@@ -36,6 +39,9 @@ export default function WorkerHome() {
   const copy = WORKER_COPY[language];
 
   const { requests, loading, failed, reload } = useWorkerRequests();
+  // Свій ендпоінт, спільний обробник: майстрові не можна ходити в
+  // /api/manager, а числа там ті самі (routes/companyStats.js).
+  const { stats, loading: statsLoading } = useManagerStats("worker");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState(false);
 
@@ -215,6 +221,12 @@ export default function WorkerHome() {
         renderCard={card}
       />
 
+      {/* Та сама діаграма, що в менеджера, і той самий компонент.
+          Майстер працює з тими самими замовленнями, а «скільки нас
+          зараз онлайн» і «замірів проти монтажів» — питання про
+          спільну роботу, не про чужу кухню. Дії «Керувати клієнтами»
+          в нього немає: це не його справа. */}
+      <StatsSlider copy={STATS_COPY[language]} stats={stats} loading={statsLoading} />
     </div>
   );
 }

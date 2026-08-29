@@ -308,7 +308,7 @@ export const MANAGER_COPY = {
     mapNoPoint: "Адресу ще не розпізнано на карті",
     paymentChoose: "Обрати",
     requestsPickOne: "Оберіть заявку, щоб відкрити її на головній",
-    statsTitle: "Тут статистика вашої компанії",
+    statsTitle: "Статистика компанії",
 
     metrics: ["Продані товари", "Клієнти", "Монтажі та заміри", "Хто зараз онлайн"],
     metricPagerLabel: "Показник",
@@ -497,7 +497,7 @@ export const MANAGER_COPY = {
     mapNoPoint: "Address not located on the map yet",
     paymentChoose: "Choose",
     requestsPickOne: "Pick a request to open it on the main page",
-    statsTitle: "Your company's statistics will be here",
+    statsTitle: "Company statistics",
 
     metrics: ["Products sold", "Customers", "Installations and surveys", "Who is online now"],
     metricPagerLabel: "Metric",

@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App.tsx";
 import "./index.css";
-import { applyTheme, readStoredTheme } from "./lib/theme";
+import { applyTheme, readStoredPreference, resolveTheme, watchSystemTheme } from "./lib/theme";
 
 // Одноразове прибирання кешів, які встиг створити попередній service
 // worker: він прекешував index.html і після перезбірки віддавав стару
@@ -28,7 +28,23 @@ if ("caches" in window) {
 //
 // Тут, а не в React-ефекті: атрибут має стояти до першого кадру,
 // інакше сторінка встигає блимнути світлим.
-applyTheme(readStoredTheme());
+applyTheme(resolveTheme(readStoredPreference()));
+
+// ── Нічний режим системи ──
+//
+// За умовчанням застосунок іде за телефоном, і йти за ним він має не
+// лише на старті: людина перемикає темну тему о десятій вечора, не
+// закриваючи вкладку. Слухач один на весь застосунок і живе стільки ж,
+// скільки сторінка, тож відписуватися нема від чого.
+//
+// Явний вибір людини сильніший: поки в сховищі 'light' або 'dark',
+// системні зміни ігноруємо.
+watchSystemTheme((mode) => {
+  if (readStoredPreference() !== "system") return;
+  applyTheme(mode);
+  // Тією ж подією, що й перемикач у профілі: useTheme() слухає саме її.
+  window.dispatchEvent(new CustomEvent("themechange"));
+});
 
 // iOS Safari не застосовує :active до елементів, поки на сторінці немає
 // жодного слухача дотиків. Без цього ефект натискання на кнопках

@@ -1,0 +1,247 @@
+/* ============================================================
+   StatsSlider.module.css — діаграма компанії
+
+   Токени свої: компонент вставляють і в панель менеджера, і на сторінку
+   майстра, а вони оголошують змінні кожен у своєму .page. Успадкувати
+   від обох не вийде, тож набір тут власний — той самий, що в них.
+   ============================================================ */
+
+.stats {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text);
+}
+
+:global(:root[data-theme='dark']) .stats {
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.headIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* ── Доріжка карток ──
+   overflow: hidden ховає сусідні картки — без нього вони просто стояли
+   б поруч. Поле з відʼємним відступом повертає місце тіні, яку ця
+   обрізка з'їдала б: тінь картки виходить за її межі з усіх боків. */
+.viewport {
+  overflow: hidden;
+  padding: 6px 0;
+  margin: -6px 0;
+  /* Жест гортання не має ставати виділенням тексту чи перетягуванням
+     картинки — інакше палець «чіпляє» підпис замість картки. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.track {
+  display: flex;
+  /* Картки не стискаються під доріжку — навпаки, доріжка їде повз
+     вікно. Тому в кожної рівно 100% ширини вікна. */
+  transition: transform 320ms ease;
+}
+
+/* Поле всередині слайда, а не в самої картки: воно дає тіні місце з
+   боків, якого їй бракувало. Доти картка впиралася в край вікна, і
+   бічна тінь зрізалася рівно по її межі — картка виглядала приклеєною
+   до країв. Ширина слайда лишається рівно 100%, тож арифметика
+   гортання не міняється. */
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+:global(:root[data-theme='dark']) .card {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+.metric {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: center;
+}
+
+/* Скільки людей описує діаграма присутності. Частки відповідають на
+   «хто саме зараз тут», а «40%» без загального числа не важить нічого:
+   сорок відсотків від двох і від двохсот — різні новини. */
+.online {
+  margin: -6px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.chartWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.legendDot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  background: var(--accent-secondary);
+}
+
+.legendLabel {
+  min-width: 0;
+}
+
+.legendValue {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.noData {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Підпис замість крапок-перемикачів. Крапки прибрані на прохання: на
+   телефоні в них треба цілитися, а сама картка — велика мішень, яку
+   однаково тягнуть убік. Підпис не мішень, тож із жестом не
+   сперечається, але каже, що картка тут не одна. */
+.hint {
+  margin: 0;
+  text-align: center;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+/* ── Скелетон ──
+   Показуємо форму того, що приїде, а не крутилку: людина бачить, що
+   тут буде картка з діаграмою, і не гадає, чи сторінка зламалася. */
+.skeletonCard {
+  gap: 18px;
+}
+
+.skeletonLine,
+.skeletonPie {
+  display: block;
+  background: var(--surface-muted);
+  animation: statsPulse 1.4s ease-in-out infinite;
+}
+
+.skeletonLine {
+  width: min(100%, 260px);
+  height: 14px;
+  border-radius: 999px;
+}
+
+.skeletonTitle {
+  width: 160px;
+  height: 20px;
+}
+
+.skeletonShort {
+  width: 120px;
+}
+
+.skeletonPie {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+}
+
+@keyframes statsPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonLine,
+  .skeletonPie {
+    animation: none;
+  }
+
+  .track {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 22px 16px;
+    border-radius: 16px;
+  }
+
+  .metric {
+    font-size: 18px;
+  }
+}

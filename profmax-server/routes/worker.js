@@ -19,6 +19,7 @@ const { requireRole } = require('../middleware/roles');
 const { EVENT, logEvent, listEvents } = require('./orderEvents');
 const { setQuote } = require('./quote');
 const { setSizes } = require('./measuredSizes');
+const { companyStats } = require('./companyStats');
 const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser, sendToManagers } = require('../push');
 const { workerMoved } = require('../pushPayloads');
@@ -241,5 +242,11 @@ router.patch('/orders/:id/quote', setQuote);
 // різні набори на одне вікно означали б, що правильний з них знає
 // тільки той, хто його вписав.
 router.patch('/orders/:id/sizes', setSizes);
+
+// ─── СТАТИСТИКА ─────────────────────────────────────────────
+// Та сама, що бачить менеджер, і той самий обробник. Майстер працює з
+// тими самими замовленнями, а «скільки нас зараз онлайн» і «замірів
+// проти монтажів» — питання про спільну роботу, не про чужу кухню.
+router.get('/stats', companyStats);
 
 module.exports = router;

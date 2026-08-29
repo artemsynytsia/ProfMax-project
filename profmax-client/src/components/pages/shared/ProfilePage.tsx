@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import logoDark from '../../../assets/icons/logo-dark.svg';
 import logoLight from '../../../assets/icons/logo-light.svg';
 import styles from './Profile.module.css';
-import type { ThemeMode, UserRole } from '../../../type/index';
+import type { UserRole } from '../../../type/index';
 import LanguageIcon from '../../../assets/icons/language.svg?react';
 import SignInIcon from '../../../assets/icons/signIn.svg?react';
 // Той самий значок, що позначає доповнення від клієнта в картках
@@ -31,7 +31,22 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import StaffSection from './StaffSection';
-import { applyTheme, THEME_KEY } from '../../../lib/theme';
+import {
+  applyTheme,
+  readStoredPreference,
+  resolveTheme,
+  storePreference,
+  type ThemePreference,
+} from '../../../lib/theme';
+import { useTheme } from '../../../hooks/useTheme';
+// Значок «як у системі» — той самий монітор, що позначає застосунок у
+// решті інтерфейсу. Свого значка під це в наборі немає, а малювати
+// новий заради одного стану дорожче, ніж перевикористати наявний.
+import SystemThemeIcon from '../../../assets/icons/manager.svg?react';
+
+/** Наступний стан перемикача: система → світла → темна → система. */
+const nextPreference = (current: ThemePreference): ThemePreference =>
+  current === 'system' ? 'light' : current === 'light' ? 'dark' : 'system';
 
 
 export interface UserProfile {
@@ -80,6 +95,7 @@ const COPY = {
     changePhoto: 'Змінити фото',
     language: 'Мова',
     theme: 'Тема',
+    themeSystem: 'Як у системі',
     light: 'Світла',
     dark: 'Темна',
     detailsTitle: 'Налаштування',
@@ -158,6 +174,7 @@ const COPY = {
     changePhoto: 'Change photo',
     language: 'Language',
     theme: 'Theme',
+    themeSystem: 'Match the system',
     light: 'Light',
     dark: 'Dark',
     detailsTitle: 'Settings',
@@ -227,13 +244,8 @@ const COPY = {
   },
 } as const;
 
-const getStoredValue = <T extends string>(key: string, fallback: T): T => {
-  if (typeof window === 'undefined') return fallback;
-  const value = window.localStorage.getItem(key);
-  return value === 'uk' || value === 'en' || value === 'light' || value === 'dark'
-    ? (value as T)
-    : fallback;
-};
+/* getStoredValue звідси прибрано: він читав тему й мову з localStorage,
+   а обидві тепер має своє місце — lib/theme.ts і LanguageContext. */
 
 const readStoredProfile = (): UserProfile | null => {
   if (typeof window === 'undefined') return null;
@@ -327,9 +339,13 @@ export const ProfilePage = ({
   // Мова тепер спільна для всього застосунку (LanguageContext), а не
   // локальний стан цієї сторінки — інакше перемикач змінював текст лише тут.
   const { language, setLanguage } = useLanguage();
-  const [theme, setTheme] = useState<ThemeMode>(() =>
-    getStoredValue<ThemeMode>(THEME_KEY, 'light'),
-  );
+  // Вибір людини, а не тема на екрані: 'system' означає «як у
+  // телефоні», і тема при ньому міняється сама разом з ним.
+  const [themePreference, setThemePreference] = useState<ThemePreference>(readStoredPreference);
+  // Те, що зараз намальовано. Слухає і вибір, і саму систему — інакше
+  // при 'system' сторінка не перемалювалася б, коли телефон о десятій
+  // вечора вмикає нічний режим.
+  const theme = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { notify, history: notificationHistory } = useNotifications();
   const { user: session, isLoading: isSessionLoading } = useUser();
@@ -371,13 +387,13 @@ export const ProfilePage = ({
   // Збереження мови і document.lang робить LanguageProvider
 
  useEffect(() => {
-  window.localStorage.setItem(THEME_KEY, theme);
+  storePreference(themePreference);
   // Атрибут, color-scheme і колір смуги стану — усі три разом, одним
   // місцем (lib/theme.ts). Доти тут стояв лише атрибут, і смуга під
   // годинником у встановленому застосунку лишалася світлою.
-  applyTheme(theme);
+  applyTheme(resolveTheme(themePreference));
   window.dispatchEvent(new CustomEvent('themechange'));
-}, [theme]);
+}, [themePreference]);
 
   const updateLocalUser = (nextUser: UserProfile) => {
     setLocalUser(nextUser);
@@ -635,18 +651,36 @@ export const ProfilePage = ({
                     </select>
                   </label>
 
+                  {/* Три стани по колу, а не два. «Як у системі» — теж
+                      вибір, і саме він стоїть за умовчанням: застосунок,
+                      який відкривається світлим о другій ночі, коли весь
+                      телефон уже темний, виглядає зламаним. Без третього
+                      стану повернутися до нього після ручного перемикання
+                      було б неможливо. */}
                   <div className={styles.themeControl} aria-label={text.theme}>
                     <span>{text.theme}</span>
                     <button
                       className={styles.actionBtn}
                       type="button"
-                      onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                      onClick={() => setThemePreference(nextPreference(themePreference))}
                       title={text.theme}
                     >
                       <span className={styles.themeMode}>
-                        {theme === 'light' ? <DarkMode /> : <LightMode />}
+                        {themePreference === 'system' ? (
+                          <SystemThemeIcon />
+                        ) : themePreference === 'light' ? (
+                          <LightMode />
+                        ) : (
+                          <DarkMode />
+                        )}
                       </span>
-                      <span>{theme === 'light' ? text.dark : text.light}</span>
+                      <span>
+                        {themePreference === 'system'
+                          ? text.themeSystem
+                          : themePreference === 'light'
+                            ? text.light
+                            : text.dark}
+                      </span>
                     </button>
                   </div>
                 </div>

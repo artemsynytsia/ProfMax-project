@@ -166,100 +166,6 @@
   filter: brightness(0) invert(0.65);
 }
 
-/* ── Статистика ──
-   Слайдер, а не картка зі списком збоку: кожен показник отримує
-   власну картку, і крапки під ними гортають саме картки. Доти три
-   назви стояли стовпчиком біля однієї діаграми, і з екрана не
-   читалося, чи діаграма про обраний показник, чи про всі відразу. */
-.statsHead {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 0;
-  font-family: "DM Sans", sans-serif;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-/* Вікно показує рівно одну картку; доріжка за ним ширша втричі. */
-.statsViewport {
-  overflow: hidden;
-  /* Тінь картки виходить за її межі, і overflow: hidden зрізав би її
-     згори та знизу. Поле повертає їй місце. */
-  padding: 6px 0;
-  margin: -6px 0;
-}
-
-.statsTrack {
-  display: flex;
-  /* Картки не стискаються під доріжку — навпаки, доріжка їде повз
-     вікно. Тому в кожної рівно 100% ширини вікна. */
-  transition: transform 320ms ease;
-}
-
-.statsSlide {
-  flex: 0 0 100%;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .statsTrack {
-    transition: none;
-  }
-}
-
-/* Легенда — там, де раніше стояв підпис «Даних поки немає»: діаграма
-   показує частки у відсотках, а хто скільки саме, каже цей ряд. */
-.legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 18px;
-}
-
-.legendItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-/* Той самий латунний, що й сектори; прозорість ставить компонент. */
-.legendDot {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  border-radius: 3px;
-  background: #c8a96e;
-}
-
-.legendValue {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.statsMetric {
-  margin: 0;
-  font-family: "Playfair Display", serif;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text);
-  text-align: center;
-}
-
-/* Скільки людей описує діаграма присутності. Частки відповідають на
-   «хто саме зараз тут», а «40%» без загального числа не важить нічого:
-   сорок відсотків від двох і від двохсот — різні новини. */
 /* Перехід до людей за цифрою. Пігулка з рамкою — другорядна дія:
    картка про співвідношення, а перелік лише уточнює його. */
 .statsLink {
@@ -291,65 +197,6 @@
   flex-shrink: 0;
 }
 
-.statsOnline {
-  margin: 6px 0 0;
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  color: var(--muted);
-  text-align: center;
-}
-
-.chartWrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.noData {
-  margin: 0;
-  font-family: "DM Sans", sans-serif;
-  font-size: 13px;
-  color: #8a7a60;
-}
-
-/* ── Крапки ── */
-.pager {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-}
-
-/* Зелені, а не сірі: крапки — єдиний орган керування слайдером, і
-   нейтральний сірий читався як частина тла. Беруть --accent, тобто той
-   самий зелений, що й головні дії застосунку, і разом із ним міняються
-   в темній темі. Неактивні — той самий колір, приглушений прозорістю, а
-   не інша фарба: так видно, що це один ряд, а не два різні значки. */
-.dot {
-  width: 10px;
-  height: 10px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0.28;
-  cursor: pointer;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .dot:hover {
-    opacity: 0.55;
-  }
-}
-
-.dotActive,
-.dotActive:hover {
-  opacity: 1;
-  transform: scale(1.15);
-}
-
-/* ── Мобільні ── */
 @media (max-width: 640px) {
   .page {
     padding: 16px 0 28px;
@@ -423,9 +270,6 @@
      тема вище, воно переїхало в SectionList.module.css, коли оболонка
      забрала клас собі. ManagerHome.tsx .cardHint більше не малює. */
 
-  .chartWrap {
-    align-self: center;
-  }
 }
 
 /* ── Темна тема ── */
@@ -436,12 +280,6 @@
 :global(:root[data-theme='dark']) .card {
   background: #242526;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-}
-
-/* .cardHint саме тут більше не живе — цей рядок став самостійним
-   правилом у SectionList.module.css, коли оболонка забрала клас собі. */
-:global(:root[data-theme='dark']) .noData {
-  color: #9A9790;
 }
 
 /* ── Заявки на замір ──
