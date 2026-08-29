@@ -51,13 +51,32 @@ export function AppSkeletonTheme({ children }: { children: ReactNode }) {
  * Той самий компонент годиться переліку клієнтів у панелі й списку
  * майстрів у налаштуваннях: рядок там однакового складу.
  */
-export function PeopleListSkeleton({ count = 5 }: { count?: number }) {
+export function PeopleListSkeleton({
+  count = 5,
+  rowClassName,
+}: {
+  count?: number;
+  /**
+   * Клас рядка від того, хто вставляє заглушку.
+   *
+   * Потрібен, бо в різних місцях рядок виглядає по-різному: у
+   * налаштуваннях це просто ряд, а в списку розмов — картка з рамкою.
+   * Заглушка, форма якої не збігається з майбутнім рядком, змушує
+   * сторінку стрибнути, щойно дані приїдуть, — тобто робить рівно те,
+   * від чого мала б рятувати.
+   */
+  rowClassName?: string;
+}) {
   return (
     <AppSkeletonTheme>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {Array.from({ length: count }).map((_, index) => (
-          <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Skeleton circle width={40} height={40} />
+          <div
+            key={index}
+            className={rowClassName}
+            style={{ display: 'flex', alignItems: 'center', gap: 12 }}
+          >
+            <Skeleton circle width={38} height={38} />
             <div style={{ flex: 1, minWidth: 0 }}>
               {/* Ширина рядків різна: однакові виглядають як таблиця, а
                   не як список живих людей із різними іменами. */}

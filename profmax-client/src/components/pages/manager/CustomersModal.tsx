@@ -232,7 +232,7 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
             заміщується десятком карток. */}
         {loading ? (
           <div className={styles.loadingList}>
-            <PeopleListSkeleton count={6} />
+            <PeopleListSkeleton count={6} rowClassName={styles.rowSkeleton} />
           </div>
         ) : visible.length === 0 ? (
           <p className={styles.note}>{copy.empty}</p>

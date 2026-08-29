@@ -559,8 +559,11 @@ export default function ChatPage() {
     // екран.
     if (isLoadingThreads) {
       return isFromList && !activeThread ? (
+        // Рядки заглушки в тій самій картці, що й справжні: інакше,
+        // щойно список приїде, сторінка стрибне на різницю у висоті —
+        // тобто заглушка зробить рівно те, від чого мала б рятувати.
         <div className={styles.threadListSkeleton}>
-          <PeopleListSkeleton count={5} />
+          <PeopleListSkeleton count={5} rowClassName={styles.threadItemSkeleton} />
         </div>
       ) : (
         <ChatMessagesSkeleton />
