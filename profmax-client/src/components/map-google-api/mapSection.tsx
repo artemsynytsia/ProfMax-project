@@ -55,6 +55,17 @@ const STORE_LOCATION = {
 
 const DEFAULT_CENTER = SHOP_POINT;
 
+/**
+ * Офіційний спосіб Google повідомити сторінці, що ключ відхилено.
+ * У типах @types/google.maps його немає — це глобальна функція, яку
+ * бібліотека шукає на window, а не частина її API.
+ */
+declare global {
+  interface Window {
+    gm_authFailure?: () => void;
+  }
+}
+
 
 const MapContent: React.FC<OrderMapProps> = ({
   mapId = '',
@@ -216,15 +227,70 @@ const MapContent: React.FC<OrderMapProps> = ({
   );
 };
 
+/**
+ * Чому карта «злітає» — і як це нарешті побачити.
+ *
+ * Google Maps НЕ кидає виняток, коли відмовляє в ключі. Він малює сіре
+ * поле з водяним знаком і пише причину в консоль браузера, а сторінка
+ * при цьому вважає, що все гаразд: ErrorBoundary навколо не спрацьовує,
+ * бо ловити нема чого. Тому «карта не працює» виглядало однаково при
+ * будь-якій причині, і білінг був лише однією з чотирьох.
+ *
+ * Реальні причини, і білінг серед них найрідший:
+ *
+ *   1. ОБМЕЖЕННЯ КЛЮЧА ПО ДОМЕНУ. У консолі ключа перелічені HTTP-
+ *      referrer'и. Якщо там лише бойовий домен, то з localhost і з
+ *      телефона в локальній мережі (http://192.168.x.x:5173) ключ
+ *      відхиляється — RefererNotAllowedMapError. Найчастіший випадок,
+ *      і саме він виглядає як «то працює, то ні»: на комп'ютері
+ *      відкрито з дозволеного адреса, з телефона — з недозволеного.
+ *   2. НЕ ВВІМКНЕНІ API. Карті потрібні ДВА: «Maps JavaScript API» і
+ *      «Geocoding API» (адресу з кліку розбирає саме він). Увімкнений
+ *      лише перший — карта є, вибір адреси мовчки не працює.
+ *   3. mapId. AdvancedMarker без нього не малюється взагалі: маркери
+ *      зникають, сама карта лишається.
+ *   4. Білінг. BillingNotEnabledMapError.
+ *
+ * Тому тут не «полагоджено карту», а зроблено видимою причину:
+ * gm_authFailure — офіційний спосіб Google повідомити сторінці, що
+ * ключ відхилено. Замість сірого поля людина бачить, що саме
+ * перевірити.
+ */
 export const OrderMap: React.FC<OrderMapProps> = (props) => {
+  const [authFailed, setAuthFailed] = useState(false);
+
+  useEffect(() => {
+    // Хук глобальний і один на сторінку — так його оголосив Google.
+    // Попередній зберігаємо й повертаємо: на екрані менеджера карт
+    // кілька, і кожна ставила б свій, затираючи сусідній.
+    const previous = window.gm_authFailure;
+    window.gm_authFailure = () => {
+      setAuthFailed(true);
+      previous?.();
+    };
+    return () => { window.gm_authFailure = previous; };
+  }, []);
+
   return (
     <div
       className={styles.mapFrame}
       style={{ width: props.width || '600px', height: props.height || '300px' }}
     >
-      <APIProvider apiKey={props.apiKey}>
-        <MapContent {...props} />
-      </APIProvider>
+      {authFailed ? (
+        <div className={styles.mapAuthError} role="status">
+          <p className={styles.mapAuthTitle}>Google не прийняв ключ карти</p>
+          <p className={styles.mapAuthText}>
+            Перевірте в Google Cloud: обмеження ключа по домену (сюди має входити
+            й адреса, з якої відкрито застосунок), увімкнені «Maps JavaScript API»
+            та «Geocoding API», і активний білінг. Точну причину пише консоль
+            браузера.
+          </p>
+        </div>
+      ) : (
+        <APIProvider apiKey={props.apiKey}>
+          <MapContent {...props} />
+        </APIProvider>
+      )}
     </div>
   );
 };

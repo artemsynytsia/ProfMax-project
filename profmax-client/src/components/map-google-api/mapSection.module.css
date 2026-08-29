@@ -148,6 +148,43 @@
   box-shadow: 3px 3px 20px 0 rgba(59, 74, 63, 0.4);
 }
 
+/* Замість сірого поля з водяним знаком — те, що можна прочитати й
+   виправити. Google відмовляє в ключі мовчки: жодного винятку, тільки
+   рядок у консолі, тож ErrorBoundary навколо не спрацьовує. */
+.mapAuthError {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  background: #f4f1eb;
+  color: #2c2a26;
+  text-align: center;
+}
+
+:global(:root[data-theme='dark']) .mapAuthError {
+  background: #2e2f30;
+  color: #e8e6e1;
+}
+
+.mapAuthTitle {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mapAuthText {
+  margin: 0;
+  max-width: 42ch;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.8;
+}
+
 @media (max-width: 640px) {
   .mapFrame {
     border-radius: 14px;
