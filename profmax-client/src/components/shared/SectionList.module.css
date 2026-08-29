@@ -190,14 +190,43 @@
   color: var(--muted, #6B6760);
 }
 
+/* Кругла кнопка з хрестиком — та сама, що в решті вікон застосунку.
+   Розмір під палець: вікно на телефоні займає майже весь екран, і це
+   єдиний вихід із нього. */
 .allClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
   padding: 0;
   border: none;
-  background: transparent;
-  color: var(--muted, #6B6760);
-  font-family: "DM Sans", sans-serif;
-  font-size: 15px;
+  border-radius: 50%;
+  background: var(--surface-muted, #f9f7f4);
+  color: var(--text, #2c2a26);
   cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .allClose:hover {
+    filter: brightness(0.94);
+  }
+}
+
+/* Вікно лежить у порталі поверх сторінки, тобто поза її токенами — з
+   тієї ж причини, що й колір тексту в .allCard, кольори кнопки задаємо
+   явно, а темну тему окремим правилом. Інакше на темній картці
+   лишалося б світле коло із запасного значення. */
+:global(:root[data-theme='dark']) .allClose {
+  background: #2e2f30;
+  color: #e8e6e1;
+}
+
+.allCloseIcon {
+  width: 14px;
+  height: 14px;
 }
 
 .allList {

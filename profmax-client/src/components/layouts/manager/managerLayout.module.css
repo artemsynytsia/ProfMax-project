@@ -71,7 +71,9 @@
    вона не накривала останній блок сторінки */
 @media (max-width: 640px) {
   .mainContent {
-    padding: 0 var(--rule-inset) 96px;
+    /* 96px тримають вміст над фіксованим навбаром, а безпечна зона —
+       над смугою жесту під ним. */
+    padding: 0 var(--rule-inset) calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
   .footer {

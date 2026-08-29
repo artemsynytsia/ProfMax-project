@@ -17,9 +17,14 @@ export interface ChatMessagePayload {
   sender_role: "customer" | "manager" | "worker";
   message: string;
   created_at: string;
-  /** Шлях до фото чи відео; null у звичайного текстового повідомлення. */
+  /** Шлях до вкладення; null у звичайного текстового повідомлення. */
   attachment_url?: string | null;
-  attachment_type?: "image" | "video" | null;
+  /** 'file' — документ: pdf, таблиця, архів. Показується не картинкою,
+      а рядком з назвою, бо показувати в ньому нічого. */
+  attachment_type?: "image" | "video" | "file" | null;
+  /** Назва, яку дала файлу людина. Документ від сусіднього документа
+      відрізняє тільки вона. */
+  attachment_name?: string | null;
   /** Проставляється при редагуванні; null — повідомлення не змінювали. */
   edited_at?: string | null;
 }

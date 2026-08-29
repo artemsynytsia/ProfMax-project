@@ -9,6 +9,7 @@ const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const uploadAvatar = require('../middleware/upload');
 const { BLOCKED_MESSAGE } = require('./customerAccess');
+const { phoneTail, TAIL_LENGTH } = require('../phone');
 
 
 const setTokenCookie = (res, payload) => {
@@ -33,10 +34,32 @@ router.post('/register', async (req, res, next) => {
       return res.status(400).json({ error: 'Телефон обов\'язковий' });
     }
 
-    const existingUser = await pool.query(
-      'SELECT id, blocked_at FROM customer WHERE phone = $1',
-      [phone],
-    );
+    // Шукаємо за ОСТАННІМИ ДЕВʼЯТЬМА ЦИФРАМИ, а не за рядком цілком.
+    //
+    // Той самий телефон люди пишуть щонайменше чотирма способами:
+    // «+380 50 123 45 67», «0501234567», «380501234567». Як рядки це
+    // різні значення, і точне порівняння створювало на кожен спосіб
+    // окремого клієнта — рівно та вада, яку вже полікували у формі
+    // заявки (routes/orders.js). Тут вона лишалася, і через неї
+    // блокування обходилося тривіально: досить було набрати свій
+    // номер в іншому форматі, щоб отримати новий, незаблокований
+    // запис.
+    //
+    // Девʼять — стільки цифр в українському номері після коду країни.
+    // Коротший номер не звіряємо взагалі: «12345» збіглося б із чиїмось
+    // хвостом і віддало б чужий кабінет.
+    // Правило одне на весь проєкт і живе в phone.js — там же й тести.
+    // Друге написання того самого рано чи пізно розійшлося б із першим.
+    const tail = phoneTail(phone);
+    const existingUser = tail
+      ? await pool.query(
+          `SELECT id, blocked_at FROM customer
+            WHERE right(regexp_replace(phone, '\D', '', 'g'), $2) = $1
+            ORDER BY id
+            LIMIT 1`,
+          [tail, TAIL_LENGTH],
+        )
+      : await pool.query('SELECT id, blocked_at FROM customer WHERE phone = $1', [phone]);
 
     // Заблокованому не видаємо токен узагалі. Без цього блокування
     // трималося б лише на перевірках у діях, а сам вхід відбувався —

@@ -734,7 +734,25 @@ if (!list.length) {
             onContextMenu={isMine ? (e) => { e.preventDefault(); setActionsForId(m.id); } : undefined}
           >
             {m.attachment_url && (
-              m.attachment_type === "video" ? (
+              m.attachment_type === "file" ? (
+                // Документ — рядок із назвою, а не картинка: показувати
+                // в ньому нічого, а відкривати треба тим, що вміє його
+                // читати. Тому саме посилання: це справді перехід із
+                // застосунку, на відміну від фото, яке ми показуємо
+                // самі.
+                <a
+                  className={styles.attachmentFile}
+                  href={`${API_BASE}${m.attachment_url}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download={m.attachment_name ?? undefined}
+                >
+                  <MediaIcon className={styles.attachmentFileIcon} aria-hidden="true" />
+                  <span className={styles.attachmentFileName}>
+                    {m.attachment_name || "Файл"}
+                  </span>
+                </a>
+              ) : m.attachment_type === "video" ? (
                 <video className={styles.attachmentVideo} src={`${API_BASE}${m.attachment_url}`} controls preload="metadata" />
               ) : (
                 // Клік відкриває оригінал у вікні поверх розмови, а не
@@ -800,7 +818,13 @@ if (!list.length) {
     .map((m) => ({
       id: m.id,
       url: `${API_BASE}${m.attachment_url}`,
-      type: m.attachment_type === "video" ? ("video" as const) : ("image" as const),
+      type:
+        m.attachment_type === "video"
+          ? ("video" as const)
+          : m.attachment_type === "file"
+            ? ("file" as const)
+            : ("image" as const),
+      name: m.attachment_name ?? null,
       at: m.created_at,
     }))
     .reverse();
@@ -965,7 +989,20 @@ if (!list.length) {
             ref={fileInputRef}
             type="file"
             className={styles.fileInput}
-            accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+            // Перелік збігається з тим, що приймає сервер
+            // (middleware/uploadChat.js). Розходження тут коштувало б
+            // людині вибраного файлу й сухої відмови після відправки.
+            accept={
+              "image/png,image/jpeg,image/webp,image/gif," +
+              "video/mp4,video/webm,video/quicktime," +
+              "application/pdf,text/plain,text/csv," +
+              "application/msword," +
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document," +
+              "application/vnd.ms-excel," +
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet," +
+              "application/zip,application/x-zip-compressed," +
+              "application/x-7z-compressed,application/vnd.rar,application/x-rar-compressed"
+            }
             onChange={(event) => setAttachment(event.target.files?.[0] ?? null)}
             tabIndex={-1}
           />
@@ -977,8 +1014,8 @@ if (!list.length) {
             className={styles.composerPlus}
             onClick={() => fileInputRef.current?.click()}
             disabled={isComposerDisabled || editingId !== null}
-            aria-label="Прикріпити фото або відео"
-            title="Прикріпити фото або відео"
+            aria-label="Прикріпити файл"
+            title="Прикріпити фото, відео або документ"
           >
             +
           </button>
@@ -1041,25 +1078,48 @@ if (!list.length) {
             </header>
 
             <ul className={styles.mediaGrid}>
-              {threadMedia.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={styles.mediaCell}
-                    onClick={() => setPreview({ url: item.url, type: item.type })}
-                  >
-                    {item.type === "video" ? (
-                      // Відео мініатюрою малює сам браузер за першим
-                      // кадром — preload="metadata" саме для цього.
-                      // Керування вимкнене: тут це картинка, а
-                      // дивитися його треба на весь екран.
-                      <video className={styles.mediaThumb} src={item.url} preload="metadata" muted />
-                    ) : (
-                      <img className={styles.mediaThumb} src={item.url} alt="" loading="lazy" />
-                    )}
-                  </button>
-                </li>
-              ))}
+              {threadMedia.map((item) =>
+                item.type === "file" ? (
+                  // Документ показувати нічим — тільки назвати. І
+                  // відкривати його має та програма, що вміє його
+                  // читати, тож посилання, а не наш перегляд.
+                  <li key={item.id}>
+                    <a
+                      className={`${styles.mediaCell} ${styles.mediaCellFile}`}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={item.name ?? undefined}
+                      title={item.name ?? undefined}
+                    >
+                      <MediaIcon className={styles.mediaCellIcon} aria-hidden="true" />
+                      <span className={styles.mediaCellName}>{item.name || "Файл"}</span>
+                    </a>
+                  </li>
+                ) : (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={styles.mediaCell}
+                      // У цій гілці 'file' уже відсіяно вище, але
+                      // звузити тип за тернарником TS не вміє.
+                      onClick={() =>
+                        setPreview({ url: item.url, type: item.type === "video" ? "video" : "image" })
+                      }
+                    >
+                      {item.type === "video" ? (
+                        // Відео мініатюрою малює сам браузер за першим
+                        // кадром — preload="metadata" саме для цього.
+                        // Керування вимкнене: тут це картинка, а
+                        // дивитися його треба на весь екран.
+                        <video className={styles.mediaThumb} src={item.url} preload="metadata" muted />
+                      ) : (
+                        <img className={styles.mediaThumb} src={item.url} alt="" loading="lazy" />
+                      )}
+                    </button>
+                  </li>
+                ),
+              )}
             </ul>
           </section>
         </div>

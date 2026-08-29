@@ -1,5 +1,6 @@
 import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import styles from "./SectionList.module.css";
+import CancelIcon from "../../assets/icons/cancel.svg?react";
 
 // ============================================================
 //  SectionList — секція зі списком, схованим у вікно
@@ -113,8 +114,19 @@ export default function SectionList<T>({
                 <Icon className={styles.allTitleIcon} aria-hidden="true" />
                 {allTitle}
               </h2>
-              <button type="button" className={styles.allClose} onClick={() => setListOpen(false)}>
-                {closeLabel}
+              {/* Хрестик, а не слово. Підпис «Закрити» стояв поруч із
+                  заголовком і читався як другий заголовок, ще й на
+                  телефоні відбирав у нього місце. Значок той самий, що
+                  в решті вікон застосунку, тож упізнається без
+                  прочитання; сам підпис лишається читалкам. */}
+              <button
+                type="button"
+                className={styles.allClose}
+                onClick={() => setListOpen(false)}
+                aria-label={closeLabel}
+                title={closeLabel}
+              >
+                <CancelIcon className={styles.allCloseIcon} aria-hidden="true" />
               </button>
             </header>
             <p className={styles.allHint}>{pickHint}</p>

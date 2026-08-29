@@ -23,7 +23,7 @@ const path   = require('path');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const { requireUnblockedCustomer } = require('./customerAccess');
-const { attachmentKind, singleAttachment } = require('../middleware/uploadChat');
+const { attachmentKind, attachmentName, singleAttachment } = require('../middleware/uploadChat');
 const attachmentRateLimit = require('../middleware/attachmentRateLimit');
 const { recordUpload } = require('../middleware/attachmentRateLimit');
 const {
@@ -223,7 +223,7 @@ router.get('/threads/:threadId/messages', auth, async (req, res, next) => {
 
     const { rows } = await pool.query(
       `SELECT id, sender_id, sender_role, message, created_at,
-              attachment_url, attachment_type, edited_at
+              attachment_url, attachment_type, attachment_name, edited_at
        FROM chat_message
        WHERE thread_id = $1 AND id > $2
        ORDER BY created_at ASC`,
@@ -279,7 +279,7 @@ router.patch('/threads/:threadId/messages/:messageId', auth, async (req, res, ne
        SET message = $1, edited_at = now()
        WHERE id = $2
        RETURNING id, sender_id, sender_role, message, created_at,
-                 attachment_url, attachment_type, edited_at`,
+                 attachment_url, attachment_type, attachment_name, edited_at`,
       [text, messageId]
     );
 
@@ -333,6 +333,10 @@ async function notifyOfflineParticipants(io, thread, message, sender) {
   const ATTACHMENT_LABEL = { image: '📷 Фото', video: '🎥 Відео' };
   const text = message.message?.trim()
     || ATTACHMENT_LABEL[message.attachment_type]
+    // Документ називаємо на ім'я: «Вкладення» на замкненому екрані не
+    // відрізнити від будь-якого іншого, а «Замір Головна 10.pdf» —
+    // уже відповідь на питання «що прийшло».
+    || (message.attachment_name ? `📎 ${message.attachment_name}` : null)
     || 'Вкладення';
 
   const payload = {
@@ -386,12 +390,18 @@ router.post('/threads/:threadId/messages', auth, requireUnblockedCustomer, attac
 
     const attachmentUrl = req.file ? `/uploads/chat/${req.file.filename}` : null;
     const attachmentType = req.file ? attachmentKind(req.file.mimetype) : null;
+    // Назва потрібна документам: фото показує себе саме, а pdf від
+    // сусіднього pdf відрізняє тільки ім'я. Зберігаємо для всіх —
+    // розрізняти тут два випадки дорожче, ніж один зайвий рядок.
+    const attachmentTitle = req.file ? attachmentName(req.file.originalname) : null;
 
     const { rows } = await pool.query(
-      `INSERT INTO chat_message (thread_id, sender_id, sender_role, message, attachment_url, attachment_type)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, sender_id, sender_role, message, created_at, attachment_url, attachment_type`,
-      [threadId, req.user.id, req.user.role, text, attachmentUrl, attachmentType]
+      `INSERT INTO chat_message
+         (thread_id, sender_id, sender_role, message, attachment_url, attachment_type, attachment_name)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id, sender_id, sender_role, message, created_at,
+                 attachment_url, attachment_type, attachment_name`,
+      [threadId, req.user.id, req.user.role, text, attachmentUrl, attachmentType, attachmentTitle]
     );
 
     // Слот ліміту витрачаємо лише коли файл справді записаний і рядок

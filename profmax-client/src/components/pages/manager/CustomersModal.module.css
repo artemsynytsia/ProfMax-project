@@ -402,18 +402,68 @@
   flex-wrap: wrap;
 }
 
+/* ── Телефон ──
+   Вікно тут стискається все: воно й так займає майже весь екран, і
+   кожен зайвий піксель полів забирався в самого списку. */
 @media (max-width: 640px) {
   .overlay,
   .confirmOverlay {
-    padding: 12px;
+    padding: 8px;
   }
 
   .sheet {
-    padding: 18px 16px;
+    padding: 14px 12px;
+    border-radius: 16px;
   }
 
+  .title {
+    font-size: 17px;
+  }
+
+  .head {
+    margin-bottom: 10px;
+  }
+
+  .close {
+    width: 32px;
+    height: 32px;
+  }
+
+  .search {
+    min-height: 40px;
+    margin-bottom: 8px;
+  }
+
+  /* Рядок тісніший, аватар дрібніший: у списку важливо, скільки людей
+     видно за раз, а не який великий кружечок біля кожного. */
   .row {
     align-items: flex-start;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .avatarIcon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .name {
+    font-size: 14px;
+  }
+
+  .meta {
+    font-size: 12px;
+  }
+
+  .action {
+    padding: 6px 12px;
+    font-size: 12px;
   }
 
   /* Дії під даними, а не поруч: на 375px три пігулки в рядку з іменем

@@ -580,6 +580,43 @@
   cursor: zoom-in;
 }
 
+/* Клітинка документа: показувати нічого, тож значок і назва по центру.
+   Розмір той самий, що в мініатюр, — сітка не має розсипатися через
+   те, що серед фото трапився pdf. */
+.mediaCellFile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mediaCellIcon {
+  width: 18px;
+  height: 22px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+/* Три рядки назви й обрив: у сітці 96px повне ім'я однаково не
+   вміститься, а перших слів досить, щоб упізнати файл. */
+.mediaCellName {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: "DM Sans", sans-serif;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  word-break: break-word;
+}
+
 /* Саме cover: у сітці важлива рівна клітинка, а не пропорції знімка —
    роздивитися його все одно можна лише на весь екран. */
 .mediaThumb {
@@ -812,6 +849,41 @@
   border: none;
   background: transparent;
   cursor: zoom-in;
+}
+
+/* Документ у бульбашці: значок і назва. Колір бере від самої
+   бульбашки, тож у своїй репліці він світлий, у чужій — темний, і
+   окремих правил на дві теми не треба. */
+.attachmentFile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  /* Ледь помітна підкладка від кольору самої бульбашки: суцільна
+     заливка тут дала б другу бульбашку всередині першої. */
+  background: rgba(127, 127, 127, 0.18);
+  color: inherit;
+  text-decoration: none;
+}
+
+.attachmentFileIcon {
+  width: 14px;
+  height: 17px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+/* Довгу назву ріжемо з кінця: початок — те, за чим файл упізнають,
+   а розширення однакове в усіх сусідів. */
+.attachmentFileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
 }
 
 .attachmentVideo {

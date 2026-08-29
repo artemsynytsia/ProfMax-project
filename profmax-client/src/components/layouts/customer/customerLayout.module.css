@@ -12,6 +12,11 @@
   width: 100%;
   display: flex;
   justify-content: center;
+  /* Місце під «чубчик» і статусний рядок. У браузері env() дорівнює
+     нулю й нічого не змінює; у встановленому застосунку з
+     viewport-fit=cover сторінка починається від самого верху екрана —
+     без цього відступу шапка лягала б під годинник. */
+  padding-top: env(safe-area-inset-top, 0px);
   background-color: #F9F7F4;
 }
 
@@ -404,7 +409,9 @@
   }
 
   .mainContent {
-    padding: 0 var(--rule-inset) 96px;
+    /* 96px тримають вміст над фіксованим навбаром, а безпечна зона —
+       над смугою жесту під ним. */
+    padding: 0 var(--rule-inset) calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
   .footer {
@@ -418,7 +425,10 @@
        був однакової ширини з її контентом */
     left: 18px;
     right: 18px;
-    bottom: 16px;
+    /* Плюс безпечна зона: у встановленому застосунку внизу екрана
+       лишається смуга під жест «додому», і навбар опинявся під нею.
+       У браузері env() дорівнює нулю, тобто ті самі 16px. */
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 50;
     justify-content: space-between;
     align-items: center;
