@@ -589,15 +589,16 @@
 }
 
 .mediaSheetFull {
-  /* Один відступ на весь екран — див. .cardFull у ImportModal: 12px
-     від --rule-inset виявилися замалими, вміст упирався в краї. */
+  /* ДВА відступи — див. .cardFull у ImportModal: 18px у шапки, як у
+     .headerContainer застосунку, і 12px у вмісту, як у <main>. */
   --screen-inset: 18px;
+  --content-inset: 12px;
 
   width: 100%;
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 14px var(--screen-inset);
+  padding: 0 var(--content-inset) 14px;
   background: var(--page);
   color: var(--text);
 }
@@ -633,18 +634,23 @@
 /* Лінія під шапкою екрана — межа між заголовком і сіткою файлів.
    Окремим шаром, а не border-bottom: рамка тягнулася б упритул до
    країв екрана. */
+/* Шапка екрана — того самого зросту й з тими самими полями, що шапка
+   застосунку над нею. Відʼємні поля виносять її за поле вмісту, бо
+   відступи в них різні. */
 .mediaSheetFull .mediaHead {
   position: relative;
-  padding-bottom: 14px;
+  min-height: 56px;
+  margin-inline: calc(var(--content-inset) * -1);
+  padding: 8px var(--screen-inset) 14px;
 }
 
 .mediaSheetFull .mediaHead::after {
   content: "";
   position: absolute;
-  /* На всю ширину екрана: лінія розділяє шапку й сітку, тобто належить
-     екрану, а не заголовку. */
-  left: calc(var(--screen-inset) * -1);
-  right: calc(var(--screen-inset) * -1);
+  /* По краю ВМІСТУ: під лінією йде сітка файлів, і сходитися краями
+     вона має саме з нею. */
+  left: var(--content-inset);
+  right: var(--content-inset);
   bottom: 0;
   height: 1px;
   background: var(--border);
