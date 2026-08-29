@@ -589,11 +589,15 @@
 }
 
 .mediaSheetFull {
+  /* Один відступ на весь екран — див. .cardFull у ImportModal: 12px
+     від --rule-inset виявилися замалими, вміст упирався в краї. */
+  --screen-inset: 18px;
+
   width: 100%;
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 14px;
+  padding: 14px var(--screen-inset);
   background: var(--page);
   color: var(--text);
 }
@@ -637,8 +641,10 @@
 .mediaSheetFull .mediaHead::after {
   content: "";
   position: absolute;
-  left: var(--rule-inset);
-  right: var(--rule-inset);
+  /* На всю ширину екрана: лінія розділяє шапку й сітку, тобто належить
+     екрану, а не заголовку. */
+  left: calc(var(--screen-inset) * -1);
+  right: calc(var(--screen-inset) * -1);
   bottom: 0;
   height: 1px;
   background: var(--border);
@@ -1178,6 +1184,38 @@
    перехоплював би дотики по повідомленнях, які видно поруч. */
 .composerArea > * {
   pointer-events: auto;
+}
+
+/* ── Коротка розтяжка під полем вводу (тільки телефон) ──
+   Не та широка смуга, що була раніше: вона тяглася через увесь екран і
+   читалася як «чолка». Тут це короткий перехід висотою в саме поле —
+   рівно стільки, щоб рядок повідомлення не вилазив із-під пігулки
+   напівобрізаним.
+
+   Псевдоелемент ПІД пігулкою, а не фон самого шару: фон разом із
+   маскою фарбував би й саму пігулку, і вона знову стала б
+   напівпрозорою — рівно та вада, яку вже виправляли. */
+@media (max-width: 640px) {
+  .composerArea::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* Трохи вище за саму пігулку: 52 поле + 22 полів шару. */
+    height: 78px;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      rgba(249, 247, 244, 0) 0%,
+      var(--page) 55%
+    );
+    pointer-events: none;
+  }
+
+  :global(:root[data-theme='dark']) .composerArea::before {
+    background: linear-gradient(to bottom, rgba(24, 25, 26, 0) 0%, var(--page) 55%);
+  }
 }
 
 .emptyCharacter{

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import styles from './Profile.module.css';
 import { apiFetch, ApiError } from '../../../lib/api';
-import PeopleAddIcon from '../../../assets/icons/peopleaddsomething.svg?react';
+// Значок МАЙСТРА, а не «додати когось»: розділ саме про майстрів, і
+// той самий силует стоїть у навігації майстра та в переліку виїздів —
+// його впізнають без прочитання підпису.
+import WorkerIcon from '../../../assets/icons/worker.svg?react';
 import CancelIcon from '../../../assets/icons/cancel.svg?react';
 import DeleteIcon from '../../../assets/icons/delete.svg?react';
 import BlockedIcon from '../../../assets/icons/blocked.svg?react';
@@ -271,7 +274,7 @@ export default function StaffSection({ copy, selfId, onNotify }: Props) {
         className={styles.staffAdd}
         onClick={() => { resetForm(); setAddOpen(true); }}
       >
-        <PeopleAddIcon className={styles.staffAddIcon} aria-hidden="true" />
+        <WorkerIcon className={styles.staffAddIcon} aria-hidden="true" />
         {copy.add}
       </button>
 
@@ -297,7 +300,7 @@ export default function StaffSection({ copy, selfId, onNotify }: Props) {
             </button>
 
             <h2 id="staff-add-title" className={styles.modalTitle}>
-              <PeopleAddIcon className={styles.modalTitleIcon} aria-hidden="true" />
+              <WorkerIcon className={`${styles.modalTitleIcon} ${styles.modalTitleIconSquare}`} aria-hidden="true" />
               {copy.addTitle}
             </h2>
 
@@ -367,7 +370,7 @@ export default function StaffSection({ copy, selfId, onNotify }: Props) {
 
               <button type="submit" className={styles.accentButton} disabled={saving}>
                 <span className={styles.accentButtonIcon}>
-                  <PeopleAddIcon />
+                  <WorkerIcon />
                 </span>
                 {saving ? '...' : copy.save}
               </button>

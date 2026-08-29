@@ -347,6 +347,16 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, onSizes, b
                 disabled={busy}
                 onClick={() => onEvent(request.id, install ? "install_done" : "measure_done")}
               >
+                {/* Значок за ТИПОМ виїзду, той самий, що в рядку зверху:
+                    на замір їдуть із рулеткою, на монтаж — із готовим
+                    виробом, і кнопка має називати саме те, що людина
+                    щойно закінчила. Доти вона стояла без значка серед
+                    сусідів, які його мають. */}
+                {install ? (
+                  <InstallerIcon className={card.ghostIcon} aria-hidden="true" />
+                ) : (
+                  <SizeIcon className={card.ghostIcon} aria-hidden="true" />
+                )}
                 {install ? copy.doneInstall : copy.doneMeasure}
               </button>
             </>
