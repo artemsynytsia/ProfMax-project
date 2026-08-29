@@ -93,7 +93,23 @@ export default function SectionList<T>({
           </p>
         )}
         {empty && emptyExtra}
-        {loading && <p className={styles.requestsStatus}>{loadingLabel}</p>}
+        {/* Скелетон замість рядка «Завантажуємо…»: він показує форму
+            картки, яка приїде, і секція не стрибає на її висоту, щойно
+            дані прийдуть. Підпис лишається читалкам — вони цю форму не
+            бачать. */}
+        {loading && (
+          <>
+            <span className={styles.srOnly} role="status">{loadingLabel}</span>
+            <div className={styles.cardSkeleton} aria-hidden="true">
+              <div className={styles.cardSkeletonHead}>
+                <span className={styles.skeletonAvatar} />
+                <span className={`${styles.skeletonLine} ${styles.skeletonName}`} />
+              </div>
+              <span className={styles.skeletonLine} />
+              <span className={`${styles.skeletonLine} ${styles.skeletonShort}`} />
+            </div>
+          </>
+        )}
         {!loading && failed && <p className={styles.requestsStatus}>{failedLabel}</p>}
         {actionError && (
           <p className={styles.requestsStatus} role="alert">{actionError}</p>

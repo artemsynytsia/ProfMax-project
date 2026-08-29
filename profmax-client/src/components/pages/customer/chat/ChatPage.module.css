@@ -3,9 +3,14 @@
    підбиралися наосліп і ламалися від будь-якої зміни висоти шапки. */
 .chatPage {
   position: relative;
-  /* Ізолюємо z-індекси сторінки: накладні шари (острівець, рядок
-     розмови, поле вводу) не мають конкурувати з шапкою й навбаром. */
-  isolation: isolate;
+  /* isolation: isolate тут БУЛО й зламало вікна.
+     Воно робить зі сторінки один стековий контекст із z-index: auto —
+     і будь-який позиційований сусід далі по документу (нижній навбар
+     із z-index: 50, підвал) малюється ПОВЕРХ усього, що всередині,
+     включно з вікном файлів на z-index: 400. Звідси й підвал у вікні,
+     і поле вводу поверх нього на телефоні.
+     Ізоляція тут не потрібна взагалі: власні шари сторінки живуть на
+     3-5, тобто нижче за навбар і без неї. */
   --page: #f9f7f4;
   --text: #2c2a26;
   --muted: #6b6760;
@@ -541,6 +546,31 @@
    Не вікно поверх розмови, а шар на всю площу: з нього відкривається
    ще один шар (фото на весь екран), і два затемнення одне на одному
    перетворювали чат під ними на чорний прямокутник. */
+/* Токени свої: обидва шари йдуть у ПОРТАЛ просто в body, тобто поза
+   .chatPage з її змінними, і успадкувати їх нема від кого. Те саме
+   правило, що в попапів картки заявки. */
+.mediaScreen,
+.mediaOverlay,
+.previewOverlay {
+  --page: #f9f7f4;
+  --surface: #ffffff;
+  --surface-muted: #ede8e0;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+}
+
+:global(:root[data-theme='dark']) .mediaScreen,
+:global(:root[data-theme='dark']) .mediaOverlay,
+:global(:root[data-theme='dark']) .previewOverlay {
+  --page: #18191a;
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+}
+
 .mediaScreen {
   position: fixed;
   inset: 0;
@@ -899,10 +929,16 @@
 }
 
 /* Повідомлення, яке зараз правиться, підсвічене — щоб було видно, до
-   чого саме стосується текст у полі вводу */
+   чого саме стосується текст у полі вводу.
+
+   Поле навколо обовʼязкове: репліки однієї серії стоять за 3px одна від
+   одної, і рамка з відступом лягала просто на сусідні бульбашки —
+   виглядало, ніби підсвічено всі три. Тепер обведена репліка
+   розсовує сусідів рівно настільки, щоб рамка стояла в повітрі. */
 .bubbleEditing {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  margin: 7px 0;
 }
 
 .editedMark {
@@ -1169,16 +1205,35 @@
   color: var(--accent);
 }
 
+/* Пігулка зі значком, а не підкреслений текст: підкреслення в
+   застосунку означає посилання, а це відмова від дії. */
 .editingCancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
   border: none;
+  border-radius: 999px;
   background: transparent;
   color: var(--accent);
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
-  text-decoration: underline;
   cursor: pointer;
-  padding: 0;
+  padding: 4px 10px;
+  transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .editingCancel:hover {
+    background: rgba(59, 74, 63, 0.1);
+  }
+}
+
+.editingCancelIcon {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
 }
 
 /* Чіп обраного, але ще не надісланого файлу */
@@ -1334,6 +1389,15 @@
 .sendButton:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* Галочка в approved.svg не намальована, а ВИРІЗАНА в колі: крізь виріз
+   видно нижній шар. На залитій акцентом кнопці кільце стає майже
+   білим, і якби нижній шар лишився світлим за замовчуванням, обидва
+   збіглися б — замість значка вийшла б суцільна кулька. Той самий
+   випадок, що з «Додано!» на картці товару. */
+.sendButton {
+  --approved-check: var(--accent);
 }
 
 .sendIcon {

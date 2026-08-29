@@ -99,7 +99,11 @@
   max-width: 820px;
   max-height: 90vh;
   overflow-y: auto;
-  background: #ffffff;
+  /* Той самий паперовий тон, що в сторінок застосунку й у
+     повноекранного варіанта цього ж вікна. Чистий #ffffff поруч із ним
+     читався як інший продукт: у ProfMax біле — це підкладка полів
+     усередині, а не сама поверхня. */
+  background: #f9f7f4;
   border-radius: 20px;
   box-shadow: 0 20px 48px rgba(26, 18, 8, 0.28);
 }
@@ -283,7 +287,10 @@
   padding: 24px;
   border: 2px dashed #d8cfc0;
   border-radius: 18px;
-  background: #F9F7F4;
+  /* Біле, бо сама поверхня вікна тепер паперова: на однаковому тоні
+     зона перетягування зливалася б із тлом і перестала читатись як
+     місце, куди тягнуть файл. */
+  background: #ffffff;
   cursor: pointer;
   text-align: center;
   transition: border-color 0.2s ease, background-color 0.2s ease;
@@ -591,6 +598,23 @@
   .drop {
     min-height: 160px;
   }
+
+  /* ── Окремий екран ──
+     Поля тут інші, ніж у вікна: вікно стоїть посеред екрана й може
+     дозволити собі 22-24px з усіх боків, а екран уже впирається в його
+     краї — ті самі числа з'їдали б смугу з кожного боку. Беремо той
+     самий відступ, що й решта сторінок застосунку. */
+  .cardFull .head {
+    padding: 14px var(--rule-inset);
+  }
+
+  .cardFull .body {
+    padding: 16px var(--rule-inset) 24px;
+  }
+
+  .cardFull .title {
+    font-size: 21px;
+  }
 }
 
 /* ── Іконки ──
@@ -598,12 +622,18 @@
    (fill або stroke = #000000). На світлому тлі це надто різко, а в
    темній темі вони просто зникали б. Клас на елементі тут не допоможе:
    колір заданий атрибутом на самому path, тож підмінюємо адресно. */
+/* .cardFull теж, і це не дрібниця: на телефоні вікно перетворюється на
+   окремий екран з іншим класом, і без нього ВСІ значки лишалися
+   чорними — саме там, де темна тема найпомітніша. */
 .card svg [fill='#000000'],
-.card svg[fill='#000000'] {
+.card svg[fill='#000000'],
+.cardFull svg [fill='#000000'],
+.cardFull svg[fill='#000000'] {
   fill: currentColor;
 }
 
-.card svg [stroke='#000000'] {
+.card svg [stroke='#000000'],
+.cardFull svg [stroke='#000000'] {
   stroke: currentColor;
 }
 

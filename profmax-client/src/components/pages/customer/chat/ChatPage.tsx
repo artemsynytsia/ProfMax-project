@@ -11,6 +11,9 @@ import ManagerCharacter from "../../../animations/ManagerCharacter";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
 import WorkerActiveIcon from '../../../../assets/icons/worker-active.svg?react'
 import SendIcon from "../../../../assets/icons/send.svg?react";
+// Галочка на місці літачка, поки правиться повідомлення: дія тут
+// «підтвердити зміну», а не «надіслати нове».
+import ApprovedIcon from "../../../../assets/icons/approved.svg?react";
 // lookfiles.svg переведено на currentColor: у файлі стояв зашитий
 // stroke="black", і в темній темі значок зникав на темному тлі.
 import MediaIcon from "../../../../assets/icons/lookfiles.svg?react";
@@ -206,7 +209,11 @@ export default function ChatPage() {
 
   // Виїзди майстра — джерело списку співрозмовників. Хук уже є й уже
   // вміє перечитуватися по сокету, коли менеджер призначив новий виїзд.
-  const { requests: workerOrders } = useWorkerRequests();
+  // loading теж, і це не зайве поле: список клієнтів майстра будується
+  // з його ВИЇЗДІВ, а не з тредів, тобто має власне завантаження. Без
+  // нього порожній масив у дорозі показував «розмови зʼявляться, щойно
+  // вам призначать виїзд» — тобто неправду тому, у кого виїзди є.
+  const { requests: workerOrders, loading: isLoadingWorkerOrders } = useWorkerRequests();
 
   /** Внутрішня розмова з панеллю. У неї немає клієнта — цим і впізнається. */
   const workerManagerThread = allThreads.find((t) => t.thread_type === "internal") ?? null;
@@ -643,6 +650,13 @@ export default function ChatPage() {
     // Майстер спершу обирає клієнта — список будується з його виїздів,
     // а не з наявних тредів: тред клієнт міг ще й не почати.
     if (isWorker && activeTab === "worker" && !activeThread) {
+      if (isLoadingWorkerOrders) {
+        return (
+          <div className={styles.threadListSkeleton}>
+            <PeopleListSkeleton count={4} rowClassName={styles.threadItemSkeleton} />
+          </div>
+        );
+      }
       if (!workerOrders.length) {
         return (
           <p className={styles.emptyMessages}>
@@ -966,6 +980,9 @@ if (!list.length) {
           <div className={styles.editingBanner}>
             <span>Редагування повідомлення</span>
             <button type="button" className={styles.editingCancel} onClick={cancelEditing}>
+              {/* Хрестик перед словом: «Скасувати» підкресленим текстом
+                  читалося як посилання кудись, а це відмова від дії. */}
+              <CancelIcon className={styles.editingCancelIcon} aria-hidden="true" />
               Скасувати
             </button>
           </div>
@@ -1068,7 +1085,15 @@ if (!list.length) {
             disabled={isComposerDisabled || (!draft.trim() && !attachment) || isSending}
             aria-label="Надіслати"
           >
-            <SendIcon className={styles.sendIcon} />
+            {/* Під час редагування кнопка не «надсилає», а ПІДТВЕРДЖУЄ
+                правку — нового повідомлення від неї не зʼявиться.
+                Літачок обіцяв би саме нове, тож на час редагування він
+                поступається галочці. */}
+            {editingId !== null ? (
+              <ApprovedIcon className={styles.sendIcon} />
+            ) : (
+              <SendIcon className={styles.sendIcon} />
+            )}
           </button>
         </form>
         )}
