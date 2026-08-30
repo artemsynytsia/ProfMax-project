@@ -164,8 +164,29 @@ router.post('/logout', (req, res) => {
 });
 
 // ─── ХТО Я? ──────────────────────────────────────────────────
-router.get('/me', auth, async (req, res, next) => {
+// ─── ХТО Я ───────────────────────────────────────────────────
+//
+// БЕЗ middleware auth, і це навмисно. «Хто я» — питання, на яке
+// «ніхто» є нормальною відповіддю, а не помилкою: половина застосунку
+// відкрита гостям, і саме цю відповідь вона й чекає. З auth сервер
+// віддавав 401, браузер малював червоний рядок у консолі на кожен
+// такий запит, і виходило, що звичайне відкриття головної виглядає як
+// поламане.
+//
+// Токен розбираємо самі: є — віддаємо профіль, немає чи протух —
+// віддаємо { user: null } зі статусом 200.
+router.get('/me', async (req, res, next) => {
   try {
+    const token = req.cookies?.token;
+    if (!token) return res.json({ user: null });
+
+    try {
+      req.user = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      // Протухлий чи підроблений токен — той самий гість.
+      return res.json({ user: null });
+    }
+
     let user;
 
     if (req.user.role === 'customer') {
@@ -182,7 +203,9 @@ router.get('/me', auth, async (req, res, next) => {
       user = { ...rows[0], role: req.user.role };
     }
 
-    res.json({ user });
+    // Токен є, а рядка в базі вже немає — клієнта видалили, поки в
+    // нього була відкрита вкладка. Це теж гість, а не помилка.
+    res.json({ user: user?.id ? user : null });
   } catch (err) {
     next(err);
   }

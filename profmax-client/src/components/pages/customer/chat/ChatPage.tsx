@@ -895,7 +895,16 @@ if (!list.length) {
           спосіб перемкнутися між ними. За умовою «є активна розмова»
           він не побачив би їх ніколи. */}
       {!(isFromList && activeThread) && (
-      <nav className={styles.tabs} aria-label="Розмови">
+      // Коли поруч стоїть кнопка «Файли», острівець з'їжджає вліво.
+      // Обидва лежать ПОВЕРХ стрічки в одному рядку: острівець по
+      // центру, кнопка праворуч, — і на вузькому екрані вони просто
+      // накладалися. Найпомітніше це там, де повідомлень ще немає:
+      // порожня стрічка не дає жодної підказки, що це два різні
+      // елементи.
+      <nav
+        className={`${styles.tabs} ${threadMedia.length > 0 ? styles.tabsAside : ""}`}
+        aria-label="Розмови"
+      >
         <div className={styles.tabsGroup}>
        <button
   type="button"
@@ -1090,7 +1099,7 @@ if (!list.length) {
                 Літачок обіцяв би саме нове, тож на час редагування він
                 поступається галочці. */}
             {editingId !== null ? (
-              <ApprovedIcon className={styles.sendIcon} />
+              <ApprovedIcon className={`${styles.sendIcon} ${styles.sendIconCheck}`} />
             ) : (
               <SendIcon className={styles.sendIcon} />
             )}

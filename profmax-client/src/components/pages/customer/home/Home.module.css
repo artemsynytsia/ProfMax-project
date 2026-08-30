@@ -546,15 +546,20 @@
   max-width: 480px;
 }
 
+/* Номер стоїть так само, як на телефоні: своєю природною шириною й
+   без власного відступу зліва. Доти в нього були min-width: 133px і
+   padding-left: 24px поверх 24px самої картки — разом 48px до цифри й
+   ще й порожня колонка праворуч від неї, бо «01» вужче за 133. Через
+   це текст кроку починався десь посеред картки, а на телефоні, де
+   обох чисел немає, все виглядало правильно. Вирівнювати числа
+   min-width'ом не треба: у всіх чотирьох по дві цифри. */
 .stepNumber {
   font-size: 128px;
   font-family: "Playfair Display", serif;
   font-optical-sizing: auto;
   font-weight: 700;
   color: #f9f7f450;
-  min-width: 133px;
   line-height: 1;
-  padding-left: 24px;
   margin: 0;
   letter-spacing: 0;
 }
@@ -885,8 +890,6 @@
 
   .stepNumber {
     font-size: 56px;
-    min-width: auto;
-    padding-left: 0;
   }
 
   .stepDescription {

@@ -251,6 +251,18 @@
   line-height: 1.2;
 }
 
+/* Заголовки вікон — тим самим шрифтом, що й решта заголовків
+   застосунку. Доти вони брали системний: власного правила тут не було,
+   а глобальне h1-h6 в index.css ставить --heading, тобто system-ui.
+   Через це «Вхід в акаунт» виглядав чужим поруч із «Мій профіль» під
+   ним, набраним Playfair. */
+.contentHeading h2,
+.modalCard h2 {
+  font-family: "Playfair Display", serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+}
+
 .identityText p {
   color: var(--muted);
   font-size: 0.78rem;
