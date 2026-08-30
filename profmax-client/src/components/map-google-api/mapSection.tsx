@@ -173,7 +173,12 @@ const MapContent: React.FC<OrderMapProps> = ({
       {/* КЛІЄНТСЬКИЙ РЕЖИМ: Маркер вибору точки */}
       {role === 'CUSTOMER' && pickedLocation && (
         <AdvancedMarker position={pickedLocation}>
-          <Pin background={'#EA4335'} borderColor={'#B31412'} glyphColor={'#FFF'} />
+          {/* Латунний, а не червоний. Стандартний Pin Google має
+              власні кольори помилки — на паперовій палітрі ProfMax
+              він читався як «щось пішло не так», хоча це просто
+              обрана точка. Ті самі --accent-secondary / --btn-text,
+              що в решти акцентів застосунку. */}
+          <Pin background={'#C8A96E'} borderColor={'#97783E'} glyphColor={'#F5F0E8'} />
         </AdvancedMarker>
       )}
 

@@ -27,6 +27,10 @@ export interface MeasurementCopy {
   addressHint: string;
   addressLabel: string;
   addressPlaceholder: string;
+  /** Вибір адреси на карті — за запитом, не завжди на екрані. */
+  addressMapPick: string;
+  addressMapHide: string;
+  addressMapFailed: string;
 
   /** Крок 3 — що дивитися. */
   productsTitle: string;
@@ -84,6 +88,9 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     addressHint: 'Місто/село, вулиця, будинок - квартиру уточнюйте менеджеру/майстру.',
     addressLabel: 'Адреса',
     addressPlaceholder: 'місто Чернівці, вулиця Головна, 100',
+    addressMapPick: 'Вибрати на карті',
+    addressMapHide: 'Сховати карту',
+    addressMapFailed: 'Карта недоступна — впишіть адресу вручну',
 
     productsTitle: 'Що вас цікавить?',
     // Прямо кажемо, що крок необовʼязковий: інакше людина шукає товар,
@@ -134,6 +141,9 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     addressHint: 'Street, building and flat — so the surveyor finds you first time.',
     addressLabel: 'Address',
     addressPlaceholder: '100 Holovna St, apt. 5',
+    addressMapPick: 'Pick on the map',
+    addressMapHide: 'Hide the map',
+    addressMapFailed: 'The map is unavailable — type the address instead',
 
     productsTitle: 'What are you interested in?',
     productsHint: 'You can skip this step — the manager will add products with you.',

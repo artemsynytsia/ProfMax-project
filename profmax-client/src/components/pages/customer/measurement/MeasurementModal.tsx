@@ -5,8 +5,16 @@ import { useLanguage } from '../../../../context/LanguageContext';
 import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
 import { useCart } from '../../../../context/CartContext';
 import { useChatSocket } from '../../../../context/ChatSocketContext';
+import { useTheme } from '../../../../hooks/useTheme';
+import { ErrorBoundary } from '../../../shared/ErrorBoundary';
+import { OrderMap } from '../../../map-google-api/mapSection';
+import MarkerIcon from '../../../../assets/icons/mapMarker.svg?react';
+
+/** Ті самі ключі, що в решти карт застосунку. */
+const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+const MAPS_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 import { apiFetch } from '../../../../lib/api';
-import { notifyAuthChanged } from '../../../../hooks/useUser';
+import { notifyAuthChanged, useUser } from '../../../../hooks/useUser';
 import { markOrderPlaced } from '../../../shared/PushPrompt';
 import type { Product } from '../../../../type/product';
 import SearchIcon from '../../../../assets/icons/search.svg?react';
@@ -59,6 +67,9 @@ interface Chosen {
 
 export default function MeasurementModal({ open, onClose }: Props) {
   const { reportRequestFlow } = useChatSocket();
+  // Хто це. Потрібен, щоб не питати вдруге те, що вже є в сесії.
+  const { user } = useUser();
+  const theme = useTheme();
   const { language } = useLanguage();
   const copy = MEASUREMENT_COPY[language];
   const { items: cart, clear: clearCart, markOrderPlaced: markOrdersNews } = useCart();
@@ -67,6 +78,9 @@ export default function MeasurementModal({ open, onClose }: Props) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  // Карта на кроці адреси — за запитом, а не завжди: див. коментар
+  // біля кнопки.
+  const [mapOpen, setMapOpen] = useState(false);
   const [chosen, setChosen] = useState<Chosen[]>([]);
   // Розміри клієнта — одне вільне поле, як у майстра й менеджера.
   // Пари «ширина / висота» тут більше немає: у кожного виробу свої
@@ -96,9 +110,13 @@ export default function MeasurementModal({ open, onClose }: Props) {
   useEffect(() => {
     if (!open) return;
     setStep(1);
-    setName('');
-    setPhone('');
+    // Того, хто вже увійшов, не питаємо про те, що ми й так знаємо.
+    // Доти клієнт із профілем щоразу набирав своє імʼя й телефон
+    // наново — а вони лежать у сесії з моменту входу.
+    setName(user?.name ?? '');
+    setPhone(user?.phone ?? '');
     setAddress('');
+    setMapOpen(false);
     // Крок «Що вас цікавить?» відкривається вже заповненим тим, що
     // покупець набрав у каталозі. Доти кошик і заявка не знали один
     // про одного: людина відкладала товари, а у вікні заявки їх не
@@ -109,7 +127,9 @@ export default function MeasurementModal({ open, onClose }: Props) {
     setError(null);
     setSending(false);
     setDone(false);
-  }, [open]);
+    // user у залежностях: сесія може приїхати вже після того, як вікно
+    // відкрили — /api/auth/me летить окремо від рендера.
+  }, [open, user]);
 
   // Фокус на перше поле кроку — щоб можна було одразу друкувати.
   useEffect(() => {
@@ -342,6 +362,49 @@ export default function MeasurementModal({ open, onClose }: Props) {
                       onChange={(e) => setAddress(e.target.value)}
                     />
                   </label>
+
+                  {/* Карта не показана одразу навмисно: більшість набирає
+                      адресу з голови швидше, ніж шукає її пальцем, а
+                      карта заввишки в третину екрана відсуває кнопку
+                      «Далі» за межу. Тому кнопка — і карта лише тим,
+                      кому вона потрібна. */}
+                  <button
+                    type="button"
+                    className={styles.mapToggle}
+                    onClick={() => setMapOpen((open) => !open)}
+                    aria-expanded={mapOpen}
+                  >
+                    <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
+                    {mapOpen ? copy.addressMapHide : copy.addressMapPick}
+                  </button>
+
+                  {mapOpen && (
+                    <div className={styles.mapBox}>
+                      <ErrorBoundary
+                        fallback={<p className={styles.mapFallback}>{copy.addressMapFailed}</p>}
+                      >
+                        <OrderMap
+                          width="100%"
+                          height="100%"
+                          apiKey={MAPS_KEY}
+                          mapId={MAPS_ID}
+                          // Саме CUSTOMER: у цій ролі карта дозволяє
+                          // ТКНУТИ в точку, і адресу з неї розбирає
+                          // геокодер. Менеджер і майстер адресу не
+                          // міняють — вони на неї їдуть.
+                          role="CUSTOMER"
+                          theme={theme}
+                          onLocationPick={(picked) => {
+                            // Поле лишається головним: карта його
+                            // ЗАПОВНЮЄ, а не заміщає. Дописати
+                            // під'їзд і поверх однаково доведеться
+                            // руками — геокодер їх не знає.
+                            setAddress(picked.address);
+                          }}
+                        />
+                      </ErrorBoundary>
+                    </div>
+                  )}
                 </>
               )}
 

@@ -228,6 +228,89 @@
   color: var(--muted);
 }
 
+/* ── Вибір адреси на карті ──
+   Кнопка другорядна: більшість набирає адресу з голови швидше, ніж
+   шукає її пальцем. Пігулка з рамкою, як решта другорядних дій. */
+.mapToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 16px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mapToggle:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+/* Пропорції з viewBox mapMarker (25.3 × 32.5): шпилька вища за свою
+   ширину, і в квадраті вона стискалася б у смужку. */
+.mapToggleIcon {
+  width: 13px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* Висота стала, а не «скільки вийде»: карта, що росте під вміст,
+   виштовхувала б кнопку «Далі» за межу екрана на телефоні. */
+.mapBox {
+  height: 260px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+/* Власна рамка OrderMap тут зайва: у неї радіус 32px і важка зелена
+   тінь, розраховані на карту в півекрана на головній. Усередині
+   вікна заявки вона читалася б як картка в картці. Селектор по
+   структурі, а не по класу: .mapFrame живе в чужому CSS-модулі, і
+   його імені звідси не видно. */
+.mapBox > div {
+  height: 100%;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+/* Рамку карти малює сам OrderMap (.mapFrame), тож тут лише коробка. */
+.mapFallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--surface-muted, #f4f1eb);
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Автозаповнення з менеджера паролів — див. .inputGroup у
+   Profile.module.css: Chrome фарбує підставлені поля власним жовтим
+   окремим шаром, і перебити його можна лише внутрішньою тінню. */
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus,
+.input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  transition: background-color 100000s ease-in-out 0s;
+}
+
 .input:focus {
   box-shadow: 0 0 0 4px var(--focus-accent);
 }
