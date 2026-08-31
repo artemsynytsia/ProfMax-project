@@ -6,6 +6,30 @@
    причини. Картка повторює коробку картки товару — те саме тло, радіус
    і тінь, — щоб секція виглядала частиною того самого сайту. */
 
+/* Заголовок секції — той самий, що в «Як проходить замовлення» і «Де ми
+   знаходимося» (.headerSteps h1 / .headerMapContent h1 у
+   Home.module.css). Числа продубльовані, бо секція живе у власному
+   модулі стилів і дістати чужий клас звідси нема як; якщо мінятимете
+   заголовки секцій головної — міняйте всі три. */
+.heading h1 {
+  font-size: clamp(20px, 2.6vw, 40px);
+  font-family: "Playfair Display", serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.28;
+  margin: 0;
+  letter-spacing: 0;
+}
+
+@media (max-width: 640px) {
+  .heading h1 {
+    font-size: 22px;
+  }
+}
+
+/* Поля згори ряд бере на себе (padding-top: 48px), тож тут лише те, що
+   відділяє заголовок від попередньої секції. */
 .section {
   padding: 0 0 18px;
 

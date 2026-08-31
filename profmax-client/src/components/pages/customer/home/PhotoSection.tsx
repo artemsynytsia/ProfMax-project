@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 
 import styles from './PhotoSection.module.css';
 import CancelIcon from '../../../../assets/icons/cancel.svg?react';
+import { useLanguage } from '../../../../context/LanguageContext';
+import { HOME_COPY } from './Home.copy';
 
 // ============================================================
 //  PhotoSection — ряд фотографій робіт на головній
@@ -31,6 +33,8 @@ const photos = Object.entries(
   .map(([, url]) => url);
 
 export default function PhotoSection() {
+  const { language } = useLanguage();
+  const copy = HOME_COPY[language];
   // Індекс відкритого знімка, а не сам URL: за ним видно, котрий саме
   // з ряду зараз дивляться, і стрілки «далі/назад» додаються без зміни
   // самої моделі стану.
@@ -64,6 +68,14 @@ export default function PhotoSection() {
 
   return (
     <>
+      {/* Заголовок живе ТУТ, а не в Home поруч із «Як проходить
+          замовлення» й «Де ми знаходимося»: секція зникає разом із
+          порожньою текою, і напис у Home лишився б висіти сам над
+          порожнім місцем. */}
+      <div className={styles.heading}>
+        <h1>{copy.photosTitle}</h1>
+      </div>
+
       <section className={styles.section}>
         <div className={styles.scrollContainer}>
           {photos.map((src, index) => (

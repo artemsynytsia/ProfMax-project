@@ -352,6 +352,33 @@
   font-size: 1.35rem;
 }
 
+/* Значок стоїть В рядку заголовка, тому сам заголовок стає flex —
+   інакше .contentHeading { text-align: center } зсунув би текст, а
+   значок лишився б на своєму рядку зверху. */
+.contentHeading h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Розмір задає висота, а не ширина: у заголовка 1.35rem висота великих
+   літер — близько 20px, і значок має бути з ними врівень, а не вищим за
+   рядок. Колір — акцентний, як у значка сторінки «Замовлення». */
+.contentHeadingIcon {
+  height: 20px;
+  width: auto;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+/* У темній темі --accent приглушений зелений, і поруч зі світлим
+   заголовком він читається як чужа пляма. Те саме рішення, що для
+   значка «Замовлень». */
+.dark .contentHeadingIcon {
+  color: var(--text);
+}
+
 .contentHeading p,
 .modalCard > p,
 .emptyState {
@@ -995,11 +1022,19 @@
   width: 100%;
 }
 
+/* Було: color: #5A7A5F, і кожен селектор продубльований сам собою.
+
+   Число збігалося з --accent темної теми знак у знак, тобто правило для
+   .themeMode не робило нічого, крім того, що прив'язувало колір значка
+   до літерала. Варто було комусь змінити зелений у темній темі — і
+   перемикач теми лишився б зі старим відтінком, причому мовчки.
+
+   .languageIcon правило справді потрібне: власного кольору в нього
+   немає, він успадковує --muted від .preferenceControl, і в темній темі
+   мав ставати акцентним. Тепер це сказано токеном. */
 .dark .languageIcon,
-.dark .languageIcon ,
-.dark .themeMode svg,
-.dark .themeMode svg  {
-  color: #5A7A5F ;
+.dark .themeMode svg {
+  color: var(--accent);
 }
 
 .dark .inputGroup input {
