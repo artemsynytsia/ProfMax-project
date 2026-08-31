@@ -46,10 +46,16 @@ import {
   type ThemePreference,
 } from '../../../lib/theme';
 import { useTheme } from '../../../hooks/useTheme';
-// Значок «як у системі» — той самий монітор, що позначає застосунок у
-// решті інтерфейсу. Свого значка під це в наборі немає, а малювати
-// новий заради одного стану дорожче, ніж перевикористати наявний.
-import SystemThemeIcon from '../../../assets/icons/manager.svg?react';
+// Шестерня — і для розділу «Налаштування», і для стану теми «Як у
+// системі»: обидва про те саме, про налаштування пристрою. Доти під
+// «як у системі» стояв manager.svg — силует людини з шестернею, узятий
+// лише тому, що свого значка в наборі не було; поруч зі словом «Тема»
+// він читався як «менеджер», а не як «як у телефоні».
+//
+// У файлі був зашитий #1C274C: іконка малювалася темно-синьою в обох
+// темах і на темному тлі майже зникала. Переведено на currentColor,
+// тож колір тепер бере від того, у що її вставили.
+import SettingsIcon from '../../../assets/icons/settings.svg?react';
 
 /** Наступний стан перемикача: система → світла → темна → система. */
 const nextPreference = (current: ThemePreference): ThemePreference =>
@@ -648,7 +654,12 @@ export const ProfilePage = ({
           {(
             <div className={styles.settingsContent}>
               <div className={styles.contentHeading}>
-                <h2>{text.detailsTitle}</h2>
+                {/* Та сама шестерня, що й у стані теми «Як у системі»:
+                    розділ і той стан — про одне, про налаштування. */}
+                <h2>
+                  <SettingsIcon className={styles.contentHeadingIcon} aria-hidden="true" />
+                  {text.detailsTitle}
+                </h2>
                 <p>{text.detailsText}</p>
               </div>
 
@@ -691,7 +702,7 @@ export const ProfilePage = ({
                     >
                       <span className={styles.themeMode}>
                         {themePreference === 'system' ? (
-                          <SystemThemeIcon />
+                          <SettingsIcon />
                         ) : themePreference === 'light' ? (
                           <LightMode />
                         ) : (
