@@ -32,6 +32,7 @@
   /* Спільний рецепт підложки — див. :root в index.css. */
   background: var(--overlay-bg);
   backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
 }
 
 :global(:root[data-theme='dark']) .overlay {
@@ -90,6 +91,15 @@
   color: var(--accent);
 }
 
+/* У темній темі --accent це #5a7a5f — приглушений зелений, і рулетка
+   поруч із білим заголовком читалася як чужий елемент, ще й тьмяніший за
+   сам підпис. На темному тлі знак такого розміру має бути кольору тексту:
+   він частина заголовка, а не позначка збоку. У світлій темі зелений
+   лишається — там він контрастний і впізнаваний. */
+:global(:root[data-theme='dark']) .titleIcon {
+  color: var(--text);
+}
+
 .step {
   margin: 6px 0 0;
   font-family: "DM Sans", sans-serif;
@@ -146,7 +156,9 @@
 .body {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 24px 24px;
+  /* Нижнє поле менше за бічні: під ним одразу .foot зі своїм власним,
+     і два відступи поспіль читалися як провал між формою й кнопками. */
+  padding: 20px 24px 16px;
 }
 
 .question {
@@ -228,14 +240,80 @@
   color: var(--muted);
 }
 
+/* ── Очищення поля ──
+   Поле й хрестик лежать в одній коробці, тому обгортка: хрестик
+   притиснутий до правого краю ПІГУЛКИ, а не плаває десь у колонці. */
+.fieldControl {
+  position: relative;
+  display: block;
+}
+
+/* Місце під хрестик, щоб довгий текст не заповзав під нього. Тільки
+   коли він є: у порожньому полі placeholder має користуватися всією
+   шириною. */
+.inputClearable {
+  padding-right: 48px;
+}
+
+.clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 36px — палець влучає, і при цьому кнопка не торкається рамки
+     пігулки заввишки 52. */
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .clear:hover {
+    background: var(--surface-muted, rgba(0, 0, 0, 0.05));
+    color: var(--text);
+  }
+}
+
+.clearIcon {
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+}
+
+/* У багаторядковому полі хрестик не центрується по висоті: там текст
+   росте вниз, і кнопка посеред абзацу перекривала б рядки. Тримаємо
+   її у верхньому куті, з поправкою на радіус. */
+.clearTextarea {
+  top: 10px;
+  right: 10px;
+  transform: none;
+}
+
 /* ── Вибір адреси на карті ──
    Кнопка другорядна: більшість набирає адресу з голови швидше, ніж
    шукає її пальцем. Пігулка з рамкою, як решта другорядних дій. */
+/* Під полем адреси й ПО ЦЕНТРУ, а не притиснута до лівого краю.
+   Кнопка стосується поля над нею, а не наступного блоку: пігулка,
+   зсунута вліво під довгим полем, читалася як початок нового рядка
+   форми. Центр — це «те саме, що зверху, тільки інший спосіб». */
 .mapToggle {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin: -6px 0 16px;
+  /* auto з боків і дає центрування; width за вмістом, бо flex-блок
+     сам по собі розтягнувся б на всю ширину. */
+  width: fit-content;
+  margin: -2px auto 14px;
   padding: 8px 16px;
   border: 1.5px solid var(--border);
   border-radius: 999px;
@@ -262,11 +340,42 @@
   flex-shrink: 0;
 }
 
+/* Обгортка потрібна лише під риску: у самої SVG немає місця, куди її
+   покласти, — ::after на зовнішньому елементі малюється поверх усього
+   значка, а не всередині його viewBox. */
+.mapToggleIconWrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* Значок у стані «вимкнено»: та сама шпилька, перекреслена косою
+   рискою. Колір — currentColor, тобто риска живе разом із кнопкою і в
+   спокої, і під курсором, і в темній темі. Виступ на 3px з кожного
+   боку — щоб риска читалася як перекреслення, а не як частина
+   малюнка. */
+.mapToggleIconWrapOff::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -3px;
+  right: -3px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+
 /* Висота стала, а не «скільки вийде»: карта, що росте під вміст,
-   виштовхувала б кнопку «Далі» за межу екрана на телефоні. */
+   виштовхувала б кнопку «Далі» за межу екрана на телефоні.
+
+   320, а не 260: на 260 карта займала менше місця, ніж порожнеча під
+   нею, і ткнути в потрібний двір доводилося після кількох
+   масштабувань. Вікно від цього не подовжилося — різницю забрали
+   стиснуті поля навколо кнопок унизу. */
 .mapBox {
-  height: 260px;
-  margin-bottom: 16px;
+  height: 320px;
+  margin-bottom: 14px;
   border-radius: 18px;
   overflow: hidden;
 }
@@ -368,6 +477,36 @@
   color: var(--text);
   font-family: "DM Sans", sans-serif;
   font-size: 16px;
+}
+
+/* Пошук уже flex-рядок, тож тут хрестик — звичайний сусід, без
+   абсолютного позиціювання. Власне хрестик у type="search" ховаємо
+   нижче: він свій у кожного браузера й ніде не схожий на наш. */
+.searchClear {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .searchClear:hover {
+    color: var(--text);
+  }
+}
+
+.searchInput::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .searchInput::-webkit-search-cancel-button {
@@ -480,10 +619,14 @@
    Геометрія й типографіка ті самі, що в пари кнопок на головній:
    висота 54px, пігулка 50px, рамка 1.5px. Різниця лише в тому, що тут
    вони ділять рядок навпіл, а не ростуть від тексту. */
+/* Поля навколо кнопок були найбільшими у вікні: 16 згори від вмісту й
+   24 знизу від краю, поверх власних 24 у .body. Разом до 40px порожнечі
+   між останнім полем і кнопкою — на кроці з картою це помітно з'їдало
+   висоту, яку хотілося віддати самій карті. */
 .foot {
   display: flex;
   gap: 12px;
-  padding: 16px 24px 24px;
+  padding: 10px 24px 18px;
 }
 
 .secondary,
@@ -569,11 +712,17 @@
   }
 
   .body {
-    padding: 16px 18px 20px;
+    padding: 16px 18px 14px;
   }
 
   .foot {
-    padding: 12px 18px 18px;
+    padding: 8px 18px 16px;
+  }
+
+  /* На телефоні карта — головний спосіб указати двір, а не додаток до
+     поля: висоту віддаємо їй, а не полям навколо кнопок. */
+  .mapBox {
+    height: 300px;
   }
 }
 
@@ -587,4 +736,11 @@
   resize: vertical;
   font-family: "DM Sans", sans-serif;
   line-height: 1.45;
+}
+
+/* .textarea задає padding скороченням і стоїть НИЖЧЕ за .inputClearable,
+   тож просто так забирає в нього праве поле разом з усіма іншими.
+   Повертаємо його парою класів — вона переважує за специфічністю. */
+.textarea.inputClearable {
+  padding-right: 48px;
 }
