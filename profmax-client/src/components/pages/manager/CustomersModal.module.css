@@ -17,6 +17,7 @@
   /* Спільний рецепт підложки — див. :root в index.css. */
   background: var(--overlay-bg);
   backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
 }
 
 .sheet {
@@ -575,6 +576,40 @@
 @media (max-width: 640px) {
   .confirmOverlay {
     padding: 8px;
+  }
+
+  /* Вікна підтвердження на телефоні тісніші за десктопні.
+
+     Це єдині справжні «вікна» на цьому екрані — сам перелік клієнтів
+     тут не вікно, а окремий шар на всю площу. У них два-три рядки
+     тексту й дві кнопки, а поля стояли десктопні: 24px з усіх боків
+     плюс 420px ширини робили з короткого питання плиту мало не на
+     півекрана. */
+  .confirm {
+    width: min(100%, 380px);
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .confirmTitle {
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+
+  .confirmText {
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+
+  .confirm .field {
+    margin-bottom: 12px;
+  }
+
+  /* 16px у самому полі лишається: менший кегль змушує Safari на iOS
+     наближати сторінку при фокусі. Стискаємо тільки коробку. */
+  .confirm .input {
+    min-height: 42px;
+    padding: 10px 12px;
   }
 
   .head {

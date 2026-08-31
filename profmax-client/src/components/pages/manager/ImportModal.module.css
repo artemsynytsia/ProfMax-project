@@ -13,6 +13,7 @@
   /* Спільний рецепт підложки — див. :root в index.css. */
   background: var(--overlay-bg);
   backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
   animation: fade 0.18s ease;
 }
 

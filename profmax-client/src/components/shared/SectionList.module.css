@@ -137,6 +137,7 @@
   /* Спільний рецепт підложки — див. :root в index.css. */
   background: var(--overlay-bg);
   backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
 }
 
 /* Висота не задана — вікно росте від кількості заявок і зупиняється,
