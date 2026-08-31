@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import styles from "./customerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
+import { useLongPress } from "../../../hooks/useLongPress";
+import ProfileSwitcher from "../../shared/ProfileSwitcher";
 import { useCart } from "../../../context/CartContext";
 import { useUser } from "../../../hooks/useUser";
 import { useLanguage } from "../../../context/LanguageContext";
@@ -30,6 +33,12 @@ function CustomerLayout() {
   const { language } = useLanguage();
   const { user } = useUser();
   const nav = NAV_COPY[language];
+
+  // Утримання (або права кнопка) на «Профіль» відкриває перемикач між
+  // профілями, які вже відкривали на цьому пристрої. Звичайний тап
+  // працює як раніше — переходом у профіль.
+  const [switcherAnchor, setSwitcherAnchor] = useState<DOMRect | null>(null);
+  const profileLongPress = useLongPress({ onLongPress: setSwitcherAnchor });
 
   // Для менеджера «додому» — це його панель, а не вітрина для покупців.
   // Раніше кнопка вела всіх на /, і менеджер потрапляв на клієнтську
@@ -145,7 +154,7 @@ function CustomerLayout() {
               labelClassName={styles.navLabel}
             />
 
-            <NavLink to="/profile" className={styles.navItem}>
+            <NavLink to="/profile" className={styles.navItem} {...profileLongPress}>
               {({ isActive }) => (
                 <>
                   {isActive ? (
@@ -220,6 +229,7 @@ function CustomerLayout() {
         <NavLink
           to="/profile"
           className={({ isActive }) => `${styles.bottomNavItem} ${isActive ? styles.bottomNavActive : ''}`}
+          {...profileLongPress}
         >
           {({ isActive }) => (
             <>
@@ -233,6 +243,8 @@ function CustomerLayout() {
           )}
         </NavLink>
       </nav>
+
+      <ProfileSwitcher anchor={switcherAnchor} onClose={() => setSwitcherAnchor(null)} />
     </div>
   );
 }

@@ -23,8 +23,11 @@ const auth   = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser } = require('../push');
-const { requestUpdated } = require('../pushPayloads');
+const { requestUpdated, installationCreated } = require('../pushPayloads');
 const { setQuote } = require('./quote');
+const { setSizes } = require('./measuredSizes');
+const { companyStats } = require('./companyStats');
+const { ensureInstallation } = require('./installation');
 const { EVENT, logEvent, listEvents } = require('./orderEvents');
 
 // Всі ендпоінти в цьому файлі потребують ролі 'manager'
@@ -114,6 +117,10 @@ router.get('/orders', async (req, res, next) => {
          -- «прорахунок уже названо?» саме за quoted_goods.
          o.quoted_goods,
          o.quoted_service,
+         -- Розміри, зняті на місці. Вільний текст, бо набір
+         -- характеристик у ролети, сітки й дверей різний — див.
+         -- routes/measuredSizes.js.
+         o.measured_sizes,
          o.created_at,
          -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
          o.customer_id,
@@ -123,6 +130,12 @@ router.get('/orders', async (req, res, next) => {
          NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone      AS customer_phone,
          c.avatar_url AS customer_avatar,
+         -- Стан клієнта — щоб картка могла сказати про це вголос.
+         -- Заявка від заблокованого нікуди не зникає (це облік), але
+         -- дзвонити за її номером уже не варто, і знати про це треба
+         -- ДО того, як менеджер набере номер.
+         c.blocked_at    AS customer_blocked_at,
+         c.anonymized_at AS customer_anonymized_at,
          o.employee_id,
          pay.payment_system,
          e.full_name  AS worker_name,
@@ -219,6 +232,7 @@ router.put('/orders/:id/status', async (req, res, next) => {
     const EVENT_BY_STATUS = {
       in_production: EVENT.PRODUCTION_STARTED,
       ready: EVENT.PRODUCTION_DONE,
+      delivered: EVENT.DELIVERED,
       cancelled: EVENT.CANCELLED,
     };
     if (EVENT_BY_STATUS[status]) {
@@ -228,6 +242,37 @@ router.put('/orders/:id/status', async (req, res, next) => {
         actorRole: 'manager',
         actorId: req.user.id,
       });
+    }
+
+    // Виріб готовий — заводимо МОНТАЖ. Це і є момент, коли замовлення
+    // отримує другий виїзд: до цього везти на адресу не було чого.
+    //
+    // Помилка тут НЕ повинна валити відповідь: статус уже змінено й
+    // записано, і повернути 500 через незаведений монтаж означало б
+    // показати менеджеру збій там, де головне спрацювало.
+    if (status === 'ready') {
+      try {
+        const created = await ensureInstallation(pool, rows[0].id);
+        // Сповіщаємо майстра так само, як при призначенні на замір:
+        // сокет тому, хто в застосунку, push тому, хто його закрив.
+        if (created?.employee_id) {
+          const notice = installationCreated({ address: created.address });
+          try {
+            const io = req.app.get('io');
+            if (io) io.to(`user:worker:${created.employee_id}`).emit('request:new', {
+              orderId: rows[0].id,
+              kind: 'installation',
+            });
+          } catch (err) {
+            console.error('❌ Сокет майстрові про монтаж не пішов:', err.message);
+          }
+          sendToUser('worker', created.employee_id, notice).catch((err) =>
+            console.error('❌ Push майстрові про монтаж не пішов:', err.message),
+          );
+        }
+      } catch (err) {
+        console.error('❌ Монтаж не заведено:', err.message);
+      }
     }
 
     // Той самий набір адресатів, що й у решти дій менеджера: тост
@@ -292,6 +337,10 @@ router.get('/installations', async (req, res, next) => {
          -- «прорахунок уже названо?» саме за quoted_goods.
          o.quoted_goods,
          o.quoted_service,
+         -- Розміри, зняті на місці. Вільний текст, бо набір
+         -- характеристик у ролети, сітки й дверей різний — див.
+         -- routes/measuredSizes.js.
+         o.measured_sizes,
          o.created_at,
          -- Потрібен кнопці «Написати»: вона веде в чат саме цього клієнта.
          o.customer_id,
@@ -300,6 +349,12 @@ router.get('/installations', async (req, res, next) => {
          NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone      AS customer_phone,
          c.avatar_url AS customer_avatar,
+         -- Стан клієнта — щоб картка могла сказати про це вголос.
+         -- Заявка від заблокованого нікуди не зникає (це облік), але
+         -- дзвонити за її номером уже не варто, і знати про це треба
+         -- ДО того, як менеджер набере номер.
+         c.blocked_at    AS customer_blocked_at,
+         c.anonymized_at AS customer_anonymized_at,
          o.employee_id,
          pay.payment_system,
          e.full_name  AS worker_name,
@@ -331,58 +386,9 @@ router.get('/installations', async (req, res, next) => {
 });
 
 // ─── СТАТИСТИКА ДЛЯ ДІАГРАМИ ─────────────────────────────────
-//
-//  Доти діаграма малювала заглушку: три рівні сектори з «%» замість
-//  чисел, бо джерела не існувало взагалі. Тепер кожен показник має свій
-//  зріз, і кожен — це ЧАСТКИ ЦІЛОГО, а не одне число: кругова діаграма
-//  вміє показувати саме частки, і мітрика без поділу лишила б її
-//  суцільним кругом.
-//
-//  Ярлики категорій ідуть із бази (display_name), решту називає клієнт:
-//  «Заміри» й «Гості» — це слова інтерфейсу, і мову знає тільки він.
-//
-//  Один запит на всі три зрізи: три окремі означали б три походи в базу
-//  заради трьох чисел.
-router.get('/stats', async (req, res, next) => {
-  try {
-    const [products, customers, requests] = await Promise.all([
-      // Скільки штук продано в кожній категорії. LEFT JOIN, бо товар
-      // може лишитися без категорії, і мовчки втратити його продажі
-      // гірше, ніж показати їх окремим рядком.
-      pool.query(
-        `SELECT COALESCE(c.display_name, '—') AS label,
-                SUM(oi.quantity)::int        AS value
-           FROM order_item oi
-           JOIN product p       ON p.id = oi.product_id
-           LEFT JOIN category c ON c.id = p.category_id
-          GROUP BY c.display_name
-          HAVING SUM(oi.quantity) > 0
-          ORDER BY value DESC`,
-      ),
-
-      // Гість — це рядок у customer без пароля: заявку лишити можна й
-      // не реєструючись, і саме це співвідношення менеджеру цікаве.
-      pool.query(
-        `SELECT COUNT(*) FILTER (WHERE password_hash IS NOT NULL)::int AS registered,
-                COUNT(*) FILTER (WHERE password_hash IS NULL)::int     AS guests
-           FROM customer`,
-      ),
-
-      pool.query(
-        `SELECT (SELECT COUNT(*)::int FROM measurement_request)  AS measurements,
-                (SELECT COUNT(*)::int FROM installation_request) AS installations`,
-      ),
-    ]);
-
-    res.json({
-      products: products.rows,
-      customers: customers.rows[0],
-      requests: requests.rows[0],
-    });
-  } catch (err) {
-    next(err);
-  }
-});
+// Обробник спільний із майстром — routes/companyStats.js. Числа там
+// ті самі, і дві копії запиту розійшлися б із першої ж правки.
+router.get('/stats', companyStats);
 
 // ─── ВСІ КЛІЄНТИ ─────────────────────────────────────────────
 router.get('/customers', async (req, res, next) => {
@@ -399,6 +405,16 @@ router.get('/customers', async (req, res, next) => {
     const { rows } = await pool.query(
       `SELECT
          c.id, c.first_name, c.last_name, c.phone, c.email, c.created_at,
+         c.avatar_url,
+         -- Стан доступу. Дві РІЗНІ речі, і плутати їх не можна:
+         -- blocked_at — «більше не можна», оборотно;
+         -- anonymized_at — «цієї людини в нас немає», необоротно.
+         c.blocked_at,
+         c.blocked_reason,
+         c.anonymized_at,
+         -- Гість — це рядок без пароля: заявку лишити можна й не
+         -- реєструючись, і саме це співвідношення менеджеру цікаве.
+         (c.password_hash IS NULL) AS is_guest,
          COUNT(o.id) AS orders_count,
          SUM(o.total_amount) AS total_spent
        FROM customer c
@@ -488,14 +504,18 @@ router.patch('/orders/:id/confirm', async (req, res, next) => {
     // спрацює рівно один рядок. Доти тут стояв лише measurement_request,
     // і підтверджений монтаж лишався в базі зі статусом 'pending':
     // менеджер бачив «підтверджено», а таблиця — ні.
-    await client.query(
-      `UPDATE measurement_request SET status = 'in_progress' WHERE order_id = $1`,
-      [req.params.id],
-    );
-    await client.query(
-      `UPDATE installation_request SET status = 'in_progress' WHERE order_id = $1`,
-      [req.params.id],
-    );
+    // Статус САМОЇ заявки тут НЕ чіпаємо, і це виправлення.
+    //
+    // Доти підтвердження ставило заявці 'in_progress' — тобто рівно те
+    // саме значення, яким майстер позначає «я виїхав». Два різні факти
+    // ділили одне поле, і наслідки бачили обидві ролі: у майстра кнопка
+    // «Я в дорозі» зникала ще до того, як він кудись рушив, а в
+    // таймлайні клієнта етап «Майстер у дорозі» світився закритим від
+    // самого підтвердження.
+    //
+    // «Заявку підтверджено» вже сказано статусом ЗАМОВЛЕННЯ (не 'new'),
+    // і другого місця для цього факту не треба. Заявка лишається
+    // 'pending', доки майстер справді не виїде.
 
     await client.query('COMMIT');
 
@@ -600,6 +620,12 @@ router.post('/orders/:id/items', async (req, res, next) => {
 // обидва можуть її змінити. Хто назвав останнім — видно з журналу.
 router.patch('/orders/:id/quote', setQuote);
 
+// ─── РОЗМІРИ, ЗНЯТІ НА МІСЦІ ─────────────────────────────────
+// Обробник спільний із майстром (routes/measuredSizes.js): міряє
+// зазвичай він, але половину замовлень уточнюють у дзвінку, і тоді
+// вписує менеджер.
+router.patch('/orders/:id/sizes', setSizes);
+
 // ─── ІСТОРІЯ ЗАМОВЛЕННЯ ──────────────────────────────────────
 // Менеджер веде замовлення й має бачити кожен крок майстра, не
 // питаючи його окремо.
@@ -638,11 +664,17 @@ router.patch('/orders/:id/schedule', async (req, res, next) => {
 
     const [measurement, installation] = await Promise.all([
       pool.query(
-        'UPDATE measurement_request SET scheduled_at = $1 WHERE order_id = $2 RETURNING id',
+        // Тільки НЕЗАКРИТА заявка. Доти тут не було цієї умови, бо в
+        // замовлення існувала рівно одна з двох. Тепер після заміру
+        // з'являється ще й монтаж, і без фільтра призначення часу
+        // переписувало б час уже виконаного візиту.
+        `UPDATE measurement_request SET scheduled_at = $1
+          WHERE order_id = $2 AND status <> 'completed' RETURNING id`,
         [when, req.params.id],
       ),
       pool.query(
-        'UPDATE installation_request SET scheduled_at = $1 WHERE order_id = $2 RETURNING id',
+        `UPDATE installation_request SET scheduled_at = $1
+          WHERE order_id = $2 AND status <> 'completed' RETURNING id`,
         [when, req.params.id],
       ),
     ]);
@@ -838,6 +870,160 @@ router.put('/workers/:id', async (req, res, next) => {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Такий логін уже зайнято' });
     }
+    next(err);
+  }
+});
+
+// ─── ЗАБЛОКУВАТИ / РОЗБЛОКУВАТИ КЛІЄНТА ──────────────────────
+//
+// Тіло: { blocked: boolean, reason?: string }
+//
+// Блокування закриває ДОСТУП, а не стирає людину: замовлення лишаються
+// в панелі як були. Це облік, а не привілей клієнта — виручка й
+// історія від блокування не міняються.
+//
+// Перевірок про всяк випадок тут дві, і обидві потрібні: сам прапорець
+// у базі нічого не забороняє, забороняють його читачі —
+// routes/customerAccess.js і хендшейк сокета.
+router.patch('/customers/:id/block', async (req, res, next) => {
+  try {
+    const blocked = req.body?.blocked !== false;
+    // Причина — текст для живої людини, тому лише обрізаємо довжину.
+    const reason = String(req.body?.reason ?? '').trim().slice(0, 500) || null;
+
+    const { rows } = await pool.query(
+      `UPDATE customer
+          SET blocked_at     = CASE WHEN $2 THEN COALESCE(blocked_at, NOW()) ELSE NULL END,
+              blocked_reason = CASE WHEN $2 THEN $3 ELSE NULL END
+        WHERE id = $1
+    RETURNING id, blocked_at, blocked_reason`,
+      [req.params.id, blocked, reason],
+    );
+
+    if (!rows.length) return res.status(404).json({ error: 'Клієнта не знайдено' });
+
+    // COALESCE вище навмисно: повторне блокування не переписує дату
+    // першого. «Коли саме закрили доступ» — питання, на яке має бути
+    // одна відповідь, а не остання з натиснутих кнопок.
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── ЗНЕОСОБИТИ КЛІЄНТА ──────────────────────────────────────
+//
+// Це і є «видалити» — інакше не можна, і не через обережність.
+// Зовнішні ключі на customer у order, measurement_request,
+// installation_request і review стоять на RESTRICT: база ФІЗИЧНО не
+// дасть видалити людину, за якою є хоч одне замовлення. Каскадом же
+// зносити замовлення не можна — це виручка й податковий облік.
+//
+// Тому персональні дані стираємо, а рядок лишаємо: замовлення
+// зберігають суми й дати, але більше не ведуть до живої людини.
+// Позначка anonymized_at потрібна саме для того, щоб «Клієнт #34» без
+// телефону читався як свідомо стертий, а не як зіпсований рядок.
+//
+// Разом із даними закривається й доступ: людини для нас більше немає,
+// і лишити їй вхід означало б, що вона зайде й створить себе наново.
+router.delete('/customers/:id', async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `UPDATE customer
+          SET first_name    = 'Видалений клієнт',
+              last_name     = NULL,
+              -- НЕ NULL: колонка оголошена NOT NULL, і спроба стерти
+              -- телефон нулем валила весь запит — менеджер бачив голу
+              -- помилку сервера замість видалення.
+              --
+              -- І не порожній рядок: телефон унікальний, тож другий
+              -- стертий клієнт зіткнувся б із першим. Мітка з id
+              -- унікальна за побудовою, а цифр у ній менше девʼяти —
+              -- отже, пошук «за останніми девʼятьма» її не знайде
+              -- ніколи, і на живого клієнта вона не наведе.
+              phone         = 'deleted-' || id,
+              email         = NULL,
+              address       = NULL,
+              avatar_url    = NULL,
+              password_hash = NULL,
+              anonymized_at = COALESCE(anonymized_at, NOW()),
+              blocked_at    = COALESCE(blocked_at, NOW()),
+              blocked_reason = COALESCE(blocked_reason, 'Дані видалено на запит')
+        WHERE id = $1
+    RETURNING id, anonymized_at`,
+      [req.params.id],
+    );
+
+    if (!rows.length) return res.status(404).json({ error: 'Клієнта не знайдено' });
+
+    // Листування йде разом із даними: воно теж персональне, і лишати
+    // його після стирання профілю не має сенсу. Замовлення —
+    // навпаки: вони облік, і їх ми не чіпаємо.
+    await pool.query('DELETE FROM chat_threads WHERE customer_id = $1', [rows[0].id]);
+
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── ВИДАЛИТИ СПІВРОБІТНИКА ───────────────────────────────────
+//
+// Видалення тут СПРАВЖНЄ, і саме тому воно обставлене умовами.
+//
+// Зовнішні ключі на employee налаштовані на SET NULL (замовлення,
+// заміри, монтажі, відгуки) і на CASCADE (внутрішні розмови). Тобто
+// звичайний DELETE не впаде — він тихо зробить гірше: живі замовлення
+// лишаться без майстра, минулі втратять автора, а листування з ним
+// зникне разом із ним. Дізнатися про це можна було б лише постфактум.
+//
+// Тому:
+//   • свій власний запис не видаляємо взагалі — менеджер вимкнув би
+//     сам себе з панелі, і повернути доступ було б нікому;
+//   • за ким числиться бодай один виїзд, замовлення чи відгук — не
+//     видаляємо, а пропонуємо ВИМКНУТИ (is_active = false). Вимкнений
+//     не отримує нових виїздів і не може увійти, але історія лишається
+//     з іменем;
+//   • зовсім новий запис, за яким нічого немає, видаляємо назовсім:
+//     помилку в імені при створенні не варто лікувати вимкненням.
+router.delete('/workers/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: 'Невірний ідентифікатор' });
+
+    if (id === req.user.id) {
+      return res.status(400).json({ error: 'Не можна видалити власний акаунт' });
+    }
+
+    // Один запит на всі сліди: три походи в базу заради трьох чисел не
+    // додали б нічого, а відповідь тут все одно одна на всіх.
+    const { rows: traces } = await pool.query(
+      `SELECT
+         (SELECT COUNT(*)::int FROM "order"                WHERE employee_id = $1) AS orders,
+         (SELECT COUNT(*)::int FROM measurement_request    WHERE employee_id = $1) AS measurements,
+         (SELECT COUNT(*)::int FROM installation_request   WHERE employee_id = $1) AS installations,
+         (SELECT COUNT(*)::int FROM review                 WHERE employee_id = $1) AS reviews`,
+      [id],
+    );
+
+    const trace = traces[0];
+    const total = trace.orders + trace.measurements + trace.installations + trace.reviews;
+
+    if (total > 0) {
+      return res.status(409).json({
+        error:
+          'За цим співробітником уже числиться робота. Видалення стерло б її автора — вимкніть доступ замість цього.',
+        // Числа потрібні самій панелі: вона показує їх у поясненні,
+        // щоб відмова не виглядала як примха.
+        trace,
+      });
+    }
+
+    const { rowCount } = await pool.query('DELETE FROM employee WHERE id = $1', [id]);
+    if (!rowCount) return res.status(404).json({ error: 'Не знайдено' });
+
+    res.status(204).end();
+  } catch (err) {
     next(err);
   }
 });

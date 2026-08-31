@@ -1,5 +1,6 @@
 import type { Language } from "../../../context/LanguageContext";
 import type { GreetingSet } from "../../../lib/greeting";
+import type { CustomersCopy } from "./CustomersModal";
 
 // ============================================================
 //  Manager.copy.ts — надписи панелі менеджера
@@ -68,6 +69,25 @@ export interface ManagerCopy {
   quoteGoods: string;
   quoteService: string;
   quoteEmpty: string;
+  quoteOpen: string;
+  quoteHint: string;
+  quoteSave: string;
+
+  /** Розміри, зняті на місці. Поле ОДНЕ й вільне: набір характеристик
+      у ролети, сітки й дверей різний, і розписувати його полями
+      означало б новий рядок форми на кожен товар у прайсі. */
+  sizesTitle: string;
+  sizesEmpty: string;
+  sizesOpen: string;
+  sizesChange: string;
+  sizesLabel: string;
+  sizesPlaceholder: string;
+  sizesHint: string;
+  sizesSave: string;
+
+  /** Підпис закритого замовлення в шапці картки. */
+  closedDelivered: string;
+  closedCancelled: string;
 
   /** Виробництво: кроки, якими менеджер доводить замовлення до кінця. */
   toProduction: string;
@@ -87,6 +107,9 @@ export interface ManagerCopy {
   /** Призначення часу візиту. */
   timeSet: string;
   timeChange: string;
+  /** Підпис над самим полем: порожній datetime-local на телефоні —
+      просто сіра смуга, і без підпису попап нічого про неї не каже. */
+  timeLabel: string;
   timeTitle: string;
   timeHint: string;
   timeSave: string;
@@ -110,8 +133,8 @@ export interface ManagerCopy {
   paymentChoose: string;
   statsTitle: string;
 
-  /** Підписи трьох показників — і в списку, і під діаграмою. */
-  metrics: [string, string, string];
+  /** Підписи показників — і в списку, і під діаграмою. */
+  metrics: [string, string, string, string];
   /** Читається з екрана замість «крапка 2»: «Показник 2 з 3». */
   metricPagerLabel: string;
   noData: string;
@@ -122,6 +145,19 @@ export interface ManagerCopy {
   statsGuests: string;
   statsMeasurements: string;
   statsInstallations: string;
+
+  /** Присутність: три частки, що в сумі дають онлайн. Рахується не в
+      базі, а в пам'яті сервера — див. sockets/presence.js. */
+  statsInChat: string;
+  statsInRequest: string;
+  statsBrowsing: string;
+  /** Підпис під діаграмою присутності: скільки людей вона описує. */
+  statsOnlineNow: (count: number) => string;
+
+  /** Перелік клієнтів із діями — відкривається з картки «Клієнти».
+      Цифра й люди за нею мають бути в одному місці. */
+  customersOpen: string;
+  customers: CustomersCopy;
 
   uploadPrices: string;
   notifications: string;
@@ -222,6 +258,20 @@ export const MANAGER_COPY = {
     quoteGoods: "Вироби",
     quoteService: "Монтаж",
     quoteEmpty: "Суму ще не названо",
+    quoteOpen: "Вказати суму",
+    quoteHint: "Порожнє поле не міняє того, що вже збережено. Клієнт побачить суму одразу.",
+    quoteSave: "Зберегти",
+
+    sizesTitle: "Розміри з місця",
+    sizesEmpty: "Розмірів ще немає",
+    sizesOpen: "Вказати розміри",
+    sizesChange: "Змінити розміри",
+    sizesLabel: "Розміри та характеристики",
+    sizesPlaceholder: "Напр.: 1180 × 1420, вал 45, короб 165, відкривання праве",
+    sizesHint: "Пишіть так, як зручно: у кожного виробу свої характеристики. Це поле бачать і майстер, і менеджер.",
+    sizesSave: "Зберегти",
+    closedDelivered: "Виконано",
+    closedCancelled: "Скасовано",
 
     toProduction: "У виробництво",
     productionDone: "Виробництво завершено",
@@ -235,8 +285,9 @@ export const MANAGER_COPY = {
     stageDone: "Виконано",
     stageQuote: "Прорахунок",
 
-    timeSet: "призначити",
-    timeChange: "змінити",
+    timeSet: "Призначити час",
+    timeChange: "Змінити час",
+    timeLabel: "Дата й час візиту",
     timeTitle: "Час візиту",
     timeHint: "Час узгоджують у дзвінку або чаті — тут його лише записують. Клієнт одразу побачить його в себе.",
     timeSave: "Зберегти",
@@ -257,9 +308,9 @@ export const MANAGER_COPY = {
     mapNoPoint: "Адресу ще не розпізнано на карті",
     paymentChoose: "Обрати",
     requestsPickOne: "Оберіть заявку, щоб відкрити її на головній",
-    statsTitle: "Тут статистика вашої компанії",
+    statsTitle: "Статистика компанії",
 
-    metrics: ["Продані товари", "Клієнти", "Монтажі та заміри"],
+    metrics: ["Продані товари", "Клієнти", "Монтажі та заміри", "Хто зараз онлайн"],
     metricPagerLabel: "Показник",
     noData: "Даних поки немає",
 
@@ -267,6 +318,40 @@ export const MANAGER_COPY = {
     statsGuests: "Гості",
     statsMeasurements: "Заміри",
     statsInstallations: "Монтажі",
+    customersOpen: "Керувати клієнтами",
+    customers: {
+      title: "Клієнти",
+      search: "Пошук за іменем або номером",
+      close: "Закрити",
+      empty: "Нікого не знайдено.",
+      loading: "Завантажуємо…",
+      guest: "Гість",
+      registered: "Зареєстрований",
+      orders: (count: number) => (count === 1 ? "1 замовлення" : `замовлень: ${count}`),
+      block: "Заблокувати",
+      unblock: "Розблокувати",
+      remove: "Видалити",
+      blockedBadge: "Заблоковано",
+      removedBadge: "Видалено",
+      blockTitle: "Заблокувати клієнта?",
+      blockText: (name: string) =>
+        `${name} більше не зможе увійти, лишити заявку чи написати в чат. Замовлення, які вже є, лишаються в панелі — це облік. Розблокувати можна тією ж кнопкою.`,
+      blockReason: "Причина",
+      blockReasonHint: "Напр.: спам у чаті",
+      blockConfirm: "Так, заблокувати",
+      removeTitle: "Видалити дані клієнта?",
+      removeText: (name: string) =>
+        `Ім’я, телефон, пошта, адреса й листування «${name}» будуть стерті назовсім. Замовлення лишаться в обліку без імені — зносити їх не можна, це виручка. Скасувати це неможливо.`,
+      removeConfirm: "Так, видалити дані",
+      cancel: "Скасувати",
+      failed: "Не вдалося. Спробуйте ще раз.",
+      noName: "Без імені",
+    },
+    statsInChat: "У чаті",
+    statsInRequest: "Оформлюють заявку",
+    statsBrowsing: "Дивляться каталог",
+    statsOnlineNow: (count) =>
+      count === 1 ? "1 людина в застосунку" : `${count} людей у застосунку`,
 
     uploadPrices: "Завантажити прайси",
     notifications: "Сповіщення",
@@ -362,6 +447,20 @@ export const MANAGER_COPY = {
     quoteGoods: "Products",
     quoteService: "Installation",
     quoteEmpty: "No amount named yet",
+    quoteOpen: "Set the amount",
+    quoteHint: "An empty field keeps what is already saved. The customer sees the amount right away.",
+    quoteSave: "Save",
+
+    sizesTitle: "Sizes from the site",
+    sizesEmpty: "No sizes yet",
+    sizesOpen: "Add sizes",
+    sizesChange: "Change sizes",
+    sizesLabel: "Sizes and specifics",
+    sizesPlaceholder: "e.g. 1180 × 1420, shaft 45, box 165, right-hand opening",
+    sizesHint: "Write it the way it suits you — every product has its own specifics. Both the installer and the manager see this field.",
+    sizesSave: "Save",
+    closedDelivered: "Completed",
+    closedCancelled: "Cancelled",
 
     toProduction: "Send to production",
     productionDone: "Production finished",
@@ -375,8 +474,9 @@ export const MANAGER_COPY = {
     stageDone: "Done",
     stageQuote: "Quote",
 
-    timeSet: "set",
-    timeChange: "change",
+    timeSet: "Set the time",
+    timeChange: "Change the time",
+    timeLabel: "Visit date and time",
     timeTitle: "Visit time",
     timeHint: "The time is agreed on a call or in chat — here you only record it. The customer sees it right away.",
     timeSave: "Save",
@@ -397,9 +497,9 @@ export const MANAGER_COPY = {
     mapNoPoint: "Address not located on the map yet",
     paymentChoose: "Choose",
     requestsPickOne: "Pick a request to open it on the main page",
-    statsTitle: "Your company's statistics will be here",
+    statsTitle: "Company statistics",
 
-    metrics: ["Products sold", "Customers", "Installations and surveys"],
+    metrics: ["Products sold", "Customers", "Installations and surveys", "Who is online now"],
     metricPagerLabel: "Metric",
     noData: "No data yet",
 
@@ -407,6 +507,39 @@ export const MANAGER_COPY = {
     statsGuests: "Guests",
     statsMeasurements: "Surveys",
     statsInstallations: "Installations",
+    customersOpen: "Manage customers",
+    customers: {
+      title: "Customers",
+      search: "Search by name or phone",
+      close: "Close",
+      empty: "Nobody found.",
+      loading: "Loading…",
+      guest: "Guest",
+      registered: "Registered",
+      orders: (count: number) => (count === 1 ? "1 order" : `orders: ${count}`),
+      block: "Block",
+      unblock: "Unblock",
+      remove: "Delete",
+      blockedBadge: "Blocked",
+      removedBadge: "Deleted",
+      blockTitle: "Block this customer?",
+      blockText: (name: string) =>
+        `${name} will no longer be able to sign in, place a request or write in chat. Existing orders stay in the panel — that is bookkeeping. The same button unblocks them.`,
+      blockReason: "Reason",
+      blockReasonHint: "e.g. spam in chat",
+      blockConfirm: "Yes, block",
+      removeTitle: "Delete this customer's data?",
+      removeText: (name: string) =>
+        `The name, phone, email, address and chat history of "${name}" will be erased for good. Orders stay in the books without a name — they cannot be removed, that is revenue. This cannot be undone.`,
+      removeConfirm: "Yes, delete the data",
+      cancel: "Cancel",
+      failed: "That did not work. Please try again.",
+      noName: "No name",
+    },
+    statsInChat: "In chat",
+    statsInRequest: "Filling a request",
+    statsBrowsing: "Browsing the catalogue",
+    statsOnlineNow: (count) => (count === 1 ? "1 person in the app" : `${count} people in the app`),
 
     uploadPrices: "Upload price lists",
     notifications: "Notifications",

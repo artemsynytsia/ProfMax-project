@@ -1,5 +1,6 @@
 import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import styles from "./SectionList.module.css";
+import CancelIcon from "../../assets/icons/cancel.svg?react";
 
 // ============================================================
 //  SectionList — секція зі списком, схованим у вікно
@@ -92,7 +93,23 @@ export default function SectionList<T>({
           </p>
         )}
         {empty && emptyExtra}
-        {loading && <p className={styles.requestsStatus}>{loadingLabel}</p>}
+        {/* Скелетон замість рядка «Завантажуємо…»: він показує форму
+            картки, яка приїде, і секція не стрибає на її висоту, щойно
+            дані прийдуть. Підпис лишається читалкам — вони цю форму не
+            бачать. */}
+        {loading && (
+          <>
+            <span className={styles.srOnly} role="status">{loadingLabel}</span>
+            <div className={styles.cardSkeleton} aria-hidden="true">
+              <div className={styles.cardSkeletonHead}>
+                <span className={styles.skeletonAvatar} />
+                <span className={`${styles.skeletonLine} ${styles.skeletonName}`} />
+              </div>
+              <span className={styles.skeletonLine} />
+              <span className={`${styles.skeletonLine} ${styles.skeletonShort}`} />
+            </div>
+          </>
+        )}
         {!loading && failed && <p className={styles.requestsStatus}>{failedLabel}</p>}
         {actionError && (
           <p className={styles.requestsStatus} role="alert">{actionError}</p>
@@ -113,8 +130,19 @@ export default function SectionList<T>({
                 <Icon className={styles.allTitleIcon} aria-hidden="true" />
                 {allTitle}
               </h2>
-              <button type="button" className={styles.allClose} onClick={() => setListOpen(false)}>
-                {closeLabel}
+              {/* Хрестик, а не слово. Підпис «Закрити» стояв поруч із
+                  заголовком і читався як другий заголовок, ще й на
+                  телефоні відбирав у нього місце. Значок той самий, що
+                  в решті вікон застосунку, тож упізнається без
+                  прочитання; сам підпис лишається читалкам. */}
+              <button
+                type="button"
+                className={styles.allClose}
+                onClick={() => setListOpen(false)}
+                aria-label={closeLabel}
+                title={closeLabel}
+              >
+                <CancelIcon className={styles.allCloseIcon} aria-hidden="true" />
               </button>
             </header>
             <p className={styles.allHint}>{pickHint}</p>

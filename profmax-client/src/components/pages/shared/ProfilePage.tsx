@@ -1,11 +1,18 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import logoDark from '../../../assets/icons/logo-dark.svg';
 import logoLight from '../../../assets/icons/logo-light.svg';
 import styles from './Profile.module.css';
-import type { ThemeMode, UserRole } from '../../../type/index';
+import type { UserRole } from '../../../type/index';
 import LanguageIcon from '../../../assets/icons/language.svg?react';
 import SignInIcon from '../../../assets/icons/signIn.svg?react';
+// Той самий значок, що позначає доповнення від клієнта в картках
+// заявок: скрізь у застосунку він про те, що людина додає себе або
+// свої дані. Намальований на currentColor — колір бере від заголовка.
+import PeopleAddIcon from '../../../assets/icons/peopleaddsomething.svg?react';
+// Двері зі стрілкою назовні. У файлі stroke переведено на currentColor:
+// зашитий чорний зникав би в темній темі, як це вже було з lookfiles.
+import LogOutIcon from '../../../assets/icons/logOut.svg?react';
 import CancelIcon from '../../../assets/icons/cancel.svg?react';
 import DarkMode from '../../../assets/icons/dark-theme-icon.svg?react';
 import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
@@ -16,22 +23,49 @@ import StaffOpenIcon from '../../../assets/icons/unblocked.svg?react';
 import ApprovedIcon from '../../../assets/icons/approved.svg?react';
 import InfoIcon from '../../../assets/icons/info.svg?react';
 import ChevronIcon from '../../../assets/icons/chevron.svg?react';
-import NotificationIcon from '../../../assets/icons/notification.svg?react';
+
 import { useNotifications } from '../../../context/NotificationContext';
 import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
 import { notifyAuthChanged, useUser } from '../../../hooks/useUser';
+import {
+  clearStoredProfile,
+  readStoredProfile,
+  saveStoredProfile,
+  type UserProfile,
+} from '../../../lib/session';
+import { rememberProfile } from '../../../lib/knownProfiles';
 import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
+import NotificationIcon from '../../../assets/icons/notification.svg?react';
+import StaffSection from './StaffSection';
+import {
+  applyTheme,
+  readStoredPreference,
+  resolveTheme,
+  storePreference,
+  type ThemePreference,
+} from '../../../lib/theme';
+import { useTheme } from '../../../hooks/useTheme';
+// Шестерня — і для розділу «Налаштування», і для стану теми «Як у
+// системі»: обидва про те саме, про налаштування пристрою. Доти під
+// «як у системі» стояв manager.svg — силует людини з шестернею, узятий
+// лише тому, що свого значка в наборі не було; поруч зі словом «Тема»
+// він читався як «менеджер», а не як «як у телефоні».
+//
+// У файлі був зашитий #1C274C: іконка малювалася темно-синьою в обох
+// темах і на темному тлі майже зникала. Переведено на currentColor,
+// тож колір тепер бере від того, у що її вставили.
+import SettingsIcon from '../../../assets/icons/settings.svg?react';
+
+/** Наступний стан перемикача: система → світла → темна → система. */
+const nextPreference = (current: ThemePreference): ThemePreference =>
+  current === 'system' ? 'light' : current === 'light' ? 'dark' : 'system';
 
 
-export interface UserProfile {
-  id: string;
-  phone: string;
-  address: string;
-  role: UserRole;
-  name?: string;
-  avatarUrl?: string;
-}
+// Тип і робота зі сховищем переїхали в lib/session.ts: тими самими
+// ключами тепер користується перемикач профілів, а мати два місця, які
+// пишуть у 'profmax-profile', — це гарантований розбіг.
+export type { UserProfile };
 
 interface ProfileProps {
   user?: UserProfile | null;
@@ -39,12 +73,9 @@ interface ProfileProps {
   onLoginCustomer?: (phone: string, name: string) => void;
   onLogout?: () => void;
   onUpdateAvatar?: (file: File) => void;
-  onUpdateAddress?: (address: string) => void;
 }
 
 type Language = 'uk' | 'en';
-
-const PROFILE_STORAGE_KEY = 'profmax-profile';
 
 const ROLE_LABELS: Record<Language, Record<UserRole, string>> = {
   uk: {
@@ -64,25 +95,54 @@ const COPY = {
     account: 'Мій профіль',
     guest: 'Гість',
     notSignedIn: 'Ви не авторизовані',
-    settings: 'Налаштування',
+
     orders: 'Замовлення',
     login: 'Увійти',
     logout: 'Вийти з акаунту',
     changePhoto: 'Змінити фото',
     language: 'Мова',
     theme: 'Тема',
+    themeSystem: 'Як у системі',
     light: 'Світла',
     dark: 'Темна',
-    detailsTitle: 'Налаштування профілю',
-    detailsText: 'Керуйте адресою, яку буде використано під час оформлення замовлення.',
-    phone: 'Номер телефону',
+    detailsTitle: 'Налаштування',
+    detailsText: 'Вигляд застосунку, сповіщення й доступ до ваших даних.',
     name: "Ім'я",
     nameHint: "Введіть ваше ім'я",
-    deliveryAddress: 'Основна адреса',
-    addressHint: 'м. Чернівці, вул. Головна, 10, кв. 4',
-    saveAddress: 'Зберегти адресу',
-    saved: 'Адресу збережено',
-    guestSettings: 'Увійдіть в акаунт, щоб додати та зберегти основну адресу.',
+    appearanceTitle: 'Вигляд',
+    privacyTitle: 'Конфіденційність',
+    privacySoon: 'Керування даними й згодами з’явиться тут.',
+    staff: {
+      title: 'Майстри',
+      empty: 'Майстрів ще немає.',
+      add: 'Додати майстра',
+      addTitle: 'Новий майстер',
+      name: 'ПІБ',
+      namePlaceholder: 'Іван Ткачук',
+      login: 'Логін',
+      loginPlaceholder: 'IvanTkachuk',
+      phone: 'Номер телефону',
+      phonePlaceholder: '+380 (99) 000-00-00',
+      password: 'Пароль',
+      passwordPlaceholder: 'Придумайте пароль',
+      passwordHint: 'Пароль від 6 символів. Продиктуйте його майстрові — змінити пароль зможе тільки менеджер.',
+      save: 'Створити майстра',
+      cancel: 'Скасувати',
+      disable: 'Вимкнути',
+      enable: 'Увімкнути',
+      remove: 'Видалити',
+      removeTitle: 'Видалити майстра?',
+      removeText: (name: string) =>
+        `Запис «${name}» зникне назовсім. Якщо за ним уже числяться виїзди, система запропонує вимкнути доступ замість видалення — щоб історія не втратила автора.`,
+      removeConfirm: 'Так, видалити',
+      roleWorker: 'Майстер монтажу',
+      roleManager: 'Менеджер',
+      disabled: 'доступ вимкнено',
+      added: (name: string) => `Майстра ${name} додано`,
+      invalid: 'Перевірте ПІБ і логін: ім’я від 2 символів, логін від 3.',
+      failed: 'Не вдалося. Спробуйте ще раз.',
+    },
+    guestSettings: 'Увійдіть в акаунт, щоб бачити тут сповіщення про свої замовлення.',
     ordersTitle: 'Мої замовлення',
     guestOrders: 'Після входу тут відображатимуться ваші замовлення та їхній статус.',
     ordersEmpty: 'У вас поки немає активних замовлень.',
@@ -114,25 +174,54 @@ const COPY = {
     account: 'My profile',
     guest: 'Guest',
     notSignedIn: 'You are not signed in',
-    settings: 'Settings',
+
     orders: 'Orders',
     login: 'Sign in',
     logout: 'Sign out',
     changePhoto: 'Change photo',
     language: 'Language',
     theme: 'Theme',
+    themeSystem: 'Match the system',
     light: 'Light',
     dark: 'Dark',
-    detailsTitle: 'Profile settings',
-    detailsText: 'Manage the address that will be used when placing an order.',
-    phone: 'Phone number',
+    detailsTitle: 'Settings',
+    detailsText: 'App appearance, notifications and access to your data.',
     name: 'Name',
     nameHint: 'Enter your name',
-    deliveryAddress: 'Primary address',
-    addressHint: '10 Holovna St., Apt. 4, Chernivtsi',
-    saveAddress: 'Save address',
-    saved: 'Address saved',
-    guestSettings: 'Sign in to add and save your primary address.',
+    appearanceTitle: 'Appearance',
+    privacyTitle: 'Privacy',
+    privacySoon: 'Managing your data and consents will live here.',
+    staff: {
+      title: 'Installers',
+      empty: 'No installers yet.',
+      add: 'Add an installer',
+      addTitle: 'New installer',
+      name: 'Full name',
+      namePlaceholder: 'Ivan Tkachuk',
+      login: 'Login',
+      loginPlaceholder: 'IvanTkachuk',
+      phone: 'Phone number',
+      phonePlaceholder: '+380 (99) 000-00-00',
+      password: 'Password',
+      passwordPlaceholder: 'Choose a password',
+      passwordHint: 'At least 6 characters. Pass it on to the installer — only a manager can change it later.',
+      save: 'Create installer',
+      cancel: 'Cancel',
+      disable: 'Disable',
+      enable: 'Enable',
+      remove: 'Delete',
+      removeTitle: 'Delete this installer?',
+      removeText: (name: string) =>
+        `"${name}" will be gone for good. If they already have visits on record, the system will offer to disable access instead — so the history keeps its author.`,
+      removeConfirm: 'Yes, delete',
+      roleWorker: 'Installation specialist',
+      roleManager: 'Manager',
+      disabled: 'access disabled',
+      added: (name: string) => `${name} added`,
+      invalid: 'Check the name and login: at least 2 and 3 characters.',
+      failed: 'That did not work. Please try again.',
+    },
+    guestSettings: 'Sign in to see notifications about your orders here.',
     ordersTitle: 'My orders',
     guestOrders: 'Your orders and their status will appear here after you sign in.',
     ordersEmpty: 'You do not have any active orders yet.',
@@ -162,58 +251,8 @@ const COPY = {
   },
 } as const;
 
-const getStoredValue = <T extends string>(key: string, fallback: T): T => {
-  if (typeof window === 'undefined') return fallback;
-  const value = window.localStorage.getItem(key);
-  return value === 'uk' || value === 'en' || value === 'light' || value === 'dark'
-    ? (value as T)
-    : fallback;
-};
-
-const readStoredProfile = (): UserProfile | null => {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    const value = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!value) return null;
-
-    const profile = JSON.parse(value) as Partial<UserProfile>;
-    const isValidRole = profile.role === 'CUSTOMER' || profile.role === 'MANAGER' || profile.role === 'WORKER';
-
-    if (!profile.id || !profile.phone || !isValidRole) return null;
-
-    return {
-      id: profile.id,
-      phone: profile.phone,
-      address: profile.address ?? '',
-      role: profile.role ?? 'CUSTOMER',
-      name: profile.name,
-      avatarUrl: profile.avatarUrl,
-    };
-  } catch {
-    return null;
-  }
-};
-
-const saveStoredProfile = (profile: UserProfile) => {
-  try {
-    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-    // Синхронізуємо з ключем "currentUser", який читає useUser() — щоб інші
-    // сторінки (наприклад привітання на головній) знали реального юзера.
-    window.localStorage.setItem(
-      'currentUser',
-      JSON.stringify({
-        id: profile.id,
-        name: profile.name ?? '',
-        role: profile.role,
-        phone: profile.phone,
-        address: profile.address,
-      }),
-    );
-  } catch {
-
-  }
-};
+/* getStoredValue звідси прибрано: він читав тему й мову з localStorage,
+   а обидві тепер має своє місце — lib/theme.ts і LanguageContext. */
 
 const isValidName = (value: string) => /^[a-zA-Zа-яА-ЯіІїЇєЄʼ'\- ]{2,}$/.test(value.trim());
 const isValidPhone = (value: string) => /^\d{12}$/.test(value.replace(/\D/g, ''));
@@ -242,9 +281,9 @@ export const ProfilePage = ({
   onLoginCustomer = () => {},
   onLogout = () => {},
   onUpdateAvatar = () => {},
-  onUpdateAddress = () => {},
 }: ProfileProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [isStaffFormOpen, setIsStaffFormOpen] = useState(false);
@@ -259,16 +298,19 @@ export const ProfilePage = ({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+380');
   const [isCustomerLoginPending, setIsCustomerLoginPending] = useState(false);
-  const [address, setAddress] = useState<string | null>(null);
-  const [isAddressSaved, setIsAddressSaved] = useState(false);
   const [localUser, setLocalUser] = useState<UserProfile | null>(readStoredProfile);
   // Мова тепер спільна для всього застосунку (LanguageContext), а не
   // локальний стан цієї сторінки — інакше перемикач змінював текст лише тут.
   const { language, setLanguage } = useLanguage();
-  const [theme, setTheme] = useState<ThemeMode>(() =>
-    getStoredValue<ThemeMode>('profmax-theme', 'light'),
-  );
+  // Вибір людини, а не тема на екрані: 'system' означає «як у
+  // телефоні», і тема при ньому міняється сама разом з ним.
+  const [themePreference, setThemePreference] = useState<ThemePreference>(readStoredPreference);
+  // Те, що зараз намальовано. Слухає і вибір, і саму систему — інакше
+  // при 'system' сторінка не перемалювалася б, коли телефон о десятій
+  // вечора вмикає нічний режим.
+  const theme = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const staffPasswordRef = useRef<HTMLInputElement>(null);
   const { notify, history: notificationHistory } = useNotifications();
   const { user: session, isLoading: isSessionLoading } = useUser();
 
@@ -297,6 +339,41 @@ export const ProfilePage = ({
   // Поки модалка відкрита, сторінка під нею не прокручується. Без цього
   // смуг було дві поруч: власна смуга модалки й смуга самої сторінки,
   // місце під яку зарезервоване завжди (scrollbar-gutter у index.css).
+  // Прийшли з перемикача профілів. Він уміє все, крім пароля
+  // співробітника, — тому доводить людину сюди й каже, ЧИЙ логін
+  // підставити. `openLogin` — той самий шлях для порожнього списку:
+  // просто відкрити вікно входу.
+  //
+  // Стан із історії прибираємо одразу (replace): інакше «назад» і
+  // будь-яке повернення на цю сторінку відкривали б вікно знову, вже
+  // без причини.
+  useEffect(() => {
+    const state = location.state as { staffLogin?: string | null; openLogin?: boolean } | null;
+    if (!state?.staffLogin && !state?.openLogin) return;
+
+    setIsLoginModalOpen(true);
+
+    if (state.staffLogin) {
+      setIsStaffFormOpen(true);
+      setStaffLogin(state.staffLogin);
+      setStaffPassword('');
+    }
+
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
+
+  // Логін уже вписано — курсор має стояти в тому єдиному полі, яке
+  // лишилося заповнити. Затримка — не косметика: поле з'являється в
+  // тому ж кадрі, і фокус до нього просто не встиг би дійти.
+  useEffect(() => {
+    if (!isStaffFormOpen || !staffLogin || staffPassword) return;
+    const id = window.setTimeout(() => staffPasswordRef.current?.focus(), 60);
+    return () => window.clearTimeout(id);
+    // Навмисно лише на розгортання форми: перезапускати фокус на кожну
+    // літеру пароля означало б битися з самим користувачем.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStaffFormOpen]);
+
   const isAnyModalOpen = isLoginModalOpen || isLogoutConfirmOpen;
   useEffect(() => {
     if (!isAnyModalOpen) return;
@@ -305,15 +382,17 @@ export const ProfilePage = ({
     return () => { document.body.style.overflow = previous; };
   }, [isAnyModalOpen]);
   const text = COPY[language];
-  const addressValue = address ?? currentUser?.address ?? '';
 
   // Збереження мови і document.lang робить LanguageProvider
 
  useEffect(() => {
-  window.localStorage.setItem('profmax-theme', theme);
-  document.documentElement.dataset.theme = theme;
-  window.dispatchEvent(new CustomEvent('themechange')); 
-}, [theme]);
+  storePreference(themePreference);
+  // Атрибут, color-scheme і колір смуги стану — усі три разом, одним
+  // місцем (lib/theme.ts). Доти тут стояв лише атрибут, і смуга під
+  // годинником у встановленому застосунку лишалася світлою.
+  applyTheme(resolveTheme(themePreference));
+  window.dispatchEvent(new CustomEvent('themechange'));
+}, [themePreference]);
 
   const updateLocalUser = (nextUser: UserProfile) => {
     setLocalUser(nextUser);
@@ -378,8 +457,18 @@ export const ProfilePage = ({
       };
 
       updateLocalUser(profile);
+      // Запам'ятовуємо саме тут, при УСПІШНОМУ вході: перемикач має
+      // пропонувати тих, кого на цьому пристрої свідомо відкривали, а
+      // не будь-кого, чиє ім'я колись побувало в полі.
+      rememberProfile({
+        id: backendUser.id,
+        role: 'CUSTOMER',
+        name: profile.name ?? trimmedName,
+        phone: profile.phone,
+        login: null,
+        avatarUrl: backendUser.avatar_url ?? null,
+      });
       onLoginCustomer(trimmedPhone, trimmedName);
-      setAddress(null);
       setIsLoginModalOpen(false);
       // Щоб привітання на головній підхопило ім'я одразу, без перезавантаження
       notifyAuthChanged();
@@ -419,6 +508,22 @@ export const ProfilePage = ({
       };
 
       updateLocalUser(profile);
+      // Другий аргумент іде завжди, а бере його rememberProfile лише в
+      // майстра — рішення «кому можна» живе в одному місці, а не
+      // роздублюється по формах. Менеджер після цього так само
+      // побачить себе в перемикачі, але тап по ньому приведе сюди ж, у
+      // форму з уписаним логіном.
+      rememberProfile(
+        {
+          id: res.user.id,
+          role: profile.role,
+          name: profile.name ?? trimmedLogin,
+          phone: res.user.phone ?? null,
+          login: res.user.login ?? trimmedLogin,
+          avatarUrl: res.user.avatar_url ?? null,
+        },
+        staffPassword,
+      );
       setStaffLoginStatus('success');
       notifyAuthChanged();
 
@@ -431,9 +536,10 @@ export const ProfilePage = ({
         setIsStaffFormOpen(false);
         setIsLoginModalOpen(false);
         notify(`Вітаємо, ${profile.name}!`);
-        // Майстра ведемо на головну: його панелі ще немає, і кидати
-        // людину на неіснуючий маршрут гірше, ніж на робочу сторінку.
-        navigate(res.user.role === 'manager' ? '/manager' : '/');
+        // Кожну роль — на її власну сторінку. Майстра доти вело на «/»,
+        // бо панелі виїздів ще не існувало; тепер вона є, і на «/» його
+        // все одно перекине HomeForRole — зайвий кадр із вітриною.
+        navigate(res.user.role === 'manager' ? '/manager' : res.user.role === 'worker' ? '/worker' : '/');
       }, 1300);
     } catch (err) {
       setStaffLoginStatus('error');
@@ -444,16 +550,6 @@ export const ProfilePage = ({
     }
   };
 
-  const handleAddressSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmedAddress = addressValue.trim();
-    if (!trimmedAddress || !currentUser) return;
-
-    onUpdateAddress(trimmedAddress);
-    if (localUser) updateLocalUser({ ...localUser, address: trimmedAddress });
-    setAddress(trimmedAddress);
-    setIsAddressSaved(true);
-  };
 
   const handleLogout = async () => {
     // Головне: закрити сесію на сервері. Без цього httpOnly-кука з JWT
@@ -470,11 +566,12 @@ export const ProfilePage = ({
     // отримувати сповіщення про чужі повідомлення.
     unsubscribeFromPush().catch(() => {});
 
-    window.localStorage.removeItem(PROFILE_STORAGE_KEY);
-    window.localStorage.removeItem('currentUser');
+    // Кеш поточного профілю — так. Перелік ВІДОМИХ профілів — ні:
+    // інакше перемикач забуває людину рівно тоді, коли вона ним і
+    // збиралася скористатися. Для забування є окрема кнопка в самому
+    // перемикачі (docs/spec-profile-switcher.md, §3).
+    clearStoredProfile();
     setLocalUser(null);
-    setAddress(null);
-    setIsAddressSaved(false);
     setIsLogoutConfirmOpen(false);
     notifyAuthChanged();
     onLogout();
@@ -549,19 +646,104 @@ export const ProfilePage = ({
 
        
 
-        {/* Розділ тут лишився один, тому це підпис, а не перемикач:
-            вкладка, між якою нема куди перемикатися, обіцяє друге місце,
-            якого не існує. Замовлення переїхали на власну сторінку
-            /cart — на неї ведуть «Замовлення» в шапці й нижній панелі. */}
-        <p className={styles.sectionLabel}>{text.settings}</p>
-
+        {/* Підпису «НАЛАШТУВАННЯ» між картками більше немає: сама
+            картка починається заголовком «Налаштування», тож напис над
+            нею повторював його вдруге — і між двома блоками висів
+            самотній рядок ні про що. */}
         <main className={styles.contentCard}>
           {(
             <div className={styles.settingsContent}>
               <div className={styles.contentHeading}>
-                <h2>{text.detailsTitle}</h2>
+                {/* Та сама шестерня, що й у стані теми «Як у системі»:
+                    розділ і той стан — про одне, про налаштування. */}
+                <h2>
+                  <SettingsIcon className={styles.contentHeadingIcon} aria-hidden="true" />
+                  {text.detailsTitle}
+                </h2>
                 <p>{text.detailsText}</p>
               </div>
+
+              {/* Вигляд — перша секція картки, і для гостя теж.
+                  Мова й тема це і є налаштування, а стояли вони окремим
+                  рядком під карткою — тобто поруч із карткою «Налаштування»
+                  лежало ще щось, що ними не називалося. Тепер вони
+                  всередині, а поруч місце для решти розділів: далі сюди
+                  ляже конфіденційність. */}
+              <section className={styles.settingsSection}>
+                <h3 className={styles.settingsSectionTitle}>{text.appearanceTitle}</h3>
+
+                <div className={styles.preferenceControls}>
+                  <label className={styles.preferenceControl}>
+                    <LanguageIcon className={styles.languageIcon} />
+                    <span>{text.language}</span>
+                    <select
+                      value={language}
+                      onChange={(event) => setLanguage(event.target.value as Language)}
+                      aria-label={text.language}
+                    >
+                      <option value="uk">Українська</option>
+                      <option value="en">English</option>
+                    </select>
+                  </label>
+
+                  {/* Три стани по колу, а не два. «Як у системі» — теж
+                      вибір, і саме він стоїть за умовчанням: застосунок,
+                      який відкривається світлим о другій ночі, коли весь
+                      телефон уже темний, виглядає зламаним. Без третього
+                      стану повернутися до нього після ручного перемикання
+                      було б неможливо. */}
+                  <div className={styles.themeControl} aria-label={text.theme}>
+                    <span>{text.theme}</span>
+                    <button
+                      className={styles.actionBtn}
+                      type="button"
+                      onClick={() => setThemePreference(nextPreference(themePreference))}
+                      title={text.theme}
+                    >
+                      <span className={styles.themeMode}>
+                        {themePreference === 'system' ? (
+                          <SettingsIcon />
+                        ) : themePreference === 'light' ? (
+                          <LightMode />
+                        ) : (
+                          <DarkMode />
+                        )}
+                      </span>
+                      <span>
+                        {themePreference === 'system'
+                          ? text.themeSystem
+                          : themePreference === 'light'
+                            ? text.light
+                            : text.dark}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              {/* Майстри — тільки менеджерові. Доти завести майстра
+                  можна було ЛИШЕ правкою бази руками: ендпоінти
+                  існували з першого дня, але жоден екран їх не
+                  викликав. Сервер перевіряє роль сам — це не єдиний
+                  замок, а те, що не показує дії, якої однаково не
+                  дозволять. */}
+              {currentUser?.role === 'MANAGER' && (
+                <StaffSection
+                  copy={text.staff}
+                  selfId={currentUser ? Number(currentUser.id) : null}
+                  onNotify={notify}
+                />
+              )}
+
+              {/* Конфіденційність поки що підпис, а не розділ, і саме
+                  тому вона тут. Місце в картці показує, куди ляжуть
+                  згоди й керування даними, коли до них дійдуть руки, —
+                  а порожня обіцянка в переліку чесніша за розділ, який
+                  доведеться шукати десь інде. */}
+              <section className={styles.settingsSection}>
+                <h3 className={styles.settingsSectionTitle}>{text.privacyTitle}</h3>
+                <p className={styles.emptyState}>{text.privacySoon}</p>
+              </section>
 
               {isGuest ? (
                 <p className={styles.emptyState}>{text.guestSettings}</p>
@@ -610,68 +792,20 @@ export const ProfilePage = ({
                   )}
                 </section>
 
-                <form className={styles.addressForm} onSubmit={handleAddressSubmit}>
-                  <div className={styles.inputGroup}>
-                    <label htmlFor="profile-phone">{text.phone}</label>
-                    <input id="profile-phone" value={currentUser.phone} readOnly />
-                  </div>
-                  <div className={styles.inputGroup}>
-                    <label htmlFor="profile-address">{text.deliveryAddress}</label>
-                    <input
-                      id="profile-address"
-                      value={addressValue}
-                      onChange={(event) => {
-                        setAddress(event.target.value);
-                        setIsAddressSaved(false);
-                      }}
-                      placeholder={text.addressHint}
-                      required
-                    />
-                  </div>
-                  <div className={styles.formFooter}>
-                    {isAddressSaved && <span className={styles.successMessage}>{text.saved}</span>}
-                    <button type="submit" className={styles.primaryButton}>
-                      {text.saveAddress}
-                    </button>
-                  </div>
-                </form>
+                {/* Форми з адресою й телефоном тут більше немає.
+                    Телефон був полем readOnly — тобто просто рядком, який
+                    вдавав поле, — а «основна адреса» дублювала ту, що
+                    клієнт однаково вводить у самій заявці, разом із
+                    картою й підʼїздом. Дві адреси на одну людину
+                    означали одне: одна з них завжди застаріла, і яка
+                    саме — не знав ніхто. Адресу тепер питають там, де
+                    вона потрібна: у формі замовлення. */}
                 </>
               )}
             </div>
           )}
         </main>
 
-        {/* Мова й тема стоять унизу, а не в шапці: їх міняють раз на все
-            життя акаунта, а місце над карткою профілю займали щодня. */}
-        <div className={styles.preferenceControls}>
-          <label className={styles.preferenceControl}>
-            <LanguageIcon className={styles.languageIcon} />
-            <span>{text.language}</span>
-            <select
-              value={language}
-              onChange={(event) => setLanguage(event.target.value as Language)}
-              aria-label={text.language}
-            >
-              <option value="uk">Українська</option>
-              <option value="en">English</option>
-            </select>
-          </label>
-
-          <div className={styles.themeControl} aria-label={text.theme}>
-            <span>{text.theme}</span>
-            <button
-              className={styles.actionBtn}
-              type="button"
-              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-              title={text.theme}
-            >
-              <span className={styles.themeMode}>
-                {theme === 'light' ? <DarkMode /> : <LightMode />}
-              </span>
-              <span>{theme === 'light' ? text.dark : text.light}</span>
-            </button>
-          </div>
-        </div>
       </div>
 
       {isLoginModalOpen && (
@@ -691,7 +825,15 @@ export const ProfilePage = ({
             >
               <CancelIcon className={styles.closeIcon} aria-hidden="true" />
             </button>
-            <h2 id="login-modal-title">{text.loginTitle}</h2>
+            {/* Значок поруч із заголовком — той самий peopleaddsomething,
+                що позначає доповнення від клієнта в картках заявок:
+                скрізь у застосунку він означає «людина додає себе або
+                свої дані». На currentColor, тож обидві теми бере від
+                заголовка. */}
+            <h2 id="login-modal-title" className={styles.modalTitle}>
+              <PeopleAddIcon className={styles.modalTitleIcon} aria-hidden="true" />
+              {text.loginTitle}
+            </h2>
             <div className={`${styles.customerLoginSection} ${isStaffFormOpen ? styles.customerLoginDimmed : ''}`}>
               <p>{text.loginText}</p>
               <form className={styles.loginForm} onSubmit={handleLoginSubmit} inert={isStaffFormOpen}>
@@ -772,6 +914,7 @@ export const ProfilePage = ({
                   <label htmlFor="staff-password">{text.staffPassword}</label>
                   <input
                     id="staff-password"
+                    ref={staffPasswordRef}
                     type="password"
                     value={staffPassword}
                     onChange={(event) => setStaffPassword(event.target.value)}
@@ -833,7 +976,13 @@ export const ProfilePage = ({
             >
               <CancelIcon className={styles.closeIcon} aria-hidden="true" />
             </button>
-            <h2 id="logout-confirm-title">{text.logoutConfirmTitle}</h2>
+            {/* Значок поруч із питанням — так само, як у вікні входу.
+                Два вікна про одне й те саме (вхід і вихід) не мають
+                виглядати як різні за родом. */}
+            <h2 id="logout-confirm-title" className={styles.modalTitle}>
+              <LogOutIcon className={`${styles.modalTitleIcon} ${styles.modalTitleIconSquare}`} aria-hidden="true" />
+              {text.logoutConfirmTitle}
+            </h2>
             <p>{text.logoutConfirmText}</p>
             <div className={styles.formFooter}>
               <button type="button" className={styles.secondaryButton} onClick={() => setIsLogoutConfirmOpen(false)}>

@@ -13,7 +13,88 @@
   /* Спільний рецепт підложки — див. :root в index.css. */
   background: var(--overlay-bg);
   backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
   animation: fade 0.18s ease;
+}
+
+/* ── Окремий екран на телефоні ──
+   Тут два стовпці, перетягування файлу й довгий звіт про результат. У
+   вікні на 375px усе це стискалося в смужку, з якої нічого не
+   прочитати. Той самий прийом, що в пошуку. */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  /* Підложки немає: під шаром нічого не видно, затемнювати нічого. */
+  background: #f9f7f4;
+  animation: fade 0.18s ease;
+}
+
+:global(:root[data-theme='dark']) .screen {
+  background: #18191a;
+}
+
+.cardFull {
+  /* ДВА відступи, і різні вони не випадково — так само влаштований
+     каталог (заміряно на 375px): 18px у шапки, як у .headerContainer
+     застосунку, і 12px у вмісту, як у <main>. Один спільний давав або
+     тісну шапку, або зсунутий вміст. */
+  --screen-inset: 18px;
+  --content-inset: 12px;
+
+  width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  /* Колір СТОРІНКИ, а не картки. Це окремий екран, а не вікно поверх
+     чогось: біле тло на теплому паперовому тлі застосунку читалося як
+     чужа вставка. */
+  background: #f9f7f4;
+}
+
+/* Безпечна зона лише у встановленому застосунку — див. .sheetFull у
+   CustomersModal.module.css. */
+@media (display-mode: standalone) {
+  .cardFull {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+:global(:root[data-theme='dark']) .cardFull {
+  background: #18191a;
+}
+
+/* Стрілка назад замість хрестика — як у каталозі: це вихід з екрана, а
+   не закриття вікна. */
+/* Мішень під палець і помітний значок — як у переліку клієнтів: це
+   головна навігація екрана, єдиний спосіб із нього вийти. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin-left: -8px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #2c2a26;
+  cursor: pointer;
+}
+
+:global(:root[data-theme='dark']) .back {
+  color: #e8e6e1;
+}
+
+/* Пропорції РІВНО з viewBox файлу — 11×17. Доти 24×19: SVG вписується
+   меншою стороною, тож малюнок ставав 12×19 і губився в коробці. */
+.backIcon {
+  width: 15px;
+  height: 23px;
 }
 
 @keyframes fade {
@@ -26,9 +107,21 @@
   max-width: 820px;
   max-height: 90vh;
   overflow-y: auto;
-  background: #ffffff;
+  /* Той самий паперовий тон, що в сторінок застосунку й у
+     повноекранного варіанта цього ж вікна. Чистий #ffffff поруч із ним
+     читався як інший продукт: у ProfMax біле — це підкладка полів
+     усередині, а не сама поверхня. */
+  background: #f9f7f4;
   border-radius: 20px;
   box-shadow: 0 20px 48px rgba(26, 18, 8, 0.28);
+}
+
+/* Темної теми в цього вікна не було зовсім: картка лишалася білою
+   плямою на темній панелі. Решта вікон застосунку давно має свій
+   темний варіант — це просто забутий файл. */
+:global(:root[data-theme='dark']) .card {
+  background: #242526;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
 }
 
 .head {
@@ -37,6 +130,30 @@
   gap: 12px;
   padding: 22px 24px;
   border-bottom: 1px solid #EDE8E0;
+}
+
+/* На окремому екрані лінія йде з відступами від країв, а не впритул:
+   рамка малюється по краю коробки, тобто по самих краях телефона, і
+   виглядала приплюснутою до них. Той самий токен, що в решти ліній. */
+.cardFull .head {
+  position: relative;
+  border-bottom: none;
+}
+
+.cardFull .head::after {
+  content: "";
+  position: absolute;
+  /* Лінія по краю ВМІСТУ, а не шапки: під нею йде список, і сходитися
+     краями вона має саме з ним. */
+  left: var(--content-inset);
+  right: var(--content-inset);
+  bottom: 0;
+  height: 1px;
+  background: #EDE8E0;
+}
+
+:global(:root[data-theme='dark']) .cardFull .head::after {
+  background: #2E2F30;
 }
 
 .headIcon {
@@ -180,7 +297,10 @@
   padding: 24px;
   border: 2px dashed #d8cfc0;
   border-radius: 18px;
-  background: #F9F7F4;
+  /* Біле, бо сама поверхня вікна тепер паперова: на однаковому тоні
+     зона перетягування зливалася б із тлом і перестала читатись як
+     місце, куди тягнуть файл. */
+  background: #ffffff;
   cursor: pointer;
   text-align: center;
   transition: border-color 0.2s ease, background-color 0.2s ease;
@@ -488,6 +608,29 @@
   .drop {
     min-height: 160px;
   }
+
+  /* ── Окремий екран ──
+     Поля тут інші, ніж у вікна: вікно стоїть посеред екрана й може
+     дозволити собі 22-24px з усіх боків, а екран уже впирається в його
+     краї — ті самі числа з'їдали б смугу з кожного боку. Беремо той
+     самий відступ, що й решта сторінок застосунку. */
+  /* Шапка екрана — того самого зросту й з тими самими полями, що шапка
+     застосунку над нею: 56px заввишки, 18px з боків. */
+  .cardFull .head {
+    min-height: 56px;
+    padding: 8px var(--screen-inset);
+  }
+
+  /* Вміст — по краю <main>, як картки товару в каталозі: рядок-картка
+     починається на 12px, а його текст із власним полем у 14px — на
+     тих самих 26px від краю, що й назва товару. */
+  .cardFull .body {
+    padding: 18px var(--content-inset) 28px;
+  }
+
+  .cardFull .title {
+    font-size: 21px;
+  }
 }
 
 /* ── Іконки ──
@@ -495,12 +638,18 @@
    (fill або stroke = #000000). На світлому тлі це надто різко, а в
    темній темі вони просто зникали б. Клас на елементі тут не допоможе:
    колір заданий атрибутом на самому path, тож підмінюємо адресно. */
+/* .cardFull теж, і це не дрібниця: на телефоні вікно перетворюється на
+   окремий екран з іншим класом, і без нього ВСІ значки лишалися
+   чорними — саме там, де темна тема найпомітніша. */
 .card svg [fill='#000000'],
-.card svg[fill='#000000'] {
+.card svg[fill='#000000'],
+.cardFull svg [fill='#000000'],
+.cardFull svg[fill='#000000'] {
   fill: currentColor;
 }
 
-.card svg [stroke='#000000'] {
+.card svg [stroke='#000000'],
+.cardFull svg [stroke='#000000'] {
   stroke: currentColor;
 }
 

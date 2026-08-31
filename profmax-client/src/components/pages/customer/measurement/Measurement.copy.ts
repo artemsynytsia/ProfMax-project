@@ -13,6 +13,8 @@ export interface MeasurementCopy {
   /** «Крок 1 / 4» — число підставляється. */
   step: (current: number, total: number) => string;
   close: string;
+  /** Підпис хрестика, що стирає вміст поля. */
+  clearField: string;
 
   /** Крок 1 — хто замовляє. */
   contactTitle: string;
@@ -27,6 +29,10 @@ export interface MeasurementCopy {
   addressHint: string;
   addressLabel: string;
   addressPlaceholder: string;
+  /** Вибір адреси на карті — за запитом, не завжди на екрані. */
+  addressMapPick: string;
+  addressMapHide: string;
+  addressMapFailed: string;
 
   /** Крок 3 — що дивитися. */
   productsTitle: string;
@@ -39,10 +45,6 @@ export interface MeasurementCopy {
   /** Крок 4 — чи людина вже знає розміри. */
   sizesTitle: string;
   sizesHint: string;
-  widthLabel: string;
-  widthPlaceholder: string;
-  heightLabel: string;
-  heightPlaceholder: string;
   /** Вільний опис отвору. Валідації немає навмисно: це людський
       текст, а не поле форми. */
   extraLabel: string;
@@ -61,15 +63,13 @@ export interface MeasurementCopy {
   phoneRequired: string;
   phoneInvalid: string;
   addressRequired: string;
-  sizeIncomplete: string;
-  sizeRange: string;
   failed: string;
 
   /** Підтвердження. */
   doneTitle: string;
   doneText: string;
   /** Те саме, але коли заявка пішла в монтаж, а не в замір. */
-  doneTextInstallation: string;
+
   doneClose: string;
 }
 
@@ -78,6 +78,7 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     title: 'Заявка на замір',
     step: (current, total) => `Крок ${current} / ${total}`,
     close: 'Закрити',
+    clearField: 'Очистити поле',
 
     contactTitle: 'Як до вас звертатися?',
     contactHint: 'Менеджер зателефонує, щоб узгодити зручний час.',
@@ -90,6 +91,9 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     addressHint: 'Місто/село, вулиця, будинок - квартиру уточнюйте менеджеру/майстру.',
     addressLabel: 'Адреса',
     addressPlaceholder: 'місто Чернівці, вулиця Головна, 100',
+    addressMapPick: 'Вибрати на карті',
+    addressMapHide: 'Сховати карту',
+    addressMapFailed: 'Карта недоступна — впишіть адресу вручну',
 
     productsTitle: 'Що вас цікавить?',
     // Прямо кажемо, що крок необовʼязковий: інакше людина шукає товар,
@@ -100,14 +104,10 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     productsChosen: 'Обрано',
     productsRemove: 'Прибрати',
 
-    sizesTitle: 'Знаєте розміри?',
-    sizesHint: 'Вкажіть розміри, менеджер зв’яжеться з вами і вам створиться заявка на монтаж!',
-    widthLabel: 'Ширина, мм',
-    widthPlaceholder: '1200',
-    heightLabel: 'Висота, мм',
-    heightPlaceholder: '1400',
-    extraLabel: 'Інші характеристики',
-    extraPlaceholder: 'Друге вікно менше, потрібен демонтаж старого…',
+    sizesTitle: 'Вкажіть розміри',
+    sizesHint: 'Ви можете пропустити цей крок.',
+    extraLabel: 'Розміри та характеристики',
+    extraPlaceholder: '1200 × 1400 мм, друге вікно менше, потрібен демонтаж старого…',
 
     back: 'Назад',
     next: 'Продовжити',
@@ -119,13 +119,12 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     phoneRequired: 'Без номера ми не зможемо зателефонувати',
     phoneInvalid: 'Схоже, у номері бракує цифр',
     addressRequired: 'Вкажіть адресу, куди приїхати',
-    sizeIncomplete: 'Вкажіть і ширину, і висоту — або пропустіть крок',
-    sizeRange: 'Розміри вказують у міліметрах: від 300 до 10000',
+
     failed: 'Не вдалося надіслати заявку. Спробуйте ще раз',
 
     doneTitle: 'Заявку прийнято',
     doneText: 'Ми зателефонуємо найближчим часом, щоб узгодити час замірів.',
-    doneTextInstallation: 'Ми зателефонуємо найближчим часом, щоб узгодити час монтажу.',
+
     doneClose: 'Готово',
   },
 
@@ -133,6 +132,7 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     title: 'Measurement request',
     step: (current, total) => `Step ${current} / ${total}`,
     close: 'Close',
+    clearField: 'Clear field',
 
     contactTitle: 'What should we call you?',
     contactHint: 'The surveyor will call to agree on a convenient time.',
@@ -145,6 +145,9 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     addressHint: 'Street, building and flat — so the surveyor finds you first time.',
     addressLabel: 'Address',
     addressPlaceholder: '100 Holovna St, apt. 5',
+    addressMapPick: 'Pick on the map',
+    addressMapHide: 'Hide the map',
+    addressMapFailed: 'The map is unavailable — type the address instead',
 
     productsTitle: 'What are you interested in?',
     productsHint: 'You can skip this step — the manager will add products with you.',
@@ -153,14 +156,10 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     productsChosen: 'Chosen',
     productsRemove: 'Remove',
 
-    sizesTitle: 'Do you know the sizes?',
-    sizesHint: 'Give us the sizes and the manager will call you — we will book an installation instead of a survey!',
-    widthLabel: 'Width, mm',
-    widthPlaceholder: '1200',
-    heightLabel: 'Height, mm',
-    heightPlaceholder: '1400',
-    extraLabel: 'Other details',
-    extraPlaceholder: 'The second window is smaller, the old one needs removing…',
+    sizesTitle: 'Enter the sizes',
+    sizesHint: 'You can skip this step.',
+    extraLabel: 'Sizes and details',
+    extraPlaceholder: '1200 × 1400 mm, the second window is smaller, the old one needs removing…',
 
     back: 'Back',
     next: 'Continue',
@@ -172,13 +171,12 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     phoneRequired: 'Without a number we cannot call you back',
     phoneInvalid: 'That number looks too short',
     addressRequired: 'Tell us where to come',
-    sizeIncomplete: 'Give both width and height — or skip this step',
-    sizeRange: 'Sizes are in millimetres: from 300 to 10000',
+
     failed: 'Could not send the request. Please try again',
 
     doneTitle: 'Request received',
     doneText: 'We will call you shortly to agree on a time for the measurement.',
-    doneTextInstallation: 'We will call you shortly to agree on a time for the installation.',
+
     doneClose: 'Done',
   },
 };

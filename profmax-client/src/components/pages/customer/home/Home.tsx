@@ -12,15 +12,14 @@ import ProfileStepIcon from "../../../../assets/icons/profile.svg?react";
 import {useUser} from "../../../../hooks/useUser";
 import photoAreaUrl from "../../../../assets/photoarea/photoarea.png";
 import ManagerCharacter from "../../../animations/ManagerCharacter";
-import ProductsTopSection from "../../../product/Productstopsection";
 import { OrderMap }from "../../../map-google-api/mapSection";
-import type { Product } from "../../../../type/product";
 import { useTheme } from "../../../../hooks/useTheme";
 import { ErrorBoundary } from "../../../shared/ErrorBoundary";
 import { useLanguage } from "../../../../context/LanguageContext";
 import MeasurementModal from "../measurement/MeasurementModal";
 import { HOME_COPY, getGreeting } from "./Home.copy";
 import PhotoAreaSkeleton from "./PhotoAreaSkeleton";
+import PhotoSection from "./PhotoSection";
 import { SHOP_POINT } from "../../../../lib/company";
 
 
@@ -29,54 +28,6 @@ import { SHOP_POINT } from "../../../../lib/company";
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
 </style>
-
-const topProducts: Product[] = [
-  {
-    id: "window-wds-600",
-    name: "Вікно WDS 600",
-    badge: "hit",
-    imageUrl: "https://picsum.photos/seed/profmax-window/800/560",
-    specs: [
-      { label: "Профіль", value: "WDS 600" },
-      { label: "Склопакет", value: "Двокамерний, 32 мм" },
-      { label: "Колір", value: "Білий" },
-    ],
-    price: 4200,
-    priceNote: "за м²",
-    inStock: true,
-    categoryId: "windows",
-  },
-  {
-    id: "door-interior-loft",
-    name: "Міжкімнатні двері Loft",
-    badge: "new",
-    imageUrl: "https://picsum.photos/seed/profmax-door/800/560",
-    specs: [
-      { label: "Матеріал", value: "МДФ" },
-      { label: "Покриття", value: "Екошпон" },
-      { label: "Колір", value: "Дуб натуральний" },
-    ],
-    price: 6850,
-    priceNote: "за комплект",
-    inStock: true,
-    categoryId: "doors",
-  },
-  {
-    id: "roller-blinds-day-night",
-    name: "Ролети «День-ніч»",
-    badge: "sale",
-    imageUrl: "https://picsum.photos/seed/profmax-blinds/800/560",
-    specs: [
-      { label: "Тип тканини", value: "Зебра" },
-      { label: "Керування", value: "Ланцюжкове" },
-      { label: "Колір", value: "Світло-сірий" },
-    ],
-    price: 1190,
-    priceNote: "за м²",
-    inStock: false,
-    categoryId: "blinds",
-  },
-];
 
 const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
@@ -178,8 +129,14 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
            ньому все одно не можна. Місце цього тексту — крок оформлення
            заявки на замір, де ціна вже стає предметною. */}
        
-       <ProductsTopSection products={topProducts} onAddToCart={() => {console.log("Товар додано до кошика");}} />
-    
+       {/* Тут стояв ряд із трьох карток товару (ProductsTopSection).
+           Прибраний разом із самим компонентом: товари в ньому були
+           зашиті в код і брали картинки з picsum.photos, тобто головна
+           показувала випадкові чужі знімки замість вікон і дверей.
+           Каталог для перегляду товарів уже є, а цю «вітрину трьох»
+           ніхто не наповнював. */}
+       <PhotoSection />
+
       <div className={styles.steps}> 
         <div className={styles.headerSteps}>
           <h1>{t.stepsTitle}</h1>

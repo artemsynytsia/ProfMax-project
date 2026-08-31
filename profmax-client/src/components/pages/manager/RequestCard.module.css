@@ -103,8 +103,8 @@
 }
 
 .map {
-  height: 220px;
-  border-radius: 14px;
+  height: auto;
+  border-radius: 16px;
   overflow: hidden;
   background: var(--surface-muted);
 }
@@ -369,6 +369,22 @@
    лишилося до краю екрана. Звідси flex-колонка: заголовок і поле пошуку
    стоять на місці, а прокручується всередині себе лише список. */
 .picker {
+  /* Свій набір токенів, а не успадкований від .card.
+     Попап живе в порталі просто в body, тобто ПОЗА карткою, і
+     успадковувати йому нема від кого. Доти світлі значення були
+     розкидані запасними значеннями по var() — і там, де запасного не
+     написали, змінна не резолвилась узагалі: рамка полів
+     var(--accent-secondary) ставала не золотою, а кольором тексту.
+     Найпомітніше це було на полі суми. */
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+
   position: fixed;
   z-index: 60;
   display: flex;
@@ -378,7 +394,11 @@
   border-radius: 16px;
   box-shadow: 0 10px 28px rgba(26, 18, 8, 0.16);
   animation: pickerPop 0.18s ease;
-  overflow: hidden;
+  /* auto, а не hidden: попап суми вищий за решту, і на невисокому
+     екрані його нижній край із кнопкою «Зберегти» просто зрізало.
+     Список усередині має власний скрол, тож тут це страховка для
+     самого попапа. */
+  overflow-y: auto;
 }
 
 :global(:root[data-theme='dark']) .picker {
@@ -424,18 +444,31 @@
      за екран. */
   min-height: 0;
   overflow-y: auto;
+  /* Тільки вертикальна прокрутка. Горизонтальна тут завжди означає
+     верстку, що не вмістилася, — і ховає дію за краєм замість того,
+     щоб перенести її. */
+  overflow-x: hidden;
 }
 
+/* Рядок переноситься, коли інакше не вміщається. Доти він був жорстким
+   flex-рядком, і на вузькому екрані вміст вилазив за межі попапа —
+   список отримував власну горизонтальну смугу, а кнопка «Підтвердити»
+   опинялася за краєм. Перенесення чесніше: краще другий рядок, ніж
+   кнопка, до якої треба прогортати. */
 .pickerItem {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
   font-family: "DM Sans", sans-serif;
   font-size: 15px;
 }
 
+/* Основа 90px, а не 0: ім'я має право стиснутися, але не до трьох
+   літер із трикрапкою — тоді рядок перестає відповідати на питання
+   «хто це». */
 .pickerName {
-  flex: 1;
+  flex: 1 1 90px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -605,25 +638,37 @@
    текст — а підкреслення в застосунку означає посилання, і серед
    обведених кнопок поруч воно читалося як чужий елемент. Менша за
    сусідів навмисно: дія другорядна й уточнює саме цей рядок. */
+/* Другорядна, але помітна. Доти вона брала колір --muted і рамку
+   --border — тобто рівно ті самі два кольори, якими намальовано
+   службовий текст і роздільники навколо. Кнопка ставала невидимою:
+   людина читала «час узгоджується» й не знала, що поруч є чим його
+   призначити.
+
+   Робимо помітною тим, чим можна, не роблячи головною: латунна рамка
+   й звичайний колір тексту замість приглушеного. Заливки немає — саме
+   вона й відрізняє другорядну дію від головної. */
 .lineAction {
   margin-left: auto;
   flex-shrink: 0;
-  padding: 5px 16px;
-  border: 1.5px solid var(--border);
+  padding: 7px 18px;
+  border: 1.5px solid var(--accent-secondary);
   border-radius: 999px;
   background: transparent;
-  color: var(--muted);
+  color: var(--text);
   font-family: "DM Sans", sans-serif;
   font-size: 14px;
+  font-weight: 500;
   line-height: 1.3;
+  white-space: nowrap;
   cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .lineAction:hover:not(:disabled) {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: var(--accent-secondary);
+    background: var(--accent-secondary);
+    color: var(--btn-text, #f5f0e8);
   }
 }
 
@@ -643,22 +688,64 @@
 /* Поле дати-часу під стиль решти полів застосунку: пігулка з тонкою
    золотистою рамкою, як у формі заявки. Власний вигляд браузера тут
    надто різко відрізнявся б від сусідніх кнопок попапа. */
-.timeInput {
+.timeInput,
+.sizesInput {
+  display: block;
   width: 100%;
-  min-height: 44px;
+  /* Обидва обовʼязкові саме через iOS. Safari дає полям власну
+     мінімальну ширину за вмістом, і min-width: auto (значення за
+     замовчуванням) не дає їм стиснутися: datetime-local вилазив за
+     праву межу попапа, а поле суми ставало ширшим за вікно, у якому
+     стоїть. box-sizing глобально border-box, тож padding тут ні до
+     чого — справа саме в мінімальній ширині. */
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
   margin-bottom: 4px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border: 1.5px solid var(--accent-secondary);
   border-radius: 12px;
   outline: 0;
+  /* Власний вигляд iOS: внутрішня тінь, свій радіус, свій відступ —
+     через нього поле суми на айфоні не було схоже на решту полів
+     застосунку взагалі. */
+  -webkit-appearance: none;
+  appearance: none;
   background: var(--surface);
   color: var(--text);
   font-family: "DM Sans", sans-serif;
-  font-size: 15px;
+  /* Рівно 16px, і менше не можна: Safari на iPhone САМ наближає
+     сторінку, коли фокус потрапляє в поле з дрібнішим шрифтом. Виглядає
+     це як стрибок усього екрана вбік від дотику по полю суми. */
+  font-size: 16px;
 }
 
-.timeInput:focus {
+.timeInput:focus,
+.sizesInput:focus {
   box-shadow: 0 0 0 4px rgba(200, 169, 110, 0.18);
+}
+
+/* Поле розмірів — багаторядкове: у ролети це вал і короб, у дверей
+   сторона відкривання, і в один рядок таке не вкладається. */
+.sizesInput {
+  min-height: 96px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.sizesInput::placeholder {
+  color: var(--muted);
+}
+
+/* Сам текст розмірів у картці. Переноситься по рядках, які написала
+   людина: «1180 × 1420» і «вал 45» вона розділила навмисно. */
+.sizesValue {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  color: var(--text);
 }
 
 /* Значок календаря в полі малює сам браузер, і в темній темі він
@@ -726,4 +813,191 @@
 
 .itemSearchInput::-webkit-search-cancel-button {
   display: none;
+}
+
+/* ── Сума прорахунку ──
+   Кнопка стоїть під самим числом, а не в загальному ряду дій: вона про
+   цю суму, і поруч із нею зрозуміло, що саме вона змінить. */
+.quoteBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.quoteBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quoteBtn:hover:not(:disabled) {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+}
+
+.quoteBtnIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* Поля суми в попапі. Проміжок між ними більший за проміжок усередині
+   пари «підпис + поле»: без цього два поля читалися як одне на чотири
+   рядки, і людина промахувалася повз потрібне. */
+.quoteField {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.quoteLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ── Кнопка збереження в попапі ──
+   Окрема від .pickBtn, хоч доти обидві були нею. .pickBtn — це «Обрати»
+   в рядку майстра: маленька пігулка збоку від імені, і 6px по вертикалі
+   їй якраз. Кнопка збереження ж розтягується на всю ширину попапа (він
+   flex-колонка), і ті самі 6px давали смужку заввишки менше за палець,
+   притиснуту до підказки над нею.
+
+   Тому свій клас: висота на дотик, поле зверху як межа між «що я
+   ввожу» й «готово», і значок з текстом по центру. */
+.saveBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 12px 20px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.saveBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .saveBtn:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--btn-text);
+    /* Галочка в approved.svg не намальована, а ВИРІЗАНА в колі — крізь
+       виріз видно нижній шар. На заливці кільце стає кольором тексту
+       кнопки, і якби нижній шар лишився світлим, обидва збіглися б, а
+       замість значка вийшла б суцільна кулька. Той самий випадок, що з
+       «Додано!» на картці товару. */
+    --approved-check: var(--accent);
+  }
+}
+
+/* Значок у кнопці збереження: сам напис «Зберегти» нічим не
+   відрізняється від решти кнопок попапа, а ця — завершальна.
+
+   18px, бо в approved.svg галочка ВИРІЗАНА в колі: на 16px виріз
+   з'їдався згладжуванням і значок читався як суцільна кулька.
+   Кольору тут немає навмисно — його дає сама кнопка через
+   currentColor, тож у темній темі перефарбовувати нічого не треба. */
+.saveBtnIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* ── Стан клієнта ──
+   Позначки поруч з іменем: «заблоковано» — рішення про доступ,
+   «видалено» — стерті на запит дані. Обидві стосуються людини, а не
+   замовлення, тому й колір інший, ніж у закритої заявки. */
+.blockedBadge,
+.removedBadge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Цегляний — той самий, що в руйнівних дій застосунку. */
+.blockedBadge {
+  background: rgba(138, 32, 32, 0.14);
+  color: #8a2020;
+}
+
+:global(:root[data-theme='dark']) .blockedBadge {
+  color: #d98a8a;
+}
+
+/* Сірий, а не червоний: видалення даних — стан запису, а не оцінка
+   людини й не порушення. */
+.removedBadge {
+  background: var(--border);
+  color: var(--muted);
+}
+
+/* ── Закрите замовлення ──
+   Позначка стоїть у шапці, на місці зниклих дій: картка без жодної
+   кнопки інакше читалася б як зламана, а не як завершена. */
+.closedBadge {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(124, 166, 132, 0.18);
+  color: #3b4a3f;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+:global(:root[data-theme='dark']) .closedBadge {
+  color: #7ca684;
+}
+
+/* Шпилька вища за решту значків рядка — така її форма.
+   Квадратна .lineIcon вписувала б її по висоті й тим самим стискала
+   ширину: чим більший розмір, тим тоншою вона виглядала. Коробка тут
+   повторює пропорцію самого файлу (23×29), тож малюнок займає її
+   цілком. */
+/* Пропорції беруться з viewBox самого файлу (23 × 32.5). Квадратна
+   коробка .lineIcon для шпильки не годиться: SVG вписується меншою
+   стороною, тобто по висоті, і ширина малюнка стискалася б тим
+   сильніше, чим більший розмір задано, — виходила смужка замість
+   краплі. */
+/* Пропорції беруться з viewBox самого файлу (25.3 × 32.5). Квадратна
+   коробка .lineIcon для шпильки не годиться: SVG вписується меншою
+   стороною, тобто по висоті, і ширина малюнка стискалася б тим
+   сильніше, чим більший розмір задано, — виходила смужка замість
+   краплі. */
+.lineIconMarker {
+  width: 16px;
+  height: 21px;
 }

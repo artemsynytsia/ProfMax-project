@@ -38,10 +38,30 @@ export interface ManagerRequest {
   /** Суми після заміру: null, поки їх ніхто не назвав. */
   quoted_goods: number | string | null;
   quoted_service: number | string | null;
+  /**
+   * Розміри, зняті на місці — вільний текст, а не пара чисел.
+   *
+   * width_mm/height_mm поруч — це інше: те, що клієнт увів САМ на
+   * кроці «Знаєте розміри?», і саме за ними заявка їде в монтаж
+   * замість заміру. Тут — те, що зняв майстер рулеткою, і в два числа
+   * воно не вкладається: у ролети ще вал і короб, у дверей сторона
+   * відкривання. Одне поле на замовлення, спільне з майстром.
+   */
+  measured_sizes: string | null;
   created_at: string;
   customer_name: string | null;
   customer_phone: string | null;
   customer_avatar: string | null;
+  /**
+   * Стан клієнта. Заявка від заблокованого нікуди не зникає — це
+   * облік, — але дзвонити за її номером уже не варто, і знати про це
+   * треба ДО того, як менеджер набере номер.
+   *
+   * anonymized_at — дані стерті на запит: імені й телефону в рядку
+   * більше немає, і це рішення, а не зіпсований запис.
+   */
+  customer_blocked_at?: string | null;
+  customer_anonymized_at?: string | null;
   worker_name: string | null;
   employee_id: number | null;
   address: string | null;
@@ -106,7 +126,10 @@ function useRequests(endpoint: string, keep: (row: ManagerRequest) => boolean): 
     ])
       .then(([rows, staff]) => {
         const list = Array.isArray(rows) ? rows : [];
-        setRequests(list.filter(keep));
+        // Закриті — в кінець. Сервер сортує за датою, і видане вчора
+        // замовлення опинялося ПЕРШИМ на головній: менеджер бачив
+        // роботу, якої вже немає, замість тієї, що чекає.
+        setRequests(list.filter(keep).sort(closedLast));
         setWorkers(
           (Array.isArray(staff) ? staff : []).filter(
             (person) => person.role === 'measurer_installer' && person.is_active,
@@ -131,6 +154,14 @@ function useRequests(endpoint: string, keep: (row: ManagerRequest) => boolean): 
 // Обидва предикати оголошені ЗА МЕЖАМИ хуків. Новий обʼєкт функції на
 // кожному рендері міняв би залежність useCallback, і список
 // перезавантажувався б нескінченно.
+
+// Закриті замовлення внизу списку, всередині груп порядок сервера.
+const isClosed = (row: ManagerRequest) =>
+  row.status === 'delivered' || row.status === 'cancelled';
+
+const closedLast = (a: ManagerRequest, b: ManagerRequest) =>
+  Number(isClosed(a)) - Number(isClosed(b));
+
 const hasAddress = (row: ManagerRequest) => Boolean(row.address);
 const keepAll = () => true;
 

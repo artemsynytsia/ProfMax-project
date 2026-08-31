@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./PushPrompt.module.css";
 import NotificationIcon from "../../assets/icons/notification.svg?react";
-import { getPermission, isPushSupported, subscribeToPush, syncSubscription } from "../../lib/push";
+import {
+  getPermission,
+  isPushSupported,
+  isSecureOrigin,
+  pushUnavailableReason,
+  subscribeToPush,
+  syncSubscription,
+} from "../../lib/push";
 import { useUser } from "../../hooks/useUser";
 
 // ============================================================
@@ -105,10 +112,23 @@ export function PushPrompt() {
 
   const needsInstall = isIOS && !isInstalled && !isPushSupported();
 
+  // ── Сторінку відкрито не по HTTPS ──
+  //
+  // Найтихіший випадок і найчастіший у роботі: на комп'ютері все
+  // працює (localhost захищений завжди), з телефона — жодного
+  // сповіщення. Доти банер тут не показувався взагалі:
+  // isPushSupported() повертає false, гілка iOS не підходить, умова не
+  // виконується — і на екрані нічого. Тобто застосунок мовчав саме
+  // там, де пояснення потрібне найбільше.
+  //
+  // Кнопки «Увімкнути» в цьому стані немає: вмикати нічого, PushManager
+  // у браузері відсутній як об'єкт. Див. isSecureOrigin у lib/push.ts.
+  const insecure = !isPushSupported() && !isSecureOrigin() && !needsInstall;
+
   const shouldShow =
     !dismissed &&
     isEligible &&
-    (needsInstall || (isPushSupported() && getPermission() === "default"));
+    (needsInstall || insecure || (isPushSupported() && getPermission() === "default"));
 
   // ── Дозвіл уже є: звіряємо підписку з сервером ──
   //
@@ -178,25 +198,32 @@ export function PushPrompt() {
 
       <div className={styles.body}>
         <p id="push-prompt-title" className={styles.title}>
-          {needsInstall ? "Сповіщення на iPhone" : "Увімкнути сповіщення?"}
+          {needsInstall
+            ? "Сповіщення на iPhone"
+            : insecure
+              ? "Сповіщення тут не працюють"
+              : "Увімкнути сповіщення?"}
         </p>
         <p className={styles.text}>
           {error ??
             (needsInstall
-              ? "На iPhone сповіщення працюють лише у встановленому застосунку. Натисніть «Поділитися» → «На екран Додому», відкрийте застосунок звідти й поверніться сюди."
-              : isStaff
-                ? "Будете одразу бачити нові повідомлення від клієнтів, навіть коли застосунок закритий."
-                : "Повідомимо, коли менеджер відповість щодо вашого замовлення.")}
+              ? "Cповіщення працюють лише  у встановленому застосунку. Натисніть на ... ->  «Поділитися» -> «На початковий екран»."
+              : insecure
+                ? pushUnavailableReason()
+                : isStaff
+                  ? "Будете одразу бачити нові повідомлення від клієнтів, навіть коли застосунок закритий."
+                  : "Повідомимо, коли менеджер відповість щодо вашого замовлення.")}
         </p>
       </div>
       <div className={styles.actions}>
         <button type="button" className={styles.dismiss} onClick={handleDismiss}>
-          {needsInstall ? "Зрозуміло" : "Не зараз"}
+          {needsInstall || insecure ? "Зрозуміло" : "Не зараз"}
         </button>
         {/* Кнопки «Увімкнути» в режимі підказки немає навмисно: у
             вкладці Safari натискати нема чого, і кнопка, яка нічого
-            не робить, гірша за її відсутність. */}
-        {!needsInstall && (
+            не робить, гірша за її відсутність. Те саме на http://:
+            PushManager там відсутній як об'єкт. */}
+        {!needsInstall && !insecure && (
           <button type="button" className={styles.enable} onClick={handleEnable} disabled={isPending}>
             {isPending ? "..." : "Увімкнути"}
           </button>

@@ -8,6 +8,9 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { useUser } from "../../../hooks/useUser";
 import { useTheme } from "../../../hooks/useTheme";
 import { useWorkerRequests } from "../../../hooks/useWorkerRequests";
+import { useManagerStats } from "../../../hooks/useManagerStats";
+import StatsSlider from "../../shared/StatsSlider";
+import { STATS_COPY } from "../../shared/stats.copy";
 import { apiFetch } from "../../../lib/api";
 import type { WorkerRequest } from "../../../hooks/useWorkerRequests";
 
@@ -36,6 +39,9 @@ export default function WorkerHome() {
   const copy = WORKER_COPY[language];
 
   const { requests, loading, failed, reload } = useWorkerRequests();
+  // Свій ендпоінт, спільний обробник: майстрові не можна ходити в
+  // /api/manager, а числа там ті самі (routes/companyStats.js).
+  const { stats, loading: statsLoading } = useManagerStats("worker");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState(false);
 
@@ -85,6 +91,22 @@ export default function WorkerHome() {
           goods: goods || undefined,
           service: service || undefined,
         }),
+      }),
+    );
+
+  /**
+   * Розміри, зняті на місці.
+   *
+   * Порожній рядок надсилаємо як є: тут це СТИРАННЯ, а не «не міняти».
+   * Поле одне, і не надіслати його означало б не викликати обробник
+   * узагалі — на відміну від пари сум, де порожнє поле справді значить
+   * «другу залиш як була».
+   */
+  const onSizes = (id: number, sizes: string) =>
+    run(id, () =>
+      apiFetch(`/api/worker/orders/${id}/sizes`, {
+        method: "PATCH",
+        body: JSON.stringify({ sizes }),
       }),
     );
 
@@ -138,6 +160,7 @@ export default function WorkerHome() {
       copy={copy}
       onEvent={onEvent}
       onQuote={onQuote}
+      onSizes={onSizes}
       busy={busyId === request.id}
       when={when}
     />
@@ -174,7 +197,7 @@ export default function WorkerHome() {
         loadingLabel={copy.requestsLoading}
         failedLabel={copy.requestsFailed}
         actionError={actionError ? copy.actionFailed : null}
-        getKey={(r) => r.id}
+        getKey={(r) => `${r.is_installation ? "i" : "m"}-${r.visit_id}`}
         renderRow={row}
         renderCard={card}
       />
@@ -193,11 +216,17 @@ export default function WorkerHome() {
         loadingLabel={copy.requestsLoading}
         failedLabel={copy.requestsFailed}
         actionError={actionError ? copy.actionFailed : null}
-        getKey={(r) => r.id}
+        getKey={(r) => `${r.is_installation ? "i" : "m"}-${r.visit_id}`}
         renderRow={row}
         renderCard={card}
       />
 
+      {/* Та сама діаграма, що в менеджера, і той самий компонент.
+          Майстер працює з тими самими замовленнями, а «скільки нас
+          зараз онлайн» і «замірів проти монтажів» — питання про
+          спільну роботу, не про чужу кухню. Дії «Керувати клієнтами»
+          в нього немає: це не його справа. */}
+      <StatsSlider copy={STATS_COPY[language]} stats={stats} loading={statsLoading} />
     </div>
   );
 }

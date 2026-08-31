@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import shared from "../header.shared.module.css";
 import styles from "../manager/managerLayout.module.css";
@@ -8,6 +9,8 @@ import { WORKER_COPY } from "../../pages/worker/Worker.copy";
 import CatalogMenu from "../customer/CatalogMenu";
 import SearchBox from "../customer/SearchBox";
 import NotificationsMenu from "../../shared/NotificationsMenu";
+import { useLongPress } from "../../../hooks/useLongPress";
+import ProfileSwitcher from "../../shared/ProfileSwitcher";
 
 import BackIcon from "../../../assets/icons/back.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
@@ -42,6 +45,11 @@ export default function WorkerLayout() {
   // немає й місця під неї не тримаємо, інакше «Каталог» виглядав би
   // зсунутим, ніби там ще щось є.
   const isPanelHome = location.pathname === "/worker";
+
+  // Утримання (або права кнопка) на кабінеті відкриває перемикач між
+  // профілями цього пристрою. Звичайний тап працює як раніше.
+  const [switcherAnchor, setSwitcherAnchor] = useState<DOMRect | null>(null);
+  const profileLongPress = useLongPress({ onLongPress: setSwitcherAnchor });
 
   const notifications = {
     title: copy.notifications,
@@ -103,7 +111,7 @@ export default function WorkerLayout() {
               )}
             </NavLink>
 
-            <NavLink to="/profile" className={shared.navItem}>
+            <NavLink to="/profile" className={shared.navItem} {...profileLongPress}>
               {({ isActive }) => (
                 <>
                   {isActive ? (
@@ -161,6 +169,7 @@ export default function WorkerLayout() {
           to="/profile"
           className={({ isActive }) => `${shared.bottomNavItem} ${isActive ? shared.bottomNavActive : ""}`}
           aria-label={copy.account}
+          {...profileLongPress}
         >
           {({ isActive }) => (
             <>
@@ -174,6 +183,8 @@ export default function WorkerLayout() {
           )}
         </NavLink>
       </nav>
+
+      <ProfileSwitcher anchor={switcherAnchor} onClose={() => setSwitcherAnchor(null)} />
     </div>
   );
 }

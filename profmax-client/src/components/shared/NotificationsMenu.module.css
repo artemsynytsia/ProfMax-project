@@ -5,6 +5,8 @@
    кого. */
 .panel {
   --surface: #ffffff;
+  /* Тло бульбашки сповіщення — те саме, що в чужої репліки чату. */
+  --surface-muted: #f4f1eb;
   --text: #2c2a26;
   --muted: #6b6760;
   --border: #ede8e0;
@@ -26,6 +28,7 @@
 
 :global(:root[data-theme='dark']) .panel {
   --surface: #242526;
+  --surface-muted: #2e2f30;
   --text: #e8e6e1;
   --muted: #9a9790;
   --border: #2e2f30;
@@ -114,6 +117,10 @@
   overflow-y: auto;
 }
 
+/* Рядок сповіщення — картка, а не бульбашка чату.
+   Форму репліки тут пробували, і вона хибна: сповіщення це не розмова,
+   відповісти на нього нема кому, а вигляд повідомлення обіцяв саме це.
+   Своя рамка, свій рівний радіус — і ні з чим не плутається. */
 .item {
   display: flex;
   flex-direction: column;
@@ -144,6 +151,7 @@
    шар на всю площу. */
 .sheet {
   --surface: #ffffff;
+  --surface-muted: #f4f1eb;
   --text: #2c2a26;
   --muted: #6b6760;
   --border: #ede8e0;
@@ -163,6 +171,9 @@
 
 :global(:root[data-theme='dark']) .sheet {
   --surface: #18191a;
+  /* На весь екран підкладка темніша за панельну: тло тут #18191a,
+     і #2e2f30 на ньому читається як бульбашка, а не як та сама площина. */
+  --surface-muted: #2e2f30;
   --text: #e8e6e1;
   --muted: #9a9790;
   --border: #2e2f30;
@@ -179,8 +190,22 @@
 }
 
 .sheet .head {
+  position: relative;
   padding: 18px 18px 12px;
-  border-bottom: 1px solid var(--border);
+}
+
+/* Лінія окремим шаром, а не border-bottom: рамка малюється по краю
+   коробки, тобто впритул до країв екрана, і на телефоні виглядала
+   приплюснутою до них. Відступ той самий, що в решти ліній
+   застосунку, — токен --rule-inset. */
+.sheet .head::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: var(--rule-inset);
+  right: var(--rule-inset);
+  height: 1px;
+  background: var(--border);
 }
 
 .sheet .title {
@@ -205,19 +230,29 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--muted);
+  /* Не --muted: це єдиний вихід із шару на весь екран, і приглушений
+     колір робив його непомітним рівно там, де його шукають. */
+  color: var(--text);
   cursor: pointer;
 }
 
+/* Товщина лінії задається тут, а не у файлі: cancel.svg стоїть у
+   десятку місць застосунку, і в попапах картки він якраз дрібний і
+   тонкий. Потовщувати треба саме цей — на екрані завбільшки з телефон
+   хрестик у дві тонкі риски на 19px просто не читається. */
 .closeIcon {
-  width: 19px;
-  height: 19px;
+  width: 24px;
+  height: 24px;
+}
+
+.closeIcon path {
+  stroke-width: 2.6;
 }
 
 /* ── Порожній стан ──

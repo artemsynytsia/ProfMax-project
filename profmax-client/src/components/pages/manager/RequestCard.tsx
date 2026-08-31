@@ -8,6 +8,7 @@ import { useTheme } from "../../../hooks/useTheme";
 import { ErrorBoundary } from "../../shared/ErrorBoundary";
 import { OrderMap } from "../../map-google-api/mapSection";
 import StageTimeline from "../../shared/StageTimeline";
+import { managerStages } from "../../shared/timelines";
 import type { ManagerCopy } from "./Manager.copy";
 import type { ManagerRequest, ManagerWorker } from "../../../hooks/useManagerRequests";
 
@@ -22,6 +23,10 @@ import ChevronIcon from "../../../assets/icons/chevron.svg?react";
 import SizeIcon from "../../../assets/icons/measurment.svg?react";
 import EditIcon from "../../../assets/icons/edit.svg?react";
 import AddIcon from "../../../assets/icons/add.svg?react";
+// approved.svg на currentColor — один значок на обидві кнопки
+// збереження. Зелений варіант звідси прибрано: у ньому ОБИДВА кольори
+// зашиті у файлі, і на темній підкладці попапа кільце майже зникало.
+import ApprovedIcon from "../../../assets/icons/approved.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import ReloadIcon from "../../../assets/icons/reload.svg?react";
 
@@ -63,6 +68,22 @@ const EDGE = 12;
 /** Менше цього попап не вміщає навіть двох рядків списку. */
 const MIN_POPOVER_HEIGHT = 180;
 
+/**
+ * ISO з бази → значення для datetime-local.
+ *
+ * Інпут приймає РІВНО «YYYY-MM-DDTHH:mm» і рівно в місцевому часі —
+ * ані зони, ані секунд він не розуміє, і на будь-що інше просто
+ * лишається порожнім. Тому не slice(0, 16) від ISO: той рядок у UTC,
+ * і час візиту зсунувся б на дві години, а помітили б це вже на місці.
+ */
+function toInputValue(iso: string | null): string {
+  if (!iso) return "";
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
+}
+
 interface Props {
   request: ManagerRequest;
   workers: ManagerWorker[];
@@ -94,7 +115,42 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   const [timeOpen, setTimeOpen] = useState(false);
   const [timePos, setTimePos] = useState<PopoverPos | null>(null);
   const timeRef = useRef<HTMLButtonElement>(null);
-  const [timeValue, setTimeValue] = useState("");
+  // Поле відкривається з уже призначеним часом, а не порожнім.
+  //
+  // Доти воно було порожнім завжди, і «змінити» означало набрати дату
+  // заново — включно з тією її половиною, яку міняти не збиралися.
+  // Гірше: порожнє datetime-local на телефоні виглядає просто сірою
+  // смугою, і зрозуміти, чи час узагалі призначений, з попапа було
+  // неможливо.
+  const [timeValue, setTimeValue] = useState(() => toInputValue(request.scheduled_at));
+
+  // ── Сума прорахунку ──
+  //
+  // Обробник спільний із майстром (routes/quote.js), і менеджер має ту
+  // саму потребу: суму часто називають у розмові, а не на місці. Доти
+  // вписати її з панелі не було чим — лишалося просити майстра.
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quotePos, setQuotePos] = useState<PopoverPos | null>(null);
+  const quoteRef = useRef<HTMLButtonElement>(null);
+  // Поля відкриваються заповненими: суму частіше уточнюють, ніж вводять
+  // уперше, і починати щоразу з порожнього означало б набирати її знову.
+  const [goods, setGoods] = useState(request.quoted_goods?.toString() ?? "");
+  const [service, setService] = useState(request.quoted_service?.toString() ?? "");
+
+  // ── Розміри з місця ──
+  //
+  // Поле ОДНЕ й вільне, а не пара «ширина/висота». Пара вже є вище —
+  // це те, що клієнт увів сам, і за нею заявка поїхала в монтаж. Тут
+  // інше: у ролети є ще вал і короб, у сітки глибина чверті, у дверей
+  // сторона відкривання, і завести під кожну характеристику своє поле
+  // означало б переробляти форму на кожен новий товар у прайсі.
+  //
+  // Обробник спільний із майстром (routes/measuredSizes.js): міряє
+  // зазвичай він, але половину замовлень уточнюють у дзвінку.
+  const [sizesOpen, setSizesOpen] = useState(false);
+  const [sizesPos, setSizesPos] = useState<PopoverPos | null>(null);
+  const sizesRef = useRef<HTMLButtonElement>(null);
+  const [sizes, setSizes] = useState(request.measured_sizes ?? "");
 
   const navigate = useNavigate();
 
@@ -112,6 +168,16 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
 
   const name = request.customer_name ?? copy.requestsNoName;
   const confirmed = request.status !== "new";
+  /**
+   * Замовлення закрите: видане клієнту або скасоване.
+   *
+   * Доти панель цього не показувала ніяк. Видана заявка лишалася
+   * першою в списку з повним набором дій — «Додати товар», «Вказати
+   * суму», вибір майстра, — тобто виглядала як робота, яку ще треба
+   * зробити. Саме звідси й бралося відчуття, що замовлення не
+   * завершуються.
+   */
+  const closed = request.status === "delivered" || request.status === "cancelled";
   const hasPoint = request.lat != null && request.lng != null;
 
   /** Той самий формат, що й на сторінці замовлень клієнта. */
@@ -185,10 +251,16 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
     );
   };
 
-  const place = positionFor(triggerRef, setPickerPos, 360);
+  // 420, а не 360: у рядку майстра чотири речі поспіль — обличчя, ім'я,
+  // стан і кнопка. На 360 вони не вміщалися, і список отримував власну
+  // горизонтальну смугу прокрутки: «Підтвердити» стояла за краєм, а
+  // дістати її можна було лише прогорнувши список убік.
+  const place = positionFor(triggerRef, setPickerPos, 420);
   const placePay = positionFor(payRef, setPayPos, 260);
   const placeTime = positionFor(timeRef, setTimePos, 300);
   const placeItems = positionFor(itemsRef, setItemsPos, 340);
+  const placeQuote = positionFor(quoteRef, setQuotePos, 300);
+  const placeSizes = positionFor(sizesRef, setSizesPos, 340);
 
   useEffect(() => {
     if (!payOpen) return;
@@ -228,6 +300,10 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
 
   useEffect(() => {
     if (!timeOpen) return;
+    // Беремо час із заявки саме на відкритті: між двома відкриттями
+    // його міг переставити інший менеджер, і поле показувало б те, чого
+    // в базі вже немає.
+    setTimeValue(toInputValue(request.scheduled_at));
     placeTime();
     const close = (event: PointerEvent) => {
       // Клік ВСЕРЕДИНІ попапа не закриває його: інакше торкнутися
@@ -245,6 +321,55 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
       document.removeEventListener("pointerdown", close);
     };
   }, [timeOpen]);
+
+  useEffect(() => {
+    if (!quoteOpen) return;
+    placeQuote();
+    // Другий замір після відмальовки: перший робиться до того, як попап
+    // потрапив у дерево, і кнопка ще може стояти не там, де стане.
+    const settle = requestAnimationFrame(placeQuote);
+    const close = (event: PointerEvent) => {
+      // Клік ВСЕРЕДИНІ попапа не закриває його: інакше торкнутися поля
+      // суми було б неможливо — воно зникало б під пальцем.
+      const insideTrigger = quoteRef.current?.contains(event.target as Node);
+      const insidePopover = (event.target as HTMLElement)?.closest?.("[data-quote-popover]");
+      if (!insideTrigger && !insidePopover) setQuoteOpen(false);
+    };
+    window.addEventListener("resize", placeQuote);
+    window.addEventListener("scroll", placeQuote, true);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      window.removeEventListener("resize", placeQuote);
+      window.removeEventListener("scroll", placeQuote, true);
+      document.removeEventListener("pointerdown", close);
+      cancelAnimationFrame(settle);
+    };
+  }, [quoteOpen]);
+
+  useEffect(() => {
+    if (!sizesOpen) return;
+    // Те саме, що з часом: розміри міг уточнити майстер на місці, поки
+    // картка була відкрита.
+    setSizes(request.measured_sizes ?? "");
+    placeSizes();
+    // Другий замір після відмальовки — з тієї ж причини, що в попапі
+    // суми: перший робиться до того, як попап потрапив у дерево.
+    const settle = requestAnimationFrame(placeSizes);
+    const close = (event: PointerEvent) => {
+      const insideTrigger = sizesRef.current?.contains(event.target as Node);
+      const insidePopover = (event.target as HTMLElement)?.closest?.("[data-sizes-popover]");
+      if (!insideTrigger && !insidePopover) setSizesOpen(false);
+    };
+    window.addEventListener("resize", placeSizes);
+    window.addEventListener("scroll", placeSizes, true);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      window.removeEventListener("resize", placeSizes);
+      window.removeEventListener("scroll", placeSizes, true);
+      document.removeEventListener("pointerdown", close);
+      cancelAnimationFrame(settle);
+    };
+  }, [sizesOpen]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -283,6 +408,22 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
       <header className={styles.head}>
         {avatar(request.customer_avatar, name)}
         <h3 className={styles.name}>{name}</h3>
+        {/* Позначка замість зниклих дій: картка без жодної кнопки
+            інакше читалася б як зламана, а не як закрита. */}
+        {closed && (
+          <span className={styles.closedBadge}>
+            {request.status === "cancelled" ? copy.closedCancelled : copy.closedDelivered}
+          </span>
+        )}
+
+        {/* Стан клієнта поруч із його іменем. Саме тут, а не в кінці
+            картки: ім'я читають першим, і «дзвонити не варто» має
+            стояти там само, а не через півекрана. */}
+        {request.customer_anonymized_at ? (
+          <span className={styles.removedBadge}>{copy.customers.removedBadge}</span>
+        ) : request.customer_blocked_at ? (
+          <span className={styles.blockedBadge}>{copy.customers.blockedBadge}</span>
+        ) : null}
 
         {request.customer_phone && (
           <a className={styles.phone} href={`tel:${request.customer_phone.replace(/\s/g, "")}`}>
@@ -332,24 +473,10 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           {/* Етапи над фактами: спершу «де ми зараз», потім подробиці.
               Кожен етап — питання до полів самої заявки, окремого
               журналу подій у системі немає. */}
-          <StageTimeline padding-top={20}
-            label={copy.stagesLabel}
-            stages={[
-              // Заявка існує — інакше картки на екрані не було б.
-              { label: copy.stageCreated, done: true },
-              { label: copy.stageConfirmed, done: request.status !== "new" },
-              { label: copy.stageWorker, done: Boolean(request.worker_name) },
-              { label: copy.stageScheduled, done: Boolean(request.scheduled_at) },
-              { label: copy.stageDone, done: request.measurement_status === "completed" },
-              // Прорахунок — те, що чекає на менеджера після закритого
-              // заміру: поки суми немає, замовлення нікуди не рухається,
-              // а таймлайн доти про це мовчав.
-              { label: copy.stageQuote, done: request.quoted_goods !== null },
-            ]}
-          />
+          <StageTimeline label={copy.stagesLabel} stages={managerStages(request, copy)} />
 
           <p className={styles.line}>
-            <MarkerIcon className={styles.lineIcon} aria-hidden="true" />
+            <MarkerIcon className={`${styles.lineIcon} ${styles.lineIconMarker}`} aria-hidden="true" />
             <span>{request.address}</span>
           </p>
 
@@ -423,6 +550,40 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
             </div>
           )}
 
+          {/* Розміри з місця — та сама сіра підкладка, що в товарів і
+              прорахунку: це три факти про замовлення, і третій не має
+              виглядати як щось іншого роду.
+
+              Поле ОДНЕ й вільне. Пара чисел вище — те, що клієнт увів
+              сам; тут те, що зняв майстер, і в два числа воно не
+              вкладається: у ролети ще вал і короб, у дверей сторона
+              відкривання. Показуємо обом ролям одне й те саме поле —
+              див. routes/measuredSizes.js. */}
+          {confirmed && (
+            <div className={styles.items}>
+              <p className={styles.itemsTitle}>{copy.sizesTitle}</p>
+              {request.measured_sizes ? (
+                <p className={styles.sizesValue}>{request.measured_sizes}</p>
+              ) : (
+                <p className={styles.itemsEmpty}>{copy.sizesEmpty}</p>
+              )}
+
+              {!closed && (
+                <button
+                  ref={sizesRef}
+                  type="button"
+                  className={styles.quoteBtn}
+                  disabled={busy}
+                  aria-expanded={sizesOpen}
+                  onClick={() => setSizesOpen((open) => !open)}
+                >
+                  <SizeIcon className={styles.quoteBtnIcon} aria-hidden="true" />
+                  {request.measured_sizes ? copy.sizesChange : copy.sizesOpen}
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Прорахунок після заміру — окремо від каталожної суми вище.
               Каталожна це орієнтир ДО візиту, а ця — те, що назвала жива
               людина після нього. Розмір майже завжди нестандартний, тож
@@ -456,6 +617,24 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                   </p>
                 </>
               )}
+
+              {/* Кнопка стоїть під самою сумою, а не в загальному ряду
+                  дій: вона про це число, і поруч із ним зрозуміло, що
+                  саме вона змінить. Обробник спільний із майстром —
+                  routes/quote.js, і він уже сповіщає клієнта. */}
+              {!closed && (
+                <button
+                  ref={quoteRef}
+                type="button"
+                className={styles.quoteBtn}
+                disabled={busy}
+                aria-expanded={quoteOpen}
+                onClick={() => setQuoteOpen((open) => !open)}
+              >
+                <EditIcon className={styles.quoteBtnIcon} aria-hidden="true" />
+                {copy.quoteOpen}
+              </button>
+              )}
             </div>
           )}
 
@@ -483,6 +662,11 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                 {copy.actionWrite}
               </button>
             </div>
+          ) : closed ? (
+            // Закрите замовлення не редагують: воно вже поїхало до
+            // клієнта або скасоване. Дії тут обіцяли б те, чого система
+            // більше не робить, — а позначка в шапці вже все сказала.
+            null
           ) : (
             <>
               <p className={styles.confirmed}>{copy.actionConfirmed}</p>
@@ -521,18 +705,24 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                     aria-hidden="true"
                   />
                 </button>
-              </div>
 
-              {/* Виробництво. Клієнт бачив ці етапи в таймлайні від
-                  самого початку, а рухати їх не було чим: ендпоінт
-                  статусу існував, але жоден екран його не викликав.
-                  Через це жодне замовлення не доходило до кінця.
+                {/* Виробництво. Клієнт бачив ці етапи в таймлайні від
+                    самого початку, а рухати їх не було чим: ендпоінт
+                    статусу існував, але жоден екран його не викликав.
+                    Через це жодне замовлення не доходило до кінця.
 
-                  Кнопка рівно ОДНА — наступний крок. Три поруч читалися
-                  б як вибір, хоч порядок тут жорсткий: у виробництво →
-                  готово → видано. */}
-              {nextStep && (
-                <div className={styles.actions}>
+                    Кнопка рівно ОДНА — наступний крок. Три поруч
+                    читалися б як вибір, хоч порядок тут жорсткий:
+                    у виробництво → готово → видано.
+
+                    Стоїть у ТОМУ САМОМУ ряду, що «Додати товар» і
+                    майстер, а не в своєму. Власний ряд не додавав
+                    сенсу, зате на комп'ютері ламав рядок: три пігулки
+                    вміщаються в нього з великим запасом, і кнопка
+                    сама собою висіла другим поверхом. На телефоні
+                    ряд однаково стає стовпчиком — правило вже є в
+                    медіазапиті. */}
+                {nextStep && (
                   <button
                     type="button"
                     className={styles.primary}
@@ -542,8 +732,8 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                     <ReloadIcon className={styles.ghostIcon} aria-hidden="true" />
                     {nextStep.label}
                   </button>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Спосіб оплати теж попапом, як і робітник: дві дії підряд
                   просто в картці читалися як перемикач, хоч це вибір, і
@@ -740,19 +930,27 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
 
             {/* datetime-local, а не два поля: дата й година тут — одна
                 домовленість, і розводити їх означало б дати менеджеру
-                можливість зберегти половину. */}
-            <input
-              className={styles.timeInput}
-              type="datetime-local"
-              value={timeValue}
-              onChange={(event) => setTimeValue(event.target.value)}
-            />
+                можливість зберегти половину.
+
+                Підпис над полем обовʼязковий саме тут. Порожній
+                datetime-local на телефоні — просто сіра смуга: власного
+                тексту браузер у неї не кладе, і поки часу не призначено,
+                попап не пояснював, що це поле взагалі таке. */}
+            <label className={styles.quoteField}>
+              <span className={styles.quoteLabel}>{copy.timeLabel}</span>
+              <input
+                className={styles.timeInput}
+                type="datetime-local"
+                value={timeValue}
+                onChange={(event) => setTimeValue(event.target.value)}
+              />
+            </label>
 
             <p className={styles.pickerHint}>{copy.timeHint}</p>
 
             <button
               type="button"
-              className={styles.pickBtn}
+              className={styles.saveBtn}
               disabled={busy || !timeValue}
               onClick={() => {
                 setTimeOpen(false);
@@ -764,7 +962,123 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                 });
               }}
             >
+              {/* approved.svg на currentColor, а не зашитий зелений.
+                  У approved-green.svg обидва кольори задані у файлі, і
+                  на темній підкладці попапа темно-зелене кільце майже
+                  зникало. Тут галочка бере колір самої кнопки, тож
+                  однаково читається в обох темах — той самий прийом,
+                  що в «Додано!» на картці товару. */}
+              <ApprovedIcon className={styles.saveBtnIcon} aria-hidden="true" />
               {copy.timeSave}
+            </button>
+          </div>,
+          document.body,
+        )}
+
+      {/* Попап суми. Той самий портал і ті самі координати, що в решти
+          попапів картки: чотири різні механіки в одному місці читалися б
+          як чотири різні застосунки. */}
+      {quoteOpen &&
+        quotePos &&
+        createPortal(
+          <div
+            className={styles.picker}
+            data-quote-popover
+            style={quotePos}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <p className={styles.pickerTitle}>{copy.quoteTitle}</p>
+
+            <label className={styles.quoteField}>
+              <span className={styles.quoteLabel}>{copy.quoteGoods}</span>
+              <input
+                className={styles.timeInput}
+                // inputMode, а не type="number": лічильник зі стрілками в
+                // полі суми нікому не потрібен, а цифрову клавіатуру на
+                // телефоні дає й так.
+                inputMode="decimal"
+                value={goods}
+                onChange={(event) => setGoods(event.target.value)}
+              />
+            </label>
+
+            <label className={styles.quoteField}>
+              <span className={styles.quoteLabel}>{copy.quoteService}</span>
+              <input
+                className={styles.timeInput}
+                inputMode="decimal"
+                value={service}
+                onChange={(event) => setService(event.target.value)}
+              />
+            </label>
+
+            <p className={styles.pickerHint}>{copy.quoteHint}</p>
+
+            <button
+              type="button"
+              className={styles.saveBtn}
+              disabled={busy || (!goods.trim() && !service.trim())}
+              onClick={() => {
+                setQuoteOpen(false);
+                // Порожнє поле НЕ надсилаємо: на сервері це означає
+                // «не міняти», а не нуль. Інакше менеджер, уточнивши
+                // лише монтаж, обнуляв би товар.
+                onAction(request.id, "quote", {
+                  goods: goods.trim() || undefined,
+                  service: service.trim() || undefined,
+                });
+              }}
+            >
+              <ApprovedIcon className={styles.saveBtnIcon} aria-hidden="true" />
+              {copy.quoteSave}
+            </button>
+          </div>,
+          document.body,
+        )}
+
+      {/* Попап розмірів. Одне велике поле, а не форма з рядків: набір
+          характеристик у ролети, сітки й дверей різний, і форма під
+          них перетворилася б на анкету, де половина рядків завжди
+          порожня. Пише сюди і майстер, і менеджер — обробник спільний
+          (routes/measuredSizes.js). */}
+      {sizesOpen &&
+        sizesPos &&
+        createPortal(
+          <div
+            className={styles.picker}
+            data-sizes-popover
+            style={sizesPos}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <p className={styles.pickerTitle}>
+              <SizeIcon className={styles.pickerTitleIcon} aria-hidden="true" />
+              {copy.sizesTitle}
+            </p>
+
+            <label className={styles.quoteField}>
+              <span className={styles.quoteLabel}>{copy.sizesLabel}</span>
+              <textarea
+                className={styles.sizesInput}
+                rows={4}
+                value={sizes}
+                placeholder={copy.sizesPlaceholder}
+                onChange={(event) => setSizes(event.target.value)}
+              />
+            </label>
+
+            <p className={styles.pickerHint}>{copy.sizesHint}</p>
+
+            <button
+              type="button"
+              className={styles.saveBtn}
+              disabled={busy}
+              onClick={() => {
+                setSizesOpen(false);
+                onAction(request.id, "sizes", { sizes });
+              }}
+            >
+              <ApprovedIcon className={styles.saveBtnIcon} aria-hidden="true" />
+              {copy.sizesSave}
             </button>
           </div>,
           document.body,

@@ -27,6 +27,10 @@ const EVENT = {
   // відповідає, хто назвав останнім.
   QUOTE_SET: 'quote_set',
 
+  /** Розміри, зняті на місці. Пише майстер, іноді уточнює менеджер —
+   *  поле одне, тож саме журнал і відповідає, хто вписав останнім. */
+  SIZES_SET: 'sizes_set',
+
   // ── Виробництво ──
   PRODUCTION_STARTED: 'production_started',
   PRODUCTION_DONE: 'production_done',
@@ -35,8 +39,15 @@ const EVENT = {
   // Самовивіз — рідкісний, але не виняток: клієнт забирає зі складу, і
   // заявки на монтаж не створюється взагалі.
   PICKUP_CHOSEN: 'pickup_chosen',
+  /** Монтаж заведено автоматично, коли виріб став готовий. */
+  INSTALL_CREATED: 'install_created',
   INSTALL_ON_WAY: 'install_on_way',
   INSTALL_DONE: 'install_done',
+
+  /** Замовлення закрите: клієнт отримав виріб. Останній крок шляху —
+   *  без нього журнал обривався на «виробництво завершено», хоч на
+   *  екрані клієнта вже стояло «Замовлення виконано». */
+  DELIVERED: 'delivered',
 
   CANCELLED: 'cancelled',
 

@@ -8,6 +8,8 @@ const jwt    = require('jsonwebtoken');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const uploadAvatar = require('../middleware/upload');
+const { BLOCKED_MESSAGE } = require('./customerAccess');
+const { phoneTail, TAIL_LENGTH } = require('../phone');
 
 
 const setTokenCookie = (res, payload) => {
@@ -32,7 +34,40 @@ router.post('/register', async (req, res, next) => {
       return res.status(400).json({ error: 'Телефон обов\'язковий' });
     }
 
-    const existingUser = await pool.query('SELECT id FROM customer WHERE phone = $1', [phone]);
+    // Шукаємо за ОСТАННІМИ ДЕВʼЯТЬМА ЦИФРАМИ, а не за рядком цілком.
+    //
+    // Той самий телефон люди пишуть щонайменше чотирма способами:
+    // «+380 50 123 45 67», «0501234567», «380501234567». Як рядки це
+    // різні значення, і точне порівняння створювало на кожен спосіб
+    // окремого клієнта — рівно та вада, яку вже полікували у формі
+    // заявки (routes/orders.js). Тут вона лишалася, і через неї
+    // блокування обходилося тривіально: досить було набрати свій
+    // номер в іншому форматі, щоб отримати новий, незаблокований
+    // запис.
+    //
+    // Девʼять — стільки цифр в українському номері після коду країни.
+    // Коротший номер не звіряємо взагалі: «12345» збіглося б із чиїмось
+    // хвостом і віддало б чужий кабінет.
+    // Правило одне на весь проєкт і живе в phone.js — там же й тести.
+    // Друге написання того самого рано чи пізно розійшлося б із першим.
+    const tail = phoneTail(phone);
+    const existingUser = tail
+      ? await pool.query(
+          `SELECT id, blocked_at FROM customer
+            WHERE right(regexp_replace(phone, '\D', '', 'g'), $2) = $1
+            ORDER BY id
+            LIMIT 1`,
+          [tail, TAIL_LENGTH],
+        )
+      : await pool.query('SELECT id, blocked_at FROM customer WHERE phone = $1', [phone]);
+
+    // Заблокованому не видаємо токен узагалі. Без цього блокування
+    // трималося б лише на перевірках у діях, а сам вхід відбувався —
+    // тобто людина заходила в кабінет, бачила свої замовлення й
+    // натикалася на відмову вже в дії, без пояснення чому.
+    if (existingUser.rows[0]?.blocked_at) {
+      return res.status(403).json({ error: BLOCKED_MESSAGE });
+    }
 
     let user;
 
@@ -129,8 +164,29 @@ router.post('/logout', (req, res) => {
 });
 
 // ─── ХТО Я? ──────────────────────────────────────────────────
-router.get('/me', auth, async (req, res, next) => {
+// ─── ХТО Я ───────────────────────────────────────────────────
+//
+// БЕЗ middleware auth, і це навмисно. «Хто я» — питання, на яке
+// «ніхто» є нормальною відповіддю, а не помилкою: половина застосунку
+// відкрита гостям, і саме цю відповідь вона й чекає. З auth сервер
+// віддавав 401, браузер малював червоний рядок у консолі на кожен
+// такий запит, і виходило, що звичайне відкриття головної виглядає як
+// поламане.
+//
+// Токен розбираємо самі: є — віддаємо профіль, немає чи протух —
+// віддаємо { user: null } зі статусом 200.
+router.get('/me', async (req, res, next) => {
   try {
+    const token = req.cookies?.token;
+    if (!token) return res.json({ user: null });
+
+    try {
+      req.user = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      // Протухлий чи підроблений токен — той самий гість.
+      return res.json({ user: null });
+    }
+
     let user;
 
     if (req.user.role === 'customer') {
@@ -147,7 +203,9 @@ router.get('/me', auth, async (req, res, next) => {
       user = { ...rows[0], role: req.user.role };
     }
 
-    res.json({ user });
+    // Токен є, а рядка в базі вже немає — клієнта видалили, поки в
+    // нього була відкрита вкладка. Це теж гість, а не помилка.
+    res.json({ user: user?.id ? user : null });
   } catch (err) {
     next(err);
   }

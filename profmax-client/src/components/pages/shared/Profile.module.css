@@ -81,17 +81,6 @@
   flex-wrap: wrap;
 }
 
-/* Назва розділу. Була вкладкою-перемикачем, але перемикатися стало
-   нікуди, тож лишився підпис. */
-.sectionLabel {
-  margin: 0;
-  text-align: center;
-  font-family: "DM Sans", sans-serif;
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 
 .preferenceControl {
   gap: 0 !important;
@@ -158,7 +147,6 @@
 
 .themeControl button,
 .tabs button,
-.primaryButton,
 .secondaryButton,
 .accentButton,
 .closeButton {
@@ -263,6 +251,37 @@
   line-height: 1.2;
 }
 
+/* Заголовки вікон — тим самим шрифтом, що й решта заголовків
+   застосунку. Доти вони брали системний: власного правила тут не було,
+   а глобальне h1-h6 в index.css ставить --heading, тобто system-ui.
+   Через це «Вхід в акаунт» виглядав чужим поруч із «Мій профіль» під
+   ним, набраним Playfair. */
+.contentHeading h2,
+.modalCard h2 {
+  font-family: "Playfair Display", serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+}
+
+/* Розмір заголовка вікна — від значка поруч, а не від типового h2.
+
+   Власного font-size тут не було взагалі: браузерне 1.5em давало 24px
+   проти значка заввишки 26. Різниця мала, але вони стоять в одному
+   рядку по центральній осі, і рядок читався як «значок і підпис до
+   нього», а не як один заголовок. 1.65rem = 26.4px — це та сама
+   висота, що й у значка.
+
+   Letter-spacing тут не прикраса. Playfair Display — контрастна
+   антиква з тонкими сполучними штрихами; на 24-26px, коли літери
+   стоять щільно, ці штрихи зливаються з сусідніми, і слово доводиться
+   впізнавати цілим, а не читати. 0.015em розводить літери рівно на
+   стільки, щоб просвіти між ними стали видимими. Більше не варто: на
+   0.03em і далі заголовок починає розпадатися на окремі знаки. */
+.modalCard h2 {
+  font-size: 1.65rem;
+  letter-spacing: 0.015em;
+}
+
 .identityText p {
   color: var(--muted);
   font-size: 0.78rem;
@@ -333,6 +352,33 @@
   font-size: 1.35rem;
 }
 
+/* Значок стоїть В рядку заголовка, тому сам заголовок стає flex —
+   інакше .contentHeading { text-align: center } зсунув би текст, а
+   значок лишився б на своєму рядку зверху. */
+.contentHeading h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Розмір задає висота, а не ширина: у заголовка 1.35rem висота великих
+   літер — близько 20px, і значок має бути з ними врівень, а не вищим за
+   рядок. Колір — акцентний, як у значка сторінки «Замовлення». */
+.contentHeadingIcon {
+  height: 20px;
+  width: auto;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+/* У темній темі --accent приглушений зелений, і поруч зі світлим
+   заголовком він читається як чужа пляма. Те саме рішення, що для
+   значка «Замовлень». */
+.dark .contentHeadingIcon {
+  color: var(--text);
+}
+
 .contentHeading p,
 .modalCard > p,
 .emptyState {
@@ -354,6 +400,177 @@
   border-radius: 16px;
   background: var(--tint);
   text-align: center;
+}
+
+/* ── Розділ усередині картки налаштувань ──
+   Мова з темою, конфіденційність і сповіщення — це три розділи одного
+   й того самого, тож і виглядають однаково: заголовок і вміст під ним.
+   Доти мова з темою жили окремим рядком ПІД карткою — тобто поруч із
+   карткою «Налаштування» лежало ще щось, що ними не називалося. */
+.settingsSection {
+  margin-top: 28px;
+}
+
+.settingsSectionTitle {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Розділи всередині картки центровані так само, як її заголовок: інакше
+   мова з темою стояли б окремою колонкою при центрованій шапці. */
+.settingsSection .preferenceControls {
+  justify-content: flex-start;
+}
+
+.settingsSection .emptyState {
+  margin-top: 0;
+}
+
+/* ── Майстри в налаштуваннях менеджера ── */
+.staffList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.staffRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface-muted);
+}
+
+/* Вимкнений не зникає зі списку — його ще можна ввімкнути назад, і
+   сховати його означало б зробити цю дію недосяжною. Від активного
+   його відрізняє те, що з ним нічого не відбувається. */
+.staffRowOff {
+  opacity: 0.6;
+}
+
+.staffWho {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.staffName {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.staffMeta {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.staffActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Пігулки, як решта другорядних дій застосунку. */
+.staffAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.staffAction:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Цегляний, як руйнівна дія в чаті: цей колір у застосунку скрізь
+   означає «назад не буде». */
+.staffActionDanger {
+  border-color: rgba(138, 32, 32, 0.35);
+  color: #8a2020;
+}
+
+:global(:root[data-theme='dark']) .staffActionDanger {
+  color: #d98a8a;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .staffAction:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .staffActionDanger:hover:not(:disabled) {
+    border-color: #8a2020;
+    color: #8a2020;
+  }
+}
+
+.staffActionIcon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Кнопка додавання — акцентна пігулка з рамкою: дія тут головна в
+   розділі, але не в усій сторінці. */
+.staffAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 20px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .staffAdd:hover {
+    background: var(--accent);
+    color: var(--btn-text);
+  }
+}
+
+/* Пропорції з viewBox worker.svg (24×26) — він ВИЩИЙ за свою ширину,
+   на відміну від peopleaddsomething, під який ця коробка й була
+   зроблена. SVG вписується меншою стороною, тож на 20×17 силует
+   стискався б у смужку. */
+.staffAddIcon {
+  width: 19px;
+  height: 21px;
+  flex-shrink: 0;
+}
+
+/* Підказка про пароль стоїть під полями, а не в плейсхолдері: у
+   плейсхолдері її видно рівно доти, доки поле порожнє. */
+.staffHint {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
 
 .notificationsSection {
@@ -385,6 +602,9 @@
   gap: 10px;
 }
 
+/* Картка, а не бульбашка чату. Форму репліки тут пробували, і вона
+   хибна: сповіщення — не розмова, відповісти на нього нема кому, а
+   вигляд повідомлення обіцяв саме це. */
 .notificationItem {
   display: flex;
   align-items: flex-start;
@@ -445,7 +665,9 @@
   transform: rotate(180deg);
 }
 
-.addressForm,
+/* .addressForm звідси прибрано разом із самою формою: «основна адреса»
+   дублювала ту, що клієнт однаково вводить у заявці разом із картою й
+   підʼїздом, а телефон був полем readonly — рядком, який вдавав поле. */
 .loginForm {
   display: grid;
   gap: 18px;
@@ -479,6 +701,27 @@
   color: var(--muted);
 }
 
+/* ── Автозаповнення з менеджера паролів ──
+   Chrome фарбує підставлені ним поля власним жовтим і НЕ дає змінити
+   це через background: він малює його окремим шаром поверх. Обійти
+   можна тільки тінню — вставка завтовшки в саме поле лягає поверх
+   того шару й показує наш колір. Колір беремо з токена, тож у темній
+   темі поле не стає світлою плямою.
+
+   -webkit-text-fill-color окремо: звичайний color на автозаповненому
+   тексті Chrome теж ігнорує. */
+.inputGroup input:-webkit-autofill,
+.inputGroup input:-webkit-autofill:hover,
+.inputGroup input:-webkit-autofill:focus,
+.inputGroup input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--surface) inset, 0 6px 18px rgba(26, 18, 8, 0.07);
+  /* Затримка більша за будь-яку розумну: перехід кольору Chrome
+     запускає САМ, і без цього поле встигає блимнути жовтим. */
+  transition: background-color 100000s ease-in-out 0s;
+}
+
 .inputGroup input[readonly] {
   color: var(--muted);
   cursor: default;
@@ -495,13 +738,6 @@
   gap: 16px;
 }
 
-.successMessage {
-  color: var(--accent);
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.primaryButton,
 .secondaryButton,
 .accentButton {
   min-height: 46px;
@@ -509,17 +745,6 @@
   border-radius: 12px;
   font-weight: 800;
   transition: transform 160ms ease, filter 160ms ease, background-color 160ms ease, border-color 160ms ease;
-}
-
-.primaryButton {
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--btn-text);
-}
-
-.primaryButton:hover {
-  filter: brightness(0.92);
-  transform: translateY(-1px);
 }
 
 .secondaryButton {
@@ -551,27 +776,80 @@
   display: none;
 }
 
+/* Вікно стоїть по центру екрана — і по горизонталі, і по вертикалі.
+   Доти підложка була звичайним блоком, і `margin: auto` на картці
+   центрував її лише вбік: у блоковому потоці автоматичні поля зверху
+   й знизу обчислюються в нуль. Вікно входу через це прилипало до
+   верхнього краю — і на телефоні, і на широкому моніторі, де під ним
+   лишалася половина порожнього екрана.
+
+   Саме flex із `margin: auto` на дитині, а не `align-items: center`:
+   при центруванні через align-items вікно, вище за екран, обрізається
+   ЗВЕРХУ, і до заголовка вже не докрутити. Автоматичні поля такого не
+   роблять — вони просто зникають, коли місця немає. */
 .modalOverlay {
   position: fixed;
   inset: 0;
   z-index: 100;
+  display: flex;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 24px;
   /* Спільний рецепт підложки — див. :root в index.css. */
   background: var(--overlay-bg);
   backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
 }
 
 .modalCard {
   position: relative;
   width: min(100%, 430px);
+  /* Разом із flex на підложці це і є центрування по обох осях. */
   margin: auto;
+  flex-shrink: 0;
   padding: 36px;
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 20px 55px rgba(44, 42, 38, 0.3);
+}
+
+/* Заголовок вікна входу зі значком.
+
+   По лівому краю, а не по центру: під ним іде форма, і всі її підписи
+   починаються зліва — центрований заголовок над лівим стовпцем
+   виглядав як чужий рядок.
+
+   Колір значка — від самого заголовка (currentColor через
+   `color: inherit`), а не --accent. Саме там і був зелений: у темній
+   темі --accent це #5a7a5f, тож значок ставав зеленим, хоча підпис
+   поруч лишався звичайним. Тепер обидва одного кольору в обох темах. */
+.modalTitle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+}
+
+
+.modalTitleIcon {
+  /* Більший за початкові 24×21: поруч із заголовком у 1.35rem той
+     розмір читався як значок-приписка, а не як частина рядка. */
+  width: 30px;
+  height: 26px;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+/* Майже квадратний viewBox (logOut 24×24, worker 24×26) проти
+   видовженого в peopleaddsomething: на спільній коробці 30×26 такий
+   значок літерувався б порожніми полями з боків, тобто виглядав
+   дрібнішим за сусіда без причини. Правило стоїть ПІСЛЯ спільного —
+   інакше програло б йому за порядком. */
+.modalTitleIconSquare {
+  width: 26px;
+  height: 28px;
 }
 
 .staffLoginToggle {
@@ -744,11 +1022,19 @@
   width: 100%;
 }
 
+/* Було: color: #5A7A5F, і кожен селектор продубльований сам собою.
+
+   Число збігалося з --accent темної теми знак у знак, тобто правило для
+   .themeMode не робило нічого, крім того, що прив'язувало колір значка
+   до літерала. Варто було комусь змінити зелений у темній темі — і
+   перемикач теми лишився б зі старим відтінком, причому мовчки.
+
+   .languageIcon правило справді потрібне: власного кольору в нього
+   немає, він успадковує --muted від .preferenceControl, і в темній темі
+   мав ставати акцентним. Тепер це сказано токеном. */
 .dark .languageIcon,
-.dark .languageIcon ,
-.dark .themeMode svg,
-.dark .themeMode svg  {
-  color: #5A7A5F ;
+.dark .themeMode svg {
+  color: var(--accent);
 }
 
 .dark .inputGroup input {
@@ -790,6 +1076,33 @@
 
   .modalCard {
     padding: 32px 22px 24px;
+  }
+
+  /* Кнопка на всю ширину: пігулка за розміром тексту серед
+     повноширинних рядків списку читалася як загублена, ще й палець
+     мусив цілитися в неї окремо. Той самий прийом, що в головних
+     кнопок картки замовлення. */
+  .staffAdd {
+    width: 100%;
+    justify-content: center;
+    min-height: 50px;
+  }
+
+  /* Рядок майстра стає двоповерховим: імʼя згори, дії знизу на всю
+     ширину. У рядок на 375px «Вимкнути» й «Видалити» поруч з іменем не
+     вміщаються, і кнопки лягали різної ширини по два поверхи. */
+  .staffRow {
+    align-items: flex-start;
+  }
+
+  .staffActions {
+    width: 100%;
+  }
+
+  .staffAction {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
   }
 }
 

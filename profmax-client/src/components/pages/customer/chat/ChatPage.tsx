@@ -5,20 +5,31 @@ import DeleteIcon from "../../../../assets/icons/delete.svg?react";
 import CancelIcon from "../../../../assets/icons/cancel.svg?react";
 import BackIcon from "../../../../assets/icons/back.svg?react";
 import styles from "./ChatPage.module.css";
-import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
-import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react";
 import ManagerIcon from "../../../../assets/icons/manager.svg?react";
 import ManagerActiveIcon from '../../../../assets/icons/manager-active.svg?react'
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
 import WorkerActiveIcon from '../../../../assets/icons/worker-active.svg?react'
 import SendIcon from "../../../../assets/icons/send.svg?react";
+// Гола галочка, намальована так само, як літачок: та сама сітка 24×24,
+// той самий штрих у 2 і ті самі круглі кінці. Тут стояв approved.svg, а
+// в ньому галочка не намальована, а ВИРІЗАНА в залитому колі — усередині
+// круглої кнопки виходило коло в колі, тобто значок у значку.
+import CheckIcon from "../../../../assets/icons/check.svg?react";
+// lookfiles.svg переведено на currentColor: у файлі стояв зашитий
+// stroke="black", і в темній темі значок зникав на темному тлі.
+import MediaIcon from "../../../../assets/icons/lookfiles.svg?react";
+import ProfileIcon from "../../../../assets/icons/profile.svg?react";
 import { useUser } from "../../../../hooks/useUser";
-import { useTheme } from "../../../../hooks/useTheme";
 import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
-import { ChatMessagesSkeleton } from "../../../shared/Skeletons";
+import {
+  ChatMessagesSkeleton,
+  MediaGridSkeleton,
+  PeopleListSkeleton,
+} from "../../../shared/Skeletons";
 import { useWorkerRequests } from "../../../../hooks/useWorkerRequests";
+import { useIsMobile } from "../../../../hooks/useIsMobile";
 
 type ThreadType = "order" | "support" | "internal";
 
@@ -31,6 +42,15 @@ interface ChatThread {
   employee_id: number | null;
   customer_name?: string | null;
   customer_phone?: string | null;
+  customer_avatar?: string | null;
+  /** Стан клієнта: розмова з заблокованим лишається в списку — це
+      історія, — але писати в неї вже нема кому, і сказати про це має
+      сам рядок, а не мовчазна помилка при надсиланні. */
+  customer_blocked_at?: string | null;
+  customer_anonymized_at?: string | null;
+  /** Ім'я майстра — для внутрішніх розмов, де клієнта немає. */
+  worker_name?: string | null;
+  worker_avatar?: string | null;
   last_message?: string | null;
   last_message_at?: string | null;
   /** Хто написав останнім. Якщо клієнт — черга менеджера. */
@@ -43,8 +63,8 @@ type Section = "manager" | "worker";
 
 export default function ChatPage() {
   const { user } = useUser();
-  const theme = useTheme();
   const { onMessage, onMessageUpdated, onMessageDeleted, markThreadRead } = useChatSocket();
+  const isMobile = useIsMobile();
 
   // Менеджер бачить усі розмови — сервер віддає їх без фільтра за роллю
   const [allThreads, setAllThreads] = useState<ChatThread[]>([]);
@@ -56,6 +76,29 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Record<number, ChatMessage[]>>({});
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
+
+  // ── Перегляд надісланих файлів ──
+  //
+  // Доти вкладення жили ТІЛЬКИ там, де їх надіслали: щоб знайти фото
+  // отвору, зроблене два тижні тому, треба було прогорнути всю
+  // розмову. Тому окремий перелік — те саме, що «Медіа» в будь-якому
+  // месенджері.
+  //
+  // Список беремо з уже завантажених повідомлень, а не окремим
+  // запитом: сторінка й так тримає в собі всю розмову (loadMessages
+  // добирає нове за курсором і накопичує), тож другий похід у мережу
+  // дав би рівно ті самі рядки.
+  const [mediaOpen, setMediaOpen] = useState(false);
+
+  // Що саме зараз відкрито на весь екран. Доти клік по фото вів на
+  // ПОСИЛАННЯ в нову вкладку — тобто людина йшла з застосунку в голий
+  // браузер і поверталася кнопкою «назад».
+  const [preview, setPreview] = useState<{ url: string; type: "image" | "video" } | null>(null);
+
+  // Мініатюра ще не надісланого вкладення. Локальний blob-URL, а не
+  // читання файлу в base64: браузер віддає його миттєво й не тримає
+  // копію знімка в пам'яті сторінки.
+  const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isLoadingThreads, setIsLoadingThreads] = useState(true);
 
@@ -142,6 +185,24 @@ export default function ChatPage() {
   const isManager = user?.role === "MANAGER";
   const isWorker = user?.role === "WORKER";
 
+  /**
+   * Як підписати розмову.
+   *
+   * Порядок не випадковий: у клієнтської є ім'я клієнта, у внутрішньої —
+   * ім'я майстра, і лише коли немає ні того, ні того, лишається номер
+   * рядка. Доти внутрішні треди підписувалися саме номером, і менеджер
+   * бачив «Розмова #12» замість людини, з якою говорить.
+   */
+  const threadTitle = (thread: ChatThread) =>
+    thread.customer_name?.trim() ||
+    thread.worker_name?.trim() ||
+    thread.customer_phone ||
+    `Розмова #${thread.id}`;
+
+  /** Обличчя розмови; null — намалюємо заглушку. */
+  const threadAvatar = (thread: ChatThread) =>
+    thread.customer_avatar || thread.worker_avatar || null;
+
   // У менеджера вкладки означають інше: не «з ким я говорю», а «чиї
   // розмови показати». Сам співрозмовник обирається зі списку нижче.
   const managerThreads = allThreads.filter((t) =>
@@ -150,7 +211,11 @@ export default function ChatPage() {
 
   // Виїзди майстра — джерело списку співрозмовників. Хук уже є й уже
   // вміє перечитуватися по сокету, коли менеджер призначив новий виїзд.
-  const { requests: workerOrders } = useWorkerRequests();
+  // loading теж, і це не зайве поле: список клієнтів майстра будується
+  // з його ВИЇЗДІВ, а не з тредів, тобто має власне завантаження. Без
+  // нього порожній масив у дорозі показував «розмови зʼявляться, щойно
+  // вам призначать виїзд» — тобто неправду тому, у кого виїзди є.
+  const { requests: workerOrders, loading: isLoadingWorkerOrders } = useWorkerRequests();
 
   /** Внутрішня розмова з панеллю. У неї немає клієнта — цим і впізнається. */
   const workerManagerThread = allThreads.find((t) => t.thread_type === "internal") ?? null;
@@ -168,6 +233,19 @@ export default function ChatPage() {
       : activeTab === "manager"
         ? supportThread
         : orderThread;
+
+  /**
+   * Чи ця роль заходить у розмову зі СПИСКУ.
+   *
+   * Менеджер обирає клієнта, майстер на своїй вкладці — теж. У клієнта
+   * списку немає взагалі: сервер віддає йому один тред із менеджером і
+   * один із майстром, і перемикається він вкладками.
+   *
+   * Від цього залежить і кнопка «назад», і те, чи ховати острівець
+   * вкладок: обидві відповідають на одне питання — «звідки я сюди
+   * прийшов».
+   */
+  const isFromList = isManager || (isWorker && activeTab === "worker");
 
   // ── Підвантажуємо/опитуємо повідомлення активного треду ──
   const loadMessages = useCallback(async (threadId: number) => {
@@ -255,6 +333,42 @@ export default function ChatPage() {
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [actionsForId]);
+
+  // blob-URL треба відкликати, інакше кожен перегляданий файл лишає по
+  // собі посилання, яке браузер тримає до кінця життя вкладки.
+  useEffect(() => {
+    if (!attachment || !attachment.type.startsWith("image/")) {
+      setAttachmentPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(attachment);
+    setAttachmentPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [attachment]);
+
+  // ── Шари поверх розмови: перелік файлів і фото на весь екран ──
+  //
+  // Esc закриває ВЕРХНІЙ шар, а не обидва: у перегляд заходять із
+  // переліку, і закриття має вертати назад у нього.
+  useEffect(() => {
+    if (!mediaOpen && !preview) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (preview) setPreview(null);
+      else setMediaOpen(false);
+    };
+
+    // Сторінка під шаром не прокручується: інакше на телефоні палець
+    // гортає розмову замість того, що зверху.
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mediaOpen, preview]);
 
   // ── Надсилання повідомлення (створює тред, якщо його ще нема) ──
   const handleSend = async (event: FormEvent) => {
@@ -430,7 +544,9 @@ export default function ChatPage() {
   const composerHint = (() => {
     if (editingId !== null) return "Змініть повідомлення";
     if (isManager) {
-      const who = activeThread?.customer_name?.trim();
+      // Через спільний помічник: у внутрішній розмові співрозмовник —
+      // майстер, і поле вводу має називати саме його.
+      const who = activeThread ? threadTitle(activeThread) : null;
       return who ? `Відповісти: ${who}` : "Відповісти клієнту";
     }
     if (isWorker) {
@@ -444,7 +560,24 @@ export default function ChatPage() {
   const renderConversation = () => {
     // Поки треди ще їдуть з сервера, невідомо чи розмова порожня —
     // показувати "повідомлень немає" в цей момент було б брехнею.
-    if (isLoadingThreads) return <ChatMessagesSkeleton />;
+    //
+    // Заглушка САМЕ ТА, що відповідає майбутньому екрану. Доти тут
+    // завжди стояли бульбашки, і менеджер бачив форму розмови там, де
+    // за секунду зʼявиться перелік клієнтів. Скелетон, що показує не
+    // те, що приїде, гірший за його відсутність: він обіцяє інший
+    // екран.
+    if (isLoadingThreads) {
+      return isFromList && !activeThread ? (
+        // Рядки заглушки в тій самій картці, що й справжні: інакше,
+        // щойно список приїде, сторінка стрибне на різницю у висоті —
+        // тобто заглушка зробить рівно те, від чого мала б рятувати.
+        <div className={styles.threadListSkeleton}>
+          <PeopleListSkeleton count={5} rowClassName={styles.threadItemSkeleton} />
+        </div>
+      ) : (
+        <ChatMessagesSkeleton />
+      );
+    }
 
     // Менеджер спершу обирає, з ким говорити
     if (isManager && !activeThread) {
@@ -466,20 +599,48 @@ export default function ChatPage() {
                 className={styles.threadItem}
                 onClick={() => setSelectedThreadId(t.id)}
               >
-                <span className={styles.threadName}>
-                  {t.customer_name?.trim() || t.customer_phone || `Розмова #${t.id}`}
-                </span>
-                {/* Останнє повідомлення світиться, коли воно ВІД
-                    КЛІЄНТА: тоді черга відповідати за менеджером, і
-                    саме такі розмови треба знаходити в списку
-                    поглядом. Якщо останнім писав сам менеджер —
-                    підсвічувати нічого, він уже відповів. */}
-                <span
-                  className={`${styles.threadLast} ${
-                    t.last_sender_role === 'customer' ? styles.threadLastNew : ''
-                  }`}
-                >
-                  {t.last_message?.trim() || 'Вкладення'}
+                {/* Обличчя розмови. Той самий прийом, що в картці
+                    заявки: своя аватарка, а без неї — загальний значок.
+                    Рядок без обличчя відрізняється від сусіднього лише
+                    написом, і потрібну розмову доводилося читати. */}
+                {threadAvatar(t) ? (
+                  <img
+                    className={styles.threadAvatar}
+                    src={`${API_BASE}${threadAvatar(t)}`}
+                    alt=""
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className={styles.threadAvatar} aria-hidden="true">
+                    <ProfileIcon className={styles.threadAvatarIcon} />
+                  </span>
+                )}
+
+                <span className={styles.threadText}>
+                  <span className={styles.threadName}>
+                    {threadTitle(t)}
+                    {/* Стан клієнта поруч з іменем: розмова лишається в
+                        списку як історія, але писати в неї вже нема
+                        кому — і про це має сказати сам рядок, а не
+                        мовчазна помилка при надсиланні. */}
+                    {t.customer_anonymized_at ? (
+                      <span className={styles.threadBadgeOff}>видалено</span>
+                    ) : t.customer_blocked_at ? (
+                      <span className={styles.threadBadgeBlocked}>заблоковано</span>
+                    ) : null}
+                  </span>
+                  {/* Останнє повідомлення світиться, коли воно ВІД
+                      КЛІЄНТА: тоді черга відповідати за менеджером, і
+                      саме такі розмови треба знаходити в списку
+                      поглядом. Якщо останнім писав сам менеджер —
+                      підсвічувати нічого, він уже відповів. */}
+                  <span
+                    className={`${styles.threadLast} ${
+                      t.last_sender_role === 'customer' ? styles.threadLastNew : ''
+                    }`}
+                  >
+                    {t.last_message?.trim() || 'Вкладення'}
+                  </span>
                 </span>
               </button>
             </li>
@@ -491,6 +652,13 @@ export default function ChatPage() {
     // Майстер спершу обирає клієнта — список будується з його виїздів,
     // а не з наявних тредів: тред клієнт міг ще й не почати.
     if (isWorker && activeTab === "worker" && !activeThread) {
+      if (isLoadingWorkerOrders) {
+        return (
+          <div className={styles.threadListSkeleton}>
+            <PeopleListSkeleton count={4} rowClassName={styles.threadItemSkeleton} />
+          </div>
+        );
+      }
       if (!workerOrders.length) {
         return (
           <p className={styles.emptyMessages}>
@@ -539,6 +707,14 @@ export default function ChatPage() {
       );
     }
 
+    // Розмову відкрили, а повідомлень ще не приносили: у сховищі просто
+    // немає ключа цього треда. Це НЕ порожня розмова — відрізняти їх
+    // обовʼязково, інакше на секунду показується «повідомлень поки
+    // немає» там, де їх сотня.
+    if (activeThread && messages[activeThread.id] === undefined) {
+      return <ChatMessagesSkeleton />;
+    }
+
     const list = activeThread ? messages[activeThread.id] ?? [] : [];
     if (!list.length) {
       return  <p className={styles.emptyMessages}>Повідомлень поки немає — напишіть перше!</p>; 
@@ -560,7 +736,7 @@ if (!list.length) {
 }
     return (
       <div className={styles.messageList}>
-        {list.map((m) => {
+        {list.map((m, index) => {
           // Правити й видаляти можна лише своє — сервер це теж перевіряє,
           // тут просто не показуємо дій, яких усе одно не дозволять.
           // Порівнюємо з тим, хто ЗАРАЗ увійшов, а не з роллю «customer».
@@ -573,13 +749,29 @@ if (!list.length) {
             m.sender_id === Number(user.id) &&
             m.sender_role === user.role.toLowerCase();
 
+          // ── Серія реплік одного автора ──
+          //
+          // Порівнюємо ПАРУ «id + роль», а не самий id: employee й
+          // customer нумеруються незалежно, тож клієнт 7 і майстер 7 —
+          // різні люди, і за самим числом їхні репліки склеїлися б в
+          // одну серію.
+          const sameAuthor = (other?: ChatMessage) =>
+            !!other && other.sender_id === m.sender_id && other.sender_role === m.sender_role;
+
+          const contAbove = sameAuthor(list[index - 1]);
+          const contBelow = sameAuthor(list[index + 1]);
+
           return (
           <div
             key={m.id}
-            className={`${styles.bubbleRow} ${isMine ? styles.bubbleRowMine : ""}`}
+            className={`${styles.bubbleRow} ${isMine ? styles.bubbleRowMine : ""} ${
+              contAbove ? styles.bubbleRowCont : ""
+            }`}
           >
           <div
             className={`${styles.bubble} ${isMine ? styles.bubbleMine : styles.bubbleTheirs} ${
+              contAbove ? styles.bubbleContAbove : ""
+            } ${contBelow ? styles.bubbleContBelow : ""} ${
               editingId === m.id ? styles.bubbleEditing : ""
             }`}
             onPointerDown={isMine ? () => startLongPress(m.id) : undefined}
@@ -589,19 +781,43 @@ if (!list.length) {
             onContextMenu={isMine ? (e) => { e.preventDefault(); setActionsForId(m.id); } : undefined}
           >
             {m.attachment_url && (
-              m.attachment_type === "video" ? (
-                <video className={styles.attachmentVideo} src={`${API_BASE}${m.attachment_url}`} controls preload="metadata" />
-              ) : (
-                // Клік відкриває оригінал: у бульбашці фото стиснуте до
-                // 340px, а замір чи дефект часто треба роздивитись
+              m.attachment_type === "file" ? (
+                // Документ — рядок із назвою, а не картинка: показувати
+                // в ньому нічого, а відкривати треба тим, що вміє його
+                // читати. Тому саме посилання: це справді перехід із
+                // застосунку, на відміну від фото, яке ми показуємо
+                // самі.
                 <a
-                  className={styles.attachmentLink}
+                  className={styles.attachmentFile}
                   href={`${API_BASE}${m.attachment_url}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  download={m.attachment_name ?? undefined}
+                >
+                  <MediaIcon className={styles.attachmentFileIcon} aria-hidden="true" />
+                  <span className={styles.attachmentFileName}>
+                    {m.attachment_name || "Файл"}
+                  </span>
+                </a>
+              ) : m.attachment_type === "video" ? (
+                <video className={styles.attachmentVideo} src={`${API_BASE}${m.attachment_url}`} controls preload="metadata" />
+              ) : (
+                // Клік відкриває оригінал у вікні поверх розмови, а не
+                // посиланням у новій вкладці. Доти фото вело в голий
+                // браузер: людина виходила із застосунку заради одного
+                // погляду й поверталася кнопкою «назад», а на телефоні
+                // це ще й втрачало місце в стрічці.
+                //
+                // Кнопка, а не <a>: це дія всередині сторінки, і
+                // посилання обіцяло б перехід, якого більше немає.
+                <button
+                  type="button"
+                  className={styles.attachmentLink}
+                  onClick={() => setPreview({ url: `${API_BASE}${m.attachment_url}`, type: "image" })}
+                  aria-label="Відкрити фото"
                 >
                   <img className={styles.attachment} src={`${API_BASE}${m.attachment_url}`} alt="Вкладення" loading="lazy" />
-                </a>
+                </button>
               )
             )}
             {m.message && <p>{m.message}</p>}
@@ -642,21 +858,55 @@ if (!list.length) {
     );
   };
 
+  // Вкладення цієї розмови, найновіші згори — так само, як у «Медіа»
+  // будь-якого месенджера: шукають зазвичай щойно надіслане.
+  const threadMedia = (activeThread ? messages[activeThread.id] ?? [] : [])
+    .filter((m) => m.attachment_url)
+    .map((m) => ({
+      id: m.id,
+      url: `${API_BASE}${m.attachment_url}`,
+      type:
+        m.attachment_type === "video"
+          ? ("video" as const)
+          : m.attachment_type === "file"
+            ? ("file" as const)
+            : ("image" as const),
+      name: m.attachment_name ?? null,
+      at: m.created_at,
+    }))
+    .reverse();
+
   return (
     <div className={styles.chatPage}>
       
 
-      {/* Лого стоїть у одному рядку з вкладками, а не окремою шапкою:
-          персонаж звідси прибраний, і кожен вивільнений піксель висоти
-          дістається самій розмові — заради неї сюди й заходять.
-          Розмов завжди рівно дві, тому вони вкладками, а не списком. */}
-      <nav className={styles.tabs} aria-label="Розмови">
-        {theme === "dark" ? (
-          <LogoDarkIcon className={styles.logo} />
-        ) : (
-          <LogoLightIcon className={styles.logo} />
-        )}
+      {/* Вкладки НАКЛАДАЮТЬСЯ на стрічку, а не стоять окремим рядом над
+          нею. Разом із лого цей ряд забирав до чверті висоти екрана — на
+          комп'ютері розмова стискалася в смужку. Саме лого тут і зовсім
+          зайве: людина вже в застосунку, і нагадувати їй про це коштом
+          повідомлень нема сенсу. */}
+      {/* Острівець зникає, коли розмову ОБРАЛИ зі списку.
+          Він лежить поверх стрічки в позиції absolute й накривав собою
+          рядок «назад до списку» разом із кнопкою «Файли». Сенсу в
+          ньому там теж немає: вкладка вже обрана, а вихід із розмови
+          веде назад у список, де острівець знову на місці.
 
+          Умова саме така, як у кнопки «назад», і це принципово. У
+          КЛІЄНТА розмова активна завжди — сервер віддає йому один тред
+          із менеджером і один із майстром, — і вкладки для нього єдиний
+          спосіб перемкнутися між ними. За умовою «є активна розмова»
+          він не побачив би їх ніколи. */}
+      {!(isFromList && activeThread) && (
+      // Коли поруч стоїть кнопка «Файли», острівець з'їжджає вліво.
+      // Обидва лежать ПОВЕРХ стрічки в одному рядку: острівець по
+      // центру, кнопка праворуч, — і на вузькому екрані вони просто
+      // накладалися. Найпомітніше це там, де повідомлень ще немає:
+      // порожня стрічка не дає жодної підказки, що це два різні
+      // елементи.
+      <nav
+        className={`${styles.tabs} ${threadMedia.length > 0 ? styles.tabsAside : ""}`}
+        aria-label="Розмови"
+      >
         <div className={styles.tabsGroup}>
        <button
   type="button"
@@ -689,30 +939,61 @@ if (!list.length) {
 </button>
         </div>
       </nav>
-
-      {/* Менеджер зайшов у конкретну розмову — даємо шлях назад до списку.
-          Без цього єдиним способом повернутись було б перезавантаження. */}
-      {(isManager || (isWorker && activeTab === "worker")) && activeThread && (
-        <button
-          type="button"
-          className={styles.backToList}
-          onClick={() => setSelectedThreadId(null)}
-        >
-          {/* Значок, а не символ «←»: типографська стрілка бере кегль
-              і накреслення від шрифту, тож поруч із текстом сиділа
-              то вище, то нижче за базову лінію. */}
-          <BackIcon className={styles.backIcon} aria-hidden="true" />
-          {activeThread.customer_name?.trim() || activeThread.customer_phone || 'До списку'}
-        </button>
       )}
 
-      <div className={styles.conversation}>{renderConversation()}</div>
+      {/* Рядок над розмовою: шлях назад до списку й перелік файлів.
+          Обидві кнопки стосуються ВІДКРИТОЇ розмови, тож стоять разом,
+          а не по різних кутках екрана. */}
+      {activeThread && (
+        <div className={styles.threadBar}>
+          {/* Зайшли в розмову зі списку — даємо шлях назад. Без цього
+              єдиним способом повернутись було б перезавантаження. */}
+          {isFromList && (
+            <button
+              type="button"
+              className={styles.backToList}
+              onClick={() => setSelectedThreadId(null)}
+            >
+              {/* Значок, а не символ «←»: типографська стрілка бере кегль
+                  і накреслення від шрифту, тож поруч із текстом сиділа
+                  то вище, то нижче за базову лінію. */}
+              <BackIcon className={styles.backIcon} aria-hidden="true" />
+              {activeThread.customer_name?.trim() || activeThread.customer_phone || 'До списку'}
+            </button>
+          )}
+
+          {/* Кнопки немає, поки в розмові немає жодного файлу: порожній
+              перелік — це обіцянка, за якою нічого немає. */}
+          {threadMedia.length > 0 && (
+            <button
+              type="button"
+              className={styles.mediaButton}
+              onClick={() => setMediaOpen(true)}
+            >
+              <MediaIcon className={styles.mediaButtonIcon} aria-hidden="true" />
+              Файли
+              <span className={styles.mediaCount}>{threadMedia.length}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      <div
+        className={`${styles.conversation} ${
+          isFromList && activeThread ? styles.conversationOpen : ""
+        }`}
+      >
+        {renderConversation()}
+      </div>
 
       <div className={styles.composerArea}>
         {editingId !== null && (
           <div className={styles.editingBanner}>
             <span>Редагування повідомлення</span>
             <button type="button" className={styles.editingCancel} onClick={cancelEditing}>
+              {/* Хрестик перед словом: «Скасувати» підкресленим текстом
+                  читалося як посилання кудись, а це відмова від дії. */}
+              <CancelIcon className={styles.editingCancelIcon} aria-hidden="true" />
               Скасувати
             </button>
           </div>
@@ -722,6 +1003,13 @@ if (!list.length) {
             вводу, щоб було видно, що саме поїде разом із підписом. */}
         {attachment && (
           <div className={styles.attachmentChip}>
+            {/* Мініатюра, а не сама лише назва файлу. «IMG_2342.png»
+                не відповідає на єдине питання, яке тут виникає, — чи
+                те саме фото я обрав. Особливо на телефоні, де в
+                галереї поспіль лежать двадцять майже однакових. */}
+            {attachmentPreview && (
+              <img className={styles.attachmentPreview} src={attachmentPreview} alt="" />
+            )}
             <span className={styles.attachmentName}>{attachment.name}</span>
             <button
               type="button"
@@ -760,7 +1048,20 @@ if (!list.length) {
             ref={fileInputRef}
             type="file"
             className={styles.fileInput}
-            accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+            // Перелік збігається з тим, що приймає сервер
+            // (middleware/uploadChat.js). Розходження тут коштувало б
+            // людині вибраного файлу й сухої відмови після відправки.
+            accept={
+              "image/png,image/jpeg,image/webp,image/gif," +
+              "video/mp4,video/webm,video/quicktime," +
+              "application/pdf,text/plain,text/csv," +
+              "application/msword," +
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document," +
+              "application/vnd.ms-excel," +
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet," +
+              "application/zip,application/x-zip-compressed," +
+              "application/x-7z-compressed,application/vnd.rar,application/x-rar-compressed"
+            }
             onChange={(event) => setAttachment(event.target.files?.[0] ?? null)}
             tabIndex={-1}
           />
@@ -772,8 +1073,8 @@ if (!list.length) {
             className={styles.composerPlus}
             onClick={() => fileInputRef.current?.click()}
             disabled={isComposerDisabled || editingId !== null}
-            aria-label="Прикріпити фото або відео"
-            title="Прикріпити фото або відео"
+            aria-label="Прикріпити файл"
+            title="Прикріпити фото, відео або документ"
           >
             +
           </button>
@@ -795,11 +1096,166 @@ if (!list.length) {
             disabled={isComposerDisabled || (!draft.trim() && !attachment) || isSending}
             aria-label="Надіслати"
           >
-            <SendIcon className={styles.sendIcon} />
+            {/* Під час редагування кнопка не «надсилає», а ПІДТВЕРДЖУЄ
+                правку — нового повідомлення від неї не зʼявиться.
+                Літачок обіцяв би саме нове, тож на час редагування він
+                поступається галочці. */}
+            {editingId !== null ? (
+              <CheckIcon className={styles.sendIcon} />
+            ) : (
+              <SendIcon className={styles.sendIcon} />
+            )}
           </button>
         </form>
         )}
       </div>
+
+      {/* ── Перелік файлів розмови ──
+          Сітка мініатюр замість списку рядків: шукають тут очима, а не
+          за назвою — імена файлів у месенджері однаково нічого не
+          кажуть («IMG_20260828_141233.jpg»). */}
+      {mediaOpen && (
+        // На телефоні це окремий екран, а не вікно поверх розмови: з
+        // нього відкривається ще один шар — фото на весь екран, — і
+        // два затемнення одне на одному перетворювали чат під ними на
+        // чорний прямокутник. Той самий прийом, що в пошуку.
+        <div
+          className={isMobile ? styles.mediaScreen : styles.mediaOverlay}
+          role="presentation"
+          onClick={isMobile ? undefined : () => setMediaOpen(false)}
+        >
+          <section
+            className={isMobile ? styles.mediaSheetFull : styles.mediaSheet}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Файли розмови"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className={styles.mediaHead}>
+              {/* Стрілка назад замість хрестика: це вихід з екрана, а
+                  не закриття вікна, і жест той самий, що в каталозі. */}
+              {isMobile && (
+                <button
+                  type="button"
+                  className={styles.mediaBack}
+                  onClick={() => setMediaOpen(false)}
+                  aria-label="Назад"
+                >
+                  <BackIcon className={styles.mediaBackIcon} aria-hidden="true" />
+                </button>
+              )}
+              {/* Той самий значок, що на кнопці, яка сюди привела:
+                  екран має впізнаватися як її продовження. */}
+              <h2 className={styles.mediaTitle}>
+                <MediaIcon className={styles.mediaTitleIcon} aria-hidden="true" />
+                Файли розмови
+              </h2>
+              {!isMobile && (
+                <button
+                  type="button"
+                  className={styles.mediaClose}
+                  onClick={() => setMediaOpen(false)}
+                  aria-label="Закрити"
+                >
+                  <CancelIcon className={styles.mediaCloseIcon} aria-hidden="true" />
+                </button>
+              )}
+            </header>
+
+            {/* Повідомлення цього треда ще їдуть — значить, і файли теж:
+                перелік будується саме з них. Порожня сітка в цей момент
+                читалася б як «файлів немає». */}
+            {activeThread && messages[activeThread.id] === undefined ? (
+              <MediaGridSkeleton />
+            ) : (
+            <ul className={styles.mediaGrid}>
+              {threadMedia.map((item) =>
+                item.type === "file" ? (
+                  // Документ показувати нічим — тільки назвати. І
+                  // відкривати його має та програма, що вміє його
+                  // читати, тож посилання, а не наш перегляд.
+                  <li key={item.id}>
+                    <a
+                      className={`${styles.mediaCell} ${styles.mediaCellFile}`}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={item.name ?? undefined}
+                      title={item.name ?? undefined}
+                    >
+                      <MediaIcon className={styles.mediaCellIcon} aria-hidden="true" />
+                      <span className={styles.mediaCellName}>{item.name || "Файл"}</span>
+                    </a>
+                  </li>
+                ) : (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={styles.mediaCell}
+                      // У цій гілці 'file' уже відсіяно вище, але
+                      // звузити тип за тернарником TS не вміє.
+                      onClick={() =>
+                        setPreview({ url: item.url, type: item.type === "video" ? "video" : "image" })
+                      }
+                    >
+                      {item.type === "video" ? (
+                        // Відео мініатюрою малює сам браузер за першим
+                        // кадром — preload="metadata" саме для цього.
+                        // Керування вимкнене: тут це картинка, а
+                        // дивитися його треба на весь екран.
+                        <video className={styles.mediaThumb} src={item.url} preload="metadata" muted />
+                      ) : (
+                        <img className={styles.mediaThumb} src={item.url} alt="" loading="lazy" />
+                      )}
+                    </button>
+                  </li>
+                ),
+              )}
+            </ul>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* ── Фото на весь екран ──
+          Окремий шар поверх усього, включно з переліком файлів: у нього
+          заходять саме звідти, і закриття має вертати назад у перелік,
+          а не на сторінку. */}
+      {preview && (
+        <div
+          className={styles.previewOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Перегляд вкладення"
+          onClick={() => setPreview(null)}
+        >
+          <button
+            type="button"
+            className={styles.previewClose}
+            onClick={() => setPreview(null)}
+            aria-label="Закрити"
+          >
+            <CancelIcon className={styles.previewCloseIcon} aria-hidden="true" />
+          </button>
+
+          {preview.type === "video" ? (
+            <video
+              className={styles.previewMedia}
+              src={preview.url}
+              controls
+              autoPlay
+              onClick={(event) => event.stopPropagation()}
+            />
+          ) : (
+            <img
+              className={styles.previewMedia}
+              src={preview.url}
+              alt="Вкладення"
+              onClick={(event) => event.stopPropagation()}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

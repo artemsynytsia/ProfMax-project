@@ -4,12 +4,32 @@ import { MEASUREMENT_COPY } from './Measurement.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
 import { useCart } from '../../../../context/CartContext';
+import { useChatSocket } from '../../../../context/ChatSocketContext';
+import { useTheme } from '../../../../hooks/useTheme';
+import { ErrorBoundary } from '../../../shared/ErrorBoundary';
+import { OrderMap } from '../../../map-google-api/mapSection';
+import MarkerIcon from '../../../../assets/icons/mapMarker.svg?react';
+
+/** Ті самі ключі, що в решти карт застосунку. */
+const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+const MAPS_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 import { apiFetch } from '../../../../lib/api';
-import { notifyAuthChanged } from '../../../../hooks/useUser';
+import { notifyAuthChanged, useUser } from '../../../../hooks/useUser';
 import { markOrderPlaced } from '../../../shared/PushPrompt';
 import type { Product } from '../../../../type/product';
 import SearchIcon from '../../../../assets/icons/search.svg?react';
-import ClearIcon from '../../../../assets/icons/clear.svg?react';
+// cancel.svg, а не clear.svg. У clear.svg хрестик намальований від 8 до
+// 16 у полі 24 — тобто займає третину коробки, і на 20px від нього
+// лишається видимих ~7px. Саме тому кнопка закриття читалася як дрібний
+// значок збоку, а не як дія. У cancel.svg хрестик іде від 2.5 до 14.5 у
+// полі 17, тобто на 70% коробки — той самий розмір дає вдвічі більший
+// знак. Ним же закриваються вікна профілю, отже й вигляд спільний.
+import CancelIcon from '../../../../assets/icons/cancel.svg?react';
+// Рулетка — про ЗАМІР, тобто про те, чим є сама заявка; стоїть у
+// заголовку вікна. Олівець лишається за полями, які людина заповнює
+// руками. Різні значки за різні речі: коли обидва однакові, вони
+// перестають щось означати й читаються як прикраса.
+import MeasurementIcon from '../../../../assets/icons/measurment.svg?react';
 import EditIcon from '../../../../assets/icons/edit.svg?react';
 import ApprovedIcon from '../../../../assets/icons/approved.svg?react';
 
@@ -42,11 +62,9 @@ const TOTAL_STEPS = 4;
 /** Мінімум цифр у номері: без коду країни це вже 9. */
 const PHONE_MIN_DIGITS = 9;
 
-/** Межі сторони в міліметрах. Мусять збігатися з routes/openingSize.js:
-    сервер відхилить те, що не вклалося, і людина побачить сухе «не
-    вдалося надіслати» замість пояснення. */
-const SIZE_MIN_MM = 300;
-const SIZE_MAX_MM = 10000;
+/* Меж сторони тут більше немає: форма не збирає розмір числами, а
+   вільний текст перевіряти нема за чим. Самі межі лишаються на сервері
+   (routes/openingSize.js) — туди ще ходять інші джерела заявок. */
 
 interface Props {
   open: boolean;
@@ -59,6 +77,10 @@ interface Chosen {
 }
 
 export default function MeasurementModal({ open, onClose }: Props) {
+  const { reportRequestFlow } = useChatSocket();
+  // Хто це. Потрібен, щоб не питати вдруге те, що вже є в сесії.
+  const { user } = useUser();
+  const theme = useTheme();
   const { language } = useLanguage();
   const copy = MEASUREMENT_COPY[language];
   const { items: cart, clear: clearCart, markOrderPlaced: markOrdersNews } = useCart();
@@ -67,9 +89,13 @@ export default function MeasurementModal({ open, onClose }: Props) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  // Карта на кроці адреси — за запитом, а не завжди: див. коментар
+  // біля кнопки.
+  const [mapOpen, setMapOpen] = useState(false);
   const [chosen, setChosen] = useState<Chosen[]>([]);
-  const [width, setWidth] = useState('');
-  const [height, setHeight] = useState('');
+  // Розміри клієнта — одне вільне поле, як у майстра й менеджера.
+  // Пари «ширина / висота» тут більше немає: у кожного виробу свої
+  // характеристики, і два числа їх не описують.
   const [extra, setExtra] = useState('');
 
   const [query, setQuery] = useState('');
@@ -79,36 +105,67 @@ export default function MeasurementModal({ open, onClose }: Props) {
   // Куди пішла заявка — у заміри чи в монтаж. Потрібно лише для тексту
   // підтвердження: обіцяти замірника тому, хто розміри вже назвав, —
   // означає з першого ж екрана суперечити самому собі.
-  const [asInstallation, setAsInstallation] = useState(false);
+
 
   const cardRef = useRef<HTMLDivElement>(null);
-  const firstFieldRef = useRef<HTMLInputElement>(null);
+  // Перше поле кроку буває і <input>, і <textarea> — на кроці розмірів
+  // тепер стоїть друге. Обидва вміють focus(), а спільного типу, який
+  // приймають обидва ref-и, у React немає, тож об'єднання.
+  const firstFieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
 
   const suggestions = useSearchSuggestions(query);
 
   // Кожне відкриття починається з чистого аркуша: заявка, що памʼятає
   // недописане з минулого разу, найчастіше памʼятає чужі дані —
   // телефоном у салоні користуються різні люди.
+  //
+  // У залежностях ТІЛЬКИ open, і це принципово.
+  //
+  // Тут стояло [open, user] — щоб підхопити сесію, яка приїжджає
+  // окремо від рендера. Через це заявка й «поверталася на початок»
+  // одразу після відправлення: submit викликає notifyAuthChanged()
+  // (гість щойно отримав куку й став клієнтом), useUser перепитує
+  // сервер і віддає НОВИЙ обʼєкт user — ефект спрацьовує вдруге, уже
+  // при відкритому вікні, і зносить setDone(true) разом із заповненою
+  // формою. Заявка при цьому створювалася справді, тому й виглядало
+  // так, ніби нічого не сталося.
+  //
+  // Дані сесії підставляє окремий ефект нижче.
   useEffect(() => {
     if (!open) return;
     setStep(1);
     setName('');
     setPhone('');
     setAddress('');
+    setMapOpen(false);
     // Крок «Що вас цікавить?» відкривається вже заповненим тим, що
     // покупець набрав у каталозі. Доти кошик і заявка не знали один
     // про одного: людина відкладала товари, а у вікні заявки їх не
     // було, і доводилося шукати ті самі позиції вдруге.
     setChosen(cart.map((item) => ({ product: item.product, quantity: item.quantity })));
-    setWidth('');
-    setHeight('');
     setExtra('');
     setQuery('');
     setError(null);
     setSending(false);
     setDone(false);
-    setAsInstallation(false);
   }, [open]);
+
+  // Того, хто вже увійшов, не питаємо про те, що ми й так знаємо: імʼя
+  // й телефон лежать у сесії з моменту входу.
+  //
+  // Заповнюємо лише ПОРОЖНЄ поле — тому функціональна форма setState.
+  // Інакше сесія, що приїхала за секунду після відкриття, затирала б
+  // уже набране; а якщо людина стерла підставлене хрестиком, це її
+  // рішення, і повертати текст назад не можна.
+  //
+  // `done` у переліку — запобіжник проти того самого повторного
+  // спрацювання після відправлення: на екрані підтвердження чіпати
+  // поля вже нема сенсу.
+  useEffect(() => {
+    if (!open || done) return;
+    if (user?.name) setName((current) => current || user.name);
+    if (user?.phone) setPhone((current) => current || user.phone || '');
+  }, [open, done, user]);
 
   // Фокус на перше поле кроку — щоб можна було одразу друкувати.
   useEffect(() => {
@@ -133,24 +190,25 @@ export default function MeasurementModal({ open, onClose }: Props) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
+  // Поки вікно відкрите, менеджер бачить цю людину як «оформлює
+  // заявку» — четверта крапка його статистики. З адреси сторінки цього
+  // не видно: вікно модальне, і маршрут при ньому лишається тим самим.
+  useEffect(() => {
+    if (!open) return;
+    reportRequestFlow(true);
+    return () => reportRequestFlow(false);
+  }, [open, reportRequestFlow]);
+
   if (!open) return null;
 
   const digits = phone.replace(/\D/g, '');
 
-  /** Одна сторона в міліметрах; null — поле порожнє або не число. */
-  const side = (value: string): number | null => {
-    // «1 200» з пробілом люди пишуть постійно — це не помилка введення.
-    const clean = value.replace(/\s/g, '');
-    if (!/^\d+$/.test(clean)) return null;
-    const mm = Number(clean);
-    return mm >= SIZE_MIN_MM && mm <= SIZE_MAX_MM ? mm : null;
-  };
 
-  // Крок вважається заповненим щойно в БУДЬ-ЯКОМУ з полів щось є: саме
-  // це, а не правильність числа, міняє підпис кнопки з «Пропустити» на
-  // «Надіслати заявку». Інакше кнопка мовчки лишалася б «Пропустити»
-  // над заповненими полями, і натиснути її означало б викинути введене.
-  const sizeTouched = width.trim() !== '' || height.trim() !== '';
+  // Крок вважається заповненим, щойно в полі щось є: саме це міняє
+  // підпис кнопки з «Пропустити» на «Надіслати заявку». Інакше кнопка
+  // мовчки лишалася б «Пропустити» над заповненим полем, і натиснути
+  // її означало б викинути введене.
+  const sizeTouched = extra.trim() !== '';
 
   /** Чого бракує на поточному кроці; null — можна йти далі. */
   const problem = (): string | null => {
@@ -160,12 +218,8 @@ export default function MeasurementModal({ open, onClose }: Props) {
       if (digits.length < PHONE_MIN_DIGITS) return copy.phoneInvalid;
     }
     if (step === 2 && !address.trim()) return copy.addressRequired;
-    if (step === 4 && sizeTouched) {
-      // Порожнє поле й помилку в числі розрізняємо навмисно: перше
-      // означає «ви не дописали», друге — «так розміри не пишуть».
-      if (!width.trim() || !height.trim()) return copy.sizeIncomplete;
-      if (side(width) === null || side(height) === null) return copy.sizeRange;
-    }
+    // Крок розмірів перевіряти більше нема чого: там одне вільне поле,
+    // і будь-який текст у ньому правильний.
     return null;
   };
 
@@ -173,11 +227,6 @@ export default function MeasurementModal({ open, onClose }: Props) {
     setSending(true);
     setError(null);
 
-    // Розміри йдуть на сервер, лише коли обидві сторони придатні. До
-    // цього місця їх уже перевірив problem(), тож тут це не друга
-    // перевірка, а перетворення: сервер чекає числа, а не текст поля.
-    const mm = { width: side(width), height: side(height) };
-    const withSize = mm.width !== null && mm.height !== null;
 
     try {
       await apiFetch('/api/orders/measurement', {
@@ -191,9 +240,12 @@ export default function MeasurementModal({ open, onClose }: Props) {
             product_id: item.product.id,
             quantity: item.quantity,
           })),
-          ...(withSize ? { width_mm: mm.width, height_mm: mm.height } : {}),
-          // Опис їде НЕЗАЛЕЖНО від розмірів: людині може бути нічого
-          // не відомо про міліметри, але є що сказати про отвір.
+          // width_mm / height_mm більше не надсилаються: пари полів у
+          // формі немає. Сервер від цього не ламається — normalizeSize
+          // на порожньому тілі повертає null, тобто «розмірів не
+          // називали», і заявка йде в ЗАМІР. Наслідок навмисний:
+          // маршрут «клієнт сам назвав розміри → одразу монтаж» тепер
+          // проходить через менеджера, а не через форму.
           extra_notes: extra.trim() || undefined,
         }),
       });
@@ -218,7 +270,6 @@ export default function MeasurementModal({ open, onClose }: Props) {
       // тоді, коли ставала потрібною.
       markOrdersNews();
 
-      setAsInstallation(withSize);
       setDone(true);
     } catch {
       setError(copy.failed);
@@ -266,13 +317,13 @@ export default function MeasurementModal({ open, onClose }: Props) {
         <header className={styles.head}>
           <div>
             <h2 className={styles.title}>
-              <EditIcon className={styles.titleIcon} aria-hidden="true" />
+              <MeasurementIcon className={styles.titleIcon} aria-hidden="true" />
               {copy.title}
             </h2>
             {!done && <p className={styles.step}>{copy.step(step, TOTAL_STEPS)}</p>}
           </div>
           <button type="button" className={styles.close} aria-label={copy.close} onClick={onClose}>
-            <ClearIcon className={styles.closeIcon} />
+            <CancelIcon className={styles.closeIcon} />
           </button>
         </header>
 
@@ -284,7 +335,10 @@ export default function MeasurementModal({ open, onClose }: Props) {
             <ApprovedIcon className={styles.doneIcon} aria-hidden="true" />
             <h3 className={styles.question}>{copy.doneTitle}</h3>
             <p className={styles.hint}>
-              {asInstallation ? copy.doneTextInstallation : copy.doneText}
+              {/* Гілки «це монтаж» тут більше немає: форма не збирає
+                  розмір числами, тож сервер заводить саме замір, і
+                  вибір між двома текстами був би вибором із одного. */}
+              {copy.doneText}
             </p>
           </div>
         ) : (
@@ -301,29 +355,67 @@ export default function MeasurementModal({ open, onClose }: Props) {
                   <h3 className={styles.question}>{copy.contactTitle}</h3>
                   <p className={styles.hint}>{copy.contactHint}</p>
 
+                  {/* Олівець біля підпису поля — сірий і дрібний
+                      навмисно: він каже «сюди пишете ви», а не бореться
+                      за увагу з самим підписом. Той самий значок і той
+                      самий клас, що в полі розмірів на кроці 4. */}
                   <label className={styles.field}>
-                    <span className={styles.label}>{copy.nameLabel}</span>
-                    <input
-                      ref={firstFieldRef}
-                      className={styles.input}
-                      value={name}
-                      placeholder={copy.namePlaceholder}
-                      autoComplete="given-name"
-                      onChange={(e) => setName(e.target.value)}
-                    />
+                    <span className={styles.label}>
+                      <EditIcon className={styles.labelIcon} aria-hidden="true" />
+                      {copy.nameLabel}
+                    </span>
+                    {/* Хрестик з'являється лише в непорожньому полі:
+                        у порожньому він нічого не робить, а місце й
+                        увагу забирає. Стерти ім'я цілком інакше
+                        доводиться утриманням Backspace. */}
+                    <span className={styles.fieldControl}>
+                      <input
+                        ref={firstFieldRef}
+                        className={`${styles.input} ${name ? styles.inputClearable : ''}`}
+                        value={name}
+                        placeholder={copy.namePlaceholder}
+                        autoComplete="given-name"
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                      {name && (
+                        <button
+                          type="button"
+                          className={styles.clear}
+                          onClick={() => setName('')}
+                          aria-label={copy.clearField}
+                        >
+                          <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+                        </button>
+                      )}
+                    </span>
                   </label>
 
                   <label className={styles.field}>
-                    <span className={styles.label}>{copy.phoneLabel}</span>
-                    <input
-                      className={styles.input}
-                      type="tel"
-                      inputMode="tel"
-                      value={phone}
-                      placeholder={copy.phonePlaceholder}
-                      autoComplete="tel"
-                      onChange={(e) => setPhone(e.target.value)}
-                    />
+                    <span className={styles.label}>
+                      <EditIcon className={styles.labelIcon} aria-hidden="true" />
+                      {copy.phoneLabel}
+                    </span>
+                    <span className={styles.fieldControl}>
+                      <input
+                        className={`${styles.input} ${phone ? styles.inputClearable : ''}`}
+                        type="tel"
+                        inputMode="tel"
+                        value={phone}
+                        placeholder={copy.phonePlaceholder}
+                        autoComplete="tel"
+                        onChange={(e) => setPhone(e.target.value)}
+                      />
+                      {phone && (
+                        <button
+                          type="button"
+                          className={styles.clear}
+                          onClick={() => setPhone('')}
+                          aria-label={copy.clearField}
+                        >
+                          <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+                        </button>
+                      )}
+                    </span>
                   </label>
                 </>
               )}
@@ -334,16 +426,89 @@ export default function MeasurementModal({ open, onClose }: Props) {
                   <p className={styles.hint}>{copy.addressHint}</p>
 
                   <label className={styles.field}>
-                    <span className={styles.label}>{copy.addressLabel}</span>
-                    <input
-                      ref={firstFieldRef}
-                      className={styles.input}
-                      value={address}
-                      placeholder={copy.addressPlaceholder}
-                      autoComplete="street-address"
-                      onChange={(e) => setAddress(e.target.value)}
-                    />
+                    <span className={styles.label}>
+                      <EditIcon className={styles.labelIcon} aria-hidden="true" />
+                      {copy.addressLabel}
+                    </span>
+                    <span className={styles.fieldControl}>
+                      <input
+                        ref={firstFieldRef}
+                        className={`${styles.input} ${address ? styles.inputClearable : ''}`}
+                        value={address}
+                        placeholder={copy.addressPlaceholder}
+                        autoComplete="street-address"
+                        onChange={(e) => setAddress(e.target.value)}
+                      />
+                      {/* Адресу з карти стирають найчастіше: геокодер
+                          віддає повний рядок із індексом і країною, а
+                          лишити треба своє. Тому хрестик тут потрібніший,
+                          ніж деінде. */}
+                      {address && (
+                        <button
+                          type="button"
+                          className={styles.clear}
+                          onClick={() => setAddress('')}
+                          aria-label={copy.clearField}
+                        >
+                          <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+                        </button>
+                      )}
+                    </span>
                   </label>
+
+                  {/* Карта не показана одразу навмисно: більшість набирає
+                      адресу з голови швидше, ніж шукає її пальцем, а
+                      карта заввишки в третину екрана відсуває кнопку
+                      «Далі» за межу. Тому кнопка — і карта лише тим,
+                      кому вона потрібна. */}
+                  <button
+                    type="button"
+                    className={styles.mapToggle}
+                    onClick={() => setMapOpen((open) => !open)}
+                    aria-expanded={mapOpen}
+                  >
+                    {/* Шпилька, перекреслена косою рискою, коли кнопка
+                        ховає карту: підпис і значок мають говорити одне
+                        й те саме. Риска намальована обгорткою (::after),
+                        а не другим файлом — це той самий значок у стані
+                        «вимкнено», а не інший знак. */}
+                    <span
+                      className={`${styles.mapToggleIconWrap} ${
+                        mapOpen ? styles.mapToggleIconWrapOff : ''
+                      }`}
+                    >
+                      <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
+                    </span>
+                    {mapOpen ? copy.addressMapHide : copy.addressMapPick}
+                  </button>
+
+                  {mapOpen && (
+                    <div className={styles.mapBox}>
+                      <ErrorBoundary
+                        fallback={<p className={styles.mapFallback}>{copy.addressMapFailed}</p>}
+                      >
+                        <OrderMap
+                          width="100%"
+                          height="100%"
+                          apiKey={MAPS_KEY}
+                          mapId={MAPS_ID}
+                          // Саме CUSTOMER: у цій ролі карта дозволяє
+                          // ТКНУТИ в точку, і адресу з неї розбирає
+                          // геокодер. Менеджер і майстер адресу не
+                          // міняють — вони на неї їдуть.
+                          role="CUSTOMER"
+                          theme={theme}
+                          onLocationPick={(picked) => {
+                            // Поле лишається головним: карта його
+                            // ЗАПОВНЮЄ, а не заміщає. Дописати
+                            // під'їзд і поверх однаково доведеться
+                            // руками — геокодер їх не знає.
+                            setAddress(picked.address);
+                          }}
+                        />
+                      </ErrorBoundary>
+                    </div>
+                  )}
                 </>
               )}
 
@@ -362,6 +527,19 @@ export default function MeasurementModal({ open, onClose }: Props) {
                       placeholder={copy.productsSearch}
                       onChange={(e) => setQuery(e.target.value)}
                     />
+                    {/* Тут хрестик не лише стирає текст, а й прибирає
+                        перелік знахідок під полем: порожній запит
+                        повертає пошук у стан idle. */}
+                    {query && (
+                      <button
+                        type="button"
+                        className={styles.searchClear}
+                        onClick={() => setQuery('')}
+                        aria-label={copy.clearField}
+                      >
+                        <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
 
                   {!suggestions.idle && (
@@ -398,7 +576,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
                               aria-label={copy.productsRemove}
                               onClick={() => setChosen((prev) => prev.filter((x) => x.product.id !== item.product.id))}
                             >
-                              <ClearIcon className={styles.removeIcon} />
+                              <CancelIcon className={styles.removeIcon} />
                             </button>
                           </li>
                         ))}
@@ -413,55 +591,41 @@ export default function MeasurementModal({ open, onClose }: Props) {
                   <h3 className={styles.question}>{copy.sizesTitle}</h3>
                   <p className={styles.hint}>{copy.sizesHint}</p>
 
-                  <div className={styles.sizes}>
-                    <label className={`${styles.field} ${styles.sizeField}`}>
-                      <span className={styles.label}>
-                        <EditIcon className={styles.labelIcon} aria-hidden="true" />
-                        {copy.widthLabel}
-                      </span>
-                      <input
-                        ref={firstFieldRef}
-                        className={`${styles.input} ${styles.sizeInput}`}
-                        // inputMode, а не type="number": лічильник зі
-                        // стрілками в полі розміру нікому не потрібен, а
-                        // цифрову клавіатуру на телефоні дає й так.
-                        inputMode="numeric"
-                        value={width}
-                        placeholder={copy.widthPlaceholder}
-                        onChange={(e) => setWidth(e.target.value)}
-                      />
-                    </label>
-
-                    <label className={`${styles.field} ${styles.sizeField}`}>
-                      <span className={styles.label}>
-                        <EditIcon className={styles.labelIcon} aria-hidden="true" />
-                        {copy.heightLabel}
-                      </span>
-                      <input
-                        className={`${styles.input} ${styles.sizeInput}`}
-                        inputMode="numeric"
-                        value={height}
-                        placeholder={copy.heightPlaceholder}
-                        onChange={(e) => setHeight(e.target.value)}
-                      />
-                    </label>
-                  </div>
-
-                  {/* Вільний опис під розмірами. Без валідації: тут
-                      людина пише те, що в два числа не вкладається, і
-                      будь-яка перевірка лише заважала б. */}
+                  {/* ОДНЕ поле замість пари «ширина / висота».
+                      Те саме, що бачать майстер і менеджер у своїй
+                      картці: у кожного виробу свої характеристики — у
+                      ролети ще вал і короб, у дверей сторона
+                      відкривання, — і два числа їх не описують.
+                      Валідації немає навмисно: тут людина пише те, що в
+                      числа не вкладається, і будь-яка перевірка лише
+                      заважала б. */}
                   <label className={styles.field}>
                     <span className={styles.label}>
                       <EditIcon className={styles.labelIcon} aria-hidden="true" />
                       {copy.extraLabel}
                     </span>
-                    <textarea
-                      className={`${styles.input} ${styles.textarea}`}
-                      rows={3}
-                      value={extra}
-                      placeholder={copy.extraPlaceholder}
-                      onChange={(e) => setExtra(e.target.value)}
-                    />
+                    <span className={styles.fieldControl}>
+                      <textarea
+                        ref={firstFieldRef}
+                        className={`${styles.input} ${styles.textarea} ${
+                          extra ? styles.inputClearable : ''
+                        }`}
+                        rows={4}
+                        value={extra}
+                        placeholder={copy.extraPlaceholder}
+                        onChange={(e) => setExtra(e.target.value)}
+                      />
+                      {extra && (
+                        <button
+                          type="button"
+                          className={`${styles.clear} ${styles.clearTextarea}`}
+                          onClick={() => setExtra('')}
+                          aria-label={copy.clearField}
+                        >
+                          <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+                        </button>
+                      )}
+                    </span>
                   </label>
                 </>
               )}

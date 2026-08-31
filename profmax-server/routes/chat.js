@@ -22,7 +22,8 @@ const fs     = require('fs');
 const path   = require('path');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
-const { attachmentKind, singleAttachment } = require('../middleware/uploadChat');
+const { requireUnblockedCustomer } = require('./customerAccess');
+const { attachmentKind, attachmentName, singleAttachment } = require('../middleware/uploadChat');
 const attachmentRateLimit = require('../middleware/attachmentRateLimit');
 const { recordUpload } = require('../middleware/attachmentRateLimit');
 const {
@@ -87,11 +88,26 @@ router.get('/threads', auth, async (req, res, next) => {
          -- routes/manager.js, там її описано докладніше.
          NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
          c.phone AS customer_phone,
+         -- Аватарки обох боків. Рядок без обличчя відрізняється від
+         -- сусіднього лише написом, і потрібну розмову доводиться
+         -- ЧИТАТИ, а не впізнавати поглядом.
+         c.avatar_url AS customer_avatar,
+         -- Стан клієнта: розмова із заблокованим лишається в списку —
+         -- це історія, — але писати в неї вже нема кому, і сказати про
+         -- це має сам рядок, а не мовчазна помилка при надсиланні.
+         c.blocked_at    AS customer_blocked_at,
+         c.anonymized_at AS customer_anonymized_at,
+         -- Ім'я МАЙСТРА для внутрішніх розмов. Без нього тред без
+         -- клієнта підписувався «Розмова #12» — менеджер бачив номер
+         -- рядка замість людини, з якою говорить.
+         e.full_name  AS worker_name,
+         e.avatar_url AS worker_avatar,
          lm.message      AS last_message,
          lm.created_at   AS last_message_at,
          lm.sender_role  AS last_sender_role
        FROM chat_threads t
        LEFT JOIN customer c ON c.id = t.customer_id
+       LEFT JOIN employee e ON e.id = t.employee_id
        LEFT JOIN LATERAL (
          SELECT message, created_at, sender_role
          FROM chat_message
@@ -207,7 +223,7 @@ router.get('/threads/:threadId/messages', auth, async (req, res, next) => {
 
     const { rows } = await pool.query(
       `SELECT id, sender_id, sender_role, message, created_at,
-              attachment_url, attachment_type, edited_at
+              attachment_url, attachment_type, attachment_name, edited_at
        FROM chat_message
        WHERE thread_id = $1 AND id > $2
        ORDER BY created_at ASC`,
@@ -263,7 +279,7 @@ router.patch('/threads/:threadId/messages/:messageId', auth, async (req, res, ne
        SET message = $1, edited_at = now()
        WHERE id = $2
        RETURNING id, sender_id, sender_role, message, created_at,
-                 attachment_url, attachment_type, edited_at`,
+                 attachment_url, attachment_type, attachment_name, edited_at`,
       [text, messageId]
     );
 
@@ -317,6 +333,10 @@ async function notifyOfflineParticipants(io, thread, message, sender) {
   const ATTACHMENT_LABEL = { image: '📷 Фото', video: '🎥 Відео' };
   const text = message.message?.trim()
     || ATTACHMENT_LABEL[message.attachment_type]
+    // Документ називаємо на ім'я: «Вкладення» на замкненому екрані не
+    // відрізнити від будь-якого іншого, а «Замір Головна 10.pdf» —
+    // уже відповідь на питання «що прийшло».
+    || (message.attachment_name ? `📎 ${message.attachment_name}` : null)
     || 'Вкладення';
 
   const payload = {
@@ -350,7 +370,9 @@ async function notifyOfflineParticipants(io, thread, message, sender) {
 // просто нічого не робить, тому окремого маршруту під текст не треба.
 // Порядок middleware важливий: auth дає req.user, ліміт спирається на
 // нього і відмовляє ще до запису файлу, і аж потім multer пише на диск.
-router.post('/threads/:threadId/messages', auth, attachmentRateLimit, singleAttachment, async (req, res, next) => {
+// requireUnblockedCustomer ПЕРЕД завантаженням файлу: інакше вкладення
+// заблокованого встигало б лягти на диск, і тільки потім ми відмовляли.
+router.post('/threads/:threadId/messages', auth, requireUnblockedCustomer, attachmentRateLimit, singleAttachment, async (req, res, next) => {
   try {
     const { threadId } = req.params;
     const { message } = req.body;
@@ -368,12 +390,18 @@ router.post('/threads/:threadId/messages', auth, attachmentRateLimit, singleAtta
 
     const attachmentUrl = req.file ? `/uploads/chat/${req.file.filename}` : null;
     const attachmentType = req.file ? attachmentKind(req.file.mimetype) : null;
+    // Назва потрібна документам: фото показує себе саме, а pdf від
+    // сусіднього pdf відрізняє тільки ім'я. Зберігаємо для всіх —
+    // розрізняти тут два випадки дорожче, ніж один зайвий рядок.
+    const attachmentTitle = req.file ? attachmentName(req.file.originalname) : null;
 
     const { rows } = await pool.query(
-      `INSERT INTO chat_message (thread_id, sender_id, sender_role, message, attachment_url, attachment_type)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, sender_id, sender_role, message, created_at, attachment_url, attachment_type`,
-      [threadId, req.user.id, req.user.role, text, attachmentUrl, attachmentType]
+      `INSERT INTO chat_message
+         (thread_id, sender_id, sender_role, message, attachment_url, attachment_type, attachment_name)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id, sender_id, sender_role, message, created_at,
+                 attachment_url, attachment_type, attachment_name`,
+      [threadId, req.user.id, req.user.role, text, attachmentUrl, attachmentType, attachmentTitle]
     );
 
     // Слот ліміту витрачаємо лише коли файл справді записаний і рядок

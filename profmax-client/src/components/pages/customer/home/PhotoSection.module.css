@@ -1,0 +1,232 @@
+/* PhotoSection.module.css — ряд фотографій робіт.
+
+   Розміри й поля успадковані від ряду товарів, який стояв тут раніше
+   (Productstopsection.module.css, прибраний разом із компонентом): вони
+   добре лягають у сітку сторінки, тож переставляти їх наново не було
+   причини. Картка повторює коробку картки товару — те саме тло, радіус
+   і тінь, — щоб секція виглядала частиною того самого сайту. */
+
+/* Заголовок секції — той самий, що в «Як проходить замовлення» і «Де ми
+   знаходимося» (.headerSteps h1 / .headerMapContent h1 у
+   Home.module.css). Числа продубльовані, бо секція живе у власному
+   модулі стилів і дістати чужий клас звідси нема як; якщо мінятимете
+   заголовки секцій головної — міняйте всі три. */
+.heading h1 {
+  font-size: clamp(20px, 2.6vw, 40px);
+  font-family: "Playfair Display", serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.28;
+  margin: 0;
+  letter-spacing: 0;
+}
+
+@media (max-width: 640px) {
+  .heading h1 {
+    font-size: 22px;
+  }
+}
+
+/* Поля згори ряд бере на себе (padding-top: 48px), тож тут лише те, що
+   відділяє заголовок від попередньої секції. */
+.section {
+  padding: 0 0 18px;
+
+  /* Розтягує ТІЛЬКИ праву сторону до краю екрана, лишаючи ліву на
+     своєму місці в сітці сайту. */
+  margin-right: calc(50% - 50vw);
+}
+
+.scrollContainer {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  padding-top: 48px;
+  /* 36, а не 24: тінь картки під курсором — 0 6px 24px, тобто вона
+     виступає на 30px НИЖЧЕ картки. На 24px її зрізав overflow-y:
+     hidden, і в світлій темі це видно як обрубану тінь по нижньому
+     краю ряду. */
+  padding-bottom: 36px;
+  /* Щоб остання картка при повному скролі не прилипала до краю. */
+  padding-right: 32px;
+  /* Те саме зліва, але з поправкою: поле дає тіні першої картки місце
+     всередині прокрутки, а від'ємне margin повертає саму картку на її
+     місце в сітці сторінки. Без цієї пари ліва тінь зрізалася по краю
+     контейнера — там, де вона й починається. */
+  padding-left: 24px;
+  margin-left: -24px;
+
+  /* Смуга прокрутки прихована — ряд гортається пальцем і колесом. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollContainer::-webkit-scrollbar {
+  display: none;
+}
+
+/* Ширину картки задає ряд, а не сама картка. */
+.scrollContainer > * {
+  flex-shrink: 0;
+  width: 612px;
+}
+
+/* Картка — та сама коробка, що в картки товару: тло, радіус, тінь.
+   Полів усередині немає навмисно: єдиний вміст — саме фото, і біла
+   рамка навколо нього лише зменшувала б його без причини.
+
+   Це <button>, тому доводиться гасити рамку й поля, які браузер дає
+   кнопкам за замовчуванням. */
+.card {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-height: 470px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: box-shadow 0.2s ease;
+}
+
+:global(:root[data-theme='dark']) .card {
+  background: #242526;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+  }
+}
+
+/* Висота спільна для всіх карток — і це не косметика.
+
+   Доки її не було, ряд був заввишки з НАЙВИЩИЙ знімок: один кадр 2:3
+   серед двох десятків 3:4 розтягував контейнер, і під усіма іншими
+   картками зяяла порожня смуга. Спільна висота цю смугу прибирає.
+
+   470 замість 388: знімки тут вертикальні (3:4), і на низькій картці
+   від кімнати лишалася горизонтальна смужка. Обрізане не втрачається —
+   знімок цілком видно в перегляді на весь екран, куди веде клік. */
+.photo {
+  display: block;
+  width: 100%;
+  height: 470px;
+  object-fit: cover;
+  /* Поки фото вантажиться, на його місці не біла діра, а тон підкладки
+     застосунку — той самий, що в заглушки фото товару. */
+  background: #ede8e0;
+}
+
+:global(:root[data-theme='dark']) .photo {
+  background: #2e2f30;
+}
+
+/* ── Телефон ──
+   300 × 400 — це рівно 3:4, і число тут не з естетики, а з самих
+   файлів: 26 знімків із 28 у теці мають саме ці пропорції. Тобто
+   спільна висота, яка тримає ряд рівним, для майже всіх кадрів
+   збігається з їхньою власною — вони показані цілком, без обрізання.
+
+   Пробували протилежне: height: auto, висота за кожним знімком. Тоді
+   не обрізався жоден, зате контейнер ставав заввишки з найвищий кадр
+   (єдиний 2:3), і під рештою карток лишалася порожня смуга. */
+@media (max-width: 640px) {
+  .scrollContainer > * {
+    width: 300px;
+  }
+
+  .card {
+    min-height: 400px;
+    border-radius: 16px;
+  }
+
+  .card:hover {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  .card:active {
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+  }
+
+  .photo {
+    height: 400px;
+  }
+}
+
+/* ── Перегляд на весь екран ──
+   Рецепт той самий, що в перегляді вкладень чату (.previewOverlay у
+   ChatPage.module.css): два однакові за призначенням шари застосунку не
+   мають виглядати по-різному. */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Зверху більше: там стоїть хрестик, і саме його місце фото не має
+     займати. */
+  padding: 72px 24px 24px;
+  /* Темніше за звичайну підложку й без розмиття: тут дивляться саме на
+     знімок, і все навколо має піти з очей. */
+  background: rgba(0, 0, 0, 0.86);
+  cursor: zoom-out;
+}
+
+/* Не на всю висоту екрана: хрестик стоїть у верхньому правому куті, і
+   високе вертикальне фото лягало б точно під нього — кнопка ставала б
+   невидимою на самому знімку. */
+.lightboxPhoto {
+  max-width: 100%;
+  max-height: 88%;
+  border-radius: 12px;
+  object-fit: contain;
+  cursor: default;
+}
+
+.lightboxClose {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f0e8;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lightboxClose:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+}
+
+.lightboxCloseIcon {
+  width: 16px;
+  height: 16px;
+}
+
+/* У встановленому застосунку хрестик не має ховатися під «чубчиком». */
+@media (display-mode: standalone) {
+  .lightboxClose {
+    top: calc(18px + env(safe-area-inset-top, 0px));
+  }
+
+  .lightbox {
+    padding-top: calc(72px + env(safe-area-inset-top, 0px));
+  }
+}

@@ -149,8 +149,16 @@ function requestUpdated({ action, workerName, scheduledAt, paymentSystem, goods,
     if (goods !== null && goods !== undefined) parts.push(`вироби ${money(goods)}`);
     if (service !== null && service !== undefined) parts.push(`монтаж ${money(service)}`);
     body = parts.length ? `Прорахунок: ${parts.join(', ')}` : 'Прорахунок готовий';
+  } else if (action === 'sizes') {
+    // Самих чисел у тілі немає навмисно: у кожного виробу свій набір
+    // характеристик, і рядок «1180×1420, вал 45, короб 165» на
+    // замкненому екрані обрізається на півслові. Важливо, що вони
+    // з'явилися, — читають їх у картці.
+    body = 'Розміри зняті на місці';
   } else if (action === 'in_production') {
-    body = 'Замовлення у виробництві';
+    // Строк у самому тексті: «у виробництві» без нього породжує
+    // питання «і скільки чекати?», з яким клієнт іде в чат.
+    body = 'Замовлення у виробництві. Виготовлення триває до двох тижнів';
   } else if (action === 'ready') {
     body = 'Замовлення готове';
   } else if (action === 'delivered') {

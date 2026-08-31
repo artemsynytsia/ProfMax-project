@@ -14,6 +14,24 @@
   background-color: #F9F7F4;
 }
 
+/* Місце під «чубчик» і статусний рядок — ЛИШЕ у встановленому
+   застосунку.
+
+   Твердження «у браузері env() дорівнює нулю» виявилося хибним: із
+   viewport-fit=cover Safari віддає справжній відступ і у ВКЛАДЦІ теж,
+   хоч там смугу стану вже перекриває власна панель браузера. Відступ
+   додавався другим поверхом, і шапка з'їжджала вниз майже на
+   сантиметр — найпомітніше на переході між сторінками.
+
+   display-mode: standalone — це і є «застосунок відкрито з домашнього
+   екрана», тобто рівно той випадок, коли смугу стану треба обходити
+   самим. */
+@media (display-mode: standalone) {
+  .header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
 .headerContainer {
   width: 100%;
   max-width: 1450px;
@@ -175,6 +193,15 @@
   padding: 0;
   cursor: pointer;
   transition: opacity 0.15s ease;
+  /* Утримання на «Профілі» відкриває перемикач профілів (useLongPress).
+     Без цих рядків iOS на тому самому жесті показує власне меню
+     посилання ПОВЕРХ нашого вікна, а Android виділяє підпис синім.
+     Саме CSS, а не preventDefault на pointerdown: той на дотику
+     скасовує сумісні мишачі події разом із click, тобто ламає
+     звичайний тап по цьому ж пункту. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .navItem:hover:not(:disabled) {
@@ -344,6 +371,12 @@
        однакової ширини з її контентом */
     left: 18px;
     right: 18px;
+    /* Рівно 16px від краю, без безпечної зони.
+       Пробували додати env(safe-area-inset-bottom) — навбар піднявся
+       на телефоні майже на сантиметр і став стояти не там, де його
+       звикли шукати пальцем. Смуга жесту «додому» напівпрозора й
+       лежить ПОВЕРХ; острівець під нею видно, і 16px вистачає, щоб у
+       неї не потрапляли самі кнопки. */
     bottom: 16px;
     z-index: 50;
     justify-content: space-between;
@@ -371,6 +404,11 @@
     text-decoration: none;
     cursor: pointer;
     transition: background-color 0.2s ease;
+    /* Жест утримання живе й тут — див. .navItem вище. На телефоні це
+       взагалі його головне місце: шапки з пунктами тут немає. */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .bottomNavItem:disabled {

@@ -1,4 +1,16 @@
+/* position: relative — точка відліку для острівця вкладок, який лежить
+   ПОВЕРХ стрічки. Без нього він рахувався від вікна: значення top
+   підбиралися наосліп і ламалися від будь-якої зміни висоти шапки. */
 .chatPage {
+  position: relative;
+  /* isolation: isolate тут БУЛО й зламало вікна.
+     Воно робить зі сторінки один стековий контекст із z-index: auto —
+     і будь-який позиційований сусід далі по документу (нижній навбар
+     із z-index: 50, підвал) малюється ПОВЕРХ усього, що всередині,
+     включно з вікном файлів на z-index: 400. Звідси й підвал у вікні,
+     і поле вводу поверх нього на телефоні.
+     Ізоляція тут не потрібна взагалі: власні шари сторінки живуть на
+     3-5, тобто нижче за навбар і без неї. */
   --page: #f9f7f4;
   --text: #2c2a26;
   --muted: #6b6760;
@@ -32,7 +44,17 @@
      віднімаємо, бо його вже скасовує від'ємне поле вище.
      min-height лишається запобіжником для низьких вікон: там сторінка
      чесно прокрутиться, а не обріже вміст. */
+  /* dvh, а не vh. 100vh — це висота вікна з РОЗГОРНУТИМИ панелями
+     браузера, і вона не міняється, коли адресний рядок ховається. У
+     звичайній вкладці різниця майже не помітна, а у встановленому
+     застосунку (PWA) вона й давала те саме обрізання: сторінка була
+     вища за екран рівно на висоту панелей, яких там немає, і низ
+     стрічки разом із полем вводу йшов за межу.
+
+     Запасне значення на vh лишається першим рядком: dvh не знають
+     старі збірки WebView, і без нього висота там не задалася б узагалі. */
   height: calc(100vh - 118px);
+  height: calc(100dvh - 118px);
   min-height: 460px;
   background: var(--page);
   color: var(--text);
@@ -98,15 +120,98 @@
 
 /* ── Ряд з лого та вкладками Менеджер / Майстер ── */
 .tabs {
+  --tabs-ring: 6px;
   display: flex;
   align-items: center;
-  /* Лого зліва, вкладки притиснуті вправо — між ними живий проміжок,
-     який і робить це одним рядком, а не двома блоками поспіль */
-  justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 16px;
- 
-  flex-shrink: 0;
+  justify-content: center;
+  gap: 8px;
+
+  /* Поверх стрічки, а не над нею. Разом із лого цей ряд з'їдав до
+     чверті висоти екрана, і на комп'ютері розмова лишалася смужкою.
+     Тепер повідомлення прокручуються ПІД вкладками. */
+  position: absolute;
+  /* Смужка над острівцем — суцільна, кольору сторінки.
+     Острівець опущений від верху, і в цю щілину пролізали рядки
+     повідомлень, поки стрічку гортали: над пігулкою миготіла «чолка»
+     з чужого тексту. Тепер там непрозоре тло сторінки. */
+  /* Нижче лінії під шапкою, а не на ній. Крайнощі перевірені всі: на
+     -12 і -6 пігулка забиралася під шапку й виглядала зрізаною згори,
+     на 0 стояла рівно на лінії й читалася як її потовщення.
+     Підкладка лишається тією ж, ледь помітною (0.38 із розмиттям).
+
+     6px — не окремо підібране число, а рівно padding-top рядка
+     .threadBar. Обидва шари лежать ПОВЕРХ стрічки в одному ряду, і
+     коли острівець з'їжджає вліво, він стає в пару кнопці «Файли»
+     праворуч. На 10 проти 6 верхні краї розходилися на ті самі 4px, і
+     око ловить це як перекіс: між ними порожня стрічка, більше немає з
+     чим звіряти висоту. */
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+
+  /* З'їзд убік — рухом, а не стрибком. Клас .tabsAside вмикається,
+     коли в розмові знаходиться перший файл: без переходу острівець
+     телепортувався з центру до лівого краю в тому ж кадрі, в якому
+     праворуч виникала кнопка «Файли». Це читалося як збій верстки, а
+     не як «посунувся, щоб звільнити місце сусідові».
+
+     Анімуються ОБИДВІ властивості: центрування тримається на парі
+     left: 50% + translateX(-50%), і рухати лише одну означало б
+     проїхати півширини в один бік і повернутися назад. `transform:
+     none` для інтерполяції рахується одиничною матрицею, тож перехід
+     до translateX(-50%) і назад коректний. */
+  transition: left 320ms cubic-bezier(0.22, 0.61, 0.36, 1),
+              transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* Одне значення на всі чотири боки: кільце навколо кнопки має бути
+     однакової товщини з будь-якого краю. Радіус 999px в острівця й у
+     кнопки робить їх концентричними — зовнішній радіус сам дорівнює
+     внутрішньому плюс це поле. */
+  padding: var(--tabs-ring);
+  border-radius: 999px;
+  /* Ледь помітна підкладка з розмиттям: під вкладками має вгадуватися
+     розмова. Було 0.72 — на такій щільності це та сама суцільна смуга,
+     лише в іншому місці, і острівець читався як частина шапки. Тепер
+     він майже прозорий, а текст під ним лишається читабельним завдяки
+     самому розмиттю, а не заливці. */
+  background: rgba(249, 247, 244, 0.38);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+:global(:root[data-theme='dark']) .tabs {
+  background: rgba(24, 25, 26, 0.38);
+}
+
+/* Хто просив систему не рухати зайвого — отримує старе миттєве
+   перемикання. Позиція та сама, зникає лише проїзд. */
+@media (prefers-reduced-motion: reduce) {
+  .tabs {
+    transition: none;
+  }
+}
+
+/* Праворуч уже щось є — острівець іде до лівого краю. Центрування
+   тримається на left: 50% + translateX(-50%), тож скидаємо обидва:
+   half-way зміщення числом ламалося б на кожній іншій ширині. */
+.tabsAside {
+  left: 0;
+  transform: none;
+}
+
+/* Та сама щілина над острівцем, закрита суцільним тлом сторінки:
+   інакше крізь неї видно рядки, що пропливають під ним. */
+.chatPage::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  z-index: 3;
+  background: var(--page);
+  pointer-events: none;
 }
 
 .tabsGroup {
@@ -217,7 +322,28 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 4px 0;
+  /* Тільки вертикальна. Горизонтальна тут завжди означає верстку, що
+     не вмістилася, і на дотик виглядає так, ніби повідомлення
+     «пливуть» убік. */
+  overflow-x: hidden;
+  /* Гумовий відскок стрічки не має тягнути за собою всю сторінку:
+     інакше на телефоні розмова хитається разом із шапкою, і здається,
+     що повідомлення плавають. */
+  overscroll-behavior: contain;
+  /* Відступи під ОБИДВА накладні шари: острівець вкладок і рядок
+     розмови згори, поле вводу знизу. Без них перше й останнє
+     повідомлення ховалися б під ними назавжди — доскролити до них
+     неможливо, бо шари не прокручуються разом зі стрічкою.
+
+     74 = висота острівця плюс ті 6px, на які він опущений від лінії
+     шапки. 84 знизу = поле вводу (52) плюс його власні поля. */
+  padding: 74px 0 84px;
+}
+
+/* Острівця вкладок немає — але рядок «До списку / Файли» є, і він теж
+   лежить поверх стрічки. Тож відступ менший, а не нульовий. */
+.conversationOpen {
+  padding-top: 56px;
 }
 
 /* Притискаємо стрічку до низу через auto-відступ, а не через
@@ -226,6 +352,22 @@
    повідомлень неможливо — вони просто недосяжні. */
 .messageList {
   margin-top: auto;
+}
+
+/* Заглушка списку розмов стоїть ЗГОРИ, а не по центру: саме там за
+   секунду зʼявиться перший рядок. */
+.threadListSkeleton {
+  padding: 8px 0;
+}
+
+/* Та сама картка, що в справжнього рядка розмови: рамка, радіус,
+   поля. Заглушка іншої форми змусила б сторінку стрибнути, щойно
+   список приїде. */
+.threadItemSkeleton {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
 }
 
 /* ── Список розмов (вигляд менеджера) ──
@@ -244,9 +386,12 @@
 
 .threadItem {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
+  /* Рядком, а не колонкою: обличчя ліворуч, назва й останнє
+     повідомлення праворуч. Колонка лишалася з часів, коли обличчя
+     не було зовсім, і аватарка лягала НАД іменем. */
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   padding: 12px 16px;
   border: 1px solid var(--border);
@@ -282,22 +427,496 @@
   white-space: nowrap;
 }
 
+/* Сама кнопка й стала острівцем: підкладка на ній, а не на всьому
+   рядку. Смуга на всю ширину знову різала б чат навпіл, а пігулка
+   під іменем — ні. */
 .backToList {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   border: none;
-  background: transparent;
-  padding: 4px 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(249, 247, 244, 0.38);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   font-family: "DM Sans", sans-serif;
   font-size: 14px;
   font-weight: 500;
-  color: var(--accent);
+  /* Це підпис розмови — ім'я співрозмовника, — а не дія й не
+     посилання. Акцентний колір на темному тлі давав тьмяно-зелений
+     рядок, який читався гірше за все навколо, ще й обіцяв дію. */
+  color: var(--text);
   cursor: pointer;
   flex-shrink: 0;
 }
 
+/* Стрілка лишається акцентною: саме вона тут і є дією. */
+.backIcon {
+  color: var(--accent);
+}
+
+:global(:root[data-theme='dark']) .backIcon {
+  color: var(--muted);
+}
+
+/* Позначки стану клієнта в списку розмов. Ті самі два кольори, що в
+   картці заявки: цегляний — рішення про доступ, сірий — стерті дані. */
+.threadBadgeBlocked,
+.threadBadgeOff {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.threadBadgeBlocked {
+  background: rgba(138, 32, 32, 0.14);
+  color: var(--danger);
+}
+
+.threadBadgeOff {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+/* ── Рядок над розмовою ──
+   Шлях назад ліворуч, файли праворуч. Обидві кнопки про ВІДКРИТУ
+   розмову, тож стоять в одному рядку, а не по різних кутках екрана.
+   Коли кнопки «назад» немає (клієнт бачить одну розмову й нікуди не
+   вертається), файли лишаються праворуч самі — тому justify-content,
+   а не проміжок. */
+/* ── Рядок над розмовою ──
+   Лежить ПОВЕРХ стрічки, як і острівець вкладок, а не займає власний
+   поверх над нею. Доти він був звичайним блоком у колонці й візуально
+   відрізав від чату смугу заввишки з кнопку: розмова починалася не з
+   краю екрана, а під суцільною плашкою.
+
+   Тепер повідомлення прокручуються ПІД ним, а сам він тримається на
+   тій самій ледь помітній підкладці з розмиттям, що й вкладки: під нею
+   має вгадуватися розмова, інакше це та сама суцільна смуга, лише
+   напівпрозора. */
+.threadBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+
+/* Пігулка, як решта другорядних дій застосунку, але на тій самій
+   напівпрозорій підкладці, що й «До списку»: обидві лежать поверх
+   стрічки, і суцільна заливка робила б із них плашку. */
+.mediaButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 7px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: rgba(249, 247, 244, 0.38);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mediaButton:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+/* Пропорції з viewBox самого файлу (22×27), інакше аркуш у значку
+   стискався б у квадрат. Колір бере від кнопки — у файлі stroke
+   переведено на currentColor, тож обидві теми однакові.
+
+   Дрібніший за підпис поруч: це позначка кнопки, а не її головна
+   частина, і врівень із текстом вона перетягувала увагу на себе. */
+:global(:root[data-theme='dark']) .backToList,
+:global(:root[data-theme='dark']) .mediaButton {
+  background: rgba(24, 25, 26, 0.38);
+}
+
+.mediaButtonIcon {
+  width: 12px;
+  height: 15px;
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+/* Лічильник, а не просто число в тексті: скільки саме файлів — це
+   підказка, а не частина назви кнопки. */
+.mediaCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+:global(:root[data-theme='dark']) .mediaCount {
+  background: #2e2f30;
+}
+
+/* ── Перелік файлів: окремий екран на телефоні ──
+   Не вікно поверх розмови, а шар на всю площу: з нього відкривається
+   ще один шар (фото на весь екран), і два затемнення одне на одному
+   перетворювали чат під ними на чорний прямокутник. */
+/* Токени свої: обидва шари йдуть у ПОРТАЛ просто в body, тобто поза
+   .chatPage з її змінними, і успадкувати їх нема від кого. Те саме
+   правило, що в попапів картки заявки. */
+.mediaScreen,
+.mediaOverlay,
+.previewOverlay {
+  --page: #f9f7f4;
+  --surface: #ffffff;
+  --surface-muted: #ede8e0;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+}
+
+:global(:root[data-theme='dark']) .mediaScreen,
+:global(:root[data-theme='dark']) .mediaOverlay,
+:global(:root[data-theme='dark']) .previewOverlay {
+  --page: #18191a;
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+}
+
+.mediaScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  /* Підложки немає: під шаром нічого не видно, затемнювати нічого. */
+  background: var(--page);
+}
+
+/* Безпечна зона лише у встановленому застосунку — див. .sheetFull у
+   CustomersModal.module.css: у вкладці вона додавалася другим поверхом. */
+@media (display-mode: standalone) {
+  .mediaSheetFull {
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  }
+}
+
+.mediaSheetFull {
+  /* ДВА відступи — див. .cardFull у ImportModal: 18px у шапки, як у
+     .headerContainer застосунку, і 12px у вмісту, як у <main>. */
+  --screen-inset: 18px;
+  --content-inset: 12px;
+
+  width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--content-inset) 14px;
+  background: var(--page);
+  color: var(--text);
+}
+
+/* Стрілка назад замість хрестика — як у каталозі: це вихід з екрана, а
+   не закриття вікна. */
+/* Мішень під палець і помітний значок — як у переліку клієнтів: це
+   головна навігація екрана, єдиний спосіб із нього вийти. */
+.mediaBack {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin-left: -8px;
+  margin-right: -2px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* Пропорції РІВНО з viewBox файлу — 11×17. Доти 24×19: SVG вписується
+   меншою стороною, тож малюнок ставав 12×19 і губився в коробці. */
+.mediaBackIcon {
+  width: 15px;
+  height: 23px;
+}
+
+/* Лінія під шапкою екрана — межа між заголовком і сіткою файлів.
+   Окремим шаром, а не border-bottom: рамка тягнулася б упритул до
+   країв екрана. */
+/* Шапка екрана — того самого зросту й з тими самими полями, що шапка
+   застосунку над нею. Відʼємні поля виносять її за поле вмісту, бо
+   відступи в них різні. */
+.mediaSheetFull .mediaHead {
+  position: relative;
+  min-height: 56px;
+  margin-inline: calc(var(--content-inset) * -1);
+  padding: 8px var(--screen-inset) 14px;
+}
+
+.mediaSheetFull .mediaHead::after {
+  content: "";
+  position: absolute;
+  /* По краю ВМІСТУ: під лінією йде сітка файлів, і сходитися краями
+     вона має саме з нею. */
+  left: var(--content-inset);
+  right: var(--content-inset);
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── Перелік файлів розмови (вікно на комп'ютері) ── */
+.mediaOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Спільний рецепт підложки — див. :root в index.css. */
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
+}
+
+.mediaSheet {
+  /* margin: auto разом із flex — центрування по обох осях, яке не
+     ріже високий вміст згори (див. те саме у вікні входу). */
+  margin: auto;
+  width: min(100%, 640px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 55px rgba(26, 18, 8, 0.28);
+}
+
+:global(:root[data-theme='dark']) .mediaSheet {
+  background: #242526;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.5);
+}
+
+.mediaHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* На окремому екрані заголовок іде за стрілкою, а не розтягується на
+   всю ширину: правого краю, до якого його притискати, там немає. */
+.mediaSheetFull .mediaHead {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.mediaTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Пропорції з viewBox файлу (22×27) — тут значок більший за кнопковий,
+   бо стоїть поруч із заголовком, а не з рядком тексту. */
+.mediaTitleIcon {
+  width: 16px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.mediaClose,
+.previewClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Без підкладки в спокої — так само, як у вікні імпорту прайсів:
+   заповнене коло поруч із заголовком читалося як ще одна кнопка-дія,
+   хоч це вихід. Підкладка зʼявляється лише під курсором. */
+.mediaClose {
+  background: transparent;
+  color: var(--muted);
+}
+
+:global(:root[data-theme='dark']) .mediaClose:hover {
+  background: rgba(232, 230, 225, 0.1);
+}
+
+.mediaCloseIcon,
+.previewCloseIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Сітка мініатюр: шукають тут очима, а не за назвою — імена файлів у
+   месенджері однаково нічого не кажуть. auto-fill, щоб на телефоні
+   лягли три в ряд, а на комп'ютері стільки, скільки вміститься. */
+.mediaGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  /* min-height: 0 обовʼязковий: без нього елемент flex-колонки не
+     стискається нижче свого вмісту, і сітка вилазить за вікно. */
+  min-height: 0;
+}
+
+.mediaCell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-muted);
+  cursor: zoom-in;
+}
+
+/* Клітинка документа: показувати нічого, тож значок і назва по центру.
+   Розмір той самий, що в мініатюр, — сітка не має розсипатися через
+   те, що серед фото трапився pdf. */
+.mediaCellFile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mediaCellIcon {
+  width: 18px;
+  height: 22px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+/* Три рядки назви й обрив: у сітці 96px повне ім'я однаково не
+   вміститься, а перших слів досить, щоб упізнати файл. */
+.mediaCellName {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: "DM Sans", sans-serif;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  word-break: break-word;
+}
+
+/* Саме cover: у сітці важлива рівна клітинка, а не пропорції знімка —
+   роздивитися його все одно можна лише на весь екран. */
+.mediaThumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── Вкладення на весь екран ──
+   Окремий шар поверх усього, включно з переліком файлів: у нього
+   заходять саме звідти, і закриття має вертати назад у перелік. */
+.previewOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Зверху більше: там стоїть хрестик, і саме його місце фото не має
+     займати. */
+  padding: 72px 24px 24px;
+  /* Темніше за звичайну підложку й без розмиття: тут дивляться саме
+     на знімок, і все навколо має піти з очей. */
+  background: rgba(0, 0, 0, 0.86);
+}
+
+/* Не на всю висоту екрана: хрестик стоїть у верхньому правому куті
+   шару, і високе вертикальне фото лягало точно під нього — кнопка
+   ставала невидимою на самому знімку. 88% лишають угорі смугу, у якій
+   хрестик читається на будь-якому фото. */
+.previewMedia {
+  max-width: 100%;
+  max-height: 88%;
+  border-radius: 12px;
+  object-fit: contain;
+  cursor: default;
+}
+
+.previewClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  /* Світлий кружечок на темному тлі: на самому знімку хрестик міг би
+     загубитися в будь-якому кольорі. */
+  background: rgba(255, 255, 255, 0.16);
+  color: #f9f7f4;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mediaClose:hover {
+    background: rgba(59, 74, 63, 0.08);
+    color: var(--text);
+  }
+
+  .previewClose:hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+}
 
 .emptyMessages {
   margin: auto;
@@ -306,10 +925,12 @@
   text-align: center;
 }
 
+/* Проміжок задають самі рядки, а не gap: він тут різний. Дві репліки
+   однієї людини поспіль стоять майже впритул, а між різними людьми
+   з'являється повітря — саме воно й читається як «слово перейшло». */
 .messageList {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   /* flex-shrink: 0 — інакше стрічка стискається під контейнер замість
      того, щоб виходити за нього й давати прокрутку */
   flex-shrink: 0;
@@ -322,6 +943,19 @@
   flex-direction: column;
   align-items: flex-start;
   max-width: 72%;
+  /* Між різними авторами — повітря. */
+  margin-top: 12px;
+}
+
+/* Продовження серії того самого автора: майже впритул. Саме цей
+   контраст і робить із набору бульбашок розмову — видно, де людина
+   дописала думку, а де відповіла інша. */
+.bubbleRowCont {
+  margin-top: 3px;
+}
+
+.bubbleRow:first-child {
+  margin-top: 0;
 }
 
 .bubbleRowMine {
@@ -332,7 +966,10 @@
 .bubble {
   max-width: 100%;
   padding: 10px 14px;
-  border-radius: 16px;
+  /* Рівний радіус з усіх боків — базовий стан одинокої репліки.
+     Кути з боку автора «підбираються», коли репліка стоїть у серії:
+     правила нижче. */
+  border-radius: 18px;
   /* Утримання пальцем не має виділяти текст і викликати системне меню
      копіювання — інакше воно перекриє наше */
   user-select: none;
@@ -341,10 +978,16 @@
 }
 
 /* Повідомлення, яке зараз правиться, підсвічене — щоб було видно, до
-   чого саме стосується текст у полі вводу */
+   чого саме стосується текст у полі вводу.
+
+   Поле навколо обовʼязкове: репліки однієї серії стоять за 3px одна від
+   одної, і рамка з відступом лягала просто на сусідні бульбашки —
+   виглядало, ніби підсвічено всі три. Тепер обведена репліка
+   розсовує сусідів рівно настільки, щоб рамка стояла в повітрі. */
 .bubbleEditing {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  margin: 7px 0;
 }
 
 .editedMark {
@@ -358,14 +1001,14 @@
    сторінкою, і важка тінь під ним читалася як другий шар поверх
    розмови. Межу тримає рамка — 1.5px, як у карток кроків на
    головній. */
+/* Без власної підкладки: дві кнопки й так мають свої заливки —
+   зелену в «Редагувати», цеглясту в «Видалити», — і третій прямокутник
+   під ними читався як окреме вікно, що зʼїхало з бульбашки. Лишилися
+   рівно дві кнопки поруч. */
 .messageActions {
   display: flex;
   gap: 6px;
   margin-top: 6px;
-  padding: 6px;
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
   animation: actionsPop 0.16s ease;
 }
 
@@ -417,13 +1060,7 @@
   }
 }
 
-/* У темній темі var(--border) дорівнює #2e2f30 — тобто рівно тлу
-   островка, і рамка зникала повністю. Тут потрібен світлий тон,
-   як у карток кроків. */
-:global(:root[data-theme='dark']) .messageActions {
-  background: #2e2f30;
-  border-color: rgba(232, 230, 225, 0.22);
-}
+
 
 .bubble p {
   margin: 0;
@@ -452,11 +1089,52 @@
 }
 
 /* Показане в бульбашці зображення — зменшена копія; клік відкриває
-   оригінал у повній роздільності */
+   оригінал у вікні поверх розмови.
+
+   Тепер це кнопка, а не посилання, тож потрібне скидання власного
+   вигляду: рамки, підкладки й полів, які браузер дає <button>. */
 .attachmentLink {
   display: block;
   margin-bottom: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
   cursor: zoom-in;
+}
+
+/* Документ у бульбашці: значок і назва. Колір бере від самої
+   бульбашки, тож у своїй репліці він світлий, у чужій — темний, і
+   окремих правил на дві теми не треба. */
+.attachmentFile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  /* Ледь помітна підкладка від кольору самої бульбашки: суцільна
+     заливка тут дала б другу бульбашку всередині першої. */
+  background: rgba(127, 127, 127, 0.18);
+  color: inherit;
+  text-decoration: none;
+}
+
+.attachmentFileIcon {
+  width: 14px;
+  height: 17px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+/* Довгу назву ріжемо з кінця: початок — те, за чим файл упізнають,
+   а розширення однакове в усіх сусідів. */
+.attachmentFileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
 }
 
 .attachmentVideo {
@@ -470,13 +1148,36 @@
 .bubbleMine {
   background: var(--accent);
   color: #f9f7f4;
-  border-bottom-right-radius: 4px;
 }
 
 .bubbleTheirs {
   background: var(--surface-muted);
   color: var(--text);
-  border-bottom-left-radius: 4px;
+}
+
+/* ── Серія реплік одного автора ──
+   Кути з боку автора підтискаються, коли поруч по вертикалі стоїть
+   ще одна його репліка: так кілька бульбашок читаються як одна
+   висловлена думка, а не як три окремі повідомлення від трьох людей.
+   Той самий прийом, що в будь-якому месенджері.
+
+   Підтискається САМЕ той бік, з якого людина «говорить»: у своїх це
+   правий край, у чужих — лівий. Протилежний бік лишається круглим
+   завжди, інакше бульбашка перестає бути бульбашкою. */
+.bubbleContAbove.bubbleMine {
+  border-top-right-radius: 6px;
+}
+
+.bubbleContBelow.bubbleMine {
+  border-bottom-right-radius: 6px;
+}
+
+.bubbleContAbove.bubbleTheirs {
+  border-top-left-radius: 6px;
+}
+
+.bubbleContBelow.bubbleTheirs {
+  border-bottom-left-radius: 6px;
 }
 
 :global(:root[data-theme='dark']) .bubbleTheirs {
@@ -486,15 +1187,78 @@
 /* ── Поле вводу ── */
 /* Обгортка тримає чіп вкладення над самим полем; вона ж тепер несе
    вирівнювання, яке раніше було на .composer */
+/* ── Поле вводу як нижній острівець ──
+   Поводиться, як нижня навігація: лежить ПОВЕРХ стрічки, а не займає
+   під собою поверх. Доти це був останній блок колонки, і разом із
+   рядком угорі вони відрізали від чату дві смуги — розмова жила у
+   вікні між ними замість цілого екрана.
+
+   Стилі самого поля не змінилися: пігулка з підкладкою --surface-muted
+   лишається такою, як була. Прозорість тут — на шарі ПІД нею, щоб
+   повідомлення, які пропливають унизу, вгадувалися, а не зникали під
+   суцільною плашкою. */
 .composerArea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   width: 100%;
-  margin-top: auto;
-  margin-bottom: 24px;
+  padding: 10px 0 12px;
   flex-shrink: 0;
+  /* Підкладки під усім шаром НЕМАЄ, і це навмисно.
+     Спершу тут стояв градієнт із розмиттям — і вийшла рівно та «чолка»,
+     на яку скаржилися: широка смуга іншого відтінку над навбаром, видима
+     через увесь екран. Гірше: маска, якою згладжували її верхній край,
+     діє на ВЕСЬ шар разом із дітьми, тож і саме поле вводу ставало
+     напівпрозорим угорі.
+
+     Поводиться, як нижня навігація: над стрічкою висить сама пігулка, і
+     повідомлення проходять повз неї з боків. Пігулка при цьому суцільна
+     — її стилі не змінилися. */
+  pointer-events: none;
+}
+
+/* Клікабельна тільки сама пігулка: шар над нею наскрізний, інакше він
+   перехоплював би дотики по повідомленнях, які видно поруч. */
+.composerArea > * {
+  pointer-events: auto;
+}
+
+/* ── Коротка розтяжка під полем вводу (тільки телефон) ──
+   Не та широка смуга, що була раніше: вона тяглася через увесь екран і
+   читалася як «чолка». Тут це короткий перехід висотою в саме поле —
+   рівно стільки, щоб рядок повідомлення не вилазив із-під пігулки
+   напівобрізаним.
+
+   Псевдоелемент ПІД пігулкою, а не фон самого шару: фон разом із
+   маскою фарбував би й саму пігулку, і вона знову стала б
+   напівпрозорою — рівно та вада, яку вже виправляли. */
+@media (max-width: 640px) {
+  .composerArea::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* Трохи вище за саму пігулку: 52 поле + 22 полів шару. */
+    height: 78px;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      rgba(249, 247, 244, 0) 0%,
+      var(--page) 55%
+    );
+    pointer-events: none;
+  }
+
+  :global(:root[data-theme='dark']) .composerArea::before {
+    background: linear-gradient(to bottom, rgba(24, 25, 26, 0) 0%, var(--page) 55%);
+  }
 }
 
 .emptyCharacter{
@@ -507,31 +1271,61 @@
 
 /* Смужка режиму редагування — той самий зелений акцент, що й у кнопці
    «Редагувати», щоб зв'язок між ними читався одразу */
+/* Ширина за вмістом, а не на всі 620px.
+
+   Смуга тягнулася на всю ширину поля вводу, а всередині — два коротких
+   написи по протилежних кутах: «Редагування повідомлення» ліворуч і
+   «Скасувати» аж біля правого краю, з порожнечею між ними. Читалося це
+   як окрема панель, хоч насправді це підпис над полем.
+
+   Праве поле менше за ліве навмисно: «Скасувати» — пігулка зі своїм
+   власним padding, і однакові 16px з обох боків давали справа помітно
+   більший просвіт. 6px тут плюс 10px у самій кнопці — це ті самі 16. */
 .editingBanner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
+  gap: 6px;
+  width: fit-content;
   max-width: 620px;
-  padding: 8px 16px;
+  padding: 5px 6px 5px 14px;
   background: var(--tint);
-  border-radius: 12px;
+  border-radius: 999px;
   font-family: "DM Sans", sans-serif;
   font-size: 13px;
   color: var(--accent);
 }
 
+/* Пігулка зі значком, а не підкреслений текст: підкреслення в
+   застосунку означає посилання, а це відмова від дії. */
 .editingCancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
   border: none;
+  border-radius: 999px;
   background: transparent;
   color: var(--accent);
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
-  text-decoration: underline;
   cursor: pointer;
-  padding: 0;
+  padding: 4px 10px;
+  transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .editingCancel:hover {
+    background: rgba(59, 74, 63, 0.1);
+  }
+}
+
+/* 12, а не 10: на 10px хрестик поруч із 13px підписом читався як
+   порошинка, а не як знак. Той самий кегль, що й у літери поруч. */
+.editingCancelIcon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
 }
 
 /* Чіп обраного, але ще не надісланого файлу */
@@ -540,13 +1334,26 @@
   align-items: center;
   gap: 10px;
   max-width: 100%;
-  padding: 6px 8px 6px 16px;
+  /* Ліве поле менше, коли в чіпі стоїть мініатюра: 16px відсували б її
+     від краю сильніше, ніж закруглення самого чіпа. */
+  padding: 6px 8px;
   background: var(--surface-muted);
   border: 1px solid var(--border);
   border-radius: 999px;
   font-family: "DM Sans", sans-serif;
   font-size: 13px;
   color: var(--text);
+}
+
+/* Мініатюра обраного файлу в чіпі над полем вводу. Квадрат із cover:
+   тут важлива впізнаваність, а не пропорції — роздивитися знімок
+   можна буде після надсилання. */
+.attachmentPreview {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
 .attachmentName {
@@ -632,7 +1439,10 @@
   background: transparent;
   outline: none;
   font-family: "DM Sans", sans-serif;
-  font-size: 15px;
+  /* Рівно 16px, і жодного пікселя менше: мобільний Safari сам наближає
+     сторінку, щойно фокус потрапляє в дрібніше поле, — після відповіді
+     в чаті екран лишався збільшеним. */
+  font-size: 16px;
   color: var(--text);
 }
 
@@ -673,10 +1483,25 @@
   cursor: not-allowed;
 }
 
+/* Галочка в approved.svg не намальована, а ВИРІЗАНА в колі: крізь виріз
+   видно нижній шар. На залитій акцентом кнопці кільце стає майже
+   білим, і якби нижній шар лишився світлим за замовчуванням, обидва
+   збіглися б — замість значка вийшла б суцільна кулька. Той самий
+   випадок, що з «Додано!» на картці товару. */
+.sendButton {
+  --approved-check: var(--accent);
+}
+
 .sendIcon {
   width: 22px;
   height: 22px;
 }
+
+/* .sendIconCheck прибрано разом із approved.svg. Галочка була більшою
+   за літачок вимушено: у approved.svg вона не намальована, а вирізана в
+   залитому колі, і на 22px виріз з'їдало згладжування. Тепер це
+   check.svg — гола галочка тієї самої побудови, що й літачок, — і
+   окремий розмір їй не потрібен. */
 
 /* ── Мобільні ── */
 @media (max-width: 640px) {
@@ -685,12 +1510,33 @@
     /* Знизу мінімум: там ще нижня навігація, і зайвий відступ відсував би
        поле вводу від великого пальця */
     padding: 18px 0 4px;
-    /* На мобільному padding-bottom у <main> не скасовуємо: ці 96px
-       тримають контент над фіксованою нижньою навігацією */
-    margin: 0 auto;
-    /* Знизу ще й фіксований нижній навбар, тому вільної висоти менше */
-    height: calc(100vh - 170px);
-    min-height: 380px;
+    /* 96px у <main> тримають контент над фіксованою нижньою
+       навігацією, і 16 з них — запас поверх самого навбара (64
+       заввишки плюс 16 від краю). Цей запас забираємо назад: він
+       ішов у порожнечу під полем вводу, а не в розмову. */
+    margin: 0 auto -16px;
+    /* Знизу ще й фіксований нижній навбар, тому вільної висоти менше.
+
+       Плюс безпечна зона: у встановленому застосунку внизу екрана
+       лишається смуга під жест «додому», і без env(safe-area-inset)
+       поле вводу опинялося ПІД нею. Саме це й обрізало чат на телефоні
+       сильніше, ніж на сайті: у вкладці ту смугу з'їдає панель
+       браузера, а в PWA — ніщо. */
+    /* Число заміряне, а не вгадане (375×812): шапка 56, навбар 64 плюс
+       16 від краю екрана, і 12 повітря між ним і полем вводу. Було 170,
+       і поле вводу висіло на 60px вище за навбар — між ними лишалася
+       смуга порожнечі, яку з'їдала розмова.
+
+       Безпечної зони тут НЕМАЄ навмисно: навбар стоїть на своїх 16px
+       від краю незалежно від неї, тож і місце під ним однакове. Доти
+       вона тут була, і на телефоні з жестовою смугою чат ставав ще
+       нижчим без жодної на те причини. */
+    height: calc(100vh - 146px);
+    height: calc(100dvh - 146px);
+    /* Мінімум прибрано: на невисокому екрані він робив сторінку вищою
+       за вікно, і замість стрічки прокручувалася вся сторінка разом із
+       шапкою — тобто рівно те, чого height мав не допустити. */
+    min-height: 0;
   }
 
   .chatHeader {
@@ -712,13 +1558,14 @@
     font-size: 12px;
   }
 
-  /* Лого й пара вкладок в один рядок не вміщаються на 375px, тому тут
-     вони переносяться: лого зверху, вкладки під ним по центру */
+  /* padding-bottom звідси прибрано: він робив підкладку острівця на
+     12px нижчою знизу, ніж з решти боків, і пігулка виглядала
+     перекошеною. Поле задає --tabs-ring, одне на всі чотири боки. */
+
   .tabs {
     display: flex;
     justify-content: center;
     gap: 10px;
-    padding-bottom: 12px;
   }
 
   .tabsGroup {
@@ -844,4 +1691,38 @@
   width: 15px;
   height: 15px;
   flex-shrink: 0;
+}
+
+
+/* ── Обличчя розмови ──
+   Та сама заглушка, що в картці заявки: коло з загальним значком, коли
+   своєї аватарки немає. Без обличчя рядки списку відрізняються лише
+   написом, і потрібну розмову доводиться читати, а не впізнавати. */
+.threadAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  object-fit: cover;
+  color: var(--muted);
+}
+
+.threadAvatarIcon {
+  width: 20px;
+  height: 20px;
+}
+
+
+/* Текстова колонка рядка розмови — праворуч від обличчя. */
+.threadText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
 }

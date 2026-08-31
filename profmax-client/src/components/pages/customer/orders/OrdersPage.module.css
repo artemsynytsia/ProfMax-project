@@ -47,9 +47,19 @@
 /* Розмір задається тут, а не береться з файлу: у самій svg стоїть
    33×39, і без класу вона малювалася б цим випадковим розміром, який ні
    з чим на сторінці не узгоджений. */
+/* Розмір задає ВИСОТА, а не ширина.
+
+   Стояло width: 26px при height: auto, а пропорції файлу 33×39 — тобто
+   знак виходив заввишки 31px. Заголовок поруч набраний Playfair, і
+   висота його великих літер — близько 0.7 кегля, тобто ~22px. Значок
+   був на третину вищий за текст, з яким стоїть в одному рядку, і
+   читався як головне в ньому.
+
+   24px по висоті — це приблизно висота великої літери поруч. Ширину
+   рахує сам браузер із пропорцій файлу, тож аркуш не сплющується. */
 .pageIcon {
-  width: 26px;
-  height: auto;
+  height: 24px;
+  width: auto;
   flex-shrink: 0;
   color: var(--accent);
 }
@@ -601,6 +611,22 @@
   .fact dd {
     text-align: left;
   }
+
+  /* Виняток із правила вище: рядок стану лишається рядком. Причина
+     стовпчика — довга адреса, яка ламається посеред слова; тут же
+     значення це коротка пігулка на два слова, і в стовпчику вона
+     читалася як ще один підпис, а не як стан. Те саме місце, що в
+     позначки замовлення в шапці картки. */
+  .factStatus {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .factStatus dd {
+    text-align: right;
+  }
 }
 
 /* Вартість монтажу окремим рядком під сумою за товар: разом вони одне
@@ -610,4 +636,74 @@
   margin-top: 4px;
   font-size: 14px;
   color: var(--muted);
+}
+
+/* ── Замовлення закрите ──
+   Плашка стоїть замість таймлайну, а не поруч: шість зелених крапок
+   нічого не додають до слова «виконано», а місце займають. */
+.doneBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(124, 166, 132, 0.14);
+}
+
+.doneIcon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.doneTitle {
+  margin: 0 0 4px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.doneText {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* ── Ціна після заміру ──
+   Порядок рядків: вироби → монтаж → разом. Підсумок найнижче, бо саме
+   він відповідає на питання «скільки платити»: доти першим стояло
+   «Разом», яке насправді дорівнювало лише вартості виробів, а монтаж
+   дописувався під ним і в підсумок не входив. */
+.priceBlock {
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.priceRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 8px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.priceTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  color: var(--text);
 }

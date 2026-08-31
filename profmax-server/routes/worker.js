@@ -18,6 +18,8 @@ const auth   = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const { EVENT, logEvent, listEvents } = require('./orderEvents');
 const { setQuote } = require('./quote');
+const { setSizes } = require('./measuredSizes');
+const { companyStats } = require('./companyStats');
 const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser, sendToManagers } = require('../push');
 const { workerMoved } = require('../pushPayloads');
@@ -40,49 +42,54 @@ const ALLOWED = new Set([
 // спільної.
 router.get('/orders', async (req, res, next) => {
   try {
+    // ДВА РЯДКИ НА ЗАМОВЛЕННЯ, а не один.
+    //
+    // Доти тут стояв COALESCE(mr.*, ir.*) — і це працювало рівно доти,
+    // доки в замовлення існувала ОДНА заявка з двох. Тепер після
+    // виробництва з'являється монтаж поруч із уже виконаним заміром,
+    // і той самий COALESCE віддавав би статус ЗАМІРУ під позначкою
+    // монтажу: майстер бачив би новий виїзд одразу «виконаним» і
+    // ніколи б на нього не поїхав.
+    //
+    // UNION ALL: кожен виїзд — власний рядок із власним часом,
+    // статусом і власним id заявки. Замовлення в них спільне, і саме
+    // його id іде в дії — сервер розрізняє замір і монтаж за kind.
     const { rows } = await pool.query(
-      `SELECT
-         o.id,
-         o.status,
-         o.total_amount,
-         o.quoted_goods,
-         o.quoted_service,
-         o.created_at,
-         o.customer_id,
-         -- CONCAT_WS, а не «||»: у гостя прізвища немає ніколи, і «||»
-         -- зʼїдав би підпис цілком. Та сама пастка вже ловилася в
-         -- замовленнях і в списку розмов.
-         NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
-         c.phone      AS customer_phone,
-         c.avatar_url AS customer_avatar,
-         o.employee_id,
-         e.full_name  AS worker_name,
-         -- Заявка буває або на замір, або на монтаж — COALESCE зводить
-         -- дві групи полів в одну, як це вже робить сторінка клієнта.
-         COALESCE(mr.address, ir.address)           AS address,
-         COALESCE(mr.lat, ir.lat)                   AS lat,
-         COALESCE(mr.lng, ir.lng)                   AS lng,
-         COALESCE(mr.scheduled_at, ir.scheduled_at) AS scheduled_at,
-         COALESCE(mr.status, ir.status)             AS measurement_status,
-         COALESCE(mr.extra_notes, ir.extra_notes)   AS extra_notes,
-         ir.width_mm,
-         ir.height_mm,
-         -- Чи це монтаж. Майстру важливо: на замір він їде з рулеткою,
-         -- на монтаж — з готовим виробом.
-         (ir.id IS NOT NULL) AS is_installation,
-         pay.payment_system,
-         pay.status AS payment_status
-       FROM "order" o
-       JOIN customer c                    ON c.id = o.customer_id
-       LEFT JOIN employee e               ON e.id = o.employee_id
-       LEFT JOIN measurement_request mr   ON mr.order_id = o.id
-       LEFT JOIN installation_request ir  ON ir.order_id = o.id
-       LEFT JOIN payment pay              ON pay.order_id = o.id
-       WHERE o.employee_id = $1
-         -- Скасовані в роботі не потрібні: майстер дивиться сюди, щоб
-         -- зрозуміти, куди їхати сьогодні.
-         AND o.status <> 'cancelled'
-       ORDER BY COALESCE(mr.scheduled_at, ir.scheduled_at) NULLS LAST, o.created_at DESC`,
+      `WITH base AS (
+         SELECT o.id, o.status, o.total_amount, o.quoted_goods, o.quoted_service,
+                -- Розміри, зняті на місці: те саме поле, що бачить
+                -- менеджер (routes/measuredSizes.js).
+                o.measured_sizes,
+                o.created_at, o.customer_id, o.employee_id,
+                NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), '') AS customer_name,
+                c.phone AS customer_phone, c.avatar_url AS customer_avatar,
+                e.full_name AS worker_name,
+                pay.payment_system, pay.status AS payment_status
+           FROM "order" o
+           JOIN customer c      ON c.id = o.customer_id
+           LEFT JOIN employee e ON e.id = o.employee_id
+           LEFT JOIN payment pay ON pay.order_id = o.id
+          WHERE o.employee_id = $1
+            -- Скасовані в роботі не потрібні: майстер дивиться сюди,
+            -- щоб зрозуміти, куди їхати сьогодні.
+            AND o.status <> 'cancelled'
+       )
+       SELECT b.*, mr.id AS visit_id, mr.address, mr.lat, mr.lng,
+              mr.scheduled_at, mr.status AS measurement_status,
+              mr.extra_notes,
+              NULL::int AS width_mm, NULL::int AS height_mm,
+              FALSE AS is_installation
+         FROM base b
+         JOIN measurement_request mr ON mr.order_id = b.id
+       UNION ALL
+       SELECT b.*, ir.id AS visit_id, ir.address, ir.lat, ir.lng,
+              ir.scheduled_at, ir.status AS measurement_status,
+              ir.extra_notes,
+              ir.width_mm, ir.height_mm,
+              TRUE AS is_installation
+         FROM base b
+         JOIN installation_request ir ON ir.order_id = b.id
+       ORDER BY scheduled_at NULLS LAST, created_at DESC`,
       [req.user.id],
     );
 
@@ -173,6 +180,31 @@ router.post('/orders/:id/event', async (req, res, next) => {
           WHERE order_id = $1`,
         [order[0].id],
       );
+
+      // Завершений монтаж САМ закриває замовлення.
+      //
+      // Доти його закривав менеджер окремою кнопкою «Видано» — тобто
+      // рукою підтверджував те, що вже сталося й було записано. Зайвий
+      // крок, який до того ж легко забути: виріб у клієнта, майстер
+      // поїхав, а в системі замовлення висить незакритим.
+      //
+      // Кнопка менеджера лишається для САМОВИВОЗУ — там монтажу немає
+      // взагалі, і закрити замовлення нема чому.
+      const { rows: closed } = await pool.query(
+        `UPDATE \"order\" SET status = 'delivered', updated_at = NOW()
+          WHERE id = $1 AND status <> 'delivered'
+      RETURNING id, customer_id`,
+        [order[0].id],
+      );
+
+      if (closed.length) {
+        await logEvent(pool, {
+          orderId: order[0].id,
+          kind: EVENT.DELIVERED,
+          actorRole: 'worker',
+          actorId: req.user.id,
+        });
+      }
     }
 
     // Бачать ОБИДВА: клієнт — бо чекає майстра, менеджер — бо веде
@@ -204,5 +236,17 @@ router.post('/orders/:id/event', async (req, res, next) => {
 // Той самий обробник, що й у менеджера: обидва вписують повну суму й
 // обидва можуть її змінити.
 router.patch('/orders/:id/quote', setQuote);
+
+// ─── РОЗМІРИ, ЗНЯТІ НА МІСЦІ ─────────────────────────────────
+// Те саме поле, що в менеджера: розміри в замовлення одні, і два
+// різні набори на одне вікно означали б, що правильний з них знає
+// тільки той, хто його вписав.
+router.patch('/orders/:id/sizes', setSizes);
+
+// ─── СТАТИСТИКА ─────────────────────────────────────────────
+// Та сама, що бачить менеджер, і той самий обробник. Майстер працює з
+// тими самими замовленнями, а «скільки нас зараз онлайн» і «замірів
+// проти монтажів» — питання про спільну роботу, не про чужу кухню.
+router.get('/stats', companyStats);
 
 module.exports = router;

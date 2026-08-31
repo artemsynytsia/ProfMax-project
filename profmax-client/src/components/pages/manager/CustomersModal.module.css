@@ -1,0 +1,709 @@
+/* ============================================================
+   CustomersModal.module.css — клієнти й доступ до сервісу
+
+   Токени свої: вікно живе в порталі просто в body, тобто поза будь-якою
+   сторінкою з її змінними, і успадкувати їх нема від кого. Те саме
+   правило, що в попапів картки заявки.
+   ============================================================ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Спільний рецепт підложки — див. :root в index.css. */
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
+}
+
+.sheet {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+  --danger: #8a2020;
+
+  /* margin: auto разом із flex — центрування по обох осях, яке не ріже
+     високий вміст згори. */
+  margin: auto;
+  width: min(100%, 620px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 55px rgba(26, 18, 8, 0.28);
+}
+
+:global(:root[data-theme='dark']) .sheet {
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+  --danger: #d98a8a;
+
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.5);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.title {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Без підкладки в спокої — так само, як у вікні імпорту прайсів:
+   заповнене коло поруч із заголовком читалося як ще одна кнопка-дія,
+   хоч це вихід. Підкладка зʼявляється лише під курсором. */
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .close:hover {
+    background: rgba(59, 74, 63, 0.08);
+    color: var(--text);
+  }
+}
+
+:global(:root[data-theme='dark']) .close:hover {
+  background: rgba(232, 230, 225, 0.1);
+}
+
+.closeIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Той самий рядок-пігулка, що в пошуку товару в картці заявки. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 14px;
+  border: 1.5px solid var(--accent-secondary);
+  border-radius: 999px;
+}
+
+/* Лінія під пошуком — межа між «чим шукаю» і «що знайшлося». На
+   окремому екрані без неї список починався просто в повітрі, і
+   поле пошуку читалося як перший його рядок.
+
+   Окремим шаром, а не border-bottom: рамка тягнеться по краю коробки,
+   тобто впритул до країв екрана. Відступ той самий, що в решти ліній
+   застосунку. */
+.sheetFull .search {
+  position: relative;
+  margin-bottom: 14px;
+  padding-bottom: 0;
+}
+
+.sheetFull .search::after {
+  content: "";
+  position: absolute;
+  /* Лінія тягнеться на всю ширину екрана, а не лише під самим полем:
+     вона розділяє «чим шукаю» і «що знайшлося», тобто належить екрану.
+     Відʼємні числа виносять її за поля самого поля пошуку. */
+  left: calc(var(--content-inset) * -1);
+  right: calc(var(--content-inset) * -1);
+  bottom: -14px;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Списку потрібне повітря під цією лінією. */
+.sheetFull .list {
+  padding-top: 12px;
+}
+
+.searchIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  /* Рівно 16px: на меншому Safari сам наближає сторінку при фокусі. */
+  font-size: 16px;
+}
+
+.searchInput::-webkit-search-cancel-button {
+  display: none;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  /* min-height: 0 обовʼязковий: без нього елемент flex-колонки не
+     стискається нижче свого вмісту, і список вилазить за вікно. */
+  min-height: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+
+/* Заблокований не зникає зі списку — його ще можна розблокувати, і
+   сховати його означало б зробити цю дію недосяжною. */
+.rowOff {
+  opacity: 0.65;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--border);
+  color: var(--muted);
+}
+
+.avatarIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.metaIcon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+/* Причина блокування власним рядком: через місяць ніхто не згадає, за
+   що саме закрили доступ, а рішення це не з дрібних. */
+.reason {
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ── Позначки стану ──
+   Стоять біля самого імені: його читають першим, і стан людини має
+   бути видно там само, а не в кінці рядка. */
+.badgeBlocked,
+.badgeRemoved {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badgeBlocked {
+  background: rgba(138, 32, 32, 0.14);
+  color: var(--danger);
+}
+
+/* Видалений — не помилка й не порушення, тому сірим, а не червоним:
+   це стан запису, а не оцінка людини. */
+.badgeRemoved {
+  background: var(--border);
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Цегляний, як руйнівна дія в чаті: цей колір у застосунку скрізь
+   означає «назад не буде». */
+.actionDanger {
+  border-color: rgba(138, 32, 32, 0.35);
+  color: var(--danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .actionDanger:hover:not(:disabled) {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+}
+
+.actionIcon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Заглушка списку займає його місце, тож і поле під нею те саме. */
+.loadingList {
+  padding: 4px 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* Той самий рядок-картка, що в справжнього списку: інакше сторінка
+   стрибне на різницю у висоті, щойно дані приїдуть. */
+.rowSkeleton {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+
+.note {
+  margin: 20px 0;
+  text-align: center;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ── Підтвердження ──
+   Окремий шар поверх переліку, а не заміна йому: дію підтверджують,
+   не втрачаючи з очей того, над ким вона. */
+.confirmOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 410;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--overlay-bg);
+}
+
+.confirm {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --danger: #8a2020;
+
+  margin: auto;
+  width: min(100%, 420px);
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 55px rgba(26, 18, 8, 0.32);
+}
+
+:global(:root[data-theme='dark']) .confirm {
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+  --danger: #d98a8a;
+
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
+}
+
+.confirmTitle {
+  margin: 0 0 8px;
+  font-family: "Playfair Display", serif;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.confirmText {
+  margin: 0 0 16px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.field {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--accent-secondary);
+  border-radius: 12px;
+  outline: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--surface);
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Окремий екран на телефоні ──
+   Не вікно поверх сторінки, а шар на всю площу: усередині ще два рівні
+   підтвердження, і три затемнення одне на одному перетворювали панель
+   під ними на чорний прямокутник. Той самий прийом, що в пошуку й у
+   сповіщеннях. */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  /* Підложки немає навмисно: під шаром нічого не видно, затемнювати
+     нічого. */
+  background: var(--page-bg, #f9f7f4);
+}
+
+:global(:root[data-theme='dark']) .screen {
+  --page-bg: #18191a;
+}
+
+.sheetFull {
+  --surface: #ffffff;
+  --surface-muted: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+  --danger: #8a2020;
+
+  /* ДВА відступи, і різні вони не випадково — так само влаштований
+     каталог, з якого й узято зразок (заміряно на 375px):
+       18px — шапка. Рівно стільки має .headerContainer застосунку, тож
+              стрілка з заголовком стоять там само, де значок «Каталог»;
+       12px — вміст. Рівно стільки має <main>, тож рядки-картки
+              починаються там само, де картки товару, а їхній текст із
+              власним полем у 14px лягає на ті самі 26px від краю.
+     Один спільний відступ давав або тісну шапку, або зсунутий вміст. */
+  --screen-inset: 18px;
+  --content-inset: 12px;
+
+  width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  /* Колір СТОРІНКИ, а не картки. Це окремий екран, а не вікно поверх
+     чогось: біле тло на теплому паперовому тлі застосунку читалося як
+     чужа вставка. Рядки списку лишаються білими — на цьому тлі вони
+     тепер і читаються як картки. */
+  background: #f9f7f4;
+  color: var(--text);
+}
+
+/* Безпечна зона лише у встановленому застосунку: у вкладці Safari
+   віддає її й так, хоч смугу стану там уже перекриває панель браузера,
+   і відступ додавався другим поверхом — вміст з'їжджав униз. */
+@media (display-mode: standalone) {
+  .sheetFull {
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  }
+}
+
+:global(:root[data-theme='dark']) .sheetFull {
+  background: #18191a;
+  --surface: #242526;
+  --surface-muted: #2e2f30;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+  --accent-secondary: #d4b07a;
+  --danger: #d98a8a;
+}
+
+/* Стрілка назад замість хрестика — як у каталозі: це вихід з ЕКРАНА, а
+   не закриття вікна, і жест тут той самий, що в решті навігації. */
+/* Мішень під палець і помітний значок. 36×36 з 18px стрілкою читалися
+   як приписка збоку від заголовка, а це головна навігація екрана —
+   єдиний спосіб із нього вийти. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin-left: -8px;
+  margin-right: -2px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* Пропорції РІВНО з viewBox файлу — 11×17, тобто стрілка вища за свою
+   ширину. Доти тут стояло 24×19: SVG вписується меншою стороною, тож
+   малюнок ставав 12×19 і губився посеред 24-піксельної коробки. Саме
+   тому «збільшив» не спрацювало — росла коробка, а не стрілка. */
+.backIcon {
+  width: 15px;
+  height: 23px;
+}
+
+/* ── Телефон ──
+   Решта стискається: екран і так вузький, і кожен зайвий піксель полів
+   забирався в самого списку. */
+@media (max-width: 640px) {
+  .confirmOverlay {
+    padding: 8px;
+  }
+
+  /* Вікна підтвердження на телефоні тісніші за десктопні.
+
+     Це єдині справжні «вікна» на цьому екрані — сам перелік клієнтів
+     тут не вікно, а окремий шар на всю площу. У них два-три рядки
+     тексту й дві кнопки, а поля стояли десктопні: 24px з усіх боків
+     плюс 420px ширини робили з короткого питання плиту мало не на
+     півекрана. */
+  .confirm {
+    width: min(100%, 380px);
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .confirmTitle {
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+
+  .confirmText {
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+
+  .confirm .field {
+    margin-bottom: 12px;
+  }
+
+  /* 16px у самому полі лишається: менший кегль змушує Safari на iOS
+     наближати сторінку при фокусі. Стискаємо тільки коробку. */
+  .confirm .input {
+    min-height: 42px;
+    padding: 10px 12px;
+  }
+
+  .head {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  /* Шапка екрана — того самого зросту й з тими самими полями, що шапка
+     застосунку над нею: 56px заввишки, 18px з боків. */
+  .sheetFull .head {
+    min-height: 56px;
+    margin-bottom: 6px;
+    padding: 8px var(--screen-inset);
+  }
+
+  /* Вміст — по краю <main>, як картки товару в каталозі. */
+  .sheetFull .search,
+  .sheetFull .list,
+  .sheetFull .loadingList,
+  .sheetFull .note {
+    margin-inline: var(--content-inset);
+  }
+
+  .sheetFull .list,
+  .sheetFull .loadingList {
+    padding-bottom: 14px;
+  }
+
+  /* Заголовок ЕКРАНА, а не вікна: 17px читалися як підпис до рядка
+     стрілки. Той самий кегль, що в заголовків сторінок застосунку. */
+  .title {
+    font-size: 21px;
+  }
+
+  .head {
+    margin-bottom: 10px;
+  }
+
+  .close {
+    width: 32px;
+    height: 32px;
+  }
+
+  .search {
+    min-height: 40px;
+    margin-bottom: 8px;
+  }
+
+  /* Рядок тісніший, аватар дрібніший: у списку важливо, скільки людей
+     видно за раз, а не який великий кружечок біля кожного. */
+  /* На окремому екрані рядок стоїть на тлі сторінки, а не в картці
+     вікна, — тож карткою стає він сам. */
+  .row {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface);
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .avatarIcon {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Не дрібніше за решту застосунку: імʼя тут головне, за ним і шукають
+     людину поглядом. 14px читалися як підпис до чогось, а не як сам
+     рядок списку. */
+  .name {
+    font-size: 16px;
+  }
+
+  .meta {
+    font-size: 13px;
+  }
+
+  .action {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  /* Дії під даними, а не поруч: на 375px три пігулки в рядку з іменем
+     не вміщаються, і кнопки лягали різної ширини по два поверхи. */
+  .actions {
+    width: 100%;
+  }
+
+  .action {
+    flex: 1;
+    justify-content: center;
+  }
+}

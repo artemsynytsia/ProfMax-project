@@ -8,7 +8,9 @@ import { apiFetch, API_BASE } from '../../../../lib/api';
 import HandymanCharacter from '../../../animations/Handymancharacter';
 import MeasurementModal from '../measurement/MeasurementModal';
 import StageTimeline from '../../../shared/StageTimeline';
+import { customerStages } from '../../../shared/timelines';
 import ListOrder from '../../../../assets/icons/list-orders.svg?react';
+import ApprovedIcon from '../../../../assets/icons/approved.svg?react';
 import MeasurementIcon from '../../../../assets/icons/measurment.svg?react';
 import AddIcon from '../../../../assets/icons/add.svg?react';
 import DeleteIcon from '../../../../assets/icons/delete.svg?react';
@@ -333,45 +335,33 @@ export default function OrdersPage() {
                   Замір пропускаємо для тих, хто назвав розміри сам: у
                   такої заявки візиту з рулеткою не буде взагалі, і
                   вічно відкритий етап читався б як забутий крок. */}
-              {request && (
-                <StageTimeline
-                  label={copy.stagesLabel}
-                  stages={[
-                    { label: copy.stageCreated, done: true },
-                    {
-                      // У монтажної заявки request.status — те саме поле,
-                      // що й order.installation_status етапу «Монтаж»
-                      // (заповнена рівно одна група полів). Без перевірки
-                      // kind підпис «Я в дорозі» засвічувався б одразу на
-                      // двох етапах: тут і на монтажі нижче.
-                      label:
-                        request.kind === 'measurement' && request.status === 'in_progress'
-                          ? copy.stageOnWay
-                          : copy.stageMeasure,
-                      done: request.kind === 'installation' || request.status === 'completed',
-                    },
-                    // Прорахунок називає жива людина після заміру —
-                    // майстер на місці або менеджер у розмові.
-                    { label: copy.stageQuote, done: order.quoted_goods !== null },
-                    // Замовлення поїхало у виробництво й повернулося:
-                    // 'ready' і 'delivered' обидва означають, що виріб
-                    // уже є.
-                    {
-                      label: copy.stageProduction,
-                      done: order.status === 'ready' || order.status === 'delivered',
-                    },
-                    {
-                      label: order.installation_status === 'in_progress' ? copy.stageOnWay : copy.stageInstall,
-                      done: order.installation_status === 'completed',
-                    },
-                    { label: copy.stageDone, done: order.status === 'delivered' },
-                  ]}
-                />
+              {/* Закрите замовлення таймлайну більше не потребує: усі
+                  шість крапок зелені, і читати їх нема навіщо. Замість
+                  них — пряма відповідь на питання, з яким людина сюди
+                  заходить. Доти замовлення не завершувалося ВЗАГАЛІ:
+                  таймлайн упирався в останню крапку й лишався таким
+                  назавжди. */}
+              {order.status === 'delivered' && (
+                <div className={styles.doneBanner}>
+                  <ApprovedIcon className={styles.doneIcon} aria-hidden="true" />
+                  <div>
+                    <p className={styles.doneTitle}>{copy.doneTitle}</p>
+                    <p className={styles.doneText}>{copy.doneText}</p>
+                  </div>
+                </div>
+              )}
+
+              {request && order.status !== 'delivered' && (
+                <StageTimeline label={copy.stagesLabel} stages={customerStages(order, copy)} />
               )}
 
               {request && (
                 <dl className={styles.facts}>
-                  <div className={styles.fact}>
+                  {/* Окремий клас, бо на телефоні решта фактів
+                      складається в стовпчик, а цей — ні: значення тут
+                      коротка пігулка, і стояти вона має справа від
+                      підпису, як «Доставлено» в шапці картки. */}
+                  <div className={`${styles.fact} ${styles.factStatus}`}>
                     {/* Підпис називає ТИП заявки: «Замір» на монтажі
                         збивав би з пантелику сильніше, ніж порожнє поле. */}
                     <dt>{request.kind === 'installation' ? copy.installation : copy.measurement}</dt>
@@ -437,27 +427,45 @@ export default function OrdersPage() {
                   </ul>
                   {/* До заміру сума КАТАЛОЖНА й майже завжди не
                       остаточна: розмір нестандартний, і ціна після
-                      візиту інша. Тому підпис прямо це називає —
-                      мовчазне число тут читалося б як обіцянка. */}
-                  <p className={styles.total}>
-                    {order.quoted_goods !== null ? (
-                      <>
-                        {copy.total}: <strong>{money(order.quoted_goods)}</strong>
-                        {order.quoted_service !== null && (
-                          <span className={styles.totalNote}>
-                            {copy.plusInstall}: {money(order.quoted_service)}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        {copy.totalPreliminary}: <strong>{money(order.total_amount)}</strong>
-                      </>
-                    )}
-                  </p>
+                      візиту інша. Тому підпис прямо це називає. */}
+                  {order.quoted_goods === null && (
+                    <p className={styles.total}>
+                      {copy.totalPreliminary}: <strong>{money(order.total_amount)}</strong>
+                    </p>
+                  )}
                 </>
               ) : (
                 <p className={styles.noItems}>{copy.noItems}</p>
+              )}
+
+              {/* Прорахунок живе ОКРЕМО від списку товарів.
+                  Доти він малювався всередині нього — і замовлення без
+                  каталожних позицій не показувало суми взагалі, хоч
+                  майстер її вже назвав. А це головне число на екрані.
+
+                  Порядок рядків: вироби → монтаж → РАЗОМ найнижче.
+                  Раніше «Разом» стояло першим і дорівнювало самій
+                  вартості виробів: монтаж дописувався під ним дрібним
+                  рядком і в підсумок не входив. */}
+              {order.quoted_goods !== null && (
+                <div className={styles.priceBlock}>
+                  <p className={styles.priceRow}>
+                    <span>{copy.goodsLabel}</span>
+                    <span>{money(order.quoted_goods)}</span>
+                  </p>
+                  {order.quoted_service !== null && (
+                    <p className={styles.priceRow}>
+                      <span>{copy.plusInstall}</span>
+                      <span>{money(order.quoted_service)}</span>
+                    </p>
+                  )}
+                  <p className={styles.priceTotal}>
+                    <span>{copy.total}</span>
+                    <strong>
+                      {money(Number(order.quoted_goods) + Number(order.quoted_service ?? 0))}
+                    </strong>
+                  </p>
+                </div>
               )}
             </li>
             );

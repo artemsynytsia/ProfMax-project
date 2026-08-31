@@ -41,6 +41,8 @@ export const HOME_COPY = {
     step4Back:
       "Наш майстер приїде у погоджений час, встановить товар і покаже, як за ним доглядати. Статус замовлення завжди видно в кабінеті.",
 
+    photosTitle: "Наші роботи",
+
     mapTitle: "Де ми знаходимося ?",
     mapAddress: "м. Чернівці, ТЦ Проспект, магазин 140",
     mapUnavailable: "Мапа тимчасово недоступна. Спробуйте оновити сторінку пізніше.",
@@ -70,6 +72,8 @@ export const HOME_COPY = {
     step4Front: "After measuring, our specialist comes over and installs your product!",
     step4Back:
       "Our specialist arrives at the agreed time, installs the product and shows you how to look after it. The order status is always visible in your profile.",
+
+    photosTitle: "Our work",
 
     mapTitle: "Where to find us",
     mapAddress: "Chernivtsi, Prospekt Mall, store 140",

@@ -9,6 +9,8 @@ import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { MANAGER_COPY } from "../../pages/manager/Manager.copy";
 import CatalogMenu from "../customer/CatalogMenu";
 import SearchBox from "../customer/SearchBox";
+import { useLongPress } from "../../../hooks/useLongPress";
+import ProfileSwitcher from "../../shared/ProfileSwitcher";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
@@ -41,6 +43,11 @@ function ManagerLayout() {
   // «Додому» для менеджера — його панель. На ній самій кнопки немає й
   // місця під неї не тримаємо, інакше «Каталог» виглядав би зсунутим.
   const isPanelHome = location.pathname === '/manager';
+
+  // Утримання (або права кнопка) на кабінеті відкриває перемикач між
+  // профілями цього пристрою. Звичайний тап працює як раніше.
+  const [switcherAnchor, setSwitcherAnchor] = useState<DOMRect | null>(null);
+  const profileLongPress = useLongPress({ onLongPress: setSwitcherAnchor });
 
   return (
     <div className={styles.layout}>
@@ -130,7 +137,7 @@ function ManagerLayout() {
               )}
             </NavLink>
 
-            <NavLink to="/profile" className={shared.navItem}>
+            <NavLink to="/profile" className={shared.navItem} {...profileLongPress}>
               {({ isActive }) => (
                 <>
                   {isActive ? (
@@ -196,6 +203,7 @@ function ManagerLayout() {
           to="/profile"
           className={({ isActive }) => `${shared.bottomNavItem} ${isActive ? shared.bottomNavActive : ''}`}
           aria-label={copy.account}
+          {...profileLongPress}
         >
           {({ isActive }) => (
             <>
@@ -211,6 +219,8 @@ function ManagerLayout() {
       </nav>
 
       {isImportOpen && <ImportModal onClose={() => setIsImportOpen(false)} />}
+
+      <ProfileSwitcher anchor={switcherAnchor} onClose={() => setSwitcherAnchor(null)} />
     </div>
   );
 }
