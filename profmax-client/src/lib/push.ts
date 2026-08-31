@@ -22,8 +22,58 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return view;
 }
 
+/**
+ * Захищений контекст: HTTPS, або localhost / 127.0.0.1.
+ *
+ * ЦЕ — головна причина, чому push «на комп'ютері приходить миттєво, а
+ * на телефонах не приходить узагалі», і виглядає вона не як помилка, а
+ * як тиша.
+ *
+ * На комп'ютері застосунок відкривають через http://localhost —
+ * браузери вважають localhost захищеним завжди, тож там є і service
+ * worker, і PushManager, і все справді працює.
+ *
+ * З телефона той самий застосунок відкривають за адресою в локальній
+ * мережі (http://192.168.x.x) або за доменом без сертифіката. Це вже НЕ
+ * захищений контекст, і браузер прибирає `navigator.serviceWorker`
+ * разом із `PushManager` цілком. Не блокує, не питає дозволу, не
+ * повертає помилку — їх просто немає в об'єкті. Звідси відразу три
+ * наслідки, і всі три вже помічені:
+ *
+ *   1. push не приходить ніколи — нема кому його прийняти. Сокет при
+ *      цьому працює, бо WebSocket захищеного контексту не вимагає;
+ *   2. Chrome на Android не ставить справжній застосунок (WebAPK): для
+ *      цього потрібен зареєстрований service worker. «Додати на
+ *      головний екран» дає ЯРЛИК, а ярлик відкривається у браузері — з
+ *      тим самим рядком адреси вгорі;
+ *   3. Safari на iOS не показує Web Push узагалі: там він і на HTTPS
+ *      доступний лише застосунку з екрана «Додому».
+ *
+ * У коді фронтенду це не лікується: сайт має віддаватися по HTTPS.
+ * Наше завдання тут — не мовчати, а назвати причину вголос.
+ */
+export const isSecureOrigin = () =>
+  typeof window !== "undefined" &&
+  (window.isSecureContext ||
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1");
+
 export const isPushSupported = () =>
   "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+/**
+ * Чому сповіщення недоступні — або null, якщо доступні.
+ * Текст призначений людині на екрані, а не рядку в консолі.
+ */
+export function pushUnavailableReason(): string | null {
+  if (isPushSupported()) return null;
+
+  if (!isSecureOrigin()) {
+    return `Сповіщення вимкнено браузером: сторінку відкрито за адресою ${window.location.protocol}//${window.location.host}. Push працює лише на HTTPS (або на localhost) — і з тієї ж причини застосунок ставиться ярликом на браузер замість окремої програми.`;
+  }
+
+  return "Ваш браузер не підтримує push-сповіщення.";
+}
 
 export const getPermission = (): NotificationPermission =>
   isPushSupported() ? Notification.permission : "denied";
@@ -80,9 +130,8 @@ export async function syncSubscription(): Promise<void> {
  * Повертає текст помилки, якщо не вдалося, або null при успіху.
  */
 export async function subscribeToPush(): Promise<string | null> {
-  if (!isPushSupported()) {
-    return "Ваш браузер не підтримує push-сповіщення.";
-  }
+  const unavailable = pushUnavailableReason();
+  if (unavailable) return unavailable;
 
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
