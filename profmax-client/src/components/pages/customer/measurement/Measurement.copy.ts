@@ -13,6 +13,8 @@ export interface MeasurementCopy {
   /** «Крок 1 / 4» — число підставляється. */
   step: (current: number, total: number) => string;
   close: string;
+  /** Підпис хрестика, що стирає вміст поля. */
+  clearField: string;
 
   /** Крок 1 — хто замовляє. */
   contactTitle: string;
@@ -76,6 +78,7 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     title: 'Заявка на замір',
     step: (current, total) => `Крок ${current} / ${total}`,
     close: 'Закрити',
+    clearField: 'Очистити поле',
 
     contactTitle: 'Як до вас звертатися?',
     contactHint: 'Менеджер зателефонує, щоб узгодити зручний час.',
@@ -101,8 +104,8 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     productsChosen: 'Обрано',
     productsRemove: 'Прибрати',
 
-    sizesTitle: 'Знаєте розміри?',
-    sizesHint: 'Напишіть усе, що знаєте про отвір, — це зекономить час майстрові на замірі. Можна й пропустити.',
+    sizesTitle: 'Вкажіть розміри',
+    sizesHint: 'Ви можете пропустити цей крок.',
     extraLabel: 'Розміри та характеристики',
     extraPlaceholder: '1200 × 1400 мм, друге вікно менше, потрібен демонтаж старого…',
 
@@ -129,6 +132,7 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     title: 'Measurement request',
     step: (current, total) => `Step ${current} / ${total}`,
     close: 'Close',
+    clearField: 'Clear field',
 
     contactTitle: 'What should we call you?',
     contactHint: 'The surveyor will call to agree on a convenient time.',
@@ -152,8 +156,8 @@ export const MEASUREMENT_COPY: Record<Language, MeasurementCopy> = {
     productsChosen: 'Chosen',
     productsRemove: 'Remove',
 
-    sizesTitle: 'Do you know the sizes?',
-    sizesHint: 'Write down everything you know about the opening — it saves the installer time on site. You can skip this.',
+    sizesTitle: 'Enter the sizes',
+    sizesHint: 'You can skip this step.',
     extraLabel: 'Sizes and details',
     extraPlaceholder: '1200 × 1400 mm, the second window is smaller, the old one needs removing…',
 
