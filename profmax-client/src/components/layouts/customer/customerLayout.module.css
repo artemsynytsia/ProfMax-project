@@ -159,6 +159,11 @@
   padding: 0;
   cursor: pointer;
   transition: opacity 0.15s ease;
+  /* Див. той самий блок у header.shared.module.css: жест утримання на
+     «Профілі» не має вмикати системне меню посилання. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .navItem:hover {
@@ -470,6 +475,11 @@
     border-radius: 26px;
     text-decoration: none;
     transition: background-color 0.2s ease;
+    /* Жест утримання живе й тут — див. .navItem вище. На телефоні це
+       взагалі його головне місце: шапки з пунктами тут немає. */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .bottomNavLabel {

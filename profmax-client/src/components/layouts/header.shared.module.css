@@ -193,6 +193,15 @@
   padding: 0;
   cursor: pointer;
   transition: opacity 0.15s ease;
+  /* Утримання на «Профілі» відкриває перемикач профілів (useLongPress).
+     Без цих рядків iOS на тому самому жесті показує власне меню
+     посилання ПОВЕРХ нашого вікна, а Android виділяє підпис синім.
+     Саме CSS, а не preventDefault на pointerdown: той на дотику
+     скасовує сумісні мишачі події разом із click, тобто ламає
+     звичайний тап по цьому ж пункту. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .navItem:hover:not(:disabled) {
@@ -395,6 +404,11 @@
     text-decoration: none;
     cursor: pointer;
     transition: background-color 0.2s ease;
+    /* Жест утримання живе й тут — див. .navItem вище. На телефоні це
+       взагалі його головне місце: шапки з пунктами тут немає. */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .bottomNavItem:disabled {

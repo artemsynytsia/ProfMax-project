@@ -1,5 +1,5 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import logoDark from '../../../assets/icons/logo-dark.svg';
 import logoLight from '../../../assets/icons/logo-light.svg';
 import styles from './Profile.module.css';
@@ -27,6 +27,13 @@ import ChevronIcon from '../../../assets/icons/chevron.svg?react';
 import { useNotifications } from '../../../context/NotificationContext';
 import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
 import { notifyAuthChanged, useUser } from '../../../hooks/useUser';
+import {
+  clearStoredProfile,
+  readStoredProfile,
+  saveStoredProfile,
+  type UserProfile,
+} from '../../../lib/session';
+import { rememberProfile } from '../../../lib/knownProfiles';
 import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
@@ -49,14 +56,10 @@ const nextPreference = (current: ThemePreference): ThemePreference =>
   current === 'system' ? 'light' : current === 'light' ? 'dark' : 'system';
 
 
-export interface UserProfile {
-  id: string;
-  phone: string;
-  address: string;
-  role: UserRole;
-  name?: string;
-  avatarUrl?: string;
-}
+// Тип і робота зі сховищем переїхали в lib/session.ts: тими самими
+// ключами тепер користується перемикач профілів, а мати два місця, які
+// пишуть у 'profmax-profile', — це гарантований розбіг.
+export type { UserProfile };
 
 interface ProfileProps {
   user?: UserProfile | null;
@@ -67,8 +70,6 @@ interface ProfileProps {
 }
 
 type Language = 'uk' | 'en';
-
-const PROFILE_STORAGE_KEY = 'profmax-profile';
 
 const ROLE_LABELS: Record<Language, Record<UserRole, string>> = {
   uk: {
@@ -247,51 +248,6 @@ const COPY = {
 /* getStoredValue звідси прибрано: він читав тему й мову з localStorage,
    а обидві тепер має своє місце — lib/theme.ts і LanguageContext. */
 
-const readStoredProfile = (): UserProfile | null => {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    const value = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!value) return null;
-
-    const profile = JSON.parse(value) as Partial<UserProfile>;
-    const isValidRole = profile.role === 'CUSTOMER' || profile.role === 'MANAGER' || profile.role === 'WORKER';
-
-    if (!profile.id || !profile.phone || !isValidRole) return null;
-
-    return {
-      id: profile.id,
-      phone: profile.phone,
-      address: profile.address ?? '',
-      role: profile.role ?? 'CUSTOMER',
-      name: profile.name,
-      avatarUrl: profile.avatarUrl,
-    };
-  } catch {
-    return null;
-  }
-};
-
-const saveStoredProfile = (profile: UserProfile) => {
-  try {
-    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-    // Синхронізуємо з ключем "currentUser", який читає useUser() — щоб інші
-    // сторінки (наприклад привітання на головній) знали реального юзера.
-    window.localStorage.setItem(
-      'currentUser',
-      JSON.stringify({
-        id: profile.id,
-        name: profile.name ?? '',
-        role: profile.role,
-        phone: profile.phone,
-        address: profile.address,
-      }),
-    );
-  } catch {
-
-  }
-};
-
 const isValidName = (value: string) => /^[a-zA-Zа-яА-ЯіІїЇєЄʼ'\- ]{2,}$/.test(value.trim());
 const isValidPhone = (value: string) => /^\d{12}$/.test(value.replace(/\D/g, ''));
 
@@ -321,6 +277,7 @@ export const ProfilePage = ({
   onUpdateAvatar = () => {},
 }: ProfileProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [isStaffFormOpen, setIsStaffFormOpen] = useState(false);
@@ -347,6 +304,7 @@ export const ProfilePage = ({
   // вечора вмикає нічний режим.
   const theme = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const staffPasswordRef = useRef<HTMLInputElement>(null);
   const { notify, history: notificationHistory } = useNotifications();
   const { user: session, isLoading: isSessionLoading } = useUser();
 
@@ -375,6 +333,41 @@ export const ProfilePage = ({
   // Поки модалка відкрита, сторінка під нею не прокручується. Без цього
   // смуг було дві поруч: власна смуга модалки й смуга самої сторінки,
   // місце під яку зарезервоване завжди (scrollbar-gutter у index.css).
+  // Прийшли з перемикача профілів. Він уміє все, крім пароля
+  // співробітника, — тому доводить людину сюди й каже, ЧИЙ логін
+  // підставити. `openLogin` — той самий шлях для порожнього списку:
+  // просто відкрити вікно входу.
+  //
+  // Стан із історії прибираємо одразу (replace): інакше «назад» і
+  // будь-яке повернення на цю сторінку відкривали б вікно знову, вже
+  // без причини.
+  useEffect(() => {
+    const state = location.state as { staffLogin?: string | null; openLogin?: boolean } | null;
+    if (!state?.staffLogin && !state?.openLogin) return;
+
+    setIsLoginModalOpen(true);
+
+    if (state.staffLogin) {
+      setIsStaffFormOpen(true);
+      setStaffLogin(state.staffLogin);
+      setStaffPassword('');
+    }
+
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
+
+  // Логін уже вписано — курсор має стояти в тому єдиному полі, яке
+  // лишилося заповнити. Затримка — не косметика: поле з'являється в
+  // тому ж кадрі, і фокус до нього просто не встиг би дійти.
+  useEffect(() => {
+    if (!isStaffFormOpen || !staffLogin || staffPassword) return;
+    const id = window.setTimeout(() => staffPasswordRef.current?.focus(), 60);
+    return () => window.clearTimeout(id);
+    // Навмисно лише на розгортання форми: перезапускати фокус на кожну
+    // літеру пароля означало б битися з самим користувачем.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStaffFormOpen]);
+
   const isAnyModalOpen = isLoginModalOpen || isLogoutConfirmOpen;
   useEffect(() => {
     if (!isAnyModalOpen) return;
@@ -458,6 +451,17 @@ export const ProfilePage = ({
       };
 
       updateLocalUser(profile);
+      // Запам'ятовуємо саме тут, при УСПІШНОМУ вході: перемикач має
+      // пропонувати тих, кого на цьому пристрої свідомо відкривали, а
+      // не будь-кого, чиє ім'я колись побувало в полі.
+      rememberProfile({
+        id: backendUser.id,
+        role: 'CUSTOMER',
+        name: profile.name ?? trimmedName,
+        phone: profile.phone,
+        login: null,
+        avatarUrl: backendUser.avatar_url ?? null,
+      });
       onLoginCustomer(trimmedPhone, trimmedName);
       setIsLoginModalOpen(false);
       // Щоб привітання на головній підхопило ім'я одразу, без перезавантаження
@@ -498,6 +502,22 @@ export const ProfilePage = ({
       };
 
       updateLocalUser(profile);
+      // Другий аргумент іде завжди, а бере його rememberProfile лише в
+      // майстра — рішення «кому можна» живе в одному місці, а не
+      // роздублюється по формах. Менеджер після цього так само
+      // побачить себе в перемикачі, але тап по ньому приведе сюди ж, у
+      // форму з уписаним логіном.
+      rememberProfile(
+        {
+          id: res.user.id,
+          role: profile.role,
+          name: profile.name ?? trimmedLogin,
+          phone: res.user.phone ?? null,
+          login: res.user.login ?? trimmedLogin,
+          avatarUrl: res.user.avatar_url ?? null,
+        },
+        staffPassword,
+      );
       setStaffLoginStatus('success');
       notifyAuthChanged();
 
@@ -510,9 +530,10 @@ export const ProfilePage = ({
         setIsStaffFormOpen(false);
         setIsLoginModalOpen(false);
         notify(`Вітаємо, ${profile.name}!`);
-        // Майстра ведемо на головну: його панелі ще немає, і кидати
-        // людину на неіснуючий маршрут гірше, ніж на робочу сторінку.
-        navigate(res.user.role === 'manager' ? '/manager' : '/');
+        // Кожну роль — на її власну сторінку. Майстра доти вело на «/»,
+        // бо панелі виїздів ще не існувало; тепер вона є, і на «/» його
+        // все одно перекине HomeForRole — зайвий кадр із вітриною.
+        navigate(res.user.role === 'manager' ? '/manager' : res.user.role === 'worker' ? '/worker' : '/');
       }, 1300);
     } catch (err) {
       setStaffLoginStatus('error');
@@ -539,8 +560,11 @@ export const ProfilePage = ({
     // отримувати сповіщення про чужі повідомлення.
     unsubscribeFromPush().catch(() => {});
 
-    window.localStorage.removeItem(PROFILE_STORAGE_KEY);
-    window.localStorage.removeItem('currentUser');
+    // Кеш поточного профілю — так. Перелік ВІДОМИХ профілів — ні:
+    // інакше перемикач забуває людину рівно тоді, коли вона ним і
+    // збиралася скористатися. Для забування є окрема кнопка в самому
+    // перемикачі (docs/spec-profile-switcher.md, §3).
+    clearStoredProfile();
     setLocalUser(null);
     setIsLogoutConfirmOpen(false);
     notifyAuthChanged();
@@ -879,6 +903,7 @@ export const ProfilePage = ({
                   <label htmlFor="staff-password">{text.staffPassword}</label>
                   <input
                     id="staff-password"
+                    ref={staffPasswordRef}
                     type="password"
                     value={staffPassword}
                     onChange={(event) => setStaffPassword(event.target.value)}
