@@ -11,9 +11,11 @@ import ManagerCharacter from "../../../animations/ManagerCharacter";
 import WorkerIcon from "../../../../assets/icons/worker.svg?react";
 import WorkerActiveIcon from '../../../../assets/icons/worker-active.svg?react'
 import SendIcon from "../../../../assets/icons/send.svg?react";
-// Галочка на місці літачка, поки правиться повідомлення: дія тут
-// «підтвердити зміну», а не «надіслати нове».
-import ApprovedIcon from "../../../../assets/icons/approved.svg?react";
+// Гола галочка, намальована так само, як літачок: та сама сітка 24×24,
+// той самий штрих у 2 і ті самі круглі кінці. Тут стояв approved.svg, а
+// в ньому галочка не намальована, а ВИРІЗАНА в залитому колі — усередині
+// круглої кнопки виходило коло в колі, тобто значок у значку.
+import CheckIcon from "../../../../assets/icons/check.svg?react";
 // lookfiles.svg переведено на currentColor: у файлі стояв зашитий
 // stroke="black", і в темній темі значок зникав на темному тлі.
 import MediaIcon from "../../../../assets/icons/lookfiles.svg?react";
@@ -1099,7 +1101,7 @@ if (!list.length) {
                 Літачок обіцяв би саме нове, тож на час редагування він
                 поступається галочці. */}
             {editingId !== null ? (
-              <ApprovedIcon className={`${styles.sendIcon} ${styles.sendIconCheck}`} />
+              <CheckIcon className={styles.sendIcon} />
             ) : (
               <SendIcon className={styles.sendIcon} />
             )}
