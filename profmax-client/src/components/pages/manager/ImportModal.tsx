@@ -301,6 +301,16 @@ export default function ImportModal({ onClose }: Props) {
                   <UploadIcon className={styles.dropIcon} aria-hidden="true" />
                   <p className={styles.dropTitle}>{copy.importDropHere}</p>
                   <p className={styles.dropHint}>{copy.importFormats}</p>
+                  {/* Про PDF питають щоразу, тому відповідь стоїть тут,
+                      а не лишається в голові в того, хто вантажить.
+                      Сам застосунок PDF не читає навмисно: у прайсах
+                      таблиці розсипані по сторінках, а текст виходить з
+                      них посимвольно («Р о з д р і б 1 6 8 0 0») —
+                      розібрати таке надійно неможливо. Зате
+                      перетворений на таблицю PDF вантажиться як
+                      звичайний Excel, і прайс ABWEHR зроблений саме
+                      так. */}
+                  <p className={styles.dropHint}>{copy.importPdfHint}</p>
                 </>
               )}
             </div>

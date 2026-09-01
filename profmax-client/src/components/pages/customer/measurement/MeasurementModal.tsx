@@ -430,57 +430,59 @@ export default function MeasurementModal({ open, onClose }: Props) {
                       <EditIcon className={styles.labelIcon} aria-hidden="true" />
                       {copy.addressLabel}
                     </span>
+                    {/* Карта відкривається значком У САМОМУ полі, а не
+                        окремою кнопкою під ним. Кнопка під полем читалася
+                        як наступний крок форми, хоч насправді це другий
+                        спосіб заповнити те саме поле — і стояти він має
+                        там, де поле.
+
+                        Поле від цього не міняється: у нього так само
+                        можна друкувати, значки лежать поверх правого
+                        краю, а місце під них дає padding. */}
                     <span className={styles.fieldControl}>
                       <input
                         ref={firstFieldRef}
-                        className={`${styles.input} ${address ? styles.inputClearable : ''}`}
+                        className={`${styles.input} ${styles.inputWithActions} ${
+                          address ? styles.inputWithTwoActions : ''
+                        }`}
                         value={address}
                         placeholder={copy.addressPlaceholder}
                         autoComplete="street-address"
                         onChange={(e) => setAddress(e.target.value)}
                       />
-                      {/* Адресу з карти стирають найчастіше: геокодер
-                          віддає повний рядок із індексом і країною, а
-                          лишити треба своє. Тому хрестик тут потрібніший,
-                          ніж деінде. */}
-                      {address && (
+                      <span className={styles.fieldActions}>
+                        {/* Адресу з карти стирають найчастіше: геокодер
+                            віддає повний рядок із індексом і країною, а
+                            лишити треба своє. */}
+                        {address && (
+                          <button
+                            type="button"
+                            className={styles.clear}
+                            onClick={() => setAddress('')}
+                            aria-label={copy.clearField}
+                          >
+                            <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className={styles.clear}
-                          onClick={() => setAddress('')}
-                          aria-label={copy.clearField}
+                          className={styles.mapPin}
+                          onClick={() => setMapOpen((open) => !open)}
+                          aria-expanded={mapOpen}
+                          aria-label={mapOpen ? copy.addressMapHide : copy.addressMapPick}
+                          title={mapOpen ? copy.addressMapHide : copy.addressMapPick}
                         >
-                          <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+                          <span
+                            className={`${styles.mapToggleIconWrap} ${
+                              mapOpen ? styles.mapToggleIconWrapOff : ''
+                            }`}
+                          >
+                            <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
+                          </span>
                         </button>
-                      )}
+                      </span>
                     </span>
                   </label>
-
-                  {/* Карта не показана одразу навмисно: більшість набирає
-                      адресу з голови швидше, ніж шукає її пальцем, а
-                      карта заввишки в третину екрана відсуває кнопку
-                      «Далі» за межу. Тому кнопка — і карта лише тим,
-                      кому вона потрібна. */}
-                  <button
-                    type="button"
-                    className={styles.mapToggle}
-                    onClick={() => setMapOpen((open) => !open)}
-                    aria-expanded={mapOpen}
-                  >
-                    {/* Шпилька, перекреслена косою рискою, коли кнопка
-                        ховає карту: підпис і значок мають говорити одне
-                        й те саме. Риска намальована обгорткою (::after),
-                        а не другим файлом — це той самий значок у стані
-                        «вимкнено», а не інший знак. */}
-                    <span
-                      className={`${styles.mapToggleIconWrap} ${
-                        mapOpen ? styles.mapToggleIconWrapOff : ''
-                      }`}
-                    >
-                      <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
-                    </span>
-                    {mapOpen ? copy.addressMapHide : copy.addressMapPick}
-                  </button>
 
                   {mapOpen && (
                     <div className={styles.mapBox}>

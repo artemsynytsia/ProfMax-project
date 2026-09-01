@@ -255,6 +255,59 @@
   padding-right: 48px;
 }
 
+/* ── Значки всередині поля адреси ──
+   Їх там може бути два: шпилька карти стоїть завжди, хрестик — лише
+   коли в полі щось є. Тому й полів під них два різні. */
+.fieldActions {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Усередині ряду хрестик уже не позиціюється сам — його ставить сам
+   ряд. Скидаємо те, що потрібне йому, коли він у полі один. */
+.fieldActions .clear {
+  position: static;
+  transform: none;
+}
+
+.inputWithActions {
+  padding-right: 50px;
+}
+
+.inputWithTwoActions {
+  padding-right: 88px;
+}
+
+/* Шпилька — така сама мішень під палець, як і хрестик поруч.
+   Колір золотистий, як рамка самого поля: значок належить полю, а не
+   є окремою дією над формою. */
+.mapPin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-secondary);
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mapPin:hover {
+    background: var(--surface-muted, rgba(0, 0, 0, 0.05));
+    color: var(--accent);
+  }
+}
+
 .clear {
   position: absolute;
   top: 50%;
