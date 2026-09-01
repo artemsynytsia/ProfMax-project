@@ -513,7 +513,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .staffAction:hover:not(:disabled) {
-    border-color: var(--accent);
+    border-color: var(--border-hover);
     color: var(--text);
   }
 
@@ -754,7 +754,7 @@
 }
 
 .secondaryButton:hover {
-  border-color: var(--accent);
+  border-color: var(--border-hover);
   color: var(--accent);
   transform: translateY(-1px);
 }

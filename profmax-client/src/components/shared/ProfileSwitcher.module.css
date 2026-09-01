@@ -107,7 +107,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .pick:not(:disabled):hover {
-    border-color: var(--accent);
+    border-color: var(--border-hover);
     background: var(--tint);
   }
 }
@@ -206,7 +206,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .signIn:hover {
-    border-color: var(--accent);
+    border-color: var(--border-hover);
     color: var(--accent);
   }
 }

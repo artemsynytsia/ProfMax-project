@@ -409,7 +409,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .threadItem:hover {
-    border-color: var(--accent);
+    border-color: var(--border-hover);
   }
 }
 
@@ -544,7 +544,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .mediaButton:hover {
-    border-color: var(--accent);
+    border-color: var(--border-hover);
     color: var(--accent);
   }
 }

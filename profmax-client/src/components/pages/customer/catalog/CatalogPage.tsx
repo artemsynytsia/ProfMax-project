@@ -7,7 +7,7 @@ import SubcategoryTabs from './SubcategoryTabs';
 import SortSelect from './SortSelect';
 import ProductGrid from './ProductGrid';
 import { CATALOG_COPY } from './Catalog.copy';
-import { findCategory, hasSubcategory, SORT_OPTIONS } from './catalog.taxonomy';
+import { CATEGORIES, findCategory, hasSubcategory, SORT_OPTIONS } from './catalog.taxonomy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useCatalogSearch } from '../../../../hooks/useCatalogSearch';
 import { useCart } from '../../../../context/CartContext';
@@ -88,6 +88,17 @@ export default function CatalogPage() {
     q: query,
     sort,
   });
+
+  // Відкрили каталог без категорії — ведемо на першу («Двері»), а вона
+  // правилом нижче поведе на свій перший підрозділ. Доти /catalog
+  // показував обидва ряди без жодного обраного пункту й порожнє місце
+  // під ними: сторінка виглядала так, ніби товарів немає взагалі, хоч
+  // насправді просто нічого не було вибрано.
+  //
+  // Стосується всіх ролей: сторінка каталогу в них одна.
+  if (!categorySlug && CATEGORIES.length) {
+    return <Navigate to={`/catalog/${CATEGORIES[0].slug}`} replace />;
+  }
 
   // Відкрили категорію без підрозділу — одразу переходимо на перший.
   // Інакше другий ряд виглядав як напис, а не як перемикач: жоден пункт

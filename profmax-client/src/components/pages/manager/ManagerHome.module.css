@@ -186,7 +186,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .statsLink:hover {
-    border-color: var(--accent);
+    border-color: var(--border-hover);
     color: var(--accent);
   }
 }
