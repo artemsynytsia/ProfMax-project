@@ -479,6 +479,13 @@ export default function MeasurementModal({ open, onClose }: Props) {
                           >
                             <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
                           </span>
+                          {/* Підпис поруч зі шпилькою, і на телефоні теж:
+                              сама шпилька в полі читається як позначка
+                              того, що в полі адреса, а не як кнопка. Із
+                              текстом видно, що по ній можна натиснути. */}
+                          <span className={styles.mapPinText}>
+                            {mapOpen ? copy.addressMapHide : copy.addressMapPick}
+                          </span>
                         </button>
                       </span>
                     </span>
