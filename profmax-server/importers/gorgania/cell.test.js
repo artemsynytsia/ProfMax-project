@@ -7,8 +7,8 @@ test('гуртова ціна стає собівартістю зі звича�
   assert.deepEqual(pickPrice(3690, 4990), { cost: 3690, markupPercent: null });
 });
 
-test('без гуртової береться роздрібна з нульовою націнкою', () => {
-  assert.deepEqual(pickPrice(null, 4990), { cost: 4990, markupPercent: 0 });
+test('без гуртової береться роздрібна, і націнка лишається за категорією', () => {
+  assert.deepEqual(pickPrice(null, 4990), { cost: 4990, markupPercent: null });
 });
 
 test('нуль і від’ємне — це відсутність ціни, а не безкоштовно', () => {

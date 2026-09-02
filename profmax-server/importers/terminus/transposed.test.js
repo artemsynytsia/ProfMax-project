@@ -65,7 +65,7 @@ test('без рядка «Дилер» береться «Роздріб» із 
   const { rows } = run(grid);
   const first = rows.find((r) => r.specs['Модель'] === '704.1.');
   assert.equal(first.costOriginal, 7149);
-  assert.equal(first.markupPercent, 0);
+  assert.equal(first.markupPercent, null);
 });
 
 test('останній блок не бере ціни з чужої таблиці нижче', () => {

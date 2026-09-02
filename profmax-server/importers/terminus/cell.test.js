@@ -20,9 +20,9 @@ test('pickPrice бере дилерську ціну, а націнку лиша
   assert.deepEqual(pickPrice(5990, 7989), { cost: 5990, markupPercent: null });
 });
 
-test('без дилерської ціни береться роздрібна, і націнка обнуляється', () => {
-  assert.deepEqual(pickPrice('-----', 8079), { cost: 8079, markupPercent: 0 });
-  assert.deepEqual(pickPrice(null, 8079), { cost: 8079, markupPercent: 0 });
+test('без дилерської ціни береться роздрібна, і націнка лишається за категорією', () => {
+  assert.deepEqual(pickPrice('-----', 8079), { cost: 8079, markupPercent: null });
+  assert.deepEqual(pickPrice(null, 8079), { cost: 8079, markupPercent: null });
 });
 
 test('нуль і мінус — це не ціна: саме так позначені ЕСКІМО та ФУНДУК у NF', () => {
