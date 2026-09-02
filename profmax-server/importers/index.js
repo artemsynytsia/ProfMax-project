@@ -13,12 +13,14 @@ const valko = require('./valko');
 const terminus = require('./terminus');
 const gorgania = require('./gorgania');
 const abwehr = require('./abwehr');
+const kupizamok = require('./kupizamok');
 
 const ADAPTERS = {
   valko,
   terminus,
   gorgania,
   abwehr,
+  kupizamok,
 };
 
 /** Адаптер за кодом постачальника; null — такого ще немає. */

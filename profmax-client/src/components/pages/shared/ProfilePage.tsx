@@ -962,7 +962,7 @@ export const ProfilePage = ({
       {isLogoutConfirmOpen && (
         <div className={styles.modalOverlay} onClick={() => setIsLogoutConfirmOpen(false)} role="presentation">
           <section
-            className={styles.modalCard}
+            className={`${styles.modalCard} ${styles.modalCardCompact}`}
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"

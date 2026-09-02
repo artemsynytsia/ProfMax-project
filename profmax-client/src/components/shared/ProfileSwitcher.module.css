@@ -183,9 +183,10 @@
   color: currentColor;
 }
 
-/* Порожній стан — одна кнопка, без пояснень: людина потрапила сюди
-   жестом, якого могла й не шукати, і читати абзац тут не збирається. */
-.signIn {
+/* «Додати профіль» — постійна дія попапа, а не запасний варіант
+   для порожнього списку. Коли профілі є, вона стоїть під ними й
+   відділена лінією: спершу те, що вже є, потім спосіб додати ще. */
+.addProfile {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -205,15 +206,28 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .signIn:hover {
+  .addProfile:hover {
     border-color: var(--border-hover);
     color: var(--accent);
   }
 }
 
-.signInIcon {
-  width: 16px;
+/* Лінія тільки тоді, коли над кнопкою є список. У попапі без профілів
+   вона відділяла б кнопку від порожнечі. */
+.list + .addProfile {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 12px 12px;
+}
+
+/* peopleaddsomething має видовжений viewBox (30×26): у квадратній
+   коробці він літерувався б полями з боків, тобто виглядав дрібнішим
+   за сусідні значки без причини. */
+.addProfileIcon {
+  width: 18px;
   height: 16px;
+  flex-shrink: 0;
   color: currentColor;
 }
 

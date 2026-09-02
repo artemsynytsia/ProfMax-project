@@ -234,12 +234,61 @@
   color: var(--accent);
 }
 
+/* ── Телефон: нижній аркуш ──
+   Той самий рецепт, що у вікні заявки на замір
+   (MeasurementModal.module.css) і у вікнах профілю. Числа продубльовані
+   навмисно: модулі стилів класами не діляться. Якщо мінятимете один
+   аркуш — міняйте всі. */
 @media (max-width: 560px) {
   .overlay {
-    padding: 12px;
+    align-items: flex-end;
+    padding: 0;
+    overflow: hidden;
   }
 
   .card {
-    max-height: 92vh;
+    width: 100%;
+    max-width: none;
+    /* Відсоток від шару, а не від екрана: при відкритій клавіатурі
+       висота екрана не меншає, і аркуш ліз би під неї. */
+    max-height: calc(100% - 44px);
+    margin: 0;
+    /* Точка відліку для смужки-«ручки» нижче. Без неї вона рахувалася б
+       від підложки й опинилася б угорі екрана. */
+    position: relative;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: pickerSheetUp 480ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+  }
+
+  /* Смужка-«ручка» над вмістом: аркуш, що виїхав знизу, без неї
+     читається як обрізана сторінка. */
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--border);
+    z-index: 1;
+  }
+}
+
+@keyframes pickerSheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
   }
 }
