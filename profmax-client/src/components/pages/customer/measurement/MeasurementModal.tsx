@@ -7,6 +7,7 @@ import { useCart } from '../../../../context/CartContext';
 import { useChatSocket } from '../../../../context/ChatSocketContext';
 import { useTheme } from '../../../../hooks/useTheme';
 import { useIsMobile } from '../../../../hooks/useIsMobile';
+import { useVisualViewport } from '../../../../hooks/useVisualViewport';
 import { ErrorBoundary } from '../../../shared/ErrorBoundary';
 import { OrderMap } from '../../../map-google-api/mapSection';
 import MarkerIcon from '../../../../assets/icons/mapMarker.svg?react';
@@ -127,6 +128,11 @@ export default function MeasurementModal({ open, onClose }: Props) {
   // читати з них стан через замикання означало б читати застаріле.
   const dragYRef = useRef(0);
   const isMobile = useIsMobile();
+
+  // Видима частина екрана. Потрібна лише на телефоні й лише поки аркуш
+  // відкритий: без клавіатури обидва в'юпорти збігаються, і поправка
+  // нічого не змінює.
+  const viewport = useVisualViewport(open && isMobile);
 
   const applyDrag = useCallback((value: number) => {
     dragYRef.current = value;
@@ -369,6 +375,21 @@ export default function MeasurementModal({ open, onClose }: Props) {
   return (
     <div
       className={styles.overlay}
+      // Прибиваємо шар до ВИДИМОЇ частини екрана, а не до layout-в'юпорта.
+      //
+      // Без цього при відкритій клавіатурі низ аркуша опинявся під нею:
+      // position: fixed рахується від layout-в'юпорта, який від
+      // клавіатури не меншає. Виглядало як «аркуш обрізало знизу», і
+      // саме тому на комп'ютері при звуженні вікна все було гаразд —
+      // там клавіатури немає й обидва в'юпорти збігаються.
+      //
+      // bottom: auto обов'язковий: без нього inset: 0 із CSS тягнув би
+      // низ шару назад до краю layout-в'юпорта.
+      style={
+        viewport
+          ? { top: viewport.offsetTop, height: viewport.height, bottom: 'auto' }
+          : undefined
+      }
       // Клік по підложці закриває, клік усередині картки — ні.
       onMouseDown={(event) => { if (!cardRef.current?.contains(event.target as Node)) onClose(); }}
     >
