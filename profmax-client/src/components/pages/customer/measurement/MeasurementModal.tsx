@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './MeasurementModal.module.css';
 import { MEASUREMENT_COPY } from './Measurement.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
@@ -7,6 +7,7 @@ import { useCart } from '../../../../context/CartContext';
 import { useChatSocket } from '../../../../context/ChatSocketContext';
 import { useTheme } from '../../../../hooks/useTheme';
 import { useIsMobile } from '../../../../hooks/useIsMobile';
+import { useSheetSwipe } from '../../../../hooks/useSheetSwipe';
 import { useVisualViewport } from '../../../../hooks/useVisualViewport';
 import { ErrorBoundary } from '../../../shared/ErrorBoundary';
 import { OrderMap } from '../../../map-google-api/mapSection';
@@ -110,28 +111,15 @@ export default function MeasurementModal({ open, onClose }: Props) {
 
 
   const cardRef = useRef<HTMLDivElement>(null);
-
-  // ── Закривання аркуша свайпом униз (тільки телефон) ──
-  //
-  // Жест починається З ШАПКИ, а не з будь-якого місця аркуша: усередині
-  // прокручується вміст, і тягнути за нього означало б щоразу вибирати
-  // між «гортаю форму» і «закриваю вікно». Смужка-ручка над заголовком
-  // саме про це й натякає.
-  //
-  // dragY тримаємо в стані, бо його малює transform самої картки;
-  // dragFrom — у ref, бо він потрібен обробникам, а перемальовувати
-  // через нього нічого.
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const dragFrom = useRef<number | null>(null);
-  // Той самий зсув у ref: обробники на window створюються один раз, і
-  // читати з них стан через замикання означало б читати застаріле.
-  const dragYRef = useRef(0);
   const isMobile = useIsMobile();
 
+  // Закривання протягуванням униз — спільний хук на всі нижні аркуші
+  // застосунку. Тут він був виписаний по місцю, аж поки таких аркушів
+  // не стало кілька.
+  const swipe = useSheetSwipe({ onClose, enabled: isMobile });
+
   // Видима частина екрана. Потрібна лише на телефоні й лише поки аркуш
-  // відкритий: без клавіатури обидва в'юпорти збігаються, і поправка
-  // нічого не змінює.
+  // відкритий: без клавіатури обидва в'юпорти збігаються.
   const viewport = useVisualViewport(open && isMobile);
 
   /**
@@ -140,54 +128,11 @@ export default function MeasurementModal({ open, onClose }: Props) {
    * innerHeight — це layout-в'юпорт, тобто весь екран; visualViewport —
    * те, що лишилося видимим. Різниця між ними (за вирахуванням зсуву
    * згори) і є висотою клавіатури разом із її панеллю автозаповнення.
-   *
-   * Коли клавіатури немає, різниця нульова, і жодної поправки не
-   * застосовується — на комп'ютері ця гілка не працює взагалі.
    */
   const keyboardInset = viewport
     ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
     : 0;
 
-  const applyDrag = useCallback((value: number) => {
-    dragYRef.current = value;
-    setDragY(value);
-  }, []);
-
-  // Рух і відпускання слухаємо на WINDOW, а не на самій шапці.
-  //
-  // Палець легко з'їжджає з вузької смуги заголовка, а на телефоні ще й
-  // виходить за межу екрана. Якщо слухати тільки шапку, аркуш у такому
-  // разі лишається висіти зсунутим: відпускання до нього просто не
-  // доходить. Той самий прийом, що в hooks/useLongPress.
-  useEffect(() => {
-    if (!dragging) return;
-
-    /** Скільки треба протягнути, щоб аркуш закрився. */
-    const CLOSE_AT = 110;
-
-    const controller = new AbortController();
-    const { signal } = controller;
-
-    const onMove = (event: PointerEvent) => {
-      if (dragFrom.current === null) return;
-      // Тільки вниз: угору аркуш і так упирається у свою межу, а
-      // від'ємний зсув відкривав би смугу під ним.
-      applyDrag(Math.max(0, event.clientY - dragFrom.current));
-    };
-
-    const finish = () => {
-      dragFrom.current = null;
-      setDragging(false);
-      if (dragYRef.current > CLOSE_AT) onClose();
-      else applyDrag(0);
-    };
-
-    window.addEventListener('pointermove', onMove, { signal });
-    window.addEventListener('pointerup', finish, { signal });
-    window.addEventListener('pointercancel', finish, { signal });
-
-    return () => controller.abort();
-  }, [dragging, applyDrag, onClose]);
   // Перше поле кроку буває і <input>, і <textarea> — на кроці розмірів
   // тепер стоїть друге. Обидва вміють focus(), а спільного типу, який
   // приймають обидва ref-и, у React немає, тож об'єднання.
@@ -231,9 +176,8 @@ export default function MeasurementModal({ open, onClose }: Props) {
     // Аркуш відкривається з нульового зсуву: якщо минулого разу його
     // потягнули й відпустили, не довівши до закриття, зсув лишився б у
     // стані й новий аркуш виїхав би вже зміщеним.
-    applyDrag(0);
-    setDragging(false);
-  }, [open, applyDrag]);
+    swipe.reset();
+  }, [open, swipe.reset]);
 
   // Того, хто вже увійшов, не питаємо про те, що ми й так знаємо: імʼя
   // й телефон лежать у сесії з моменту входу.
@@ -412,25 +356,9 @@ export default function MeasurementModal({ open, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={copy.title}
-        style={
-          dragY
-            ? // Поки палець тягне — рухаємо аркуш за ним і вимикаємо
-              // перехід, інакше він відставав би від пальця на свою
-              // тривалість. Повернення на місце анімує CSS.
-              { transform: `translateY(${dragY}px)`, transition: 'none' }
-            : undefined
-        }
+        {...swipe.sheetProps}
       >
-        <header
-          className={styles.head}
-          onPointerDown={(event) => {
-            // Тільки телефон і тільки основна кнопка: на комп'ютері
-            // аркуша немає, а тягнути вікно посеред екрана нікуди.
-            if (!isMobile || event.button !== 0) return;
-            dragFrom.current = event.clientY;
-            setDragging(true);
-          }}
-        >
+        <header className={styles.head} {...swipe.handleProps}>
           <div>
             <h2 className={styles.title}>
               <MeasurementIcon className={styles.titleIcon} aria-hidden="true" />

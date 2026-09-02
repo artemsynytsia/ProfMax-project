@@ -319,4 +319,93 @@ function parse(fileBuffer) {
   };
 }
 
-module.exports = { parse, SHEETS };
+/**
+ * Прив'язка фотографій — власна, бо спільна тут не працює.
+ *
+ * Спільний matchPhotos спершу пробує знайти товар за ПІДПИСОМ поруч із
+ * фото й лише потім за номером рядка. Для прайсів із окремим аркушем
+ * «код + фото» це правильний порядок, а тут шкідливий: підписів на
+ * аркуші повно (кожна клітинка з текстом), вони збігаються нечітко, і
+ * зображення діставалося випадковому рядку. Заміряно на живому файлі:
+ * 549 фотографій, прив'язано 34 із 303 товарів.
+ *
+ * Тут порядок зворотний і простіший.
+ *
+ * 1. НАЙБЛИЖЧИЙ РЯДОК. Фото плаває поверх аркуша й має лише
+ *    координати, тож рядок — єдине, що чесно пов'язує його з товаром.
+ *
+ * 2. ПОШИРЕННЯ ПО МОДЕЛІ. Знімок роблять на модель, а не на кожен її
+ *    колір: у прайсі один кадр стоїть навпроти рядка-заголовка, а під
+ *    ним ідуть п'ять кольорів тієї самої ручки. Тому фото моделі
+ *    дістається всім її кольорам, у яких свого немає.
+ */
+function matchPhotos(rows, imagesBySheet) {
+  const photos = new Map();
+  if (!imagesBySheet || !Object.keys(imagesBySheet).length) return { photos, coverage: 0 };
+
+  /** Наскільки далеко від рядка товару фото ще вважається його. */
+  const ROW_TOLERANCE = 4;
+
+  const sheetKey = (name) => clean(name).toLowerCase();
+  const rowsBySheet = new Map();
+  for (const row of rows) {
+    const key = String(row.sku).split('/')[1] ?? '';
+    if (!rowsBySheet.has(key)) rowsBySheet.set(key, []);
+    rowsBySheet.get(key).push(row);
+  }
+
+  for (const [sheetName, images] of Object.entries(imagesBySheet)) {
+    const sheetRows = rowsBySheet.get(sheetKey(sheetName)) ?? [];
+    if (!sheetRows.length) continue;
+
+    // ── 1. Найближчий рядок ──
+    //
+    // Спершу знімки з ЛІВИХ колонок. На аркушах ручок праворуч висять
+    // фотографії фіксатора й накладки — окремих товарів вони не мають,
+    // але лежать у тих самих рядках. Хто перший, той і займає рядок,
+    // тож без сортування накладка з колонки 8 забирала місце в самої
+    // ручки з колонки 0, і та лишалася без фото.
+    const ordered = [...images].sort((a, b) => a.col - b.col);
+
+    for (const image of ordered) {
+      let best = null;
+      let bestDistance = Infinity;
+
+      for (const row of sheetRows) {
+        if (row.sourceRow === undefined) continue;
+        const distance = Math.abs(row.sourceRow - image.row);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = row;
+        }
+      }
+
+      if (best && bestDistance <= ROW_TOLERANCE && !photos.has(best.sku)) {
+        photos.set(best.sku, { buffer: image.buffer, file: image.file });
+      }
+    }
+
+    // ── 2. Поширення по моделі ──
+    const byModel = new Map();
+    for (const row of sheetRows) {
+      const model = row.specs?.['Модель'];
+      if (!model) continue;
+      if (!byModel.has(model)) byModel.set(model, []);
+      byModel.get(model).push(row);
+    }
+
+    for (const modelRows of byModel.values()) {
+      const withPhoto = modelRows.find((row) => photos.has(row.sku));
+      if (!withPhoto) continue;
+
+      const photo = photos.get(withPhoto.sku);
+      for (const row of modelRows) {
+        if (!photos.has(row.sku)) photos.set(row.sku, photo);
+      }
+    }
+  }
+
+  return { photos, coverage: rows.length ? photos.size / rows.length : 0 };
+}
+
+module.exports = { parse, matchPhotos, SHEETS };

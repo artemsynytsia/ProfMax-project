@@ -291,13 +291,22 @@
 
    Розміри під палець задає padding, а не width: ширину тут диктує
    підпис, і фіксоване число різало б його на довшому тексті. */
+/* Суцільна рамка, а не голий текст: без неї підпис усередині поля
+   читався як частина самого поля, і те, що по ньому можна натиснути,
+   доводилося вгадувати.
+
+   Рамка сіра, підпис золотий. Золота рамка в спокої змагалася б за
+   увагу з рамкою самого поля — вона теж золота, — і в полі виходило б
+   дві однакові рамки одна в одній. Золотою рамка стає в момент
+   натискання: тоді кнопка на секунду збігається кольором зі своїм
+   підписом, і видно, що спрацювала саме вона. */
 .mapPin {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 10px;
-  border: none;
+  height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
   border-radius: 999px;
   background: transparent;
   color: var(--accent-secondary);
@@ -306,7 +315,11 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 160ms ease, background-color 160ms ease;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.mapPin:active {
+  border-color: var(--accent-secondary);
 }
 
 .mapPinText {
