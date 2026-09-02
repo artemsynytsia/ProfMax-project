@@ -1,5 +1,7 @@
 import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import styles from "./SectionList.module.css";
+import { useIsMobile } from "../../hooks/useIsMobile";
+import { useSheetSwipe } from "../../hooks/useSheetSwipe";
 import CancelIcon from "../../assets/icons/cancel.svg?react";
 
 // ============================================================
@@ -55,9 +57,21 @@ export default function SectionList<T>({
   const [open, setOpen] = useState(false);
   const [pickedKey, setPickedKey] = useState<number | string | null>(null);
 
+  /* На телефоні перелік — нижній аркуш, і закривати його можна
+     протягуванням за шапку. Жест вмикається шириною, а не
+     наявністю дотику: на комп'ютері вікно стоїть посеред екрана й
+     тягнути його нікуди. */
+  const isMobile = useIsMobile();
+  const swipe = useSheetSwipe({ onClose: () => setListOpen(false), enabled: isMobile });
+
   /** Вікно відкриваємо ТІЛЬКИ через обгортку: сторінці треба знати про
       відкриття, а ефект на стан спрацював би ще й на першому рендері. */
   const setListOpen = (next: boolean) => {
+    /* Зсув від попереднього жесту скидаємо на ВІДКРИТТІ, а не на
+       закритті: аркуш закривається саме тоді, коли його протягнули
+       вниз, і скидання в той момент видно як стрибок назад посеред
+       його ж виїзду. */
+    if (next) swipe.reset();
     setOpen(next);
     onOpenChange?.(next);
   };
@@ -124,8 +138,14 @@ export default function SectionList<T>({
             if (event.target === event.currentTarget) setListOpen(false);
           }}
         >
-          <div className={styles.allCard} role="dialog" aria-modal="true" aria-label={allTitle}>
-            <header className={styles.allHead}>
+          <div
+            className={styles.allCard}
+            role="dialog"
+            aria-modal="true"
+            aria-label={allTitle}
+            {...swipe.sheetProps}
+          >
+            <header className={styles.allHead} {...swipe.handleProps}>
               <h2 className={styles.allTitle}>
                 <Icon className={styles.allTitleIcon} aria-hidden="true" />
                 {allTitle}

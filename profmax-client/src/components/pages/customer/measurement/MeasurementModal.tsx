@@ -481,20 +481,19 @@ export default function MeasurementModal({ open, onClose }: Props) {
                         там, де поле.
 
                         Поле від цього не міняється: у нього так само
-                        можна друкувати, значки лежать поверх правого
-                        краю, а місце під них дає padding. */}
-                    <span className={styles.fieldControl}>
+                        можна друкувати. Рамку-пігулку тримає обгортка,
+                        а поле й кнопки стоять у ній одним рядком — див.
+                        .addressControl. */}
+                    <span className={`${styles.fieldControl} ${styles.addressControl}`}>
                       <input
                         ref={firstFieldRef}
-                        className={`${styles.input} ${styles.inputWithActions} ${
-                          address ? styles.inputWithTwoActions : ''
-                        }`}
+                        className={`${styles.input} ${styles.addressInput}`}
                         value={address}
                         placeholder={copy.addressPlaceholder}
                         autoComplete="street-address"
                         onChange={(e) => setAddress(e.target.value)}
                       />
-                      <span className={styles.fieldActions}>
+                      <span className={`${styles.fieldActions} ${styles.addressActions}`}>
                         {/* Адресу з карти стирають найчастіше: геокодер
                             віддає повний рядок із індексом і країною, а
                             лишити треба своє. */}

@@ -1092,9 +1092,29 @@
     will-change: transform;
   }
 
-  /* Смужка-«ручка»: без неї аркуш, що виїхав знизу, читається як
-     обрізана сторінка. */
-  .modalCard::before {
+  /* Смуга, за яку аркуш тягнуть униз. Це справжній елемент, а не
+     псевдо: за псевдоелемент не вхопишся — подій він не отримує.
+     Сама смужка всередині — уже ::before на ньому. */
+  .sheetGrab {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 26px;
+    /* Палець тягне аркуш, а не гортає сторінку під ним: без цього
+       браузер забирає жест собі ще до першого pointermove. */
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: grab;
+    z-index: 2;
+  }
+
+  .sheetGrab:active {
+    cursor: grabbing;
+  }
+
+  .sheetGrab::before {
     content: "";
     position: absolute;
     top: 8px;
@@ -1217,4 +1237,17 @@
 .closeIcon {
   width: 14px;
   height: 14px;
+}
+
+/* Смуга-ручка існує лише в режимі аркуша. На комп'ютері вікно стоїть
+   посеред екрана, тягнути його нікуди — і смуга там була б просто
+   незрозумілою рискою під заголовком. */
+.sheetGrab {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .sheetGrab {
+    display: block;
+  }
 }

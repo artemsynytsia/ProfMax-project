@@ -27,6 +27,8 @@ import ChevronIcon from '../../../assets/icons/chevron.svg?react';
 import { useNotifications } from '../../../context/NotificationContext';
 import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
 import { notifyAuthChanged, useUser } from '../../../hooks/useUser';
+import { useIsMobile } from '../../../hooks/useIsMobile';
+import { useSheetSwipe } from '../../../hooks/useSheetSwipe';
 import {
   clearStoredProfile,
   readStoredProfile,
@@ -311,6 +313,19 @@ export const ProfilePage = ({
   const theme = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const staffPasswordRef = useRef<HTMLInputElement>(null);
+
+  // На телефоні обидва вікна — нижні аркуші, тож обидва мають
+  // закриватися протягуванням униз. Хуки окремі: у кожного свій
+  // onClose, а зсув одного не має рухати інший.
+  const isMobile = useIsMobile();
+  const loginSwipe = useSheetSwipe({
+    onClose: () => setIsLoginModalOpen(false),
+    enabled: isMobile,
+  });
+  const logoutSwipe = useSheetSwipe({
+    onClose: () => setIsLogoutConfirmOpen(false),
+    enabled: isMobile,
+  });
   const { notify, history: notificationHistory } = useNotifications();
   const { user: session, isLoading: isSessionLoading } = useUser();
 
@@ -816,7 +831,11 @@ export const ProfilePage = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="login-modal-title"
+            {...loginSwipe.sheetProps}
           >
+            {/* Смуга, за яку аркуш тягнуть униз, щоб закрити. На
+                комп'ютері вікно не аркуш, тож стилі її ховають. */}
+            <div className={styles.sheetGrab} {...loginSwipe.handleProps} aria-hidden="true" />
             <button
               type="button"
               className={styles.closeButton}
@@ -967,7 +986,9 @@ export const ProfilePage = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="logout-confirm-title"
+            {...logoutSwipe.sheetProps}
           >
+            <div className={styles.sheetGrab} {...logoutSwipe.handleProps} aria-hidden="true" />
             <button
               type="button"
               className={styles.closeButton}
