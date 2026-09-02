@@ -8,6 +8,7 @@ import { apiFetch, API_BASE } from '../../../../lib/api';
 import HandymanCharacter from '../../../animations/Handymancharacter';
 import MeasurementModal from '../measurement/MeasurementModal';
 import StageTimeline from '../../../shared/StageTimeline';
+import SurveyorCharacter from '../../../animations/SurveyorCharacter';
 import { customerStages } from '../../../shared/timelines';
 import ListOrder from '../../../../assets/icons/list-orders.svg?react';
 import ApprovedIcon from '../../../../assets/icons/approved.svg?react';
@@ -352,7 +353,15 @@ export default function OrdersPage() {
               )}
 
               {request && order.status !== 'delivered' && (
-                <StageTimeline label={copy.stagesLabel} stages={customerStages(order, copy)} />
+                <StageTimeline
+                  label={copy.stagesLabel}
+                  stages={customerStages(order, copy)}
+                  /* Замірник із лупою — тільки на телефоні, справа від
+                     крапок: там стрічка стає стовпчиком і півряда
+                     лишається порожнім. Ховає його сам StageTimeline
+                     (.aside), щоб на комп’ютері він не з’їдав рядок. */
+                  aside={<SurveyorCharacter />}
+                />
               )}
 
               {request && (
