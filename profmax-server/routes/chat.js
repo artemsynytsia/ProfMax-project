@@ -148,9 +148,20 @@ router.post('/threads', auth, async (req, res, next) => {
         );
         if (rows.length) return res.json({ threadId: rows[0].id });
 
+        // employee_id беремо із самого замовлення, а не лишаємо порожнім.
+        //
+        // Саме за цим полем sockets/chat.js будує кімнату майстра
+        // (roomsFor), і за ним же нижче вирішується, кому слати push.
+        // Тред без нього означав, що майстер не отримує ані живих
+        // повідомлень, ані сповіщень — те, що виглядало як «у майстра в
+        // чаті немає сокета».
+        //
+        // Підзапит, а не окремий SELECT: замовлення могло ще не мати
+        // призначеного майстра, і тоді тут чесно лишиться NULL.
         const { rows: created } = await pool.query(
-          `INSERT INTO chat_threads (customer_id, order_id, thread_type, status)
-           VALUES ($1, $2, 'order', 'open') RETURNING id`,
+          `INSERT INTO chat_threads (customer_id, order_id, employee_id, thread_type, status)
+           VALUES ($1, $2, (SELECT employee_id FROM "order" WHERE id = $2), 'order', 'open')
+           RETURNING id`,
           [id, orderId]
         );
         return res.json({ threadId: created[0].id });
@@ -183,10 +194,13 @@ router.post('/threads', auth, async (req, res, next) => {
         );
         if (rows.length) return res.json({ threadId: rows[0].id });
 
+        // Той самий employee_id, що й у гілці клієнта вище, і з тієї
+        // самої причини. Тут його навіть не треба шукати: майстра щойно
+        // звірили із замовленням у запиті вище, це він і є.
         const { rows: created } = await pool.query(
-          `INSERT INTO chat_threads (customer_id, order_id, thread_type, status)
-           VALUES ($1, $2, 'order', 'open') RETURNING id`,
-          [orderCheck[0].customer_id, orderId]
+          `INSERT INTO chat_threads (customer_id, order_id, employee_id, thread_type, status)
+           VALUES ($1, $2, $3, 'order', 'open') RETURNING id`,
+          [orderCheck[0].customer_id, orderId, id]
         );
         return res.json({ threadId: created[0].id });
       }
