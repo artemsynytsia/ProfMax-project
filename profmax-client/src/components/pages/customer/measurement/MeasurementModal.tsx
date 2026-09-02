@@ -134,6 +134,20 @@ export default function MeasurementModal({ open, onClose }: Props) {
   // нічого не змінює.
   const viewport = useVisualViewport(open && isMobile);
 
+  /**
+   * Скільки знизу забрала клавіатура.
+   *
+   * innerHeight — це layout-в'юпорт, тобто весь екран; visualViewport —
+   * те, що лишилося видимим. Різниця між ними (за вирахуванням зсуву
+   * згори) і є висотою клавіатури разом із її панеллю автозаповнення.
+   *
+   * Коли клавіатури немає, різниця нульова, і жодної поправки не
+   * застосовується — на комп'ютері ця гілка не працює взагалі.
+   */
+  const keyboardInset = viewport
+    ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
+    : 0;
+
   const applyDrag = useCallback((value: number) => {
     dragYRef.current = value;
     setDragY(value);
@@ -375,21 +389,20 @@ export default function MeasurementModal({ open, onClose }: Props) {
   return (
     <div
       className={styles.overlay}
-      // Прибиваємо шар до ВИДИМОЇ частини екрана, а не до layout-в'юпорта.
+      // Шар лишається на весь екран, а клавіатура забирає собі поле
+      // ЗНИЗУ — і аркуш підіймається разом із ним.
       //
-      // Без цього при відкритій клавіатурі низ аркуша опинявся під нею:
-      // position: fixed рахується від layout-в'юпорта, який від
-      // клавіатури не меншає. Виглядало як «аркуш обрізало знизу», і
-      // саме тому на комп'ютері при звуженні вікна все було гаразд —
-      // там клавіатури немає й обидва в'юпорти збігаються.
+      // Перша спроба була інакшою: шар підганявся під видиму частину
+      // (top + height із visualViewport). Це й дало картинку, на яку
+      // ви скаржилися — між низом аркуша й клавіатурою відкривалася
+      // смуга, крізь яку видно сторінку, бо підложка закінчувалася там
+      // само, де аркуш.
       //
-      // bottom: auto обов'язковий: без нього inset: 0 із CSS тягнув би
-      // низ шару назад до краю layout-в'юпорта.
-      style={
-        viewport
-          ? { top: viewport.offsetTop, height: viewport.height, bottom: 'auto' }
-          : undefined
-      }
+      // Тепер підложка накриває екран цілком, як і має, а клавіатура
+      // впливає лише на те, де стоїть сам аркуш. Заразом padding
+      // стискає й max-height картки: він рахується у відсотках від
+      // вмісту шару, а не від екрана.
+      style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
       // Клік по підложці закриває, клік усередині картки — ні.
       onMouseDown={(event) => { if (!cardRef.current?.contains(event.target as Node)) onClose(); }}
     >
