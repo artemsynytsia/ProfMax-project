@@ -384,6 +384,10 @@
   font-family: "DM Sans", sans-serif;
   font-size: 16px;
   color: var(--text);
+  /* Ім'я забирає весь вільний простір, щоб час і позначка лишалися
+     разом біля правого краю. Без цього space-between розкидав би три
+     елементи по рядку нарівно, і час завис би десь посередині. */
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
