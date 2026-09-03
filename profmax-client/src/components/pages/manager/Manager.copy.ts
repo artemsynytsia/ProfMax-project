@@ -89,6 +89,13 @@ export interface ManagerCopy {
   closedDelivered: string;
   closedCancelled: string;
 
+  /**
+   * Позначка щойно поданої заявки — тієї, якої менеджер ще не торкався.
+   * Та сама, що в майстра: у списку з десяти рядків без неї не видно,
+   * котрий рядок чекає на першу дію.
+   */
+  badgeNew: string;
+
   /** Виробництво: кроки, якими менеджер доводить замовлення до кінця. */
   toProduction: string;
   productionDone: string;
@@ -272,6 +279,7 @@ export const MANAGER_COPY = {
     sizesHint: "Пишіть так, як зручно: у кожного виробу свої характеристики. Це поле бачать і майстер, і менеджер.",
     sizesSave: "Зберегти",
     closedDelivered: "Виконано",
+    badgeNew: "Нова",
     closedCancelled: "Скасовано",
 
     toProduction: "У виробництво",
@@ -463,6 +471,7 @@ export const MANAGER_COPY = {
     sizesHint: "Write it the way it suits you — every product has its own specifics. Both the installer and the manager see this field.",
     sizesSave: "Save",
     closedDelivered: "Completed",
+    badgeNew: "New",
     closedCancelled: "Cancelled",
 
     toProduction: "Send to production",

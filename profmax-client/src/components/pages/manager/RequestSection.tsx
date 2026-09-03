@@ -131,6 +131,11 @@ export default function RequestSection({
               повторюються. */}
           <span className={styles.allTop}>
             <span className={styles.allName}>{request.customer_name ?? copy.requestsNoName}</span>
+            {/* «Нова» — заявка, якої менеджер ще не підтверджував.
+                Окремого поля під це немає й не треба: status === "new"
+                означає рівно це, і саме за ним світиться перша крапка
+                таймлайну. */}
+            {request.status === "new" && <span className={styles.allBadge}>{copy.badgeNew}</span>}
             <span className={styles.allWhen}>{stamp(request.created_at)}</span>
           </span>
           <span className={styles.allAddress}>{request.address}</span>

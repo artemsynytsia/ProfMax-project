@@ -17,6 +17,7 @@ import MarkerIcon from '../../../../assets/icons/mapMarker.svg?react';
 const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 const MAPS_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 import { apiFetch } from '../../../../lib/api';
+import { rememberProfile } from '../../../../lib/knownProfiles';
 import { notifyAuthChanged, useUser } from '../../../../hooks/useUser';
 import { markOrderPlaced } from '../../../shared/PushPrompt';
 import type { Product } from '../../../../type/product';
@@ -258,7 +259,9 @@ export default function MeasurementModal({ open, onClose }: Props) {
 
 
     try {
-      await apiFetch('/api/orders/measurement', {
+      const created = await apiFetch<{
+        customer?: { id: number; first_name: string | null; phone: string | null };
+      }>('/api/orders/measurement', {
         method: 'POST',
         body: JSON.stringify({
           first_name: name.trim(),
@@ -282,6 +285,23 @@ export default function MeasurementModal({ open, onClose }: Props) {
       // застосунок і далі вважав би його неавторизованим, а банер
       // сповіщень показується лише тим, кого впізнано.
       notifyAuthChanged();
+
+      // ...і тим самим перестав бути гостем: сервер завів (або знайшов
+      // за номером) клієнта й видав йому сеанс. Такий самий вхід, як
+      // через форму, тільки без форми — тож і запам'ятовуємо його так
+      // само. Доти перемикач профілів про цю людину не знав нічого:
+      // вона ніколи не «входила», і після виходу повернутися в свій
+      // акаунт їй було нічим, окрім як подати другу заявку.
+      if (created?.customer?.id) {
+        void rememberProfile({
+          id: created.customer.id,
+          role: 'CUSTOMER',
+          name: created.customer.first_name || name.trim(),
+          phone: created.customer.phone ?? phone.trim(),
+          login: null,
+          avatarUrl: null,
+        });
+      }
 
       // Дозвіл на сповіщення просимо саме тут, а не при вході на сайт:
       // до заявки повідомляти людину не було про що. Функція існувала

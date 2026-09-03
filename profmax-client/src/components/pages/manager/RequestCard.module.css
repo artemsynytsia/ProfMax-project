@@ -77,6 +77,27 @@
   white-space: nowrap;
 }
 
+/* Правий край шапки — стовпчиком, а не в один ряд: позначка «нова»
+   стоїть НАД номером. Праворуч, бо шапку читають зліва направо, і
+   стан заявки — останнє, що з неї треба взнати. */
+.headSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.newBadge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-secondary);
+  color: var(--btn-text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .phone {
   display: inline-flex;
   align-items: center;

@@ -3,10 +3,10 @@ import { createPortal } from "react-dom";
 import styles from "./CustomersModal.module.css";
 import { apiFetch, ApiError, API_BASE } from "../../../lib/api";
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useSheetSwipe } from "../../../hooks/useSheetSwipe";
 import { PeopleListSkeleton } from "../../shared/Skeletons";
 
 import CancelIcon from "../../../assets/icons/cancel.svg?react";
-import BackIcon from "../../../assets/icons/back.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import UserIcon from "../../../assets/icons/profile.svg?react";
 import BlockedIcon from "../../../assets/icons/blocked.svg?react";
@@ -89,6 +89,9 @@ interface Props {
 
 export default function CustomersModal({ copy, onClose, onNotify, onChanged }: Props) {
   const isMobile = useIsMobile();
+  /* Аркуш закривається протягуванням за шапку — тією самою механікою,
+     що заявка на замір і переліки заявок. */
+  const swipe = useSheetSwipe({ onClose, enabled: isMobile });
   const [rows, setRows] = useState<ManagerCustomer[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -188,7 +191,7 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
     <div
       className={isMobile ? styles.screen : styles.overlay}
       role="presentation"
-      onClick={isMobile ? undefined : onClose}
+      onClick={onClose}
     >
       <section
         className={isMobile ? styles.sheetFull : styles.sheet}
@@ -196,24 +199,16 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
         aria-modal="true"
         aria-label={copy.title}
         onClick={(event) => event.stopPropagation()}
+        {...(isMobile ? swipe.sheetProps : {})}
       >
-        <header className={styles.head}>
-          {isMobile && (
-            <button
-              type="button"
-              className={styles.back}
-              onClick={onClose}
-              aria-label={copy.close}
-            >
-              <BackIcon className={styles.backIcon} aria-hidden="true" />
-            </button>
-          )}
+        <header className={styles.head} {...(isMobile ? swipe.handleProps : {})}>
           <h2 className={styles.title}>{copy.title}</h2>
-          {!isMobile && (
-            <button type="button" className={styles.close} onClick={onClose} aria-label={copy.close}>
-              <CancelIcon className={styles.closeIcon} aria-hidden="true" />
-            </button>
-          )}
+          {/* Хрестик тепер і на телефоні. Стрілка «назад» тут була, поки
+              це був окремий екран; в аркуші вона обіцяла б повернення на
+              попередній екран, а насправді просто закриває шар. */}
+          <button type="button" className={styles.close} onClick={onClose} aria-label={copy.close}>
+            <CancelIcon className={styles.closeIcon} aria-hidden="true" />
+          </button>
         </header>
 
         <div className={styles.search}>

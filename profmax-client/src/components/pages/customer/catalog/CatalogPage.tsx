@@ -89,6 +89,14 @@ export default function CatalogPage() {
     sort,
   });
 
+  /**
+   * Хвіст адреси — «?q=…&sort=…» — треба тягнути за собою в КОЖНОМУ
+   * переході нижче. <Navigate to="/catalog/doors"> лишає по собі лише
+   * шлях: параметри запиту він мовчки викидає.
+   */
+  const search = searchParams.toString();
+  const keepSearch = (path: string) => (search ? `${path}?${search}` : path);
+
   // Відкрили каталог без категорії — ведемо на першу («Двері»), а вона
   // правилом нижче поведе на свій перший підрозділ. Доти /catalog
   // показував обидва ряди без жодного обраного пункту й порожнє місце
@@ -96,7 +104,13 @@ export default function CatalogPage() {
   // насправді просто нічого не було вибрано.
   //
   // Стосується всіх ролей: сторінка каталогу в них одна.
-  if (!categorySlug && CATEGORIES.length) {
+  //
+  // АЛЕ не тоді, коли є запит. Пошук — це зріз через УСІ категорії, і
+  // власної категорії в нього немає: /catalog?q=… і є сторінкою
+  // результатів. Саме тут ламався пошук за назвою — адреса одразу
+  // відлітала на /catalog/doors, запит по дорозі губився, і замість
+  // знайденого товару людина бачила перший підрозділ дверей.
+  if (!categorySlug && !query && CATEGORIES.length) {
     return <Navigate to={`/catalog/${CATEGORIES[0].slug}`} replace />;
   }
 
@@ -104,14 +118,16 @@ export default function CatalogPage() {
   // Інакше другий ряд виглядав як напис, а не як перемикач: жоден пункт
   // не підсвічений, і незрозуміло, що по них можна клікати.
   if (category && !subcategorySlug && category.subcategories.length) {
-    return <Navigate to={`/catalog/${category.slug}/${category.subcategories[0]}`} replace />;
+    return (
+      <Navigate to={keepSearch(`/catalog/${category.slug}/${category.subcategories[0]}`)} replace />
+    );
   }
 
   // Адресу могли набрати руками або зберегти до перейменування розділу.
   // Замість порожньої сторінки повертаємо на найближчий існуючий рівень.
-  if (categorySlug && !category) return <Navigate to="/catalog" replace />;
+  if (categorySlug && !category) return <Navigate to={keepSearch('/catalog')} replace />;
   if (category && subcategorySlug && !hasSubcategory(category, subcategorySlug)) {
-    return <Navigate to={`/catalog/${category.slug}`} replace />;
+    return <Navigate to={keepSearch(`/catalog/${category.slug}`)} replace />;
   }
 
   const handleSortChange = (next: SortOption) => {
