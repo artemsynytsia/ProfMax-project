@@ -137,5 +137,5 @@ test('без дилерської ціни береться роздрібна, 
   const { rows } = run(grid);
   const row = rows.find((r) => r.specs['Модель'] === 'ПК-01' && r.specs['Декор'] === 'Дуб Перлинний');
   assert.equal(row.costOriginal, 3519);
-  assert.equal(row.markupPercent, 0);
+  assert.equal(row.markupPercent, null);
 });

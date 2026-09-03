@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import styles from "./customerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
 import { useLongPress } from "../../../hooks/useLongPress";
+import { useNavPill } from "../../../hooks/useNavPill";
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
 import { useCart } from "../../../context/CartContext";
 import { useUser } from "../../../hooks/useUser";
@@ -39,6 +40,12 @@ function CustomerLayout() {
   // працює як раніше — переходом у профіль.
   const [switcherAnchor, setSwitcherAnchor] = useState<DOMRect | null>(null);
   const profileLongPress = useLongPress({ onLongPress: setSwitcherAnchor });
+
+  // Підкладка активного пункту нижньої навігації переїжджає між ними,
+  // а не спалахує на місці. Координати рахує хук — ширину пунктів
+  // ділить flex, і в CSS її не дістати.
+  const bottomNavRef = useRef<HTMLElement>(null);
+  useNavPill(bottomNavRef);
 
   // Для менеджера «додому» — це його панель, а не вітрина для покупців.
   // Раніше кнопка вела всіх на /, і менеджер потрапляв на клієнтську
@@ -182,7 +189,7 @@ function CustomerLayout() {
       </footer>
 
       {/* Нижня навігація — тільки на мобільних, дублює праву секцію хедера */}
-      <nav className={styles.bottomNav} aria-label={nav.navigation}>
+      <nav ref={bottomNavRef} className={styles.bottomNav} aria-label={nav.navigation}>
         {/* aria-label на посиланнях не потрібен: підпис видно текстом
             усередині, і атрибут лише перекривав би його для читача
             екрана — до того ж українською навіть в англійській версії. */}

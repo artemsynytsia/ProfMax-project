@@ -27,12 +27,35 @@ const { matchPhotos } = require('../importers/photoMatch');
 
 router.use(auth, requireRole('manager'));
 
-/** Курс євро з налаштувань магазину. */
-async function getEurRate(client) {
-  const { rows } = await client.query(`SELECT value FROM shop_setting WHERE key = 'eur_rate'`);
-  const raw = rows[0]?.value;
-  const rate = raw === null || raw === undefined || raw === '' ? null : Number(raw);
-  return Number.isFinite(rate) && rate > 0 ? rate : null;
+/** Яке налаштування тримає курс для кожної валюти прайсу. */
+const RATE_SETTING = { EUR: 'eur_rate', USD: 'usd_rate' };
+
+/** Людські назви валют для повідомлення про помилку. */
+const CURRENCY_NAME = { EUR: 'євро', USD: 'долара' };
+
+/**
+ * Курси валют із налаштувань магазину — усі одразу.
+ *
+ * Доти тут була getEurRate, і множник брався один на весь файл. Поки
+ * постачальники давали ціни в євро чи гривні, це працювало; щойно
+ * з'явився доларовий прайс, той самий множник перевів би долари за
+ * курсом євро — тобто мовчки завищив би кожну ціну.
+ */
+async function getRates(client) {
+  const { rows } = await client.query(`SELECT key, value FROM shop_setting WHERE key = ANY($1)`, [
+    Object.values(RATE_SETTING),
+  ]);
+
+  const byKey = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  const rates = {};
+
+  for (const [currency, key] of Object.entries(RATE_SETTING)) {
+    const raw = byKey[key];
+    const rate = raw === null || raw === undefined || raw === '' ? null : Number(raw);
+    rates[currency] = Number.isFinite(rate) && rate > 0 ? rate : null;
+  }
+
+  return rates;
 }
 
 // ─── ЗАВАНТАЖИТИ ПРАЙС ──────────────────────────────────────
@@ -84,12 +107,21 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
 
     await client.query('BEGIN');
 
-    const rate = await getEurRate(client);
-    const needsRate = parsed.rows.some((r) => r.currency !== 'UAH');
-    if (needsRate && !rate) {
+    const rates = await getRates(client);
+
+    // Перевіряємо КОЖНУ валюту, яка справді трапилась у файлі, а не
+    // «чи є хоч якийсь курс»: прайс у доларах із заданим лише євро
+    // раніше проходив перевірку й перераховувався не тим множником.
+    const used = [...new Set(parsed.rows.map((r) => r.currency).filter((c) => c && c !== 'UAH'))];
+    const missing = used.filter((currency) => !rates[currency]);
+
+    if (missing.length) {
       await client.query('ROLLBACK');
       return res.status(409).json({
-        error: 'Не задано курс євро. Впишіть його в налаштуваннях (shop_setting.eur_rate) — без нього ціни неможливо перевести в гривні',
+        error:
+          `Не задано курс ${missing.map((c) => CURRENCY_NAME[c] ?? c).join(' і ')}. ` +
+          `Впишіть його в налаштуваннях (${missing.map((c) => RATE_SETTING[c] ?? c).join(', ')}) — ` +
+          'без нього ціни неможливо перевести в гривні',
       });
     }
 
@@ -119,9 +151,12 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
         const catId = categoryId[row.category];
         if (!catId) throw new Error(`Немає категорії «${row.category}»`);
 
-        const costUah = row.currency === 'UAH'
-          ? row.costOriginal
-          : Math.round(row.costOriginal * rate * 100) / 100;
+        // Курс саме тієї валюти, у якій стоїть ціна ЦЬОГО рядка.
+        // Один прайс може змішувати валюти, і множник у файлі не один.
+        const rowRate = row.currency === 'UAH' ? null : rates[row.currency];
+        const costUah = rowRate
+          ? Math.round(row.costOriginal * rowRate * 100) / 100
+          : row.costOriginal;
 
         // Фото з файлу, якщо для цього товару воно знайшлося
         const photo = photos.get(row.sku);
@@ -202,7 +237,7 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
              is_available = TRUE,
              last_updated_at = NOW()`,
           [supplierId, productId, row.sku, costUah, 'UAH', row.costOriginal,
-           row.currency === 'UAH' ? null : rate, row.priceUnit],
+           rowRate, row.priceUnit],
         );
 
         await client.query('RELEASE SAVEPOINT row_sp');

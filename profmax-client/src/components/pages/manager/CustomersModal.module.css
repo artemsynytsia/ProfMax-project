@@ -327,7 +327,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .action:hover:not(:disabled) {
-    border-color: var(--accent);
+    border-color: var(--border-hover);
     color: var(--text);
   }
 

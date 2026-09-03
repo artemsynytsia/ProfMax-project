@@ -6,6 +6,9 @@ import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
 import { useCart } from '../../../../context/CartContext';
 import { useChatSocket } from '../../../../context/ChatSocketContext';
 import { useTheme } from '../../../../hooks/useTheme';
+import { useIsMobile } from '../../../../hooks/useIsMobile';
+import { useSheetSwipe } from '../../../../hooks/useSheetSwipe';
+import { useVisualViewport } from '../../../../hooks/useVisualViewport';
 import { ErrorBoundary } from '../../../shared/ErrorBoundary';
 import { OrderMap } from '../../../map-google-api/mapSection';
 import MarkerIcon from '../../../../assets/icons/mapMarker.svg?react';
@@ -108,6 +111,28 @@ export default function MeasurementModal({ open, onClose }: Props) {
 
 
   const cardRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
+
+  // Закривання протягуванням униз — спільний хук на всі нижні аркуші
+  // застосунку. Тут він був виписаний по місцю, аж поки таких аркушів
+  // не стало кілька.
+  const swipe = useSheetSwipe({ onClose, enabled: isMobile });
+
+  // Видима частина екрана. Потрібна лише на телефоні й лише поки аркуш
+  // відкритий: без клавіатури обидва в'юпорти збігаються.
+  const viewport = useVisualViewport(open && isMobile);
+
+  /**
+   * Скільки знизу забрала клавіатура.
+   *
+   * innerHeight — це layout-в'юпорт, тобто весь екран; visualViewport —
+   * те, що лишилося видимим. Різниця між ними (за вирахуванням зсуву
+   * згори) і є висотою клавіатури разом із її панеллю автозаповнення.
+   */
+  const keyboardInset = viewport
+    ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
+    : 0;
+
   // Перше поле кроку буває і <input>, і <textarea> — на кроці розмірів
   // тепер стоїть друге. Обидва вміють focus(), а спільного типу, який
   // приймають обидва ref-и, у React немає, тож об'єднання.
@@ -148,7 +173,11 @@ export default function MeasurementModal({ open, onClose }: Props) {
     setError(null);
     setSending(false);
     setDone(false);
-  }, [open]);
+    // Аркуш відкривається з нульового зсуву: якщо минулого разу його
+    // потягнули й відпустили, не довівши до закриття, зсув лишився б у
+    // стані й новий аркуш виїхав би вже зміщеним.
+    swipe.reset();
+  }, [open, swipe.reset]);
 
   // Того, хто вже увійшов, не питаємо про те, що ми й так знаємо: імʼя
   // й телефон лежать у сесії з моменту входу.
@@ -304,6 +333,20 @@ export default function MeasurementModal({ open, onClose }: Props) {
   return (
     <div
       className={styles.overlay}
+      // Шар лишається на весь екран, а клавіатура забирає собі поле
+      // ЗНИЗУ — і аркуш підіймається разом із ним.
+      //
+      // Перша спроба була інакшою: шар підганявся під видиму частину
+      // (top + height із visualViewport). Це й дало картинку, на яку
+      // ви скаржилися — між низом аркуша й клавіатурою відкривалася
+      // смуга, крізь яку видно сторінку, бо підложка закінчувалася там
+      // само, де аркуш.
+      //
+      // Тепер підложка накриває екран цілком, як і має, а клавіатура
+      // впливає лише на те, де стоїть сам аркуш. Заразом padding
+      // стискає й max-height картки: він рахується у відсотках від
+      // вмісту шару, а не від екрана.
+      style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
       // Клік по підложці закриває, клік усередині картки — ні.
       onMouseDown={(event) => { if (!cardRef.current?.contains(event.target as Node)) onClose(); }}
     >
@@ -313,8 +356,9 @@ export default function MeasurementModal({ open, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={copy.title}
+        {...swipe.sheetProps}
       >
-        <header className={styles.head}>
+        <header className={styles.head} {...swipe.handleProps}>
           <div>
             <h2 className={styles.title}>
               <MeasurementIcon className={styles.titleIcon} aria-hidden="true" />
@@ -430,57 +474,65 @@ export default function MeasurementModal({ open, onClose }: Props) {
                       <EditIcon className={styles.labelIcon} aria-hidden="true" />
                       {copy.addressLabel}
                     </span>
-                    <span className={styles.fieldControl}>
+                    {/* Карта відкривається значком У САМОМУ полі, а не
+                        окремою кнопкою під ним. Кнопка під полем читалася
+                        як наступний крок форми, хоч насправді це другий
+                        спосіб заповнити те саме поле — і стояти він має
+                        там, де поле.
+
+                        Поле від цього не міняється: у нього так само
+                        можна друкувати. Рамку-пігулку тримає обгортка,
+                        а поле й кнопки стоять у ній одним рядком — див.
+                        .addressControl. */}
+                    <span className={`${styles.fieldControl} ${styles.addressControl}`}>
                       <input
                         ref={firstFieldRef}
-                        className={`${styles.input} ${address ? styles.inputClearable : ''}`}
+                        className={`${styles.input} ${styles.addressInput}`}
                         value={address}
                         placeholder={copy.addressPlaceholder}
                         autoComplete="street-address"
                         onChange={(e) => setAddress(e.target.value)}
                       />
-                      {/* Адресу з карти стирають найчастіше: геокодер
-                          віддає повний рядок із індексом і країною, а
-                          лишити треба своє. Тому хрестик тут потрібніший,
-                          ніж деінде. */}
-                      {address && (
+                      <span className={`${styles.fieldActions} ${styles.addressActions}`}>
+                        {/* Адресу з карти стирають найчастіше: геокодер
+                            віддає повний рядок із індексом і країною, а
+                            лишити треба своє. */}
+                        {address && (
+                          <button
+                            type="button"
+                            className={styles.clear}
+                            onClick={() => setAddress('')}
+                            aria-label={copy.clearField}
+                          >
+                            <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className={styles.clear}
-                          onClick={() => setAddress('')}
-                          aria-label={copy.clearField}
+                          className={styles.mapPin}
+                          onClick={() => setMapOpen((open) => !open)}
+                          aria-expanded={mapOpen}
+                          aria-label={mapOpen ? copy.addressMapHide : copy.addressMapPick}
+                          title={mapOpen ? copy.addressMapHide : copy.addressMapPick}
                         >
-                          <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+                          <span
+                            className={`${styles.mapToggleIconWrap} ${
+                              mapOpen ? styles.mapToggleIconWrapOff : ''
+                            }`}
+                          >
+                            <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
+                          </span>
+                          {/* Підпис поруч зі шпилькою, і на телефоні теж:
+                              сама шпилька в полі читається як позначка
+                              того, що в полі адреса, а не як кнопка. Із
+                              текстом видно, що по ній можна натиснути. */}
+                          <span className={styles.mapPinText}>
+                            {mapOpen ? copy.addressMapHide : copy.addressMapPick}
+                          </span>
                         </button>
-                      )}
+                      </span>
                     </span>
                   </label>
-
-                  {/* Карта не показана одразу навмисно: більшість набирає
-                      адресу з голови швидше, ніж шукає її пальцем, а
-                      карта заввишки в третину екрана відсуває кнопку
-                      «Далі» за межу. Тому кнопка — і карта лише тим,
-                      кому вона потрібна. */}
-                  <button
-                    type="button"
-                    className={styles.mapToggle}
-                    onClick={() => setMapOpen((open) => !open)}
-                    aria-expanded={mapOpen}
-                  >
-                    {/* Шпилька, перекреслена косою рискою, коли кнопка
-                        ховає карту: підпис і значок мають говорити одне
-                        й те саме. Риска намальована обгорткою (::after),
-                        а не другим файлом — це той самий значок у стані
-                        «вимкнено», а не інший знак. */}
-                    <span
-                      className={`${styles.mapToggleIconWrap} ${
-                        mapOpen ? styles.mapToggleIconWrapOff : ''
-                      }`}
-                    >
-                      <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
-                    </span>
-                    {mapOpen ? copy.addressMapHide : copy.addressMapPick}
-                  </button>
 
                   {mapOpen && (
                     <div className={styles.mapBox}>

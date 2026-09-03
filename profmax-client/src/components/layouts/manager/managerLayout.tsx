@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import ImportModal from "../../pages/manager/ImportModal";
 import shared from "../header.shared.module.css";
@@ -10,6 +10,7 @@ import { MANAGER_COPY } from "../../pages/manager/Manager.copy";
 import CatalogMenu from "../customer/CatalogMenu";
 import SearchBox from "../customer/SearchBox";
 import { useLongPress } from "../../../hooks/useLongPress";
+import { useNavPill } from "../../../hooks/useNavPill";
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
 
 // Іконки
@@ -48,6 +49,12 @@ function ManagerLayout() {
   // профілями цього пристрою. Звичайний тап працює як раніше.
   const [switcherAnchor, setSwitcherAnchor] = useState<DOMRect | null>(null);
   const profileLongPress = useLongPress({ onLongPress: setSwitcherAnchor });
+
+  // Підкладка активного пункту нижньої навігації переїжджає між ними,
+  // а не спалахує на місці. Координати рахує хук — ширину пунктів
+  // ділить flex, і в CSS її не дістати.
+  const bottomNavRef = useRef<HTMLElement>(null);
+  useNavPill(bottomNavRef);
 
   return (
     <div className={styles.layout}>
@@ -166,7 +173,7 @@ function ManagerLayout() {
       {/* Нижня навігація — тільки мобільні, дублює праву секцію шапки.
           Той самий приклад, що й у клієнта; різниця лише в тому, що
           замість кошика тут сповіщення. */}
-      <nav className={shared.bottomNav} aria-label={copy.navigation}>
+      <nav ref={bottomNavRef} className={shared.bottomNav} aria-label={copy.navigation}>
         <NotificationsMenu
           copy={{
             title: copy.notifications,

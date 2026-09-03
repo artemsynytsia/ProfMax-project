@@ -513,7 +513,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .staffAction:hover:not(:disabled) {
-    border-color: var(--accent);
+    border-color: var(--border-hover);
     color: var(--text);
   }
 
@@ -754,7 +754,7 @@
 }
 
 .secondaryButton:hover {
-  border-color: var(--accent);
+  border-color: var(--border-hover);
   color: var(--accent);
   transform: translateY(-1px);
 }
@@ -799,6 +799,19 @@
   background: var(--overlay-bg);
   backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
+}
+
+/* Питання «вийти?» — це два рядки й дві кнопки, а вікно під нього
+   бралося те саме, що під форму входу з п'ятьма полями. На екрані це
+   виглядало як плита з великою порожнечею всередині. Тут лише ширина:
+   висоту вікно й так бере за вмістом. */
+.modalCardCompact {
+  width: min(100%, 340px);
+  padding: 28px 24px 24px;
+}
+
+.modalCardCompact h2 {
+  font-size: 1.4rem;
 }
 
 .modalCard {
@@ -1045,6 +1058,94 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 0 4px var(--focus-accent);
 }
 
+/* ── Телефон: вікна стають нижніми аркушами ──
+
+   Той самий рецепт, що у вікні заявки на замір
+   (MeasurementModal.module.css). Числа продубльовані навмисно: модулі
+   стилів між собою класами не діляться, а зводити це в спільний файл
+   через composes означало б покластися на порядок, у якому збірка
+   склеїть правила. Якщо мінятимете один аркуш — міняйте всі.
+
+   Причина та сама: великий палець дістає до низу екрана, а не до
+   середини, і форма має рости від клавіатури вгору. Зверху лишається
+   смуга, крізь яку видно сторінку. */
+@media (max-width: 560px) {
+  .modalOverlay {
+    align-items: flex-end;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .modalCard {
+    width: 100%;
+    max-width: none;
+    /* Відсоток від шару, а не від екрана: при відкритій клавіатурі
+       висота екрана не меншає, і аркуш ліз би під неї. */
+    max-height: calc(100% - 44px);
+    margin: 0;
+    padding: 22px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    border: none;
+    border-radius: 24px 24px 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: profileSheetUp 480ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+  }
+
+  /* Смуга, за яку аркуш тягнуть униз. Це справжній елемент, а не
+     псевдо: за псевдоелемент не вхопишся — подій він не отримує.
+     Сама смужка всередині — уже ::before на ньому. */
+  .sheetGrab {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 26px;
+    /* Палець тягне аркуш, а не гортає сторінку під ним: без цього
+       браузер забирає жест собі ще до першого pointermove. */
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: grab;
+    z-index: 2;
+  }
+
+  .sheetGrab:active {
+    cursor: grabbing;
+  }
+
+  .sheetGrab::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--border);
+  }
+
+  .modalCard h2 {
+    font-size: 1.4rem;
+  }
+}
+
+@keyframes profileSheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modalCard {
+    animation: none;
+  }
+}
+
 @media (max-width: 680px) {
   .profilePage {
     padding: 20px 16px 36px;
@@ -1136,4 +1237,17 @@
 .closeIcon {
   width: 14px;
   height: 14px;
+}
+
+/* Смуга-ручка існує лише в режимі аркуша. На комп'ютері вікно стоїть
+   посеред екрана, тягнути його нікуди — і смуга там була б просто
+   незрозумілою рискою під заголовком. */
+.sheetGrab {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .sheetGrab {
+    display: block;
+  }
 }

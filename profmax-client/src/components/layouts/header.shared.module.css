@@ -388,9 +388,51 @@
     box-shadow: 0 4px 12px rgba(26, 18, 8, 0.2);
   }
 
+  /* ── Рухома підкладка активного пункту ──
+
+     Одна на весь ряд, а не фон на кожному пункті. Доти підкладка
+     зникала під одним значком і в тому ж кадрі з'являлася під іншим;
+     тепер вона переїжджає, і видно, звідки й куди.
+
+     Координати кладе хук useNavPill: ширину пунктів ділить flex, і
+     порахувати її в CSS неможливо — вона залежить від довжини
+     підписів, а ті різні в кожній ролі й міняються з мовою.
+
+     --pill-o тримає підкладку невидимою до першого заміру: інакше
+     перший кадр показував би її притиснутою до лівого краю. */
+  .bottomNav::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    width: var(--pill-w, 0px);
+    transform: translateX(var(--pill-x, 0px));
+    border-radius: 26px;
+    background-color: rgba(59, 74, 63, 0.16);
+    opacity: var(--pill-o, 0);
+    pointer-events: none;
+    transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+                width 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+                opacity 0.2s ease;
+  }
+
+  :global(:root[data-theme='dark']) .bottomNav::before {
+    background-color: rgba(90, 122, 95, 0.22);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bottomNav::before {
+      transition: opacity 0.2s ease;
+    }
+  }
+
   /* Кожна іконка має власну рівну «клітинку» на всю висоту бару —
      активний фон заповнює її повністю, а не крапкою навколо іконки */
   .bottomNavItem {
+    /* Над підкладкою, а не під нею. */
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     flex-direction: column;
     align-items: center;
@@ -425,8 +467,11 @@
     letter-spacing: 0.01em;
   }
 
+  /* Фон активного пункту переїхав у .bottomNav::before — там він один
+     на весь ряд і вміє рухатися. Клас лишається: за ним у розмітці
+     видно, який пункт активний, і на нього можна вішати інші ознаки. */
   .bottomNavActive {
-    background-color: rgba(59, 74, 63, 0.16);
+    background-color: transparent;
   }
 
   :global(:root[data-theme='dark']) .bottomNavLabel {
@@ -438,6 +483,10 @@
   background-color: #242526;
 }
 
+/* Колір активного пункту в темній темі задає .bottomNav::before —
+   правило поруч із ним, усередині медіазапиту. Тут лишається порожньо
+   навмисно: інакше фон повернувся б на сам пункт і поїхав би поверх
+   рухомої підкладки. */
 :global(:root[data-theme='dark']) .bottomNavActive {
-  background-color: rgba(90, 122, 95, 0.22);
+  background-color: transparent;
 }

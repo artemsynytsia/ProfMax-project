@@ -18,7 +18,16 @@
 
          З cover сторінка займає екран цілком, а env() починає віддавати
          справжні числа — і відступи задаємо ми, там де вони потрібні. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- interactive-widget=resizes-content — про екранну клавіатуру.
+
+         За умовчанням вона сторінку НЕ зменшує: браузер насуває її
+         поверх, і поле, у яке щойно тицьнули, опиняється під нею. З цим
+         значенням клавіатура стискає сам layout, тож нижній лист стає
+         нижчим, а поле лишається на видноті. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <title>profmax-client</title>
   </head>
   <body>

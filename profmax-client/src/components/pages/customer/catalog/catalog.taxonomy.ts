@@ -29,7 +29,7 @@ export const CATEGORIES: readonly CatalogCategory[] = [
   {
     slug: 'doors',
     Icon: DoorsIcon,
-    subcategories: ['interior', 'entrance', 'balcony', 'sliding', 'hidden', 'frames'],
+    subcategories: ['interior', 'entrance', 'balcony', 'sliding', 'hidden'],
   },
   {
     slug: 'windows',

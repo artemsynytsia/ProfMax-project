@@ -183,6 +183,7 @@ export interface ManagerCopy {
   importNoAdapter: string;
   importDropHere: string;
   importFormats: string;
+  importPdfHint: string;
   importWrongType: string;
   importTooBig: string;
   importStart: string;
@@ -374,6 +375,8 @@ export const MANAGER_COPY = {
     importNoAdapter: "формат ще не підтримується",
     importDropHere: "Перетягніть файл або натисніть, щоб обрати",
     importFormats: "Excel: .xls або .xlsx, до 25 МБ",
+    importPdfHint:
+      "Прайс у PDF теж можна завантажити — але спершу перетворіть його на таблицю: збережіть як .xlsx, де кожен товар це окремий рядок з назвою й ціною. Саме так зроблено прайс ABWEHR.",
     importWrongType: "Потрібен файл Excel — .xls або .xlsx",
     importTooBig: "Файл завеликий: максимум 25 МБ",
     importStart: "Імпортувати",
@@ -562,6 +565,8 @@ export const MANAGER_COPY = {
     importNoAdapter: "format not supported yet",
     importDropHere: "Drop a file here, or click to choose one",
     importFormats: "Excel: .xls or .xlsx, up to 25 MB",
+    importPdfHint:
+      "A PDF price list can be loaded too, but convert it to a table first: save it as .xlsx with one product per row, name and price in their own columns. That is how the ABWEHR price list was made.",
     importWrongType: "An Excel file is required — .xls or .xlsx",
     importTooBig: "File too large: 25 MB maximum",
     importStart: "Import",

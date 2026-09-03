@@ -58,7 +58,7 @@ export default function NotificationsMenu({
   labelClassName,
   showLabel = true,
 }: Props) {
-  const { history, clearHistory } = useNotifications();
+  const { history, clearHistory, unreadCount, markSeen } = useNotifications();
   const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; right: number; width: number } | null>(null);
@@ -193,12 +193,17 @@ export default function NotificationsMenu({
           // Координати рахуємо ДО відкриття: після нього кнопка вже
           // могла зсунутись, якщо панель змінила висоту сторінки.
           if (!open && !isMobile) place();
+          // Відкрили перелік — усе, що в ньому лежить, побачено, і
+          // крапка гасне. Доти вона висіла, доки історію не очистять:
+          // єдиним способом прибрати позначку було стерти самі
+          // сповіщення, тобто прочитати їх означало втратити.
+          if (!open) markSeen();
           setOpen((value) => !value);
         }}
       >
         <span className={styles.iconWrap}>
           <NotificationIcon className={iconClassName} />
-          {history.length > 0 && <span className={styles.dot} aria-hidden="true" />}
+          {unreadCount > 0 && <span className={styles.dot} aria-hidden="true" />}
         </span>
         {showLabel && <span className={labelClassName}>{copy.title}</span>}
       </button>

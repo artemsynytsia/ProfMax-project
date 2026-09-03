@@ -63,13 +63,49 @@ const textOf = (buffer, entries, name) => {
   return e ? readEntry(buffer, e).toString('utf8') : null;
 };
 
-/** rId → шлях до файлу зображення */
+/**
+ * Шлях до файлу всередині пакета в тому вигляді, у якому він лежить у
+ * zip: без початкового слеша й без «../».
+ *
+ * Target записують двома способами, і обидва законні:
+ *   "../media/image7.png" — відносно теки, де лежить сам rels;
+ *   "/xl/media/image.jpg" — абсолютно від кореня пакета.
+ *
+ * Другого код не знав, і навіть із виправленим порядком атрибутів шлях
+ * «/xl/media/image.jpg» не збігся б із ключем запису
+ * «xl/media/image.jpg».
+ */
+const normalizeTarget = (target) =>
+  target.startsWith('/') ? target.slice(1) : target.replace(/^\.\.\//, 'xl/');
+
+/**
+ * rId → шлях до файлу зображення.
+ *
+ * Атрибути читаються КОЖЕН ОКРЕМО, а не одним виразом «Id … Target».
+ * Порядок атрибутів у XML не визначений, і різні генератори пишуть їх
+ * по-різному:
+ *
+ *   <Relationship Id="rId1" Type="…" Target="../media/image1.png"/>
+ *   <Relationship Type="…" Target="/xl/media/image.jpg" Id="R54e7…"/>
+ *
+ * Попередній вираз вимагав саме першого порядку. На другому він не
+ * знаходив НІЧОГО — і мовчки: карта лишалася порожньою, якорі
+ * відкидалися як «немає такого rId», extractImages повертав {}, а
+ * імпорт заводив товари без фотографій, ніби їх у файлі й не було.
+ * Саме так сталося з прайсом ABWEHR: 41 зображення в книзі й жодного
+ * в каталозі.
+ */
 function parseRels(xml) {
   const map = {};
   if (!xml) return map;
-  for (const m of xml.matchAll(/Id="([^"]+)"[^>]*Target="([^"]+)"/g)) {
-    map[m[1]] = m[2].replace(/^\.\.\//, 'xl/');
+
+  for (const tag of xml.match(/<Relationship\b[^>]*>/g) ?? []) {
+    const id = tag.match(/\bId="([^"]+)"/)?.[1];
+    const target = tag.match(/\bTarget="([^"]+)"/)?.[1];
+    if (!id || !target) continue;
+    map[id] = normalizeTarget(target);
   }
+
   return map;
 }
 
@@ -77,10 +113,13 @@ function parseRels(xml) {
 function parseDrawing(xml, rels) {
   const anchors = [];
   if (!xml) return anchors;
-  // Кожен анкор — самостійний блок; беремо його <from> і посилання на файл
-  for (const block of xml.split(/<xdr:(?=twoCellAnchor|oneCellAnchor|absoluteAnchor)/)) {
-    const row = block.match(/<xdr:from>[\s\S]*?<xdr:row>(\d+)<\/xdr:row>/);
-    const col = block.match(/<xdr:from>[\s\S]*?<xdr:col>(\d+)<\/xdr:col>/);
+  // Кожен анкор — самостійний блок; беремо його <from> і посилання на
+  // файл. Префікс простору імен усюди необов'язковий з тієї ж причини,
+  // що і в переліку аркушів вище: він залежить від того, чим книгу
+  // зібрано, а не від формату.
+  for (const block of xml.split(/<(?:\w+:)?(?=twoCellAnchor|oneCellAnchor|absoluteAnchor)/)) {
+    const row = block.match(/<(?:\w+:)?from>[\s\S]*?<(?:\w+:)?row>(\d+)<\/(?:\w+:)?row>/);
+    const col = block.match(/<(?:\w+:)?from>[\s\S]*?<(?:\w+:)?col>(\d+)<\/(?:\w+:)?col>/);
     const rid = block.match(/r:embed="([^"]+)"/);
     if (!row || !rid || !rels[rid[1]]) continue;
     anchors.push({
@@ -100,7 +139,12 @@ function parseDrawing(xml, rels) {
 function extractImages(fileBuffer) {
   const entries = readZipEntries(fileBuffer);
   const workbook = textOf(fileBuffer, entries, 'xl/workbook.xml') ?? '';
-  const names = [...workbook.matchAll(/<sheet[^>]*name="([^"]+)"/g)].map((m) => m[1]);
+  // Префікс простору імен необов'язковий, і це не дрібниця: Excel пише
+  // «<sheet name=…>», а генератори, які збирають книгу з нуля, — часто
+  // «<x:sheet name=…>». Вираз без (?:\w+:)? другого не бачив узагалі,
+  // перелік аркушів виходив порожнім, цикл нижче не виконувався жодного
+  // разу — і функція чесно повертала «зображень немає».
+  const names = [...workbook.matchAll(/<(?:\w+:)?sheet\b[^>]*\bname="([^"]+)"/g)].map((m) => m[1]);
 
   const bySheet = {};
   names.forEach((sheetName, i) => {

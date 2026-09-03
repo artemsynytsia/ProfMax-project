@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import styles from "./StageTimeline.module.css";
 
 // ============================================================
@@ -26,28 +27,41 @@ interface Props {
   stages: Stage[];
   /** Читається з екрана замість переліку крапок. */
   label: string;
+  /**
+   * Що поставити ПОРУЧ зі стрічкою на телефоні. На вузькому екрані
+   * крапки стають стовпчиком із короткими підписами, і права
+   * половина рядка лишається порожньою — туди й малюється персонаж
+   * на сторінці замовлень клієнта.
+   *
+   * Слот, а не жорстко вставлений персонаж: цей самий таймлайн
+   * стоїть у менеджера й майстра, і в них поруч не має бути нічого.
+   */
+  aside?: ReactNode;
 }
 
-export default function StageTimeline({ stages, label }: Props) {
+export default function StageTimeline({ stages, label, aside }: Props) {
   // Поточний етап — перший НЕзакритий. Саме він світиться, решта
   // попереду лишається тьмяною: інакше з екрана не читається, де саме
   // заявка стоїть зараз.
   const current = stages.findIndex((stage) => !stage.done);
 
   return (
-    <ol className={styles.timeline} aria-label={label}>
-      {stages.map((stage, index) => (
-        <li
-          key={stage.label}
-          className={`${styles.stage} ${stage.done ? styles.stageDone : ""} ${
-            index === current ? styles.stageCurrent : ""
-          }`}
-          aria-current={index === current ? "step" : undefined}
-        >
-          <span className={styles.dot} aria-hidden="true" />
-          <span className={styles.label}>{stage.label}</span>
-        </li>
-      ))}
-    </ol>
+    <div className={styles.row}>
+      <ol className={styles.timeline} aria-label={label}>
+        {stages.map((stage, index) => (
+          <li
+            key={stage.label}
+            className={`${styles.stage} ${stage.done ? styles.stageDone : ""} ${
+              index === current ? styles.stageCurrent : ""
+            }`}
+            aria-current={index === current ? "step" : undefined}
+          >
+            <span className={styles.dot} aria-hidden="true" />
+            <span className={styles.label}>{stage.label}</span>
+          </li>
+        ))}
+      </ol>
+      {aside && <div className={styles.aside}>{aside}</div>}
+    </div>
   );
 }

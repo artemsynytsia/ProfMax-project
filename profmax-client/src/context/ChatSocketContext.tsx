@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { io, type Socket } from "socket.io-client";
-import { API_BASE } from "../lib/api";
+import { API_BASE, apiFetch } from "../lib/api";
 import { useUser } from "../hooks/useUser";
 import { useNotifications } from "./NotificationContext";
 import { useLanguage } from "./LanguageContext";
@@ -121,6 +121,45 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
   const handlersRef = useRef<Set<MessageHandler>>(new Set());
   const updatedHandlersRef = useRef<Set<MessageHandler>>(new Set());
   const deletedHandlersRef = useRef<Set<MessageDeletedHandler>>(new Set());
+
+  // ── Позначка непрочитаного при завантаженні сторінки ──
+  //
+  // Набір unreadThreadIds наповнювався ВИКЛЮЧНО живими подіями сокета,
+  // тобто пам'ятав тільки те, що прийшло за поточний сеанс. Наслідок
+  // сталий і непомітний: повідомлення, яке надійшло, поки застосунок був
+  // закритий, позначки не запалювало взагалі, а перезавантаження
+  // сторінки гасило її навіть тоді, коли непрочитане лишалося.
+  //
+  // Стану «прочитано» на сервері немає, і заводити його заради позначки
+  // дорого. Але є те, з чого він видно: кожен тред у списку несе
+  // last_sender_role. Якщо останнім писав НЕ я — черга за мною, і саме
+  // це позначка й означає. Тим самим правилом ChatPage підсвічує рядки
+  // у списку, тож позначка збігається з тим, що людина бачить поруч.
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+
+    apiFetch<Array<{ id: number; last_sender_role?: string | null }>>('/api/chat/threads')
+      .then((threads) => {
+        if (!alive) return;
+        const mine = user.role.toLowerCase();
+        const unread = threads
+          .filter((thread) => thread.last_sender_role && thread.last_sender_role !== mine)
+          .map((thread) => thread.id);
+
+        // Додаємо, а не заміщаємо: поки летів запит, сокет міг уже
+        // принести щось нове, і затирати його було б кроком назад.
+        if (unread.length) setUnreadThreadIds((prev) => new Set([...prev, ...unread]));
+      })
+      .catch(() => {
+        // Гість без розмов і будь-яка мережева невдача означають те
+        // саме — «позначки немає», а не привід щось показувати.
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;

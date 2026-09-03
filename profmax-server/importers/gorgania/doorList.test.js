@@ -92,8 +92,8 @@ test('полотно й комплект — два товари з різним
   assert.equal(set.specs['Комплектація'], 'Комплект: полотно, коробка 80, лиштва');
 });
 
-test('роздрібна ціна несе нульову націнку, гуртова — звичайну', () => {
-  assert.equal(parse(grid()).rows[0].markupPercent, 0);
+test('і роздрібна, і гуртова ціна лишають націнку за категорією', () => {
+  assert.equal(parse(grid()).rows[0].markupPercent, null);
   const dealer = parse(grid({ dealer: true }));
   assert.equal(dealer.rows[0].markupPercent, null);
   assert.equal(find(dealer.rows, 'БЕСКИД', 'ПВХ сосна лофт', 'blade').costOriginal, 4990);

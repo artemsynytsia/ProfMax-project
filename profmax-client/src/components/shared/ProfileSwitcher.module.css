@@ -107,7 +107,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .pick:not(:disabled):hover {
-    border-color: var(--accent);
+    border-color: var(--border-hover);
     background: var(--tint);
   }
 }
@@ -183,37 +183,62 @@
   color: currentColor;
 }
 
-/* Порожній стан — одна кнопка, без пояснень: людина потрапила сюди
-   жестом, якого могла й не шукати, і читати абзац тут не збирається. */
-.signIn {
+/* «Додати профіль» — постійна дія попапа, а не запасний варіант
+   для порожнього списку. Коли профілі є, вона стоїть під ними й
+   відділена лінією: спершу те, що вже є, потім спосіб додати ще. */
+/* Форма — як у другорядних кнопок застосунку (.secondaryButton у
+   Profile.module.css): рамка 1px, радіус 12px, жирний підпис. Тут
+   стояла пігулка з радіусом 999px і тонким шрифтом — єдина така на весь
+   застосунок, тому вона й читалася як чужа.
+
+   Радіус 12px заразом збігається з рядками профілів над нею, тож низ
+   попапа виглядає одним набором, а не кнопкою іншого роду під списком. */
+.addProfile {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
   background: transparent;
   color: var(--text);
   font-family: "DM Sans", sans-serif;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.18s ease, color 0.18s ease;
+  transition: border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.addProfile:active {
+  transform: translateY(1px);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .signIn:hover {
-    border-color: var(--accent);
+  .addProfile:hover {
+    border-color: var(--border-hover);
     color: var(--accent);
   }
 }
 
-.signInIcon {
-  width: 16px;
+/* Відступ тільки тоді, коли над кнопкою є список. Роздільної лінії тут
+   більше немає: у кнопки власна рамка, і border-top лягав на неї згори
+   подвійною смугою, а зрізані верхні кути (0 0 12px 12px) робили кнопку
+   схожою на хвіст списку, а не на кнопку. Радіус тепер однаковий з усіх
+   боків — як у решти кнопок застосунку. */
+.list + .addProfile {
+  margin-top: 10px;
+}
+
+/* peopleaddsomething має видовжений viewBox (30×26): у квадратній
+   коробці він літерувався б полями з боків, тобто виглядав дрібнішим
+   за сусідні значки без причини. */
+.addProfileIcon {
+  width: 18px;
   height: 16px;
+  flex-shrink: 0;
   color: currentColor;
 }
 

@@ -60,7 +60,6 @@ export const CATALOG_COPY = {
         balcony: 'Балконні',
         sliding: 'Розсувні',
         hidden: 'Прихованого монтажу',
-        frames: 'Короби та лиштва',
       },
       windows: {
         pvc: 'Металопластикові',
@@ -136,7 +135,6 @@ export const CATALOG_COPY = {
         balcony: 'Balcony',
         sliding: 'Sliding',
         hidden: 'Hidden frame',
-        frames: 'Frames & casings',
       },
       windows: {
         pvc: 'PVC',

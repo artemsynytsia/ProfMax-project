@@ -13,9 +13,23 @@ interface NotificationContextValue {
   history: AppNotification[];
   notify: (message: string) => void;
   clearHistory: () => void;
+  /** Скільки сповіщень людина ще не бачила. Саме за цим світиться крапка. */
+  unreadCount: number;
+  /** Перелік відкрито — усе, що в ньому лежить, вважається побаченим. */
+  markSeen: () => void;
 }
 
 const STORAGE_KEY = "profmax-notifications";
+
+/**
+ * Час, коли перелік сповіщень востаннє відкривали.
+ *
+ * Доти крапка світилася від самої НАЯВНОСТІ історії й гасла тільки
+ * після «Очистити». Тобто прочитати сповіщення було неможливо: єдиний
+ * спосіб прибрати позначку — стерти все, що прийшло. Тепер позначка
+ * про непрочитане, а історія лишається історією.
+ */
+const SEEN_KEY = "profmax-notifications-seen";
 const AUTO_DISMISS_MS = 4200;
 
 const NotificationContext = createContext<NotificationContextValue | null>(null);
@@ -30,11 +44,18 @@ const readStoredHistory = (): AppNotification[] => {
   }
 };
 
+const readSeenAt = (): number => {
+  if (typeof window === "undefined") return 0;
+  const raw = Number(window.localStorage.getItem(SEEN_KEY));
+  return Number.isFinite(raw) ? raw : 0;
+};
+
 const createId = () =>
   typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `note-${Date.now()}`;
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [history, setHistory] = useState<AppNotification[]>(readStoredHistory);
+  const [seenAt, setSeenAt] = useState<number>(readSeenAt);
   const [toast, setToast] = useState<AppNotification | null>(null);
   const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -61,8 +82,25 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const clearHistory = useCallback(() => setHistory([]), []);
 
+  // Позначка «побачено» — час, а не прапорець на кожному рядку: історія
+  // впорядкована за часом, і одного числа досить, щоб відповісти, що
+  // прийшло після останнього перегляду.
+  const markSeen = useCallback(() => {
+    const now = Date.now();
+    setSeenAt(now);
+    try {
+      window.localStorage.setItem(SEEN_KEY, String(now));
+    } catch {
+      /* сховище недоступне — крапка просто засвітиться знову */
+    }
+  }, []);
+
+  const unreadCount = history.filter((item) => item.createdAt > seenAt).length;
+
   return (
-    <NotificationContext.Provider value={{ history, notify, clearHistory }}>
+    <NotificationContext.Provider
+      value={{ history, notify, clearHistory, unreadCount, markSeen }}
+    >
       {children}
 
       <div className={styles.toastLayer} aria-live="polite">

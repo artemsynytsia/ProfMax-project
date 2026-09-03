@@ -15,7 +15,9 @@ import {
   type KnownProfile,
 } from '../../lib/knownProfiles';
 
-import SignInIcon from '../../assets/icons/signIn.svg?react';
+// peopleaddsomething — «людина додає себе»; тим самим значком
+// позначено вікно входу. Кнопка тут веде саме туди.
+import AddProfileIcon from '../../assets/icons/peopleaddsomething.svg?react';
 import DeleteIcon from '../../assets/icons/delete.svg?react';
 import ProfileIcon from '../../assets/icons/profile.svg?react';
 import ManagerIcon from '../../assets/icons/manager.svg?react';
@@ -299,19 +301,7 @@ const SwitcherPopover = ({ anchor, onClose }: { anchor: DOMRect; onClose: () => 
         </p>
       )}
 
-      {visible.length === 0 ? (
-        <button
-          type="button"
-          className={styles.signIn}
-          onClick={() => {
-            onClose();
-            navigate('/profile', { state: { openLogin: true } });
-          }}
-        >
-          <SignInIcon className={styles.signInIcon} aria-hidden="true" />
-          Увійти
-        </button>
-      ) : (
+      {visible.length > 0 && (
         <ul className={styles.list}>
           {visible.map((profile) => {
             const key = keyOf(profile);
@@ -357,6 +347,26 @@ const SwitcherPopover = ({ anchor, onClose }: { anchor: DOMRect; onClose: () => 
           })}
         </ul>
       )}
+
+      {/* «Додати профіль» стоїть ЗАВЖДИ, а не лише в порожньому списку.
+          Доти це був запасний варіант «нема чого показати» — і людина з
+          двома збереженими профілями не мала звідси жодного способу
+          завести третій, хоча попап відкривають саме заради профілів.
+
+          Під списком, а не над ним: спершу те, що вже є, потім спосіб
+          додати ще. Коли профілів немає, кнопка лишається сама — і
+          попап читається як запрошення, а не як порожнеча. */}
+      <button
+        type="button"
+        className={styles.addProfile}
+        onClick={() => {
+          onClose();
+          navigate('/profile', { state: { openLogin: true } });
+        }}
+      >
+        <AddProfileIcon className={styles.addProfileIcon} aria-hidden="true" />
+        Додати профіль
+      </button>
     </div>,
     document.body,
   );
