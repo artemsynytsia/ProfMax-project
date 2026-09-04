@@ -90,6 +90,30 @@ const { markupFromPrice, maxPriceFor } = require('../routes/catalogEdit');
       console.log('\nТоварів без доступного постачальника в базі немає — випадок не перевірено');
     }
 
+    // ── Імпорт гасить живі правки саме цього постачальника ──
+    const { rows: sup } = await client.query(`
+      SELECT sp.supplier_id, sp.product_id
+        FROM supplier_product sp WHERE sp.is_available LIMIT 1`);
+    if (sup.length) {
+      const { supplier_id, product_id } = sup[0];
+      await client.query(
+        `INSERT INTO product_edit (product_id, field, old_value, new_value)
+         VALUES ($1, 'price', '100', '200')`, [product_id]);
+
+      // Той самий запит, що в priceImport.js після успішного імпорту
+      await client.query(
+        `UPDATE product_edit pe SET overwritten_at = NOW()
+           FROM supplier_product sp
+          WHERE sp.product_id = pe.product_id AND sp.supplier_id = $1
+            AND pe.overwritten_at IS NULL`, [supplier_id]);
+
+      const { rows: live } = await client.query(
+        `SELECT COUNT(*)::int n FROM product_edit
+          WHERE product_id = $1 AND overwritten_at IS NULL`, [product_id]);
+      console.log(`\nЖивих правок після імпорту: ${live[0].n}`);
+      console.log(live[0].n === 0 ? '✔ імпорт погасив правку' : '✘ правка лишилась живою');
+    }
+
     await client.query('ROLLBACK');
     console.log('\nROLLBACK — база не змінилась.');
   } catch (err) {
