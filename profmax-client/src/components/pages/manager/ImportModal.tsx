@@ -86,6 +86,8 @@ export default function ImportModal({ onClose }: Props) {
   const [isBusy, setIsBusy] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** Сервер попросив підтвердити перезапис ручних правок. */
+  const [needsConfirm, setNeedsConfirm] = useState(false);
   const [deleted, setDeleted] = useState<{ removedSupplierLinks: number; deletedProducts: number; keptBecauseOrdered: number } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -117,6 +119,7 @@ export default function ImportModal({ onClose }: Props) {
     if (!isSpreadsheet(next)) return setError(copy.importWrongType);
     if (next.size > MAX_BYTES) return setError(copy.importTooBig);
     setError(null);
+    setNeedsConfirm(false);
     setFile(next);
   };
 
@@ -131,7 +134,7 @@ export default function ImportModal({ onClose }: Props) {
   const selected = suppliers.find((s) => s.id === selectedId);
   const canImport = Boolean(file && selected?.code && !isBusy);
 
-  const handleImport = async () => {
+  const handleImport = async (confirmEdits = false) => {
     if (!file || !selectedId) return;
     setIsBusy(true);
     setError(null);
@@ -140,16 +143,26 @@ export default function ImportModal({ onClose }: Props) {
     const form = new FormData();
     form.append('file', file);
     form.append('mode', mode);
+    // FormData шле все рядками — сервер порівнює саме з 'true'
+    if (confirmEdits) form.append('confirmEdits', 'true');
 
     try {
       const res = await apiFetch<ImportResult>(`/api/manager/import/${selectedId}`, {
         method: 'POST',
         body: form,
       });
+      setNeedsConfirm(false);
       setResult(res);
       setFile(null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.");
+      // 409 — не помилка, а питання. Показувати його червоним текстом
+      // помилки означало б сказати «не вийшло» там, де насправді
+      // «підтвердь».
+      if (err instanceof ApiError && err.status === 409) {
+        setNeedsConfirm(true);
+      } else {
+        setError(err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.");
+      }
     } finally {
       setIsBusy(false);
     }
@@ -231,7 +244,7 @@ export default function ImportModal({ onClose }: Props) {
                       <button
                         type="button"
                         className={`${styles.supplier} ${supplier.id === selectedId ? styles.supplierActive : ""}`}
-                        onClick={() => setSelectedId(supplier.id)}
+                        onClick={() => { setSelectedId(supplier.id); setNeedsConfirm(false); }}
                         disabled={!hasAdapter}
                         title={hasAdapter ? undefined : copy.importNoAdapter}
                       >
@@ -354,10 +367,25 @@ export default function ImportModal({ onClose }: Props) {
               {mode === 'replace' ? copy.importModeReplaceHint : copy.importModeAddHint}
             </p>
 
-            <button type="button" className={styles.submit} disabled={!canImport} onClick={handleImport}
-            
+            {needsConfirm && (
+              <div className={styles.warnRow}>
+                <InfoIcon className={styles.warnIcon} aria-hidden="true" />
+                <span className={styles.warnText}>{copy.importEditsWarning}</span>
+                <button
+                  type="button"
+                  className={styles.warnBtn}
+                  onClick={() => handleImport(true)}
+                  disabled={isBusy}
+                >
+                  {copy.importEditsConfirm}
+                </button>
+              </div>
+            )}
+
+            <button type="button" className={styles.submit} disabled={!canImport} onClick={() => handleImport()}
+
             >
-              
+
               <ImportIcon className={styles.submitIcon} aria-hidden="true" />
               {isBusy ? copy.importRunning : copy.importStart}
             </button>

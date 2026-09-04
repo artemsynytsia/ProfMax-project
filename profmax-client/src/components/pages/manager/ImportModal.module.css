@@ -530,6 +530,66 @@
   color: #8a2020;
 }
 
+/* ── Попередження про втрату ручних правок ──
+   Форма та сама, що в .confirmRow вище, а відтінок інший навмисно:
+   червоне в цьому вікні означає видалення товарів постачальника, і
+   другий червоний блок поруч читався б як та сама дія.
+
+   Бурштин, а не чистий помаранч (#f97316): палітра проєкту вся земляна
+   — латунь #c8a96e, цегла #8a2020, зелень #3b4a3f, — і насичений
+   помаранч стояв би в ній як чужий. */
+.warnRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid #a8641c;
+  border-radius: 12px;
+  background: rgba(168, 100, 28, 0.12);
+}
+
+.warnIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: #a8641c;
+}
+
+.warnText {
+  flex: 1;
+  min-width: 160px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: #a8641c;
+}
+
+.warnBtn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: #a8641c;
+  color: #f9f7f4;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:global(:root[data-theme='dark']) .warnRow {
+  border-color: #e0a35f;
+  background: rgba(224, 163, 95, 0.16);
+}
+
+:global(:root[data-theme='dark']) .warnText,
+:global(:root[data-theme='dark']) .warnIcon {
+  color: #e0a35f;
+}
+
+:global(:root[data-theme='dark']) .warnBtn {
+  background: #b8752c;
+}
+
 .dangerBtn {
   padding: 8px 16px;
   border: none;

@@ -214,6 +214,9 @@ export interface ManagerCopy {
   importDeleted: string;
   importDeletedProducts: string;
   importKept: string;
+  /** Смуга над кнопкою завантаження, коли новий прайс затре ручні правки. */
+  importEditsWarning: string;
+  importEditsConfirm: string;
   toPanel: string;
 }
 
@@ -408,6 +411,8 @@ export const MANAGER_COPY = {
     importDeleted: "Видалено",
     importDeletedProducts: "товарів прибрано",
     importKept: "залишено (є в замовленнях)",
+    importEditsWarning: "Нові дані постачальника скасують ручні правки в каталозі",
+    importEditsConfirm: "Завантажити все одно",
     toPanel: "До панелі",
   },
   en: {
@@ -599,6 +604,8 @@ export const MANAGER_COPY = {
     importDeleted: "Deleted",
     importDeletedProducts: "products removed",
     importKept: "kept (used in orders)",
+    importEditsWarning: "The supplier's new data will discard manual catalogue edits",
+    importEditsConfirm: "Upload anyway",
     toPanel: "Back to panel",
   },
 } as const satisfies Record<Language, ManagerCopy>;
