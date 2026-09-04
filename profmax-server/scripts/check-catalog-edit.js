@@ -100,7 +100,11 @@ const { markupFromPrice, maxPriceFor } = require('../routes/catalogEdit');
         `INSERT INTO product_edit (product_id, field, old_value, new_value)
          VALUES ($1, 'price', '100', '200')`, [product_id]);
 
-      // Той самий запит, що в priceImport.js після успішного імпорту
+      // Копія запиту з routes/priceImport.js — це навмисне. Скрипт має
+      // перевіряти поведінку незалежно (якби імпортували запит, перевірка ніколи не
+      // впала б). Якщо запит в routes/priceImport.js змінюється, цю копію мусить
+      // оновити в тому ж коміту, інакше скрипт буде радіти про поведінку, яку
+      // production вже не має.
       await client.query(
         `UPDATE product_edit pe SET overwritten_at = NOW()
            FROM supplier_product sp
