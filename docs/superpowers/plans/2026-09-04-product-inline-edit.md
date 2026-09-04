@@ -1881,12 +1881,14 @@ export default function ProductEditModal({ group, field, current, onClose, onSav
 
 У `profmax-client/src/components/product/ProductCard.tsx`:
 
-Додати імпорти:
+Додати імпорт компонента:
 
 ```tsx
 import EditablePart from "./EditablePart";
-import type { EditField } from "../../type/product";
 ```
+
+Типи — див. розширений імпорт у блоці «Характеристики» нижче: `EditField`
+і `ProductSpec` дописуються до наявного рядка 10, а не окремими рядками.
 
 Додати два пропи в `interface Props`:
 
@@ -1972,7 +1974,28 @@ import type { EditField } from "../../type/product";
         )}
 ```
 
-**Характеристики** — замінити тіло `.map` у попапі:
+**Характеристики** — так само винести вміст рядка й замінити тіло `.map`
+у попапі. Виносимо з тієї ж причини, що ціну й фото: дві копії підпису й
+значення розійдуться в день, коли рядок захочуть змінити.
+
+```tsx
+  const specInner = (s: ProductSpec) => (
+    <>
+      <span className={styles.specLabel}>{s.label}</span>
+      <span className={styles.specValue}>{s.value}</span>
+    </>
+  );
+```
+
+`ProductSpec` у цьому файлі ще НЕ імпортований — рядок 10 тягне лише
+`Product` і `ProductBadge`. Дописати:
+
+```tsx
+import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
+```
+
+(це замінює і окремий рядок імпорту `EditField` вище — усі чотири типи
+живуть в одному модулі)
 
 ```tsx
                   {product.specs.map((s) =>
@@ -1985,14 +2008,10 @@ import type { EditField } from "../../type/product";
                         className={styles.specItem}
                         onEdit={() => onEdit(product, { kind: "extra", key: s.label })}
                       >
-                        <span className={styles.specLabel}>{s.label}</span>
-                        <span className={styles.specValue}>{s.value}</span>
+                        {specInner(s)}
                       </EditablePart>
                     ) : (
-                      <li key={s.label} className={styles.specItem}>
-                        <span className={styles.specLabel}>{s.label}</span>
-                        <span className={styles.specValue}>{s.value}</span>
-                      </li>
+                      <li key={s.label} className={styles.specItem}>{specInner(s)}</li>
                     ),
                   )}
 ```
