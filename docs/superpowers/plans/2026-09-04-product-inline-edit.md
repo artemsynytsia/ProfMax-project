@@ -49,7 +49,8 @@ React 19 + TypeScript / Vite / CSS Modules. Тести — вбудований
 | Файл | Відповідальність |
 |---|---|
 | `profmax-server/migrations/016-product-edit-journal.sql` | Таблиця `product_edit` та індекс живих правок |
-| `profmax-server/routes/catalogEdit.js` | Чисті помічники (валідація, зворотна націнка, `extra`) + роутер `PATCH /` |
+| `profmax-server/routes/catalogEdit.js` | Чисті помічники (валідація, зворотна націнка, `extra`) — нічого не require, щоб тест не тягнув базу |
+| `profmax-server/routes/catalogEditRoutes.js` | Роутер `PATCH /product`. Окремо від помічників — так само, як catalogQuery.js і products.js |
 | `profmax-server/routes/catalogEdit.test.js` | Тести чистих помічників |
 | `profmax-server/middleware/uploadPhoto.js` | Приймання ОДНОГО зображення в пам'ять |
 | `profmax-server/scripts/check-catalog-edit.js` | Звірка зі справжньою базою, завжди `ROLLBACK` |
