@@ -8,22 +8,22 @@ const {
   applyExtra,
 } = require('./catalogEdit');
 
-// ── Зворотна freguesia ──
+// ── Зворотна націнка ──
 
-test('ні цинка, порахована назад, дає рівно задану ціну', () => {
+test('націнка, порахована назад, дає рівно задану ціну', () => {
   const cost = 2640;
   const markup = markupFromPrice(3300, cost);
   // Так само рахує recalc_sale_price у базі
   assert.equal(Math.round(cost * (1 + markup / 100) * 100) / 100, 3300);
 });
 
-test('ціна нижча за собівартість дає відʼємну і цинку, а не помилку', () => {
+test('ціна нижча за собівартість дає відʼємну націнку, а не помилку', () => {
   // Продаж у мінус — рішення менеджера, а не помилка вводу: розпродаж
   // залишків існує. Забороняти це на рівні арифметики не наша справа.
   assert.ok(markupFromPrice(2000, 2640) < 0);
 });
 
-test('і цинка округлена до сотих — стільки тримає NUMERIC(5,2)', () => {
+test('націнка округлена до сотих — стільки тримає NUMERIC(5,2)', () => {
   const markup = markupFromPrice(3333.33, 2640);
   assert.equal(markup, Math.round(markup * 100) / 100);
 });
@@ -31,6 +31,20 @@ test('і цинка округлена до сотих — стільки три
 test('стеля ціни не перевищує того, що вміщає NUMERIC(5,2)', () => {
   const cost = 2640;
   assert.ok(markupFromPrice(maxPriceFor(cost), cost) <= MAX_MARKUP);
+});
+
+test('markupFromPrice повертає null без додатної собівартості', () => {
+  // Товар без діючого постачальника не має собівартості: Infinity/NaN
+  // дійшли б до NUMERIC(5,2) сирою помилкою бази замість пояснення.
+  for (const cost of [0, -2640, NaN, undefined]) {
+    assert.equal(markupFromPrice(3300, cost), null, `${cost} прийнято`);
+  }
+});
+
+test('maxPriceFor повертає null без додатної собівартості', () => {
+  for (const cost of [0, -2640, NaN, undefined]) {
+    assert.equal(maxPriceFor(cost), null, `${cost} прийнято`);
+  }
 });
 
 // ── Розбір тіла запиту ──
