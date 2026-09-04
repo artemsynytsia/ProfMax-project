@@ -28,6 +28,7 @@ const statsRoutes    = require('./routes/stats');
 const pushRoutes     = require('./routes/push');
 const translateRoutes = require('./routes/translate');
 const priceImportRoutes = require('./routes/priceImport');
+const catalogEditRoutes = require('./routes/catalogEdit');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -73,6 +74,9 @@ app.use('/api/map',      mapRoutes);      // карта магазину і за
 // Вужчий шлях монтуємо ПЕРШИМ: інакше запит спершу пройшов би крізь
 // managerRoutes і покладався б на те, що той його не перехопить
 app.use('/api/manager/import', priceImportRoutes); // завантаження прайсів
+// Перед '/api/manager': Express бере ПЕРШИЙ збіг префікса, і загальний
+// managerRoutes перехопив би цей шлях, віддавши 404 свого роутера.
+app.use('/api/manager/catalog', catalogEditRoutes.router); // ручна правка товару
 app.use('/api/manager',  managerRoutes);  // ендпоінти тільки для менеджера
 app.use('/api/worker',   workerRoutes);   // ендпоінти тільки для робітника
 app.use('/api/prices',   priceRoutes);    // ціни, націнки, xlsx імпорт
