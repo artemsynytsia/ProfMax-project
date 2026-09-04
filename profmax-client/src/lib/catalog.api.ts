@@ -94,6 +94,7 @@ function toProduct(row: ServerProductRow): Product {
     // бекенд на іншому порту. Без цього префікса браузер шукав картинку
     // в самого себе й отримував HTML сторінки замість зображення.
     imageUrl: row.image_url ? `${API_BASE}${row.image_url}` : '',
+    imagePath: row.image_url ?? '',
     specs: toSpecs(row),
     price: Number(row.sale_price) || 0,
     priceNote: priceNoteFor(row.price_unit),
