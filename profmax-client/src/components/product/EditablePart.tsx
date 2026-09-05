@@ -66,11 +66,17 @@ export default function EditablePart({
       <button
         type="button"
         className={styles.editIcon}
+        onPointerDown={(event) => {
+          // Утримання олівця — той самий намір, що клік по ньому. Якщо
+          // дозволити події дійти і до обгортки, одне утримання відкриє
+          // редагування двічі: раз через таймер хука, ще раз — через
+          // клік, що потім спливає сюди.
+          event.stopPropagation();
+        }}
         onClick={(event) => {
           // Клік по олівцю не має заодно розгортати характеристики й не
           // має рахуватись кліком по самій картці.
           event.stopPropagation();
-          event.preventDefault();
           onEdit();
         }}
         aria-label={label}
