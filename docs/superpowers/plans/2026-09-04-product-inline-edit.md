@@ -61,10 +61,13 @@ React 19 + TypeScript / Vite / CSS Modules. Тести — вбудований
 | `profmax-client/src/lib/catalog.api.ts` | `imagePath` у `toProduct`; функції правки (правка) |
 | `profmax-client/src/components/product/ProductCard.tsx` | Проп `onEdit`, олівці, обводка (правка) |
 | `profmax-client/src/components/product/ProductCard.module.css` | `.editing`, `.editIcon` (правка) |
-| `profmax-client/src/components/product/EditablePart.tsx` | Обгортка «ховер + утримання» на один елемент |
-| `profmax-client/src/components/product/ProductEditModal.tsx` | Вікно правки назви / ціни / фото |
-| `profmax-client/src/components/product/ProductEditModal.module.css` | Стилі вікна |
-| `profmax-client/src/components/pages/customer/catalog/CatalogPage.tsx` | Передача `onEdit` менеджеру (правка) |
+| `profmax-client/src/components/product/EditablePart.tsx` | Обгортка одного редагованого місця: олівець ПЕРЕД вмістом, обводка, утримання |
+| `profmax-client/src/components/product/InlineField.tsx` | Поле вводу на місці тексту — назва, ціна, характеристика |
+| `profmax-client/src/components/product/PhotoField.tsx` | Зона завантаження на місці фото, за зразком `.drop` з `ImportModal` |
+| `profmax-client/src/components/product/InlineEdit.module.css` | Стилі обох полів правки |
+| `profmax-client/src/hooks/useCatalogSearch.ts` | `refresh()` — заміна списку після правки (правка) |
+| `profmax-client/src/components/pages/customer/catalog/ProductGrid.tsx` | Прокидає `onEdit`, `editing`, `editor` (правка) |
+| `profmax-client/src/components/pages/customer/catalog/CatalogPage.tsx` | Стан правки, збереження, побудова поля (правка) |
 | `profmax-client/src/components/pages/manager/ImportModal.tsx` | Смуга попередження, лічильник (правка) |
 | `profmax-client/src/components/pages/manager/ImportModal.module.css` | `.warnRow` (правка) |
 | `profmax-client/src/components/pages/manager/Manager.copy.ts` | Надписи попередження й лічильника (правка) |
@@ -1478,238 +1481,192 @@ git commit -m "feat(catalog): обгортка редагованої части
 
 ---
 
-### Task 8: Вікно правки й підключення до картки
+### Task 8: Інлайнові поля правки й оновлення сітки
 
 **Files:**
-- Create: `profmax-client/src/components/product/ProductEditModal.tsx`
-- Create: `profmax-client/src/components/product/ProductEditModal.module.css`
-- Modify: `profmax-client/src/lib/catalog.api.ts`
-- Modify: `profmax-client/src/components/product/ProductCard.tsx`
-- Modify: `profmax-client/src/components/pages/customer/catalog/CatalogPage.tsx`
+- Create: `profmax-client/src/components/product/InlineField.tsx`
+- Create: `profmax-client/src/components/product/PhotoField.tsx`
+- Create: `profmax-client/src/components/product/InlineEdit.module.css`
+- Modify: `profmax-client/src/hooks/useCatalogSearch.ts`
 - Modify: `profmax-client/src/components/pages/customer/catalog/Catalog.copy.ts`
 
 **Interfaces:**
-- Consumes: `EditablePart` (Task 7), `Product.imagePath` (Task 6),
-  `PATCH /api/manager/catalog/product` (Task 3)
+- Consumes: `EditField` (`type/product.ts`), `editProduct` / `editProductPhoto`
+  (`lib/catalog.api.ts`), `useCatalogSearch`.
 - Produces:
-  - у `type/product.ts`:
-    `export type EditField = { kind: 'name' | 'price' | 'photo' } | { kind: 'extra'; key: string }`
-  - у `catalog.api.ts`:
-    `editProduct(group: ProductGroupKey, field: 'name'|'price'|'extra', value: string|number, key?: string): Promise<EditResult>`
-    та
-    `editProductPhoto(group: ProductGroupKey, file: File): Promise<{ updated: number; imageUrl: string }>`
-  - у `ProductCard` і `ProductGrid`: необов'язкові пропи
-    `onEdit?: (product: Product, field: EditField) => void` та
-    `editingField?: EditField | null` (яку частину зараз обводити).
+  - `InlineField` — props
+    `{ value: string; kind: 'text' | 'price'; busy: boolean; error: string | null;
+    onSave: (next: string) => void; onCancel: () => void; label: string }`
+  - `PhotoField` — props
+    `{ busy: boolean; error: string | null; onSave: (file: File) => void;
+    onCancel: () => void }`
+  - `useCatalogSearch` gains `refresh: () => void` alongside its existing
+    `retry`.
 
-**Чому `EditField` живе в `type/product.ts`, а не в модалці:** його
-використовують три компоненти в двох теках. Оголошений усередині
-`ProductEditModal`, він змусив би `ProductCard` імпортувати тип із
-сусіднього компонента — залежність, через яку картку не можна перенести
-або перевикористати без модалки, якої вона й не малює.
+Це задача про самі поля. Ніхто їх ще не використовує — вмикає їх Task 9.
 
-- [ ] **Step 0: Оголосити `EditField` у типах товару**
-
-У кінець `profmax-client/src/type/product.ts`:
-
-```ts
-/**
- * Яку частину товару зараз правлять.
- *
- * Живе тут, а не в модалці: тип потрібен картці, сітці й сторінці
- * каталогу. Оголошений у ProductEditModal, він змусив би ProductCard
- * імпортувати з сусіднього компонента модалку, якої вона не малює.
- */
-export type EditField =
-  | { kind: 'name' | 'price' | 'photo' }
-  | { kind: 'extra'; key: string };
-```
-
-- [ ] **Step 1: Додати функції запиту**
-
-У кінець `profmax-client/src/lib/catalog.api.ts`:
-
-```ts
-/** Ключ групи: значення ДО правки. Саме за ними каталог згортає картки. */
-export interface ProductGroupKey {
-  name: string;
-  imageUrl: string;
-}
-
-export interface EditResult {
-  updated: number;
-  salePrice: number | null;
-}
-
-/** Правка текстового поля або ціни. Фото йде окремою функцією — там multipart. */
-export async function editProduct(
-  group: ProductGroupKey,
-  field: 'name' | 'price' | 'extra',
-  value: string | number,
-  key?: string,
-): Promise<EditResult> {
-  return apiFetch<EditResult>('/api/manager/catalog/product', {
-    method: 'PATCH',
-    body: JSON.stringify({ group, field, value, ...(key ? { key } : {}) }),
-  });
-}
-
-/** Правка фото. FormData, бо файл; group їде текстом JSON усередині форми. */
-export async function editProductPhoto(
-  group: ProductGroupKey,
-  file: File,
-): Promise<{ updated: number; imageUrl: string }> {
-  const form = new FormData();
-  form.append('photo', file);
-  form.append('field', 'photo');
-  // multipart не має вкладених обʼєктів — сервер розбирає цей рядок сам
-  form.append('group', JSON.stringify(group));
-  return apiFetch<{ updated: number; imageUrl: string }>('/api/manager/catalog/product', {
-    method: 'PATCH',
-    body: form,
-  });
-}
-```
-
-- [ ] **Step 2: Надписи**
+- [ ] **Step 1: Надписи**
 
 У `profmax-client/src/components/pages/customer/catalog/Catalog.copy.ts`
-дописати в `CatalogCopy`:
+**замінити** дев'ять ключів правки, доданих раніше для вікна, на цей
+набір (вікна більше немає, тож `editTitle`, `editCancel`, `editSave`,
+`editSpec` і `editPricePerGroup` зникають):
 
 ```ts
   /** Ручна правка товару — тільки в менеджера. */
-  editTitle: string;
   editName: string;
   editPrice: string;
   editPhoto: string;
-  editSpec: string;
-  editSave: string;
-  editCancel: string;
-  /** «Оновлено 19 позицій» — множину обходимо тим самим способом, що й
-   *  у totalLabel: підпис попереду, число після. */
+  editSpecValue: string;
+  /** Підписи кнопок біля поля. */
+  editConfirm: string;
+  editCancelAction: string;
+  /** Зона завантаження фото. */
+  editPhotoDrop: string;
+  editPhotoHint: string;
+  /** «Оновлено позицій: 19» — множину обходимо тим самим способом, що
+   *  й у totalLabel: підпис попереду, число після. */
   editDone: string;
-  editPricePerGroup: string;
 ```
 
 `uk`:
 
 ```ts
-    editTitle: "Правка товару",
-    editName: "Назва",
-    editPrice: "Ціна, ₴",
-    editPhoto: "Фото",
-    editSpec: "Характеристика",
-    editSave: "Зберегти",
-    editCancel: "Скасувати",
-    editDone: "Оновлено позицій:",
-    editPricePerGroup: "Ціна застосується до всіх варіантів моделі однаковою націнкою",
+    editName: 'Змінити назву',
+    editPrice: 'Змінити ціну',
+    editPhoto: 'Змінити фото',
+    editSpecValue: 'Змінити характеристику',
+    editConfirm: 'Зберегти',
+    editCancelAction: 'Скасувати',
+    editPhotoDrop: 'Перетягніть зображення або оберіть файл',
+    editPhotoHint: 'JPG, PNG або WebP, до 5 МБ',
+    editDone: 'Оновлено позицій:',
 ```
 
 `en`:
 
 ```ts
-    editTitle: "Edit product",
-    editName: "Name",
-    editPrice: "Price, ₴",
-    editPhoto: "Photo",
-    editSpec: "Specification",
-    editSave: "Save",
-    editCancel: "Cancel",
-    editDone: "Positions updated:",
-    editPricePerGroup: "The price applies to every variant of the model as one markup",
+    editName: 'Edit name',
+    editPrice: 'Edit price',
+    editPhoto: 'Edit photo',
+    editSpecValue: 'Edit specification',
+    editConfirm: 'Save',
+    editCancelAction: 'Cancel',
+    editPhotoDrop: 'Drag an image here or choose a file',
+    editPhotoHint: 'JPG, PNG or WebP, up to 5 MB',
+    editDone: 'Positions updated:',
 ```
 
-- [ ] **Step 3: Вікно правки**
+- [ ] **Step 2: Стилі інлайнових полів**
 
-Створити `profmax-client/src/components/product/ProductEditModal.module.css`:
+Створити `profmax-client/src/components/product/InlineEdit.module.css`:
 
 ```css
-/* Вікно правки товару. Токени свої, як і в решті модулів проєкту. */
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
+/* ============================================================
+   InlineEdit.module.css — поля правки просто в картці товару
+
+   Свій модуль, а не додаток до ProductCard.module.css: той файл уже
+   під 700 рядків і описує вигляд самої картки, а це вигляд її
+   РЕЖИМУ ПРАВКИ, яким користуються два різні компоненти.
+   ============================================================ */
+
+.row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(26, 18, 8, 0.45);
+  gap: 8px;
+  min-width: 0;
 }
 
-.sheet {
-  --surface: #ffffff;
-  --text: #2c2a26;
-  --muted: #6b6760;
-  --border: #ede8e0;
-  --accent: #3b4a3f;
-
-  width: 100%;
-  max-width: 440px;
-  padding: 24px;
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--text);
-}
-
-:global(:root[data-theme='dark']) .sheet {
-  --surface: #242526;
-  --text: #e8e6e1;
-  --muted: #9a9790;
-  --border: #2e2f30;
-  --accent: #7ca684;
-}
-
-.title {
-  margin: 0 0 4px;
-  font-family: "Playfair Display", serif;
-  font-size: 22px;
-}
-
-.subject {
-  margin: 0 0 18px;
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.label {
-  display: block;
-  margin-bottom: 6px;
-  font-family: "DM Sans", sans-serif;
-  font-size: 13px;
-  color: var(--muted);
-}
-
+/* Поле бере ширину того місця, де стояв текст, а не свою власну:
+   інакше коротка назва розтягувала б картку, а довга — обрізалась. */
 .input {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text);
-  font-family: "DM Sans", sans-serif;
-  font-size: 16px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #d8cfc0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1a1208;
+  /* Успадковуємо шрифт і кегль того елемента, який замінюємо: інакше
+     назва в 32px перетворювалася б на 16px і картка стрибала б на
+     висоту рядка щоразу, коли її правлять. */
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
 }
 
-.input:focus {
-  outline: 2px solid var(--accent);
+.input:focus-visible {
+  outline: 2px solid #c8a96e;
   outline-offset: 2px;
   border-color: transparent;
 }
 
-/* Підказка про групу стоїть ПІД полем ціни, а не в заголовку: питання
-   «а це на всі варіанти?» виникає рівно в мить набору числа. */
-.hint {
-  margin: 8px 0 0;
-  font-family: "DM Sans", sans-serif;
-  font-size: 12px;
-  color: var(--muted);
+.input:disabled {
+  opacity: 0.6;
 }
 
+:global(:root[data-theme='dark']) .input {
+  border-color: #3a3b3c;
+  background: #1c1d1e;
+  color: #e8e6e1;
+}
+
+/* Кнопки поруч із полем. Значки ті самі, що підтверджують і скасовують
+   правку повідомлення в чаті, тож жест не треба вчити вдруге. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.action svg {
+  width: 16px;
+  height: 16px;
+}
+
+.action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.action:focus-visible {
+  outline: 2px solid #c8a96e;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:not(:disabled):hover {
+    background: rgba(200, 169, 110, 0.18);
+  }
+}
+
+/* Галочка — зелена гама «крок закрито добре», хрестик лишається
+   нейтральним: скасування не помилка й не руйнівна дія. */
+.confirm {
+  color: #3b4a3f;
+}
+
+:global(:root[data-theme='dark']) .confirm {
+  color: #7ca684;
+}
+
+/* Помилка стоїть ПІД полем, а не тостом у кутку: людина щойно набирала
+   тут, і відповідь має прийти туди ж, куди вона дивиться. */
 .error {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   font-family: "DM Sans", sans-serif;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.35;
   color: #8a2020;
 }
 
@@ -1717,462 +1674,640 @@ export async function editProductPhoto(
   color: #e08b7a;
 }
 
-.actions {
+/* ── Зона завантаження фото ──
+   Той самий вигляд, що .drop у ImportModal.module.css: менеджер уже
+   знає цю зону з вікна імпорту, і другий різновид «кинь сюди файл»
+   довелося б вчити окремо. Розміри свої — тут вона займає місце фото
+   картки, а не половину вікна. */
+.drop {
   display: flex;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.save,
-.cancel {
-  flex: 1;
-  padding: 12px;
-  border-radius: 999px;
-  border: none;
-  font-family: "DM Sans", sans-serif;
-  font-size: 15px;
-  font-weight: 500;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  padding: 16px;
+  border: 2px dashed #d8cfc0;
+  border-radius: 16px;
+  background: #ffffff;
   cursor: pointer;
+  text-align: center;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.save {
-  background: var(--accent);
-  color: #f9f7f4;
+.drop:focus-visible {
+  outline: 2px solid #c8a96e;
+  outline-offset: 3px;
 }
 
-.save:disabled {
-  opacity: 0.5;
-  cursor: default;
+.dropActive {
+  border-color: #c8a96e;
+  background: #f5efe2;
 }
 
-.cancel {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
+/* Файл обрано — той самий зелений, що й у вікні імпорту. */
+.dropFilled {
+  border-style: solid;
+  border-color: #3b4a3f;
+  background: #e8f0ea;
+}
+
+:global(:root[data-theme='dark']) .drop {
+  border-color: #3a3b3c;
+  background: #1c1d1e;
+}
+
+:global(:root[data-theme='dark']) .dropActive {
+  border-color: #d4b07a;
+  background: rgba(212, 176, 122, 0.12);
+}
+
+:global(:root[data-theme='dark']) .dropFilled {
+  border-color: #7ca684;
+  background: rgba(124, 166, 132, 0.14);
+}
+
+.dropIcon {
+  width: 26px;
+  height: 26px;
+  opacity: 0.65;
+}
+
+.dropTitle {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: #5a4a30;
+}
+
+.dropHint {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 11px;
+  color: #8a7a60;
+}
+
+:global(:root[data-theme='dark']) .dropTitle,
+:global(:root[data-theme='dark']) .dropHint {
+  color: #9a9790;
+}
+
+/* Схований вхід для файлу — клік по зоні натискає його програмно. */
+.fileInput {
+  display: none;
+}
+
+/* Кнопки під зоною: та сама пара «зберегти / скасувати». */
+.dropActions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Фото правиться стовпчиком — зона, під нею кнопки. Текстові поля
+   стоять рядком, бо там поле вузьке й кнопки вміщаються поруч. */
+.photoColumn {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
 }
 ```
 
-Створити `profmax-client/src/components/product/ProductEditModal.tsx`:
+- [ ] **Step 3: Текстове поле**
+
+Створити `profmax-client/src/components/product/InlineField.tsx`:
 
 ```tsx
-import { useState } from "react";
-import styles from "./ProductEditModal.module.css";
-import { editProduct, editProductPhoto } from "../../lib/catalog.api";
-import type { ProductGroupKey } from "../../lib/catalog.api";
+import { useEffect, useRef, useState } from "react";
+import styles from "./InlineEdit.module.css";
 import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
 import { useLanguage } from "../../context/LanguageContext";
-import { ApiError } from "../../lib/api";
-import type { EditField } from "../../type/product";
+import CheckIcon from "../../assets/icons/check.svg?react";
+import CancelIcon from "../../assets/icons/cancel.svg?react";
 
 // ============================================================
-//  ProductEditModal — правка одного поля товару
+//  InlineField — правка одного текстового значення просто в картці
 //
-//  Вікно править РІВНО ОДНЕ поле за раз, а не форму з чотирьох. Причина
-//  не в простоті: правка йде на всю групу згортання, і форма з чотирьох
-//  полів означала б чотири різні запити з одного «Зберегти», з яких
-//  частина могла б не пройти. «Оновлено 19 позицій» після половинчастого
-//  успіху було б неправдою.
+//  Без вікна. Вікно ховало б ту саму картку, заради якої відкрилось, і
+//  змушувало б звіряти нове значення зі старим по пам'яті.
+//
+//  Запис — ТІЛЬКИ навмисний жест: Enter або галочка. Escape і втрата
+//  фокусу скасовують. Причина не в смаку: правка йде на всю групу
+//  згортання, у «ПК-01» це 19 позицій, і збереження по випадковому
+//  кліку кудись убік коштувало б надто дорого й сталося б непомітно.
 // ============================================================
 
 interface Props {
-  group: ProductGroupKey;
-  field: EditField;
-  /** Поточне значення — щоб поле відкривалось заповненим, а не порожнім. */
-  current: string;
-  onClose: () => void;
-  /** Скільки позицій зачепило; картка після цього перечитує сторінку. */
-  onSaved: (updated: number) => void;
+  /** Поточне значення — поле відкривається заповненим, а не порожнім. */
+  value: string;
+  /** 'price' відкриває числову клавіатуру на телефоні. */
+  kind: "text" | "price";
+  /** Запит у дорозі: поле лишається на екрані, але вимкненим. */
+  busy: boolean;
+  /** Текст помилки від сервера; null — помилки немає. */
+  error: string | null;
+  onSave: (next: string) => void;
+  onCancel: () => void;
+  /** Підпис для читалки екрана. */
+  label: string;
 }
 
-export default function ProductEditModal({ group, field, current, onClose, onSaved }: Props) {
+export default function InlineField({ value, kind, busy, error, onSave, onCancel, label }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
 
-  const [value, setValue] = useState(current);
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState(value);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const label =
-    field.kind === "name" ? copy.editName
-    : field.kind === "price" ? copy.editPrice
-    : field.kind === "photo" ? copy.editPhoto
-    : field.key;
+  // Виділяємо вміст, а не просто ставимо курсор: людина відкрила поле,
+  // щоб замінити значення, а не дописати до нього. Дописати теж можна —
+  // достатньо натиснути стрілку.
+  useEffect(() => {
+    inputRef.current?.select();
+  }, []);
 
-  const save = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      let res: { updated: number };
-      if (field.kind === "photo") {
-        // Кнопка «Зберегти» без файлу вимкнена, тож сюди без нього не
-        // дійти — але перевірка лишається, бо вона тут дешевша за
-        // мовчазний запит без вкладення.
-        if (!file) return;
-        res = await editProductPhoto(group, file);
-      } else if (field.kind === "extra") {
-        res = await editProduct(group, "extra", value, field.key);
-      } else {
-        res = await editProduct(group, field.kind, field.kind === "price" ? Number(value) : value);
-      }
-
-      onSaved(res.updated);
-      onClose();
-    } catch (err) {
-      // Текст помилки пише сервер і він уже людський («Ціна не може бути
-      // більшою за …»). Підміняти його загальним «щось пішло не так»
-      // означало б викинути єдину підказку, яка тут щось пояснює.
-      setError(err instanceof ApiError ? err.message : "Не вдалося зберегти");
-    } finally {
-      setBusy(false);
-    }
+  const save = () => {
+    const next = draft.trim();
+    // Порожнє або незмінене значення зберігати нема сенсу: запит на 19
+    // рядків заради того самого тексту — це журнальний запис про
+    // правку, якої не було.
+    if (!next || next === value.trim()) return onCancel();
+    onSave(next);
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose} role="presentation">
-      <div className={styles.sheet} onClick={(e) => e.stopPropagation()}>
-        <h2 className={styles.title}>{copy.editTitle}</h2>
-        <p className={styles.subject}>{group.name}</p>
-
-        <label className={styles.label} htmlFor="product-edit-field">{label}</label>
-
-        {field.kind === "photo" ? (
-          <input
-            id="product-edit-field"
-            className={styles.input}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-        ) : (
-          <input
-            id="product-edit-field"
-            className={styles.input}
-            type={field.kind === "price" ? "number" : "text"}
-            inputMode={field.kind === "price" ? "decimal" : undefined}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoFocus
-          />
-        )}
-
-        {field.kind === "price" && <p className={styles.hint}>{copy.editPricePerGroup}</p>}
-        {error && <p className={styles.error}>{error}</p>}
-
-        <div className={styles.actions}>
-          <button type="button" className={styles.cancel} onClick={onClose} disabled={busy}>
-            {copy.editCancel}
-          </button>
-          <button
-            type="button"
-            className={styles.save}
-            onClick={save}
-            disabled={busy || (field.kind === "photo" ? !file : !value.trim())}
-          >
-            {copy.editSave}
-          </button>
-        </div>
-      </div>
-    </div>
+    <span className={styles.row}>
+      <input
+        ref={inputRef}
+        className={styles.input}
+        type={kind === "price" ? "number" : "text"}
+        inputMode={kind === "price" ? "decimal" : undefined}
+        value={draft}
+        disabled={busy}
+        aria-label={label}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            // Поле може стояти всередині форми — без цього Enter
+            // відправив би її замість збереження правки.
+            event.preventDefault();
+            save();
+          }
+          if (event.key === "Escape") onCancel();
+        }}
+        // Втрата фокусу СКАСОВУЄ. Збереження тут було б записом, якого
+        // людина не просила: клік повз поле — це не «так».
+        onBlur={(event) => {
+          // Але не тоді, коли фокус іде на власні кнопки поля: інакше
+          // галочка гасила б поле раніше, ніж встигав спрацювати клік
+          // по ній.
+          if (event.currentTarget.parentElement?.contains(event.relatedTarget as Node)) return;
+          if (!busy) onCancel();
+        }}
+      />
+      <button
+        type="button"
+        className={`${styles.action} ${styles.confirm}`}
+        disabled={busy}
+        onClick={save}
+        aria-label={copy.editConfirm}
+      >
+        <CheckIcon aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className={styles.action}
+        disabled={busy}
+        onClick={onCancel}
+        aria-label={copy.editCancelAction}
+      >
+        <CancelIcon aria-hidden="true" />
+      </button>
+      {/* role="alert" — інакше читалка промовчить про помилку, заради
+          збереження людського тексту якої все й робилося. */}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+    </span>
   );
 }
 ```
 
-- [ ] **Step 4: Підключити картку**
+- [ ] **Step 4: Поле фото**
 
-У `profmax-client/src/components/product/ProductCard.tsx`:
-
-Додати імпорт компонента:
+Створити `profmax-client/src/components/product/PhotoField.tsx`:
 
 ```tsx
-import EditablePart from "./EditablePart";
-```
+import { useRef, useState } from "react";
+import type { DragEvent } from "react";
+import styles from "./InlineEdit.module.css";
+import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
+import { useLanguage } from "../../context/LanguageContext";
+import CheckIcon from "../../assets/icons/check.svg?react";
+import CancelIcon from "../../assets/icons/cancel.svg?react";
+import FilesIcon from "../../assets/icons/lookfiles.svg?react";
 
-Типи — див. розширений імпорт у блоці «Характеристики» нижче: `EditField`
-і `ProductSpec` дописуються до наявного рядка 10, а не окремими рядками.
+// ============================================================
+//  PhotoField — заміна зображення просто на місці фото картки
+//
+//  Вигляд повторює .drop із ImportModal навмисно: менеджер уже знає цю
+//  зону з вікна імпорту, і другий різновид «кинь сюди файл» довелося б
+//  вчити окремо.
+//
+//  Зона з'являється однаково і коли фото є, і коли його немає:
+//  заглушка «фото ще не додано» — не окремий випадок, а порожній стан
+//  того самого поля.
+// ============================================================
 
-Додати два пропи в `interface Props`:
+/** Те саме, що приймає middleware/uploadPhoto.js на сервері. */
+const ACCEPT = "image/jpeg,image/png,image/webp";
+const MAX_BYTES = 5 * 1024 * 1024;
 
-```tsx
-  /**
-   * Відкрити правку поля. Передається ТІЛЬКИ менеджеру — саме за
-   * наявністю цього пропа картка вирішує, чи малювати олівці взагалі.
-   * У клієнтському каталозі вона лишається такою самою, як була.
-   */
-  onEdit?: (product: Product, field: EditField) => void;
-  /**
-   * Яку частину зараз правлять — вона й обводиться.
-   *
-   * Стан живе на сторінці, а не в картці: обводку вмикає утримання, а
-   * гасить закриття вікна правки, і про закриття знає саме сторінка.
-   * Локальний стан усередині картки лишався б увімкненим назавжди.
-   */
-  editingField?: EditField | null;
-```
+interface Props {
+  busy: boolean;
+  error: string | null;
+  onSave: (file: File) => void;
+  onCancel: () => void;
+}
 
-І в деструктуризацію параметрів: `onEdit, editingField = null,`.
+export default function PhotoField({ busy, error, onSave, onCancel }: Props) {
+  const { language } = useLanguage();
+  const copy = CATALOG_COPY[language];
 
-Одразу після рядка `const [added, setAdded] = useState(false);` додати
-помічник — інакше порівняння поля повторювалося б у чотирьох місцях:
+  const [file, setFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Лічильник, а не прапорець: dragleave стріляє і коли курсор
+  // переходить на дочірній елемент усередині зони, через що рамка
+  // блимала б. Той самий прийом, що в ImportModal.
+  const dragDepth = useRef(0);
 
-```tsx
-  /** Чи саме цю частину зараз правлять. */
-  const isEditing = (field: EditField) =>
-    editingField?.kind === field.kind &&
-    (field.kind !== "extra" || (editingField as { key: string }).key === field.key);
-```
-
-**Назва** — замінити `<h3 className={styles.name}>{name}</h3>` на:
-
-```tsx
-        {onEdit ? (
-          <EditablePart
-            as="h3"
-            active={isEditing({ kind: "name" })}
-            label="Змінити назву"
-            className={styles.name}
-            onEdit={() => onEdit(product, { kind: "name" })}
-          >
-            {name}
-          </EditablePart>
-        ) : (
-          <h3 className={styles.name}>{name}</h3>
-        )}
-```
-
-**Ціна** — обгорнути наявний `<p className={styles.price}>…</p>`. Вміст
-у обох гілках однаковий, тому виносимо його в змінну перед `return`,
-щоб не тримати дві копії, які розійдуться:
-
-```tsx
-  const priceInner = (
-    <>
-      {product.priceFrom && "від "}
-      {product.price.toLocaleString("uk-UA")} ₴
-      {priceNote && <span className={styles.priceNote}>{priceNote}</span>}
-      {product.variants && product.variants > 1 && (
-        <span className={styles.priceNote}>{variantsLabel(product.variants)}</span>
-      )}
-    </>
-  );
-```
-
-І в розмітці:
-
-```tsx
-        {onEdit ? (
-          <EditablePart
-            as="p"
-            active={isEditing({ kind: "price" })}
-            label="Змінити ціну"
-            className={styles.price}
-            onEdit={() => onEdit(product, { kind: "price" })}
-          >
-            {priceInner}
-          </EditablePart>
-        ) : (
-          <p className={styles.price}>{priceInner}</p>
-        )}
-```
-
-**Характеристики** — так само винести вміст рядка й замінити тіло `.map`
-у попапі. Виносимо з тієї ж причини, що ціну й фото: дві копії підпису й
-значення розійдуться в день, коли рядок захочуть змінити.
-
-```tsx
-  const specInner = (s: ProductSpec) => (
-    <>
-      <span className={styles.specLabel}>{s.label}</span>
-      <span className={styles.specValue}>{s.value}</span>
-    </>
-  );
-```
-
-`ProductSpec` у цьому файлі ще НЕ імпортований — рядок 10 тягне лише
-`Product` і `ProductBadge`. Дописати:
-
-```tsx
-import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
-```
-
-(це замінює і окремий рядок імпорту `EditField` вище — усі чотири типи
-живуть в одному модулі)
-
-```tsx
-                  {product.specs.map((s) =>
-                    onEdit ? (
-                      <EditablePart
-                        key={s.label}
-                        as="li"
-                        active={isEditing({ kind: "extra", key: s.label })}
-                        label={`Змінити «${s.label}»`}
-                        className={styles.specItem}
-                        onEdit={() => onEdit(product, { kind: "extra", key: s.label })}
-                      >
-                        {specInner(s)}
-                      </EditablePart>
-                    ) : (
-                      <li key={s.label} className={styles.specItem}>{specInner(s)}</li>
-                    ),
-                  )}
-```
-
-`as="li"` тут обов'язковий: рядок лежить усередині `<ul>`, і `<span>`
-зламав би список без жодної помилки в консолі.
-
-**Фото** — так само винести вміст і обгорнути:
-
-```tsx
-  const photoInner = product.imageUrl ? (
-    <img src={product.imageUrl} alt={name} loading="lazy" />
-  ) : (
-    <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
-      <NoImageIcon className={styles.placeholderIcon} aria-hidden="true" />
-    </div>
-  );
-```
-
-```tsx
-      {onEdit ? (
-        <EditablePart
-          as="div"
-          active={isEditing({ kind: "photo" })}
-          label="Змінити фото"
-          className={styles.cardImage}
-          onEdit={() => onEdit(product, { kind: "photo" })}
-        >
-          {photoInner}
-        </EditablePart>
-      ) : (
-        <div className={styles.cardImage}>{photoInner}</div>
-      )}
-```
-
-- [ ] **Step 5: Передати `onEdit` із каталогу**
-
-У `profmax-client/src/components/pages/customer/catalog/CatalogPage.tsx`:
-
-Додати стан біля `pickFor` (близько рядка 46):
-
-```tsx
-  /** Що саме зараз править менеджер; null — вікно закрите. */
-  const [editing, setEditing] = useState<{ product: Product; field: EditField } | null>(null);
-```
-
-У `ProductGrid.tsx` додати два пропи в `interface Props`:
-
-```tsx
-  /** Правка товару — передається лише в каталозі менеджера. */
-  onEdit?: (product: Product, field: EditField) => void;
-  /** Товар і його частина, які зараз правлять. */
-  editing?: { product: Product; field: EditField } | null;
-```
-
-додати їх у деструктуризацію (`onEdit, editing = null,`), імпортувати
-тип (`import type { EditField } from '../../../../type/product';`) і
-прокинути в кожен `<ProductCard>`:
-
-```tsx
-              onEdit={onEdit}
-              editingField={editing?.product.id === product.id ? editing.field : null}
-```
-
-Порівняння за `product.id` обов'язкове: без нього обводка засвітилася б
-одразу на всіх картках сітки, бо стан правки на сторінці один.
-
-У `CatalogPage.tsx` передати в `ProductGrid`:
-
-```tsx
-        onEdit={isManager ? (product, field) => setEditing({ product, field }) : undefined}
-        editing={editing}
-```
-
-Додати імпорти:
-
-```tsx
-import ProductEditModal from '../../../product/ProductEditModal';
-import type { EditField } from '../../../../type/product';
-```
-
-Поточне значення дістаємо окремою функцією, а не тернарником у JSX:
-всередині колбека `.find()` TypeScript скидає звуження типу
-`editing.field`, і звернення до `.key` там не компілюється.
-
-```tsx
-  /** Чим заповнити поле вводу, щоб воно відкрилось не порожнім. */
-  const currentValue = (product: Product, field: EditField): string => {
-    if (field.kind === 'name') return product.name;
-    if (field.kind === 'price') return String(product.price);
-    if (field.kind === 'extra') {
-      const key = field.key;
-      return product.specs.find((s) => s.label === key)?.value ?? '';
-    }
-    return '';
+  const accept = (next: File) => {
+    // Тип із браузера ненадійний, але для зображення він єдине, що є до
+    // читання файлу; сервер однаково перевіряє ще й розширення.
+    if (!ACCEPT.split(",").includes(next.type)) return setLocalError(copy.editPhotoHint);
+    if (next.size > MAX_BYTES) return setLocalError(copy.editPhotoHint);
+    setLocalError(null);
+    setFile(next);
   };
-```
 
-Намалювати вікно поруч із `OrderPickerModal`:
+  const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    dragDepth.current = 0;
+    setDragging(false);
+    const dropped = event.dataTransfer.files?.[0];
+    if (dropped) accept(dropped);
+  };
 
-```tsx
-      {editing && (
-        <ProductEditModal
-          group={{ name: editing.product.name, imageUrl: editing.product.imagePath }}
-          field={editing.field}
-          current={currentValue(editing.product, editing.field)}
-          onClose={() => setEditing(null)}
-          onSaved={(updated) => {
-            notify(`${copy.editDone} ${updated}`);
-            // Перечитуємо сторінку: правка назви або фото могла змінити
-            // згортання, і стара сітка показувала б групи, яких уже немає.
-            retry();
+  return (
+    <span className={styles.photoColumn}>
+      <div
+        className={`${styles.drop} ${dragging ? styles.dropActive : ""} ${file ? styles.dropFilled : ""}`}
+        role="button"
+        tabIndex={0}
+        onClick={() => inputRef.current?.click()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
+        onDragEnter={(event) => {
+          event.preventDefault();
+          dragDepth.current += 1;
+          setDragging(true);
+        }}
+        onDragOver={(event) => event.preventDefault()}
+        onDragLeave={() => {
+          dragDepth.current -= 1;
+          if (dragDepth.current <= 0) setDragging(false);
+        }}
+        onDrop={onDrop}
+      >
+        <input
+          ref={inputRef}
+          className={styles.fileInput}
+          type="file"
+          accept={ACCEPT}
+          onChange={(event) => {
+            const chosen = event.target.files?.[0];
+            if (chosen) accept(chosen);
           }}
         />
+        <FilesIcon className={styles.dropIcon} aria-hidden="true" />
+        <p className={styles.dropTitle}>{file ? file.name : copy.editPhotoDrop}</p>
+        <p className={styles.dropHint}>{copy.editPhotoHint}</p>
+      </div>
+
+      <span className={styles.dropActions}>
+        <button
+          type="button"
+          className={`${styles.action} ${styles.confirm}`}
+          // Без файлу зберігати нічого: кнопка вимкнена, а не мовчазно
+          // надсилає порожній запит.
+          disabled={busy || !file}
+          onClick={() => file && onSave(file)}
+          aria-label={copy.editConfirm}
+        >
+          <CheckIcon aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className={styles.action}
+          disabled={busy}
+          onClick={onCancel}
+          aria-label={copy.editCancelAction}
+        >
+          <CancelIcon aria-hidden="true" />
+        </button>
+      </span>
+
+      {(error ?? localError) && (
+        <p className={styles.error} role="alert">{error ?? localError}</p>
       )}
+    </span>
+  );
+}
 ```
 
-`group.name` — це назва ДО правки, тобто адреса групи; нове значення
-їде окремо, у `value`. Тому `setEditing(null)` мусить статися лише
-ПІСЛЯ успішного запиту (це вже робить сама модалка) — інакше повторна
-спроба зверталася б за назвою, якої в базі вже немає.
+- [ ] **Step 5: `refresh()` у хуку каталогу**
 
-- [ ] **Step 6: Перевірити типи**
+Прочитати `profmax-client/src/hooks/useCatalogSearch.ts` цілком, перш ніж
+правити.
+
+`retry()` для оновлення після правки не годиться: він лише збільшує
+`attempt`, ефект перезапитує ПОТОЧНИЙ `offset` і зливає результат із
+наявним списком, відкидаючи вже відомі id. Після «Показати ще» це
+означає, що перейменована картка не оновиться зовсім, менеджер вирішить,
+що не спрацювало, натисне олівець удруге — і другий запит піде за
+назвою, якої в базі вже немає, тобто отримає 404 з повідомленням, що
+читатиметься як нісенітниця.
+
+Додати до хука `refresh()` і повернути його поруч із `retry`. Вимоги:
+
+- перечитує від нуля до поточної глибини (`offset + PAGE_SIZE`) і
+  **замінює** список цілком, а не доповнює;
+- зберігає глибину погортаного — менеджер не має втрачати місце, до
+  якого догортав;
+- не піднімає загальний `loading`, інакше сітка блимала б скелетонами
+  після кожної правки одного слова. Якщо окремого прапорця тихого
+  оновлення в хуку немає — додати його.
+
+Реалізація на розсуд виконавця. Дописати короткий український коментар
+із ПРИЧИНОЮ — чому `retry` тут не підходить.
+
+- [ ] **Step 6: Перевірка типів**
 
 ```bash
 cd profmax-client && npx tsc --noEmit
 ```
 
-Очікується: жодної помилки.
+Очікується: жодної помилки. Нові компоненти ще ніхто не використовує —
+це очікувано, їх вмикає Task 9.
 
-- [ ] **Step 7: Перевірити в браузері**
-
-Підняти прев'ю (`preview_start` з `profmax-client-dev`), увійти
-менеджером, відкрити каталог і переконатися:
-
-1. На комп'ютері олівець проявляється по ховеру на назві, ціні, фото й
-   на рядку характеристик у попапі.
-2. На ширині 390px (емуляція мобільного) ховеру немає, а утримання
-   ~0.5с обводить елемент і показує олівець.
-3. Обводка на характеристиці бурштинова, на назві — кольору тексту.
-4. У клієнтському каталозі (вийти й зайти покупцем) олівців немає
-   зовсім.
-
-- [ ] **Step 8: Коміт**
+- [ ] **Step 7: Коміт**
 
 ```bash
-git add profmax-client/src/components/product/ProductEditModal.tsx profmax-client/src/components/product/ProductEditModal.module.css profmax-client/src/components/product/ProductCard.tsx profmax-client/src/lib/catalog.api.ts profmax-client/src/components/pages/customer/catalog/CatalogPage.tsx profmax-client/src/components/pages/customer/catalog/ProductGrid.tsx profmax-client/src/components/pages/customer/catalog/Catalog.copy.ts
-git commit -m "feat(catalog): правка назви, ціни, фото й характеристик на картці
-
-Вікно править РІВНО ОДНЕ поле за раз: форма з чотирьох означала б
-чотири запити з одного «Зберегти», і «Оновлено 19 позицій» після
-половинчастого успіху було б неправдою.
-
-Олівці малюються лише коли переданий onEdit, тобто тільки в менеджера —
-клієнтська картка не змінюється жодним бітом."
+git add profmax-client/src/components/product/InlineField.tsx profmax-client/src/components/product/PhotoField.tsx profmax-client/src/components/product/InlineEdit.module.css profmax-client/src/hooks/useCatalogSearch.ts profmax-client/src/components/pages/customer/catalog/Catalog.copy.ts
+git commit -m "feat(catalog): поля правки просто в картці, без вікна"
 ```
 
 ---
 
-### Task 9: Лічильник власних цін у списку постачальників
+### Task 9: Підключення правки до картки
+
+**Files:**
+- Delete: `profmax-client/src/components/product/ProductEditModal.tsx`
+- Delete: `profmax-client/src/components/product/ProductEditModal.module.css`
+- Modify: `profmax-client/src/components/product/EditablePart.tsx`
+- Modify: `profmax-client/src/components/product/ProductCard.module.css`
+- Modify: `profmax-client/src/components/product/ProductCard.tsx`
+- Modify: `profmax-client/src/components/pages/customer/catalog/ProductGrid.tsx`
+- Modify: `profmax-client/src/components/pages/customer/catalog/CatalogPage.tsx`
+
+**Interfaces:**
+- Consumes: `InlineField`, `PhotoField`, `useCatalogSearch().refresh` (Task 8);
+  `EditablePart` (Task 7); `editProduct` / `editProductPhoto`
+  (`lib/catalog.api.ts`); `Product.imagePath`, `EditField` (`type/product.ts`).
+- Produces: `ProductCard` and `ProductGrid` gain an `editor?: ReactNode` prop
+  alongside the existing `onEdit?` / `editingField?` / `editing?`.
+
+Комміт `4c176fb` збудував вікно правки. Вікно скасоване рішенням
+партнера — ця задача прибирає його й ставить на його місце інлайнові
+поля з Task 8.
+
+- [ ] **Step 1: Прибрати вікно**
+
+```bash
+git rm profmax-client/src/components/product/ProductEditModal.tsx profmax-client/src/components/product/ProductEditModal.module.css
+```
+
+- [ ] **Step 2: Олівець переїжджає ПЕРЕД вміст**
+
+У `profmax-client/src/components/product/EditablePart.tsx` перенести
+`<button className={styles.editIcon}>` так, щоб він стояв ПЕРЕД
+`{children}`, а не після, і замінити коментар над ним на:
+
+```tsx
+      {/* Перед вмістом, а не після. Довжина цих полів різна й наперед
+          невідома — назва моделі буває на пів рядка й на три слова, —
+          і олівець після тексту стрибав би по горизонталі від картки
+          до картки. Перед текстом він стоїть на одній вертикалі в усій
+          сітці, і його можна знайти оком, не читаючи. */}
+```
+
+Додати необов'язковий проп:
+
+```tsx
+  /**
+   * Поле правки. Коли передане — стоїть замість вмісту.
+   *
+   * Малює його БАТЬКО, а не ця обгортка: різні місця картки правляться
+   * різними полями (текст, число, зона фото), і обгортка, яка знала б
+   * їх усі, перестала б бути обгорткою.
+   */
+  editor?: ReactNode;
+```
+
+У розмітці — `{editor ?? children}`. Коли `editor` переданий, олівець
+НЕ малюємо: поле вже відкрите, і олівець поруч пропонував би відкрити
+те, що й так відкрито.
+
+- [ ] **Step 3: Місце під олівець зайняте завжди**
+
+У `profmax-client/src/components/product/ProductCard.module.css`, у блоці
+правки, змінити `.editIcon`: `margin-left: 8px` замінити на
+`margin-right: 8px` (олівець тепер попереду). Дописати коментар:
+
+```css
+/* Місце під олівець зайняте завжди, навіть коли він прозорий: opacity
+   не виводить елемент із потоку, тож поява по ховеру нічого не зсуває.
+   Саме тому тут opacity, а не display чи visibility. */
+```
+
+- [ ] **Step 4: Картка ставить поле на місце**
+
+У `profmax-client/src/components/product/ProductCard.tsx` додати до
+`Props`:
+
+```tsx
+  /**
+   * Готове поле правки для тієї частини, яку зараз правлять.
+   *
+   * Будує його сторінка каталогу: саме вона тримає стан запиту, текст
+   * помилки й доступ до API. Картка лише знає, куди його поставити.
+   */
+  editor?: ReactNode;
+```
+
+Кожен із чотирьох `EditablePart` отримує `editor` тоді ж, коли він
+`active` — тобто з тим самим описом поля:
+
+```tsx
+            editor={isEditing({ kind: "name" }) ? editor : undefined}
+```
+
+і так само для `price`, `photo` та `{ kind: "extra", key: s.label }`.
+
+- [ ] **Step 5: Сітка прокидає проп далі**
+
+У `profmax-client/src/components/pages/customer/catalog/ProductGrid.tsx`
+додати до `Props` `editor?: ReactNode;` і передати в `<ProductCard>`:
+
+```tsx
+              editor={editing?.product.id === product.id ? editor : undefined}
+```
+
+Порівняння за `product.id` обов'язкове з тієї ж причини, що й для
+`editingField`: без нього поле правки відкрилося б на кожній картці
+сітки одразу.
+
+- [ ] **Step 6: Сторінка тримає стан правки**
+
+У `profmax-client/src/components/pages/customer/catalog/CatalogPage.tsx`:
+прибрати імпорт і розмітку `ProductEditModal`, додати
+`InlineField`/`PhotoField`, узяти з хука `refresh` замість `retry` для
+оновлення після правки.
+
+Два нові стани поруч із наявним `editing`:
+
+```tsx
+  /** Запит правки в дорозі. */
+  const [saving, setSaving] = useState(false);
+  /** Текст помилки від сервера; показує його саме поле. */
+  const [editError, setEditError] = useState<string | null>(null);
+```
+
+Єдиний обробник збереження:
+
+```tsx
+  /** Зберегти правку. Текст помилки лишаємо той, що прислав сервер:
+   *  він уже людський («Ціна не може бути більшою за …»), і підміняти
+   *  його загальним «щось пішло не так» означало б викинути єдину
+   *  підказку, яка тут щось пояснює. */
+  const saveEdit = async (run: () => Promise<{ updated: number }>) => {
+    setSaving(true);
+    setEditError(null);
+    try {
+      const res = await run();
+      setEditing(null);
+      notify(`${copy.editDone} ${res.updated}`);
+      // Перечитуємо ЗАМІНОЮ, а не дозавантаженням: правка назви або
+      // фото могла змінити згортання, а retry() після «Показати ще»
+      // не оновив би картку зовсім.
+      refresh();
+    } catch (err) {
+      setEditError(err instanceof ApiError ? err.message : copy.errorTitle);
+    } finally {
+      setSaving(false);
+    }
+  };
+```
+
+Підпис поля — окремою функцією поруч із наявною `currentValue`, з тієї
+ж причини: усередині JSX звуження `editing.field` губиться.
+
+```tsx
+  /** Підпис поля для читалки екрана. */
+  const fieldLabel = (field: EditField): string =>
+    field.kind === 'name' ? copy.editName
+    : field.kind === 'price' ? copy.editPrice
+    : field.kind === 'photo' ? copy.editPhoto
+    : copy.editSpecValue;
+```
+
+І сам `editor` — змінною перед `return`, не виразом у JSX:
+
+```tsx
+  const closeEdit = () => { setEditing(null); setEditError(null); };
+  const group = editing ? { name: editing.product.name, imageUrl: editing.product.imagePath } : null;
+
+  const editor = !editing || !group ? undefined
+    : editing.field.kind === 'photo' ? (
+        <PhotoField
+          busy={saving}
+          error={editError}
+          onCancel={closeEdit}
+          onSave={(file) => saveEdit(() => editProductPhoto(group, file))}
+        />
+      ) : (
+        <InlineField
+          value={currentValue(editing.product, editing.field)}
+          kind={editing.field.kind === 'price' ? 'price' : 'text'}
+          busy={saving}
+          error={editError}
+          label={fieldLabel(editing.field)}
+          onCancel={closeEdit}
+          onSave={(next) => {
+            const field = editing.field;
+            saveEdit(() =>
+              field.kind === 'extra'
+                ? editProduct(group, 'extra', next, field.key)
+                : editProduct(group, field.kind, field.kind === 'price' ? Number(next) : next),
+            );
+          }}
+        />
+      );
+```
+
+Передати `editor={editor}` у `<ProductGrid>`.
+
+- [ ] **Step 7: Підписи олівця — у словник**
+
+Рішення партнера з рев'ю: чотири `aria-label` олівця, вписані в
+`ProductCard.tsx` українською, більше не живуть у коді. `ProductCard`
+словника каталогу не читає, тож підпис приходить із того ж місця, що
+й `editor` — з `CATALOG_COPY[language]` у самій картці через
+`useLanguage`. Це один новий імпорт у файл, який уже імпортує
+`useTranslated` із того ж контексту.
+
+Використати `copy.editName`, `copy.editPrice`, `copy.editPhoto`, а для
+характеристики — `` `${copy.editSpecValue}: ${s.label}` ``, щоб підпис
+називав, яку саме характеристику правлять.
+
+- [ ] **Step 8: Перевірка типів**
+
+```bash
+cd profmax-client && npx tsc --noEmit
+```
+
+Очікується: жодної помилки й жодної згадки `ProductEditModal` у
+кодовій базі (`grep -rn ProductEditModal profmax-client/src` має бути
+порожнім).
+
+- [ ] **Step 9: Коміт**
+
+```bash
+git add -A profmax-client/src
+git commit -m "feat(catalog): правка на місці замість вікна"
+```
+
+---
+
+### Task 10: Лічильник власних цін у списку постачальників
 
 **Files:**
 - Modify: `profmax-server/routes/manager.js:439-459`
@@ -2269,14 +2404,21 @@ git commit -m "feat(import): скільки товарів постачальн�
 ## Порядок і залежності
 
 ```
-Task 1 (міграція)
-  └── Task 2 (чисті помічники)
-        └── Task 3 (ендпоїнт) ────┐
-  └── Task 4 (імпорт питає) ──────┼── Task 5 (смуга попередження)
-  └── Task 9 (лічильник)          │
-                                  │
-Task 6 (imagePath) ── Task 7 (обгортка) ── Task 8 (вікно + картка)
+Task 1 (журнал у базі)
+  ├── Task 2 (чисті помічники) ── Task 3 (ендпоїнт) ──┐
+  ├── Task 4 (імпорт питає) ── Task 5 (смуга попередження)
+  └── Task 10 (лічильник)                             │
+                                                      │
+Task 6 (imagePath) ─┐                                 │
+Task 7 (обгортка) ──┼── Task 9 (підключення до картки)─┘
+Task 8 (поля правки)┘
 ```
 
-Task 4, 6, 7 незалежні між собою й можуть іти паралельно після Task 1.
-Task 8 потребує 3, 6, 7. Task 9 потребує 1.
+Task 4, 6, 7 і 8 незалежні між собою й можуть іти після Task 1.
+Task 9 потребує 3, 6, 7 і 8. Task 10 потребує 1.
+
+**Історична примітка.** Спершу планом було вікно правки
+(`ProductEditModal`), і воно навіть було збудоване коммітом `4c176fb`.
+Після рев'ю партнер вирішив інакше: правка має відбуватися на місці, без
+вікна. Task 8 і Task 9 у цьому файлі — уже переписані під це рішення;
+Task 9 починається з видалення вікна.
