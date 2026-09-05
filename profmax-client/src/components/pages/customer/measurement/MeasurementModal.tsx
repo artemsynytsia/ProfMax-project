@@ -489,70 +489,63 @@ export default function MeasurementModal({ open, onClose }: Props) {
                   <h3 className={styles.question}>{copy.addressTitle}</h3>
                   <p className={styles.hint}>{copy.addressHint}</p>
 
-                  <label className={styles.field}>
-                    <span className={styles.label}>
-                      <EditIcon className={styles.labelIcon} aria-hidden="true" />
-                      {copy.addressLabel}
-                    </span>
-                    {/* Карта відкривається значком У САМОМУ полі, а не
-                        окремою кнопкою під ним. Кнопка під полем читалася
-                        як наступний крок форми, хоч насправді це другий
-                        спосіб заповнити те саме поле — і стояти він має
-                        там, де поле.
+                  <div className={styles.field}>
+  <label htmlFor="address-input" className={styles.label}>
+    <EditIcon className={styles.labelIcon} aria-hidden="true" />
+    {copy.addressLabel}
+  </label>
 
-                        Поле від цього не міняється: у нього так само
-                        можна друкувати. Рамку-пігулку тримає обгортка,
-                        а поле й кнопки стоять у ній одним рядком — див.
-                        .addressControl. */}
-                    <span className={`${styles.fieldControl} ${styles.addressControl}`}>
-                      <input
-                        ref={firstFieldRef}
-                        className={`${styles.input} ${styles.addressInput}`}
-                        value={address}
-                        placeholder={copy.addressPlaceholder}
-                        autoComplete="street-address"
-                        onChange={(e) => setAddress(e.target.value)}
-                      />
-                      <span className={`${styles.fieldActions} ${styles.addressActions}`}>
-                        {/* Адресу з карти стирають найчастіше: геокодер
-                            віддає повний рядок із індексом і країною, а
-                            лишити треба своє. */}
-                        {address && (
-                          <button
-                            type="button"
-                            className={styles.clear}
-                            onClick={() => setAddress('')}
-                            aria-label={copy.clearField}
-                          >
-                            <CancelIcon className={styles.clearIcon} aria-hidden="true" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className={styles.mapPin}
-                          onClick={() => setMapOpen((open) => !open)}
-                          aria-expanded={mapOpen}
-                          aria-label={mapOpen ? copy.addressMapHide : copy.addressMapPick}
-                          title={mapOpen ? copy.addressMapHide : copy.addressMapPick}
-                        >
-                          <span
-                            className={`${styles.mapToggleIconWrap} ${
-                              mapOpen ? styles.mapToggleIconWrapOff : ''
-                            }`}
-                          >
-                            <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
-                          </span>
-                          {/* Підпис поруч зі шпилькою, і на телефоні теж:
-                              сама шпилька в полі читається як позначка
-                              того, що в полі адреса, а не як кнопка. Із
-                              текстом видно, що по ній можна натиснути. */}
-                          <span className={styles.mapPinText}>
-                            {mapOpen ? copy.addressMapHide : copy.addressMapPick}
-                          </span>
-                        </button>
-                      </span>
-                    </span>
-                  </label>
+  <span className={`${styles.fieldControl} ${styles.addressControl}`}>
+    <input
+      id="address-input"
+      ref={firstFieldRef}
+      className={`${styles.input} ${styles.addressInput}`}
+      value={address}
+      placeholder={copy.addressPlaceholder}
+      autoComplete="street-address"
+      onChange={(e) => setAddress(e.target.value)}
+    />
+    <span className={`${styles.fieldActions} ${styles.addressActions}`}>
+      {address && (
+        <button
+          type="button"
+          tabIndex={-1}
+          onMouseDown={(e) => e.preventDefault()} 
+          className={styles.clear}
+          onClick={() => {
+            setAddress('');
+            firstFieldRef.current?.focus();
+          }}
+          aria-label={copy.clearField}
+        >
+          <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+        </button>
+      )}
+
+      <button
+        type="button"
+        tabIndex={-1} 
+        onMouseDown={(e) => e.preventDefault()} 
+        className={styles.mapPin}
+        onClick={() => setMapOpen((open) => !open)}
+        aria-expanded={mapOpen}
+        aria-label={mapOpen ? copy.addressMapHide : copy.addressMapPick}
+        title={mapOpen ? copy.addressMapHide : copy.addressMapPick}
+      >
+        <span
+          className={`${styles.mapToggleIconWrap} ${
+            mapOpen ? styles.mapToggleIconWrapOff : ''
+          }`}
+        >
+          <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
+        </span>
+        <span className={styles.mapPinText}>
+          {mapOpen ? copy.addressMapHide : copy.addressMapPick}
+        </span>
+      </button>
+    </span>
+  </span>
+</div>
 
                   {mapOpen && (
                     <div className={styles.mapBox}>
@@ -682,7 +675,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
                         className={`${styles.input} ${styles.textarea} ${
                           extra ? styles.inputClearable : ''
                         }`}
-                        rows={4}
+                        rows={2}
                         value={extra}
                         placeholder={copy.extraPlaceholder}
                         onChange={(e) => setExtra(e.target.value)}
@@ -722,11 +715,13 @@ export default function MeasurementModal({ open, onClose }: Props) {
                   щойно в них щось написали — «Надіслати заявку». Третьої
                   кнопки не з'являється: підпис міняється, місце ні. */}
               <button type="button" className={styles.primary} onClick={goNext} disabled={sending}>
-                {sending
-                  ? copy.sending
-                  : step < TOTAL_STEPS
-                    ? copy.next
-                    : sizeTouched ? copy.submit : copy.skip}
+             {sending
+             ? copy.sending
+             : step === 3
+             ? chosen.length > 0 ? copy.next : copy.skip
+             : step < TOTAL_STEPS
+             ? copy.next
+             : sizeTouched ? copy.submit : copy.skip}
               </button>
             </>
           )}
