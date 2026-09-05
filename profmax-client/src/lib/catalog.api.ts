@@ -160,6 +160,15 @@ export async function editProduct(
   });
 }
 
+/** Зняти фото з групи. Окремо від editProductPhoto: там multipart із
+ *  файлом, тут звичайний JSON без нього. */
+export async function removeProductPhoto(group: ProductGroupKey): Promise<EditResult> {
+  return apiFetch<EditResult>('/api/manager/catalog/product', {
+    method: 'PATCH',
+    body: JSON.stringify({ group, field: 'photo', remove: true }),
+  });
+}
+
 /** Правка фото. FormData, бо файл; group їде текстом JSON усередині форми. */
 export async function editProductPhoto(
   group: ProductGroupKey,

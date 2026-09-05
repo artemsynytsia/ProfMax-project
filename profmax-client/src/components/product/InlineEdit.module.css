@@ -1,0 +1,246 @@
+/* ============================================================
+   InlineEdit.module.css — поля правки просто в картці товару
+
+   Свій модуль, а не додаток до ProductCard.module.css: той файл уже
+   під 700 рядків і описує вигляд самої картки, а це вигляд її
+   РЕЖИМУ ПРАВКИ, яким користуються два різні компоненти.
+   ============================================================ */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Поле бере ширину того місця, де стояв текст, а не свою власну:
+   інакше коротка назва розтягувала б картку, а довга — обрізалась. */
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #d8cfc0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1a1208;
+  /* Успадковуємо шрифт і кегль того елемента, який замінюємо: інакше
+     назва в 32px перетворювалася б на 16px і картка стрибала б на
+     висоту рядка щоразу, коли її правлять. */
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* Рудий — той самий колір, що обводить активне поле в картці (див.
+   «Обводка активного поля» в спеці): один стан правки — один колір,
+   незалежно від того, вікно це на комп'ютері чи поле на місці. */
+.input:focus-visible {
+  outline: 2px solid #b5651d;
+  outline-offset: 2px;
+  border-color: transparent;
+}
+
+.input:disabled {
+  opacity: 0.6;
+}
+
+:global(:root[data-theme='dark']) .input {
+  border-color: #3a3b3c;
+  background: #1c1d1e;
+  color: #e8e6e1;
+}
+
+:global(:root[data-theme='dark']) .input:focus-visible {
+  outline-color: #d98a4a;
+}
+
+/* Кнопки поруч із полем. Значки ті самі, що підтверджують і скасовують
+   правку повідомлення в чаті, тож жест не треба вчити вдруге. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.action svg {
+  width: 16px;
+  height: 16px;
+}
+
+.action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.action:focus-visible {
+  outline: 2px solid #c8a96e;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:not(:disabled):hover {
+    background: rgba(200, 169, 110, 0.18);
+  }
+}
+
+/* Галочка — зелена гама «крок закрито добре», хрестик лишається
+   нейтральним: скасування не помилка й не руйнівна дія. */
+.confirm {
+  color: #3b4a3f;
+}
+
+:global(:root[data-theme='dark']) .confirm {
+  color: #7ca684;
+}
+
+/* «Зняти фото» бере цегляну гаму руйнівних дій застосунку, а не рудий:
+   рудий тут означає «оце ти правиш», а не «це прибере дані». */
+.remove {
+  color: #8a2020;
+}
+
+:global(:root[data-theme='dark']) .remove {
+  color: #e08b7a;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .remove:not(:disabled):hover {
+    background: rgba(138, 32, 32, 0.14);
+  }
+
+  :global(:root[data-theme='dark']) .remove:not(:disabled):hover {
+    background: rgba(224, 139, 122, 0.14);
+  }
+}
+
+/* Помилка стоїть ПІД полем, а не тостом у кутку: людина щойно набирала
+   тут, і відповідь має прийти туди ж, куди вона дивиться. */
+.error {
+  margin: 6px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #8a2020;
+}
+
+:global(:root[data-theme='dark']) .error {
+  color: #e08b7a;
+}
+
+/* ── Зона завантаження фото ──
+   Той самий вигляд, що .drop у ImportModal.module.css: менеджер уже
+   знає цю зону з вікна імпорту, і другий різновид «кинь сюди файл»
+   довелося б вчити окремо. Розміри свої — тут вона займає місце фото
+   картки, а не половину вікна. */
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  padding: 16px;
+  border: 2px dashed #d8cfc0;
+  border-radius: 16px;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+/* Той самий рудий, що й у .input:focus-visible вище: зона завантаження —
+   теж поле, яке зараз правлять, і колір фокусу має лишатись одним. */
+.drop:focus-visible {
+  outline: 2px solid #b5651d;
+  outline-offset: 3px;
+}
+
+:global(:root[data-theme='dark']) .drop:focus-visible {
+  outline-color: #d98a4a;
+}
+
+.dropActive {
+  border-color: #c8a96e;
+  background: #f5efe2;
+}
+
+/* Файл обрано — той самий зелений, що й у вікні імпорту. */
+.dropFilled {
+  border-style: solid;
+  border-color: #3b4a3f;
+  background: #e8f0ea;
+}
+
+:global(:root[data-theme='dark']) .drop {
+  border-color: #3a3b3c;
+  background: #1c1d1e;
+}
+
+:global(:root[data-theme='dark']) .dropActive {
+  border-color: #d4b07a;
+  background: rgba(212, 176, 122, 0.12);
+}
+
+:global(:root[data-theme='dark']) .dropFilled {
+  border-color: #7ca684;
+  background: rgba(124, 166, 132, 0.14);
+}
+
+.dropIcon {
+  width: 26px;
+  height: 26px;
+  opacity: 0.65;
+}
+
+.dropTitle {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: #5a4a30;
+}
+
+.dropHint {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 11px;
+  color: #8a7a60;
+}
+
+:global(:root[data-theme='dark']) .dropTitle,
+:global(:root[data-theme='dark']) .dropHint {
+  color: #9a9790;
+}
+
+/* Схований вхід для файлу — клік по зоні натискає його програмно. */
+.fileInput {
+  display: none;
+}
+
+/* Кнопки під зоною: та сама пара «зберегти / скасувати». */
+.dropActions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Фото правиться стовпчиком — зона, під нею кнопки. Текстові поля
+   стоять рядком, бо там поле вузьке й кнопки вміщаються поруч. */
+.photoColumn {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
