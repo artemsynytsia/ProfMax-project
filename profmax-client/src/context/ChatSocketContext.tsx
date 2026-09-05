@@ -71,6 +71,40 @@ type PresenceWhere = "chat" | "request" | "app";
 
 const ChatSocketContext = createContext<ChatSocketContextValue | null>(null);
 
+/**
+ * Коли людина востаннє ВІДКРИВАЛА кожну розмову.
+ *
+ * Стану «прочитано» на сервері немає, а без нього правило «останнім
+ * писав не я» ніколи не гасне: розмова, де співрозмовник відповів
+ * останнім, світилася позначкою вічно — після кожного входу знову, хоч
+ * її вже сто разів відкривали. Саме це й виглядало як «мені хтось
+ * написав» щоразу.
+ *
+ * Ключ на КОЖЕН профіль окремо: у застосунку є перемикач профілів, і
+ * спільний ключ змішав би позначки різних людей в одному браузері.
+ */
+const seenKey = (userId: number | string) => `profmax-chat-read:${userId}`;
+
+function readSeen(userId: number | string): Record<string, number> {
+  try {
+    const raw = window.localStorage.getItem(seenKey(userId));
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function rememberSeen(userId: number | string, threadId: number) {
+  try {
+    const all = readSeen(userId);
+    all[String(threadId)] = Date.now();
+    window.localStorage.setItem(seenKey(userId), JSON.stringify(all));
+  } catch {
+    /* приватний режим — позначка проживе лише до перезавантаження */
+  }
+}
+
 export function ChatSocketProvider({ children }: { children: ReactNode }) {
   const { user } = useUser();
   const { notify } = useNotifications();
@@ -139,12 +173,21 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     let alive = true;
 
-    apiFetch<Array<{ id: number; last_sender_role?: string | null }>>('/api/chat/threads')
+    apiFetch<Array<{ id: number; last_sender_role?: string | null; last_message_at?: string | null }>>(
+      '/api/chat/threads',
+    )
       .then((threads) => {
         if (!alive) return;
         const mine = user.role.toLowerCase();
+        const seen = readSeen(user.id);
         const unread = threads
           .filter((thread) => thread.last_sender_role && thread.last_sender_role !== mine)
+          // …і відтоді розмову ще не відкривали. Без цієї умови позначка
+          // не гасла ніколи.
+          .filter((thread) => {
+            const at = thread.last_message_at ? Date.parse(thread.last_message_at) : 0;
+            return at > (seen[String(thread.id)] ?? 0);
+          })
           .map((thread) => thread.id);
 
         // Додаємо, а не заміщаємо: поки летів запит, сокет міг уже
@@ -336,13 +379,16 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
   const reportRequestFlow = useCallback((active: boolean) => setInRequestFlow(active), []);
 
   const markThreadRead = useCallback((threadId: number) => {
+    // Запам’ятовуємо НАЗАВЖДИ, а не лише в пам’яті сеансу: інакше
+    // наступний вхід знову порахував би цю розмову непрочитаною.
+    if (user) rememberSeen(user.id, threadId);
     setUnreadThreadIds((prev) => {
       if (!prev.has(threadId)) return prev;
       const next = new Set(prev);
       next.delete(threadId);
       return next;
     });
-  }, []);
+  }, [user]);
 
   const hasUnread = unreadThreadIds.size > 0;
 
