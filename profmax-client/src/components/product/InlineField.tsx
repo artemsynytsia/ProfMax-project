@@ -39,6 +39,12 @@ export default function InlineField({ value, kind, busy, error, onSave, onCancel
 
   const [draft, setDraft] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Опора для onBlur нижче: хрестик очищення тепер лежить не поруч із
+  // полем, а всередині .fieldControl (обгортки навколо самого input), тоді
+  // як галочка й хрестик скасування лишились дітьми .row. Тому єдиний
+  // елемент, що напевно містить усі три кнопки одразу, — сам .row, а не
+  // input.parentElement, як було доти.
+  const rowRef = useRef<HTMLSpanElement>(null);
 
   // Виділяємо вміст, а не просто ставимо курсор: людина відкрила поле,
   // щоб замінити значення, а не дописати до нього. Дописати теж можна —
@@ -80,59 +86,70 @@ export default function InlineField({ value, kind, busy, error, onSave, onCancel
   };
 
   return (
-    <span className={styles.row}>
-      <input
-        ref={inputRef}
-        className={styles.input}
-        type={kind === "price" ? "number" : "text"}
-        inputMode={kind === "price" ? "decimal" : undefined}
-        value={draft}
-        disabled={busy}
-        aria-label={label}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            // Поле може стояти всередині форми — без цього Enter
-            // відправив би її замість збереження правки.
-            event.preventDefault();
-            save();
-          }
-          if (event.key === "Escape") onCancel();
-        }}
-        // Втрата фокусу СКАСОВУЄ. Збереження тут було б записом, якого
-        // людина не просила: клік повз поле — це не «так».
-        onBlur={(event) => {
-          // Але не тоді, коли фокус іде на власні кнопки поля: інакше
-          // галочка гасила б поле раніше, ніж встигав спрацювати клік
-          // по ній.
-          if (event.currentTarget.parentElement?.contains(event.relatedTarget as Node)) return;
-          if (!busy) onCancel();
-        }}
-      />
-      {/* tabIndex={-1} + onMouseDown(preventDefault) на кожній кнопці нижче
-          — той самий прийом, що й на кнопках очистити/шпилька в полі
-          адреси в MeasurementModal.tsx: він не пускає фокус піти з
-          інпута при кліку, тому onBlur узагалі не встигає спрацювати.
-          Без цього в Safari/WebKit клік по кнопці не переводить фокус на
-          неї (WebKit тут поводиться інакше за Chrome/Firefox) —
-          relatedTarget у onBlur не вказує на кнопку, guard там нижче не
-          розпізнає «свою» кнопку, і onCancel() із onBlur встигає
-          прибрати кнопку з DOM раніше, ніж спрацює клік по ній. Перевірку
-          relatedTarget у onBlur лишаємо як другий рубіж — вона нічого не
-          коштує і страхує на випадок, якщо фокус усе ж кудись піде. */}
-      {draft.length > 0 && (
-        <button
-          type="button"
-          className={styles.action}
+    <span className={styles.row} ref={rowRef}>
+      {/* .fieldControl — точка відліку для хрестика всередині: він лежить
+          У ПОЛІ, як і скрізь у застосунку (адреса в MeasurementModal), а
+          не окремою кнопкою поруч у ряду. */}
+      <span className={styles.fieldControl}>
+        <input
+          ref={inputRef}
+          // .inputClearable звільняє місце під хрестик СПРАВА лише тоді,
+          // коли він показаний: інакше довге значення заповзало б під
+          // нього, а порожнє поле з плейсхолдером мало б зайвий відступ,
+          // якого нічим не заповнити.
+          className={draft.length > 0 ? `${styles.input} ${styles.inputClearable}` : styles.input}
+          type={kind === "price" ? "number" : "text"}
+          inputMode={kind === "price" ? "decimal" : undefined}
+          value={draft}
           disabled={busy}
-          tabIndex={-1}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={clear}
-          aria-label={copy.editClear}
-        >
-          <ClearIcon aria-hidden="true" />
-        </button>
-      )}
+          aria-label={label}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              // Поле може стояти всередині форми — без цього Enter
+              // відправив би її замість збереження правки.
+              event.preventDefault();
+              save();
+            }
+            if (event.key === "Escape") onCancel();
+          }}
+          // Втрата фокусу СКАСОВУЄ. Збереження тут було б записом, якого
+          // людина не просила: клік повз поле — це не «так».
+          onBlur={(event) => {
+            // Але не тоді, коли фокус іде на власні кнопки поля: інакше
+            // галочка гасила б поле раніше, ніж встигав спрацювати клік
+            // по ній.
+            if (rowRef.current?.contains(event.relatedTarget as Node)) return;
+            if (!busy) onCancel();
+          }}
+        />
+        {/* tabIndex={-1} + onMouseDown(preventDefault) — той самий прийом,
+            що й на кнопках очистити/шпилька в полі адреси в
+            MeasurementModal.tsx: він не пускає фокус піти з інпута при
+            кліку, тому onBlur узагалі не встигає спрацювати. Без цього в
+            Safari/WebKit клік по кнопці не переводить фокус на неї
+            (WebKit тут поводиться інакше за Chrome/Firefox) —
+            relatedTarget у onBlur не вказує на кнопку, guard там вище не
+            розпізнає «свою» кнопку, і onCancel() із onBlur встигає
+            прибрати кнопку з DOM раніше, ніж спрацює клік по ній.
+            Перевірку relatedTarget у onBlur лишаємо як другий рубіж —
+            вона нічого не коштує і страхує на випадок, якщо фокус усе ж
+            кудись піде. Той самий прийом лишається й на галочці/хрестику
+            скасування нижче. */}
+        {draft.length > 0 && (
+          <button
+            type="button"
+            className={`${styles.action} ${styles.clear}`}
+            disabled={busy}
+            tabIndex={-1}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={clear}
+            aria-label={copy.editClear}
+          >
+            <ClearIcon aria-hidden="true" />
+          </button>
+        )}
+      </span>
       {changed && (
         <button
           type="button"

@@ -567,8 +567,18 @@
    жодного в назви. Тут раніше стояв border-radius: inherit, а inherit
    бере радіус БАТЬКА, не свій власний — для фото це чужий радіус картки
    (20px) замість свого (16px). */
+/* user-select: none і -webkit-touch-callout: none — те саме, чим у
+   ChatPage.module.css (.bubble) погашене довге утримання на бульбашці
+   повідомлення: без них довгий тап по картці на телефоні піднімає
+   системне меню «Копіювати», а дотик, яким менеджер це меню закриває,
+   долітає до .overlay ProductEditModal і закриває вікно правки. Безпечно
+   лише тому, що .editable ставиться виключно менеджеру — картка
+   покупця цього класу не отримує, і її текст лишається виділюваним. */
 .editable {
   position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .editing {

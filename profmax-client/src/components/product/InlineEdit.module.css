@@ -31,30 +31,52 @@
   min-width: 0;
 }
 
-/* Поле бере ширину того місця, де стояв текст, а не свою власну:
-   інакше коротка назва розтягувала б картку, а довга — обрізалась. */
-.input {
+/* Обгортка навколо самого input — точка відліку для хрестика всередині
+   пігулки, той самий прийом, що й .fieldControl у полі адреси
+   MeasurementModal.module.css. Вона ж, а не .input, бере ширину того
+   місця, де стояв текст: інакше коротка назва розтягувала б картку, а
+   довга — обрізалась. */
+.fieldControl {
+  position: relative;
+  display: block;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 6px 10px;
-  border: 1px solid #d8cfc0;
-  border-radius: 10px;
+}
+
+/* Пігулка — той самий вигляд, що в полів «Заявка на замір»: людина, яка
+   вже бачила ту форму, впізнає цю з першого погляду, а не читає її як
+   чужий елемент. Успадкований шрифт картки тут раніше й був причиною
+   «чужого» вигляду поля — сама ідея (не смикати висоту картки при
+   переході в правку) відпала разом із рядковою правкою: тепер поле
+   завжди стоїть у вікні, а не на місці тексту, який заміняє. */
+.input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 14px 24px;
+  border: 1.5px solid var(--accent-secondary);
+  border-radius: 999px;
+  outline: 0;
   background: #ffffff;
   color: #1a1208;
-  /* Успадковуємо шрифт і кегль того елемента, який замінюємо: інакше
-     назва в 32px перетворювалася б на 16px і картка стрибала б на
-     висоту рядка щоразу, коли її правлять. */
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  transition: box-shadow 160ms ease;
+}
+
+/* Місце під хрестик, щоб довгий текст не заповзав під нього. Тільки
+   коли він є: у порожньому полі placeholder має користуватися всією
+   шириною. Той самий прийом, що й .inputClearable у полі адреси
+   MeasurementModal.module.css. */
+.inputClearable {
+  padding-right: 48px;
 }
 
 /* Той самий фокус, що й у решти полів застосунку — входу в профілі,
    пошуку, вікна заміру: одна візуальна мова «це поле в фокусі» на всі
    форми, а не власний колір лише тут. */
-.input:focus-visible {
-  border-color: var(--accent-secondary);
+.input:focus {
   box-shadow: 0 0 0 4px var(--focus-accent);
 }
 
@@ -62,29 +84,30 @@
   opacity: 0.6;
 }
 
+/* Рамка бере колір з var(--accent-secondary) напряму, тож у темній темі
+   вона переїжджає сама — той самий токен уже перевизначений вище на
+   .row/.photoColumn. Окремого dark-правила під border-color тут більше
+   не треба. */
 :global(:root[data-theme='dark']) .input {
-  border-color: #3a3b3c;
   background: #1c1d1e;
   color: #e8e6e1;
 }
 
-/* Правило :global(:root[data-theme='dark']) .input вище специфічніше за
-   .input:focus-visible (три складники селектора проти двох), тож без
-   цього повтору саме воно виграло б битву за border-color у темній
-   темі — і рамка на фокусі лишилась би тьмяно-сірою. */
-:global(:root[data-theme='dark']) .input:focus-visible {
-  border-color: var(--accent-secondary);
-}
-
 /* Кнопки поруч із полем. Значки ті самі, що підтверджують і скасовують
-   правку повідомлення в чаті, тож жест не треба вчити вдруге. */
+   правку повідомлення в чаті, тож жест не треба вчити вдруге.
+
+   40×40 — більше за колишні 30×30 і за 36×36 хрестика в полі адреси
+   MeasurementModal: там кнопка одна на всю пігулку, тут поруч стоять
+   ще дві, і кожна тісніша за сусідку читалася б як промах пальця. На
+   телефоні росте до 44×44 нижче — мінімум, який Apple/Google
+   вважають надійною мішенню під палець. */
 .action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: none;
   border-radius: 999px;
@@ -94,8 +117,37 @@
 }
 
 .action svg {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 640px) {
+  .action {
+    width: 44px;
+    height: 44px;
+  }
+
+  .action svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Кнопка більшає, тож і місце під неї в пігулці має рости разом із
+     нею — інакше на телефоні вона наповзала б на текст значення. */
+  .inputClearable {
+    padding-right: 56px;
+  }
+}
+
+/* Хрестик очищення лежить УСЕРЕДИНІ пігулки поля, а не окремою кнопкою в
+   ряду поруч, як і скрізь у застосунку (адреса в MeasurementModal).
+   .action лишається на елементі заради розміру й ховера — тут лише
+   позиція поверх нього. */
+.clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
 }
 
 .action:disabled {
@@ -181,17 +233,19 @@
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-/* Той самий фокус, що й у .input:focus-visible вище: зона завантаження —
-   теж поле, і вигляд фокусу має лишатись одним для всіх полів застосунку. */
+/* Той самий фокус, що й у .input вище: зона завантаження — теж поле, і
+   вигляд фокусу має лишатись одним для всіх полів застосунку. */
 .drop:focus-visible {
   border-color: var(--accent-secondary);
   box-shadow: 0 0 0 4px var(--focus-accent);
 }
 
-/* Та сама причина, що й у дублі над .input:focus-visible вище:
-   :global(:root[data-theme='dark']) .drop специфічніший за
-   .drop:focus-visible, тож без повтору темна рамка перебила б колір
-   фокусу. */
+/* :global(:root[data-theme='dark']) .drop нижче специфічніший за
+   .drop:focus-visible (три складники селектора проти двох), тож без
+   цього повтору саме воно виграло б битву за border-color у темній
+   темі — і рамка на фокусі лишилась би тьмяно-сірою. .input такої пари
+   більше не має: його рамка тримається на var(--accent-secondary)
+   напряму й переїжджає в темній темі сама, без адресного правила. */
 :global(:root[data-theme='dark']) .drop:focus-visible {
   border-color: var(--accent-secondary);
 }

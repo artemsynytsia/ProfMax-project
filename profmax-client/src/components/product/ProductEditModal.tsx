@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import styles from "./ProductEditModal.module.css";
 import { editProduct, editProductPhoto, removeProductPhoto } from "../../lib/catalog.api";
 import type { ProductGroupKey } from "../../lib/catalog.api";
@@ -44,6 +44,16 @@ export default function ProductEditModal({ group, field, current, onClose, onSav
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Жест починається НЕ на підкладці, коли на телефоні довгим тапом по
+  // картці піднімають системне меню «Копіювати» (гальмо для нього —
+  // .editable у ProductCard.module.css), а закривають те меню дотиком
+  // будь-де, і цей дотик долітає сюди як звичайний click по .overlay.
+  // pointerDownOnOverlay запам'ятовує, ЧИ жест і почався тут-таки: клік
+  // закриває вікно лише тоді, коли onClick нижче бачить event.target
+  // рівно .overlay (а не .sheet усередині), А pointerdown до цього
+  // застав ту саму умову — обидва кінці жесту мають лежати на підкладці.
+  const pointerDownOnOverlay = useRef(false);
 
   // Формуємо заголовок поля залежно від його типу (kind).
   //
@@ -115,7 +125,16 @@ export default function ProductEditModal({ group, field, current, onClose, onSav
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose} role="presentation">
+    <div
+      className={styles.overlay}
+      onPointerDown={(event) => {
+        pointerDownOnOverlay.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (pointerDownOnOverlay.current && event.target === event.currentTarget) onClose();
+      }}
+      role="presentation"
+    >
       <div className={styles.sheet} onClick={(e) => e.stopPropagation()}>
         <h2 className={styles.title}>{copy.editTitle}</h2>
         <p className={styles.subject}>{group.name}</p>
