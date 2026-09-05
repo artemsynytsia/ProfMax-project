@@ -46,6 +46,11 @@
   --focus-accent: rgba(212, 176, 122, 0.22);
   --danger: #e08b7a;
 }
+.clear:focus,
+.mapPin:focus {
+  outline: none;
+  box-shadow: none;
+}
 
 .card {
   width: min(100%, 520px);
