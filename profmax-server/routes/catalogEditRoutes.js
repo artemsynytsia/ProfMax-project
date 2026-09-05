@@ -57,7 +57,9 @@ router.patch('/product', uploadPhoto.single('photo'), async (req, res, next) => 
 
     const edit = normalizeEdit(body);
     if (edit.error) return res.status(400).json({ error: edit.error });
-    if (edit.field === 'photo' && !req.file) {
+    // Файл обов'язковий лише для ЗАМІНИ: видалення (edit.remove) навмисно
+    // приходить без файла, і та сама перевірка відхиляла б і його.
+    if (edit.field === 'photo' && !edit.remove && !req.file) {
       return res.status(400).json({ error: 'Файл зображення не надіслано' });
     }
 
@@ -129,6 +131,14 @@ router.patch('/product', uploadPhoto.single('photo'), async (req, res, next) => 
       // цієї колонки він просто не спрацює.
       await client.query('UPDATE product SET markup_percent = $1 WHERE id = ANY($2::int[])',
         [markup, ids]);
+
+    } else if (edit.field === 'photo' && edit.remove) {
+      // Файл на диску НЕ чіпаємо: saveImage іменує файли хешем вмісту, тож
+      // те саме зображення може лишатися прив'язаним до інших товарів —
+      // видалити його з диска означало б зняти фото і в них.
+      journal.push(['photo', edit.group.imageUrl || null, null]);
+      await client.query('UPDATE product SET image_url = NULL, updated_at = NOW() WHERE id = ANY($1::int[])',
+        [ids]);
 
     } else if (edit.field === 'photo') {
       // Той самий saveImage, що в імпорті: два способи класти файл у

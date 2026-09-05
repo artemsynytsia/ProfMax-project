@@ -83,6 +83,21 @@ test('підкатегорію правити не можна — за нею п
   assert.ok(out.error);
 });
 
+test('видалення фото — це поле photo з ознакою remove', () => {
+  const out = normalizeEdit({ field: 'photo', remove: true, group: { name: 'ПК-01' } });
+  assert.equal(out.error, undefined);
+  assert.equal(out.field, 'photo');
+  assert.equal(out.remove, true);
+});
+
+test('multipart шле все рядками, тож remove може прийти як "true"', () => {
+  assert.equal(normalizeEdit({ field: 'photo', remove: 'true', group: { name: 'ПК-01' } }).remove, true);
+});
+
+test('без remove поле photo лишається заміною, а не видаленням', () => {
+  assert.equal(normalizeEdit({ field: 'photo', group: { name: 'ПК-01' } }).remove, false);
+});
+
 // ── Складання extra ──
 
 test('новий ключ дописується, наявний переписується', () => {

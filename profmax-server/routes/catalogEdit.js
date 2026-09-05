@@ -104,8 +104,12 @@ function normalizeEdit(body) {
     return { group, field, key, value };
   }
 
-  // photo — саме зображення приходить окремим полем форми, у тілі його немає
-  return { group, field };
+  // photo — саме зображення приходить окремим полем форми, у тілі його немає.
+  // remove: 'true' поруч із true — тому, що це поле може прийти й у
+  // multipart-запиті (видалення без нового файла), а там усі текстові поля
+  // форми доходять рядками, так само як confirmEdits у priceImport.js.
+  const remove = body?.remove === true || body?.remove === 'true';
+  return { group, field, remove };
 }
 
 /** Новий вміст extra після правки одного ключа. */

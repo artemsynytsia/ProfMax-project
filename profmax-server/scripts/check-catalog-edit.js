@@ -120,6 +120,29 @@ const { markupFromPrice, maxPriceFor } = require('../routes/catalogEdit');
       console.log(live[0].n === 0 ? '✔ імпорт погасив правку' : '✘ правка лишилась живою');
     }
 
+    // ── Зняття фото гасить image_url в УСІХ рядках групи, а не в одному ──
+    // Спершу ставимо фіктивне фото всім рядкам групи — незалежно від того,
+    // було воно в них до перевірки чи ні, — щоб зняття справді щось міняло,
+    // а не збігалося з уже порожнім станом. Потім той самий UPDATE, що в
+    // роутері (гілка edit.remove): помилка на межі коду й бази тут — це
+    // коли WHERE id = ANY($1::int[]) чіпляє лише перший рядок замість
+    // усього масиву.
+    const groupIds = before.map((r) => r.id);
+    await client.query("UPDATE product SET image_url = 'check-catalog-edit.jpg' WHERE id = ANY($1::int[])",
+      [groupIds]);
+    const { rows: withPhoto } = await client.query(
+      `SELECT COUNT(*)::int total, COUNT(image_url)::int "withImg"
+         FROM product WHERE id = ANY($1::int[])`, [groupIds]);
+    console.log(`\nПеред зняттям фото: ${withPhoto[0].total} рядків групи, з фото ${withPhoto[0].withImg}`);
+
+    await client.query('UPDATE product SET image_url = NULL, updated_at = NOW() WHERE id = ANY($1::int[])',
+      [groupIds]);
+    const { rows: afterRemove } = await client.query(
+      `SELECT COUNT(*)::int total, COUNT(image_url)::int "withImg"
+         FROM product WHERE id = ANY($1::int[])`, [groupIds]);
+    console.log(`Після зняття фото: ${afterRemove[0].total} рядків групи, з фото лишилось ${afterRemove[0].withImg}`);
+    console.log(afterRemove[0].withImg === 0 ? '✔ фото знято в усіх рядках групи' : '✘ ФОТО ЛИШИЛОСЬ У ЧАСТИНІ РЯДКІВ');
+
     await client.query('ROLLBACK');
     console.log('\nROLLBACK — база не змінилась.');
   } catch (err) {
