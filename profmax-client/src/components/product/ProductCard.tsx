@@ -5,6 +5,7 @@ import { useLanguage, useTranslated } from "../../context/LanguageContext";
 import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
 import styles from "./ProductCard.module.css";
 import CartIcon from "../../assets/icons/cart.svg?react";
+import PeopleAddIcon from "../../assets/icons/peopleaddsomething.svg?react";
 import ApprovedIcon from "../../assets/icons/approved.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
 import NoImageIcon from "../../assets/icons/noimage.svg?react";
@@ -29,6 +30,14 @@ interface Props {
    * там означало б дію, якої не сталося.
    */
   flashAdded?: boolean;
+  /**
+   * Чи взагалі можна щось замовити з цієї картки.
+   *
+   * false у майстра: він не замовляє нічого й ніколи, тож кнопки в
+   * нього немає зовсім. Вимкнена кнопка була б гіршою — вона обіцяє
+   * дію, яка колись стане доступною.
+   */
+  canOrder?: boolean;
   /**
    * Відкрити правку поля. Передається ТІЛЬКИ менеджеру — саме за
    * наявністю цього пропа картка вирішує, чи малювати олівці взагалі.
@@ -64,8 +73,9 @@ function variantsLabel(count: number): string {
 export default function ProductCard({
   product,
   onAddToCart,
-  addLabel = "Купити",
+  addLabel,
   flashAdded = true,
+  canOrder = true,
   onEdit,
   editingField = null,
 }: Props) {
@@ -275,22 +285,37 @@ export default function ProductCard({
 
         {/* Кнопка додавання до замовлення. «Кошик» тут навмисно не
             вживається: покупець замовляє вікна й двері з заміром і
-            монтажем, а не складає продукти в супермаркеті. */}
-        <button
-          className={`${styles.cartBtn} ${added ? styles.cartBtnAdded : ""}`}
-          onClick={handleAddToCart}
-          disabled={!product.inStock}
-          type="button"
-        >
-          {/* Значок міняється разом із підписом: сама лише зміна кольору
-              триває мить і на широкій кнопці читається погано. */}
-          {added ? (
-            <ApprovedIcon className={styles.cartIcon} />
-          ) : (
-            <CartIcon className={styles.cartIcon} />
-          )}
-          {added ? "Додано!" : product.inStock ? addLabel : "Немає в наявності"}
-        </button>
+            монтажем, а не складає продукти в супермаркеті.
+
+            У майстра кнопки немає ЗОВСІМ (canOrder), а не вимкненої:
+            вимкнена кнопка обіцяє дію, яку колись можна буде зробити, —
+            а майстер не замовляє нічого й ніколи. Він приходить у
+            каталог подивитися, що саме везти на виїзд. */}
+        {canOrder && (
+          <button
+            className={`${styles.cartBtn} ${added ? styles.cartBtnAdded : ""}`}
+            onClick={handleAddToCart}
+            disabled={!product.inStock}
+            type="button"
+          >
+            {/* Значок міняється разом із підписом: сама лише зміна кольору
+                триває мить і на широкій кнопці читається погано.
+
+                У менеджера значок інший — людина з плюсом, а не кошик.
+                Кошик означає «беру собі», а менеджер докладає позицію в
+                ЧУЖУ заявку, і з кошиком поруч підпис «Додати клієнту»
+                суперечив сам собі. Ознака та сама, що й для підпису:
+                addLabel передають лише менеджеру. */}
+            {added ? (
+              <ApprovedIcon className={styles.cartIcon} />
+            ) : addLabel !== undefined ? (
+              <PeopleAddIcon className={styles.cartIcon} />
+            ) : (
+              <CartIcon className={styles.cartIcon} />
+            )}
+            {added ? "Додано!" : product.inStock ? (addLabel ?? "Купити") : "Немає в наявності"}
+          </button>
+        )}
       </div>
 
       {/* Права частина — фото. Прайси постачальників приходять без

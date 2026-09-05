@@ -30,6 +30,8 @@ interface Props {
   addLabel?: string;
   /** Чи блимати «Додано!» одразу по кліку — див. ProductCard. */
   flashAdded?: boolean;
+  /** false у майстра — кнопки замовлення в картці не буде зовсім. */
+  canOrder?: boolean;
   /** Правка товару — передається лише в каталозі менеджера. */
   onEdit?: (product: Product, field: EditField) => void;
   /** Товар і його частина, які зараз правлять. */
@@ -47,6 +49,7 @@ export default function ProductGrid({
   onAddToCart,
   addLabel,
   flashAdded,
+  canOrder,
   onEdit,
   editing = null,
 }: Props) {
@@ -106,6 +109,7 @@ export default function ProductGrid({
             onAddToCart={onAddToCart}
             addLabel={addLabel}
             flashAdded={flashAdded}
+            canOrder={canOrder}
             onEdit={onEdit}
             editingField={editing?.product.id === product.id ? editing.field : null}
           />

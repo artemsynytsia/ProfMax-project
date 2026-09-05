@@ -42,6 +42,10 @@ export default function CatalogPage() {
   // Менеджер нічого не купує: він докладає позицію в чуже замовлення.
   // «Купити» в його руках читалося б як покупка від власного імені.
   const isManager = user?.role === 'MANAGER';
+  // Майстер приходить у каталог подивитися, ЩО везти на виїзд, а не
+  // купувати. Кнопки замовлення в нього немає зовсім — не вимкненої:
+  // вимкнена обіцяла б дію, яка колись стане доступною.
+  const isWorker = user?.role === 'WORKER';
   const addLabel = isManager ? copy.addForClient : undefined;
 
   /** Товар, для якого менеджер зараз обирає заявку; null — вікно закрите. */
@@ -203,6 +207,7 @@ export default function CatalogPage() {
         onAddToCart={addToCart}
         addLabel={addLabel}
         flashAdded={!isManager}
+        canOrder={!isWorker}
         onEdit={
           isManager
             ? (product, field) => setEditing({ product, field })
