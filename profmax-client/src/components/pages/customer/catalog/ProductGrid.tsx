@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './ProductGrid.module.css';
 import ProductCard from '../../../product/ProductCard';
@@ -35,13 +34,6 @@ interface Props {
   onEdit?: (product: Product, field: EditField) => void;
   /** Товар і його частина, які зараз правлять. */
   editing?: { product: Product; field: EditField } | null;
-  /**
-   * Поле правки на місці (телефон) — зібране сторінкою під поточний
-   * `editing.field`. Порівнюємо product.id нижче, а не просто
-   * прокидаємо editor у кожну картку: інакше поле відкрилося б одразу
-   * на всіх картках сітки, а не тільки на тій, яку правлять.
-   */
-  editor?: ReactNode;
 }
 
 export default function ProductGrid({
@@ -57,7 +49,6 @@ export default function ProductGrid({
   flashAdded,
   onEdit,
   editing = null,
-  editor,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -117,7 +108,6 @@ export default function ProductGrid({
             flashAdded={flashAdded}
             onEdit={onEdit}
             editingField={editing?.product.id === product.id ? editing.field : null}
-            editor={editing?.product.id === product.id ? editor : undefined}
           />
         ))}
       </div>

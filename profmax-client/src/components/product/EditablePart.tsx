@@ -37,14 +37,6 @@ interface Props {
   className?: string;
   /** Підпис олівця для читалки екрана: «Змінити назву», «Змінити ціну». */
   label: string;
-  /**
-   * Поле правки на місці (телефон): InlineField або PhotoField, уже
-   * зібрані сторінкою. Коли передане — малюємо його ЗАМІСТЬ children, а
-   * олівець ховаємо: він пропонував би відкрити те, що й так відкрито
-   * (див. «Олівець» у спеці). На комп'ютері цей проп не приходить
-   * узагалі — там правка йде через ProductEditModal, а не тут.
-   */
-  editor?: ReactNode;
 }
 
 export default function EditablePart({
@@ -54,58 +46,47 @@ export default function EditablePart({
   children,
   className = "",
   label,
-  editor,
 }: Props) {
   // Хук дає rect, але тут він не потрібен: компонент і так знає, про яку
   // частину йдеться. Обгортка існує саме заради цього знання.
   const fire = useCallback(() => onEdit(), [onEdit]);
   const longPress = useLongPress({ onLongPress: fire });
 
-  // Поки поле вже відкрите (editor переданий), утримання й клік по
-  // самому елементу не мають нічого робити: onEdit тільки повторно
-  // відкривав би те, що й так відкрито, а на текстовому полі всередині
-  // такий клік ще й заважав би виділяти текст мишею.
-  const pressHandlers = editor
-    ? {}
-    : {
-        onPointerDown: longPress.onPointerDown,
-        // Правий клік на комп'ютері означає те саме, що утримання на
-        // телефоні. Лишаємо: свого контекстного меню в картки немає, а
-        // другий безкоштовний спосіб нікому не заважає.
-        onContextMenu: longPress.onContextMenu,
-        onClick: longPress.onClick,
-      };
-
   return (
-    <Tag className={`${styles.editable} ${active ? styles.editing : ""} ${className}`} {...pressHandlers}>
+    <Tag
+      className={`${styles.editable} ${active ? styles.editing : ""} ${className}`}
+      onPointerDown={longPress.onPointerDown}
+      // Правий клік на комп'ютері означає те саме, що утримання на
+      // телефоні. Лишаємо: свого контекстного меню в картки немає, а
+      // другий безкоштовний спосіб нікому не заважає.
+      onContextMenu={longPress.onContextMenu}
+      onClick={longPress.onClick}
+    >
       {/* Олівець — ПЕРЕД вмістом: довжина назви чи ціни різна й наперед
           невідома, і олівець після тексту стрибав би по горизонталі від
           картки до картки. Перед текстом він стоїть на одній вертикалі
-          в усій сітці. Коли поле вже відкрите (editor), олівця немає
-          зовсім — його місце займає саме поле. */}
-      {!editor && (
-        <button
-          type="button"
-          className={styles.editIcon}
-          onPointerDown={(event) => {
-            // Утримання олівця — той самий намір, що клік по ньому. Якщо
-            // дозволити події дійти і до обгортки, одне утримання відкриє
-            // редагування двічі: раз через таймер хука, ще раз — через
-            // клік, що потім спливає сюди.
-            event.stopPropagation();
-          }}
-          onClick={(event) => {
-            // Клік по олівцю не має заодно розгортати характеристики й не
-            // має рахуватись кліком по самій картці.
-            event.stopPropagation();
-            onEdit();
-          }}
-          aria-label={label}
-        >
-          <EditIcon aria-hidden="true" />
-        </button>
-      )}
-      {editor ?? children}
+          в усій сітці. */}
+      <button
+        type="button"
+        className={styles.editIcon}
+        onPointerDown={(event) => {
+          // Утримання олівця — той самий намір, що клік по ньому. Якщо
+          // дозволити події дійти і до обгортки, одне утримання відкриє
+          // редагування двічі: раз через таймер хука, ще раз — через
+          // клік, що потім спливає сюди.
+          event.stopPropagation();
+        }}
+        onClick={(event) => {
+          // Клік по олівцю не має заодно розгортати характеристики й не
+          // має рахуватись кліком по самій картці.
+          event.stopPropagation();
+          onEdit();
+        }}
+        aria-label={label}
+      >
+        <EditIcon aria-hidden="true" />
+      </button>
+      {children}
     </Tag>
   );
 }

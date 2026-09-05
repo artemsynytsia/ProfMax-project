@@ -1,6 +1,5 @@
 // components/ProductCard/ProductCard.tsx
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage, useTranslated } from "../../context/LanguageContext";
 import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
@@ -44,14 +43,6 @@ interface Props {
    * Локальний стан усередині картки лишався б увімкненим назавжди.
    */
   editingField?: EditField | null;
-  /**
-   * Поле правки на місці (телефон): InlineField або PhotoField уже
-   * зібрані сторінкою під конкретний field. Картка сама не знає, як
-   * виглядає поле правки — вона лише вирішує, КОМУ з чотирьох
-   * EditablePart його віддати (тому, що зараз active), а не малює
-   * четверо копій одразу.
-   */
-  editor?: ReactNode;
 }
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -77,7 +68,6 @@ export default function ProductCard({
   flashAdded = true,
   onEdit,
   editingField = null,
-  editor,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -89,10 +79,6 @@ export default function ProductCard({
   const isEditing = (field: EditField) =>
     editingField?.kind === field.kind &&
     (field.kind !== "extra" || (editingField as { key: string }).key === field.key);
-
-  /** Поле правки віддаємо лише тому EditablePart, який зараз active —
-   *  інакше воно відкрилося б одразу в чотирьох місцях картки. */
-  const editorFor = (field: EditField) => (isEditing(field) ? editor : undefined);
 
   // Дані товару приходять з БД українською, тому це саме той контент, для
   // якого потрібен Translate API — статичні надписи кнопок беруться зі
@@ -215,7 +201,6 @@ export default function ProductCard({
             label={copy.editName}
             className={styles.name}
             onEdit={() => onEdit(product, { kind: "name" })}
-            editor={editorFor({ kind: "name" })}
           >
             {name}
           </EditablePart>
@@ -236,7 +221,6 @@ export default function ProductCard({
             label={copy.editPrice}
             className={styles.price}
             onEdit={() => onEdit(product, { kind: "price" })}
-            editor={editorFor({ kind: "price" })}
           >
             {priceInner}
           </EditablePart>
@@ -276,7 +260,6 @@ export default function ProductCard({
                         label={copy.editSpecValue}
                         className={styles.specItem}
                         onEdit={() => onEdit(product, { kind: "extra", key: s.label })}
-                        editor={editorFor({ kind: "extra", key: s.label })}
                       >
                         {specInner(s)}
                       </EditablePart>
@@ -322,7 +305,6 @@ export default function ProductCard({
           label={copy.editPhoto}
           className={styles.cardImage}
           onEdit={() => onEdit(product, { kind: "photo" })}
-          editor={editorFor({ kind: "photo" })}
         >
           {photoInner}
         </EditablePart>
