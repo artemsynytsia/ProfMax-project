@@ -589,3 +589,70 @@
     gap: 0;
   }
 }
+
+/* ── Значки навігації: сірі у спокої, світлі під пальцем ──
+
+   Доти вони світилися повним кольором завжди, і ряд із шести значків
+   тягнув на себе стільки ж уваги, скільки вміст сторінки. Значок
+   навігації — це вказівник, а не дія: він має бути помітним рівно тоді,
+   коли до нього тягнуться.
+
+   :active, а не тільки :hover: на телефоні ховера немає взагалі, і без
+   нього дотик не давав би жодного відгуку. */
+.navItem .svgIcon,
+.navItem .svgIcon *,
+.catalogBtn .svgIcon,
+.catalogBtn .svgIcon *,
+.iconBtn .svgIcon,
+.iconBtn .svgIcon * {
+  color: #6b6760 !important;
+  transition: color 0.15s ease;
+}
+
+:global(:root[data-theme='dark']) .navItem .svgIcon,
+:global(:root[data-theme='dark']) .navItem .svgIcon *,
+:global(:root[data-theme='dark']) .catalogBtn .svgIcon,
+:global(:root[data-theme='dark']) .catalogBtn .svgIcon *,
+:global(:root[data-theme='dark']) .iconBtn .svgIcon,
+:global(:root[data-theme='dark']) .iconBtn .svgIcon * {
+  color: #9a9790 !important;
+}
+
+.navItem:active .svgIcon,
+.navItem:active .svgIcon *,
+.catalogBtn:active .svgIcon,
+.catalogBtn:active .svgIcon *,
+.iconBtn:active .svgIcon,
+.iconBtn:active .svgIcon * {
+  color: #3b4a3f !important;
+}
+
+:global(:root[data-theme='dark']) .navItem:active .svgIcon,
+:global(:root[data-theme='dark']) .navItem:active .svgIcon *,
+:global(:root[data-theme='dark']) .catalogBtn:active .svgIcon,
+:global(:root[data-theme='dark']) .catalogBtn:active .svgIcon *,
+:global(:root[data-theme='dark']) .iconBtn:active .svgIcon,
+:global(:root[data-theme='dark']) .iconBtn:active .svgIcon * {
+  color: #e8e6e1 !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navItem:hover .svgIcon,
+  .navItem:hover .svgIcon *,
+  .catalogBtn:hover .svgIcon,
+  .catalogBtn:hover .svgIcon *,
+  .iconBtn:hover .svgIcon,
+  .iconBtn:hover .svgIcon * {
+    color: #3b4a3f !important;
+  }
+
+  :global(:root[data-theme='dark']) .navItem:hover .svgIcon,
+  :global(:root[data-theme='dark']) .navItem:hover .svgIcon *,
+  :global(:root[data-theme='dark']) .catalogBtn:hover .svgIcon,
+  :global(:root[data-theme='dark']) .catalogBtn:hover .svgIcon *,
+  :global(:root[data-theme='dark']) .iconBtn:hover .svgIcon,
+  :global(:root[data-theme='dark']) .iconBtn:hover .svgIcon * {
+    color: #e8e6e1 !important;
+  }
+}
+
