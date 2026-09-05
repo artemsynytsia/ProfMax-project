@@ -117,8 +117,8 @@
 }
 
 .action svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
 
 @media (max-width: 640px) {
@@ -160,9 +160,12 @@
   outline-offset: 2px;
 }
 
+/* Без підсвітки тлом. Кнопка 40px, а значок у ній 24 — кружечок тла
+   виходив помітно більшим за сам значок і перетягував погляд на себе,
+   хоч показувати має саме значок. Ховер тепер лише прояснює його. */
 @media (hover: hover) and (pointer: fine) {
   .action:not(:disabled):hover {
-    background: rgba(200, 169, 110, 0.18);
+    opacity: 1;
   }
 }
 
@@ -186,15 +189,7 @@
   color: #e08b7a;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .remove:not(:disabled):hover {
-    background: rgba(138, 32, 32, 0.14);
-  }
 
-  :global(:root[data-theme='dark']) .remove:not(:disabled):hover {
-    background: rgba(224, 139, 122, 0.14);
-  }
-}
 
 /* Помилка стоїть ПІД полем, а не тостом у кутку: людина щойно набирала
    тут, і відповідь має прийти туди ж, куди вона дивиться. */
