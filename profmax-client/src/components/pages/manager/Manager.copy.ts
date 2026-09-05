@@ -217,6 +217,8 @@ export interface ManagerCopy {
   /** Смуга над кнопкою завантаження, коли новий прайс затре ручні правки. */
   importEditsWarning: string;
   importEditsConfirm: string;
+  /** Хвіст до числа: «19 з власною ціною». */
+  importEditedCount: string;
   toPanel: string;
 }
 
@@ -413,6 +415,7 @@ export const MANAGER_COPY = {
     importKept: "залишено (є в замовленнях)",
     importEditsWarning: "Нові дані постачальника скасують ручні правки в каталозі",
     importEditsConfirm: "Завантажити все одно",
+    importEditedCount: "з власною ціною",
     toPanel: "До панелі",
   },
   en: {
@@ -606,6 +609,7 @@ export const MANAGER_COPY = {
     importKept: "kept (used in orders)",
     importEditsWarning: "The supplier's new data will discard manual catalogue edits",
     importEditsConfirm: "Upload anyway",
+    importEditedCount: "with a manual price",
     toPanel: "Back to panel",
   },
 } as const satisfies Record<Language, ManagerCopy>;

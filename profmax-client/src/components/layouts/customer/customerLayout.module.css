@@ -102,10 +102,7 @@
   transition: background-color 0.2s ease;
   overflow: hidden;
 }
-
-.iconBtn:hover {
-   opacity: 0.7;
-}
+
 
 
 /* Це посилання, а не кнопка: клік веде в каталог, а випадайка навколо
@@ -136,10 +133,7 @@
   letter-spacing: 0.01em;
   transition: opacity 0.15s ease;
 }
-
-.catalogBtn:hover {
-  opacity: 0.85;
-}
+
 
 /* ── Розділи праворуч: іконка + підпис ──
    Іконки сумки, чату й профілю впізнаються не всіма однаково, а місця в
@@ -165,10 +159,7 @@
   -webkit-user-select: none;
   user-select: none;
 }
-
-.navItem:hover {
-  opacity: 0.85;
-}
+
 
 .navLabel {
   font-size: 22px;
@@ -545,4 +536,22 @@
    на сам пункт і ліг би поверх рухомої підкладки. */
 :global(:root[data-theme='dark']) .bottomNavActive {
   background-color: transparent;
+}
+
+/* Ховер ТІЛЬКИ там, де є справжня миша. Без цього медіазапиту на
+   тачскріні :hover залипає після тапу: людина відкриває сторінку,
+   вертається — а пункт лишається підсвіченим, доки вона не торкнеться
+   іншого місця. Саме це й ловилось на сторінці сповіщень. */
+@media (hover: hover) and (pointer: fine) {
+  .iconBtn:hover {
+  opacity: 0.7;
+  }
+
+  .catalogBtn:hover {
+  opacity: 0.85;
+  }
+
+  .navItem:hover {
+  opacity: 0.85;
+  }
 }

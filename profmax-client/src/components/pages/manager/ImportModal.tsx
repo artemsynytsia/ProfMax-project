@@ -35,6 +35,8 @@ export interface Supplier {
   last_import_status: string | null;
   rows_created: number | null;
   rows_updated: number | null;
+  /** Скільки товарів мають ручну ціну й через це не слухають націнку категорії. */
+  edited_count: number;
 }
 
 export interface ImportResult {
@@ -256,6 +258,17 @@ export default function ImportModal({ onClose }: Props) {
                               ? new Date(supplier.last_import_at).toLocaleDateString("uk-UA")
                               : copy.importNever}
                         </span>
+                        {/* Тихе число, а не попередження: товар із ручною
+                            ціною не зламаний — він просто перестав слухати
+                            націнку категорії, і про це треба знати, коли
+                            цю націнку піднімають. Показуємо лише коли є що
+                            показати: «0 з власною ціною» на пʼятьох
+                            постачальниках із шести — шум. */}
+                        {supplier.edited_count > 0 && (
+                          <span className={styles.supplierMeta}>
+                            {supplier.edited_count} {copy.importEditedCount}
+                          </span>
+                        )}
                       </button>
                     </li>
                   );

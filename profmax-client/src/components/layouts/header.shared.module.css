@@ -97,10 +97,7 @@
   transition: background-color 0.2s ease, opacity 0.2s ease;
   overflow: hidden;
 }
-
-.iconBtn:hover:not(:disabled) {
-  opacity: 0.7;
-}
+
 
 /* Кнопки функцій, яких ще немає, лишаються видимими, але явно
    непрацездатними: на макеті вони є, і прибирати їх — брехати про
@@ -174,10 +171,7 @@
   letter-spacing: 0.01em;
   transition: opacity 0.15s ease;
 }
-
-.catalogBtn:hover {
-  opacity: 0.85;
-}
+
 
 /* ── Розділи праворуч: іконка + підпис ──
    Іконки сповіщень, чату й кабінету впізнаються не всіма однаково, а
@@ -203,10 +197,7 @@
   -webkit-user-select: none;
   user-select: none;
 }
-
-.navItem:hover:not(:disabled) {
-  opacity: 0.85;
-}
+
 
 /* Функції, яких ще немає, лишаються видимими, але явно непрацездатними —
    те саме правило, що для .iconBtn */
@@ -489,4 +480,22 @@
    рухомої підкладки. */
 :global(:root[data-theme='dark']) .bottomNavActive {
   background-color: transparent;
+}
+
+/* Ховер ТІЛЬКИ там, де є справжня миша. Без цього медіазапиту на
+   тачскріні :hover залипає після тапу: людина відкриває сторінку,
+   вертається — а пункт лишається підсвіченим, доки вона не торкнеться
+   іншого місця. Саме це й ловилось на сторінці сповіщень. */
+@media (hover: hover) and (pointer: fine) {
+  .iconBtn:hover:not(:disabled) {
+  opacity: 0.7;
+  }
+
+  .catalogBtn:hover {
+  opacity: 0.85;
+  }
+
+  .navItem:hover:not(:disabled) {
+  opacity: 0.85;
+  }
 }

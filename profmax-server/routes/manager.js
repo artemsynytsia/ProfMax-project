@@ -442,7 +442,26 @@ router.get('/suppliers', async (req, res, next) => {
       `SELECT s.id, s.name, s.code, s.markup_percent,
               l.finished_at AS last_import_at,
               l.status      AS last_import_status,
-              l.rows_created, l.rows_updated
+              l.rows_created, l.rows_updated,
+              -- Скільки ТОВАРІВ цього постачальника мають живу ручну ціну.
+              --
+              -- Це не попередження, а стан, який інакше ніде не видно.
+              -- Товар із власною markup_percent перестає слухати відсоток
+              -- категорії: підняв категорію на 70%, а він лишився де був.
+              -- Рівно цю пастку лікувала міграція 013, і без цього числа
+              -- вона повертається мовчки.
+              --
+              -- COUNT(DISTINCT product_id), а не COUNT(*): одна правка ціни
+              -- пише в журнал рядок на КОЖНУ позицію групи (19 декорів —
+              -- 19 записів), і звичайний підрахунок показав би 19 замість
+              -- одного товару. Правок тих самих позицій із часом більшає,
+              -- і число росло б без жодної нової ціни.
+              (SELECT COUNT(DISTINCT pe.product_id)::int
+                 FROM product_edit pe
+                 JOIN supplier_product sp2 ON sp2.product_id = pe.product_id
+                WHERE sp2.supplier_id = s.id
+                  AND pe.field = 'price'
+                  AND pe.overwritten_at IS NULL) AS edited_count
        FROM supplier s
        LEFT JOIN LATERAL (
          SELECT finished_at, status, rows_created, rows_updated
