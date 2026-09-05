@@ -710,3 +710,46 @@
    що брався через currentColor у .editing вище. Обидва прибрані разом
    із самим currentColor: колір обводки тепер один на всіх, рудий, і
    жодному елементу більше не треба оголошувати свій. */
+
+
+/* ── Планшет: 641–1024px ──
+   У двох колонках картці лишається близько 370px. Назва в 32px і ціна
+   в 30px розганяються там на два рядки кожна, а фото на 180px з'їдає
+   половину ширини — саме тому картка на планшеті виглядала розваленою.
+   Зменшуємо рівно те, що росло: типографіку й частку фото. */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .card {
+    padding: 18px;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .name {
+    font-size: 24px;
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+
+  .price {
+    font-size: 24px;
+  }
+
+  .cartBtn {
+    font-size: 18px;
+    height: 48px;
+    gap: 12px;
+  }
+
+  .specsToggle {
+    font-size: 16px;
+  }
+
+  .cardImage {
+    flex: 0 1 132px;
+    min-width: 104px;
+  }
+
+  .badge {
+    font-size: 15px;
+  }
+}
