@@ -42,7 +42,7 @@ export default function WorkerHome() {
   const { requests, loading, failed, reload } = useWorkerRequests();
   // Свій ендпоінт, спільний обробник: майстрові не можна ходити в
   // /api/manager, а числа там ті самі (routes/companyStats.js).
-  const { stats, loading: statsLoading } = useManagerStats("worker");
+  const { stats, loading: statsLoading, month, setMonth } = useManagerStats("worker");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState(false);
 
@@ -227,7 +227,26 @@ export default function WorkerHome() {
           зараз онлайн» і «замірів проти монтажів» — питання про
           спільну роботу, не про чужу кухню. Дії «Керувати клієнтами»
           в нього немає: це не його справа. */}
-      <StatsSlider copy={STATS_COPY[language]} stats={stats} loading={statsLoading} />
+      <StatsSlider
+        copy={STATS_COPY[language]}
+        stats={stats}
+        loading={statsLoading}
+        month={month}
+        availableMonths={stats?.availableMonths}
+        onMonthChange={setMonth}
+        previousTotals={[
+          stats?.previous
+            ? stats.previous.products.reduce((sum, slice) => sum + slice.value, 0)
+            : null,
+          stats?.previous
+            ? stats.previous.customers.registered + stats.previous.customers.guests
+            : null,
+          stats?.previous
+            ? stats.previous.requests.measurements + stats.previous.requests.installations
+            : null,
+          null,
+        ]}
+      />
     </div>
   );
 }

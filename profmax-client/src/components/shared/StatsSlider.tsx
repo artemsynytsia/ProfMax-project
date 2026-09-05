@@ -21,7 +21,31 @@ import ChartIcon from "../../assets/icons/analytics.svg?react";
 //  Мішень тут одна й велика — сама картка.
 // ============================================================
 
+/**
+ * '2026-09' → «вересень 2026».
+ *
+ * Через Date, а не власним списком назв: місяці вже вміє відмінювати
+ * сам браузер, і другий перелік у проєкті розійшовся б із першим.
+ * День ставимо другим числом, а не першим: у частині часових поясів
+ * опівніч першого належить ще попередньому місяцю.
+ */
+function monthLabel(value: string): string {
+  const [year, month] = value.split('-').map(Number);
+  if (!year || !month) return value;
+  return new Date(year, month - 1, 2).toLocaleDateString('uk-UA', {
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 interface Props {
+  /** Обраний місяць (YYYY-MM) або null — «поточний». */
+  month?: string | null;
+  /** Лише місяці, де щось було: порожній у списку читався б як поломка. */
+  availableMonths?: string[];
+  onMonthChange?: (month: string) => void;
+  /** Підсумок кожного показника за ПОПЕРЕДНІЙ місяць — для порівняння. */
+  previousTotals?: (number | null)[];
   copy: StatsCopy;
   /** null — ще вантажиться або не приїхало. */
   stats: ManagerStats | null;
@@ -39,7 +63,16 @@ interface Props {
     промах пальцем по картці. */
 const SWIPE_THRESHOLD = 45;
 
-export default function StatsSlider({ copy, stats, loading = false, customersAction }: Props) {
+export default function StatsSlider({
+  copy,
+  stats,
+  loading = false,
+  customersAction,
+  month,
+  availableMonths,
+  onMonthChange,
+  previousTotals,
+}: Props) {
   const [active, setActive] = useState(0);
   const startX = useRef<number | null>(null);
 
@@ -112,6 +145,25 @@ export default function StatsSlider({ copy, stats, loading = false, customersAct
       <p className={styles.head}>
         <ChartIcon className={styles.headIcon} aria-hidden="true" />
         {copy.title}
+
+        {/* Перемикач стоїть у шапці, а не над діаграмою: він міняє ВСІ
+            чотири показники одразу, і місце над одним із них обіцяло б,
+            що стосується лише його. Показуємо, лише коли є з чого
+            вибирати: єдиний місяць у списку — не вибір, а прикраса. */}
+        {availableMonths && availableMonths.length > 1 && onMonthChange && (
+          <select
+            className={styles.monthPick}
+            value={month ?? availableMonths[0]}
+            onChange={(event) => onMonthChange(event.target.value)}
+            aria-label={copy.title}
+          >
+            {availableMonths.map((value) => (
+              <option key={value} value={value}>
+                {monthLabel(value)}
+              </option>
+            ))}
+          </select>
+        )}
       </p>
 
       {loading ? (
@@ -162,6 +214,32 @@ export default function StatsSlider({ copy, stats, loading = false, customersAct
                     {index === 3 && stats && (
                       <p className={styles.online}>{copy.onlineNow(stats.presence?.online ?? 0)}</p>
                     )}
+
+                    {/* Порівняння з попереднім місяцем.
+
+                        Присутність (index 3) пропускаємо навмисно: «онлайн
+                        минулого місяця» не існує як факт — це стан просто
+                        зараз, і порівнювати його нема з чим.
+
+                        Нуль минулого місяця показуємо як «не було», а не
+                        «+∞%»: ділити на нуль нема чого, і відсоток тут
+                        збрехав би про масштаб. */}
+                    {index !== 3 && previousTotals?.[index] != null && (() => {
+                      const was = previousTotals[index] as number;
+                      const now = slices.reduce((sum, slice) => sum + (slice.value ?? 0), 0);
+                      const diff = now - was;
+                      return (
+                        <p className={styles.compare}>
+                          {copy.wasBefore(was)}
+                          {was > 0 && diff !== 0 && (
+                            <span className={diff > 0 ? styles.up : styles.down}>
+                              {diff > 0 ? "+" : "−"}
+                              {Math.abs(Math.round((diff / was) * 100))}%
+                            </span>
+                          )}
+                        </p>
+                      );
+                    })()}
 
                     <div className={styles.chartWrap}>
                       <StatsPie segments={slices} size={200} />

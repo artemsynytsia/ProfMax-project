@@ -14,6 +14,8 @@ export interface StatsCopy {
   /** Підписи показників — і в переліку, і під діаграмою. */
   metrics: [string, string, string, string];
   noData: string;
+  /** «Було в попередньому місяці: 87» — підпис перед числом, як у totalLabel. */
+  wasBefore: (value: number) => string;
 
   /** Частки діаграми. Ярлики категорій товару приходять із бази —
       ці називає інтерфейс, бо мову знає тільки він. */
@@ -38,6 +40,7 @@ export const STATS_COPY: Record<Language, StatsCopy> = {
     title: "Статистика компанії",
     metrics: ["Продані товари", "Клієнти", "Монтажі та заміри", "Хто зараз онлайн"],
     noData: "Даних поки немає",
+    wasBefore: (value: number) => `Попереднього місяця: ${value}`,
 
     registered: "Зареєстровані",
     guests: "Гості",
@@ -55,6 +58,7 @@ export const STATS_COPY: Record<Language, StatsCopy> = {
     title: "Company statistics",
     metrics: ["Products sold", "Customers", "Installations and surveys", "Who is online now"],
     noData: "No data yet",
+    wasBefore: (value: number) => `Previous month: ${value}`,
 
     registered: "Registered",
     guests: "Guests",
