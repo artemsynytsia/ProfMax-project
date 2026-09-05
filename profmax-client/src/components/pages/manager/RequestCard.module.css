@@ -841,7 +841,9 @@
   background: transparent;
   color: var(--text);
   font-family: "DM Sans", sans-serif;
-  font-size: 15px;
+  /* 16px — не смак, а межа: Safari на iPhone сам зумить сторінку, щойно
+     фокус потрапляє в дрібніше поле, і картка від цього стрибає. */
+  font-size: 16px;
 }
 
 .itemSearchInput::-webkit-search-cancel-button {

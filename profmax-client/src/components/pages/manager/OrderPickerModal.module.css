@@ -132,7 +132,11 @@
   background: transparent;
   color: var(--text);
   font-family: "DM Sans", sans-serif;
-  font-size: 15px;
+  /* Рівно 16px, не менше. Safari на iPhone САМ зумить сторінку, щойно
+     фокус потрапляє в поле, дрібніше за 16px. Тут поле ще й autoFocus,
+     тож зум спрацьовував у мить відкриття — і нижній лист через це
+     підстрибував та «злітав», хоч сам він ні в чому не винен. */
+  font-size: 16px;
   outline: none;
 }
 
