@@ -26,7 +26,7 @@ const ACCEPT = "image/jpeg,image/png,image/webp";
 const MAX_BYTES = 5 * 1024 * 1024;
 
 interface Props {
-  /** Чи є в групи фото зараз — визначає, які дії стоять під зоною, поки
+  /** Чи є в групі фото зараз — визначає, які дії стоять під зоною, поки
    *  нового файлу ще не обрано: замінити й зняти, чи тільки завантажити. */
   hasPhoto: boolean;
   busy: boolean;
@@ -80,6 +80,13 @@ export default function PhotoField({ hasPhoto, busy, error, onSave, onRemove, on
             event.preventDefault();
             inputRef.current?.click();
           }
+          // Escape виходить із правки фото так само, як і з текстового
+          // поля в InlineField: там це висить прямо на <input>, тут —
+          // на самій зоні, а не на кнопках під нею: поки файл не обрано,
+          // частини цих кнопок узагалі немає в DOM. Зона фокусована
+          // завжди — tabIndex тут не умовний, — тож цей вихід є в
+          // кожному стані, незалежно від того, що показано нижче.
+          if (event.key === "Escape") onCancel();
         }}
         onDragEnter={(event) => {
           event.preventDefault();
@@ -108,6 +115,11 @@ export default function PhotoField({ hasPhoto, busy, error, onSave, onRemove, on
         <p className={styles.dropHint}>{copy.editPhotoHint}</p>
       </div>
 
+      {/* На відміну від InlineField, тут немає onBlur, що скасовує правку,
+          тож tabIndex={-1} / onMouseDown(preventDefault) (див.
+          InlineField.tsx і MeasurementModal.tsx) тут не потрібні: клік по
+          будь-якій кнопці нижче не змагається з жодним обробником втрати
+          фокусу — гонки, яку той прийом лікує, тут просто немає. */}
       {file ? (
         // Файл уже обрано — лишається підтвердити його чи повернутись до
         // того, що було. Той самий жест, що й у текстових полях: галочка
@@ -135,7 +147,10 @@ export default function PhotoField({ hasPhoto, busy, error, onSave, onRemove, on
       ) : hasPhoto ? (
         // Новий файл ще не обрано, але старе фото вже є: замінити відкриває
         // той самий вибір файлу, що й клік по зоні, а зняти йде напряму в
-        // onRemove — це не вибір файлу, а прибирання наявного.
+        // onRemove — це не вибір файлу, а прибирання наявного. Кнопка
+        // скасування тут стоїть поруч не просто для симетрії з іншими
+        // станами: без неї не було б способу вийти з правки мишею, не
+        // зачепивши файл чи фото, — Escape вище покриває лише клавіатуру.
         <span className={styles.dropActions}>
           <button
             type="button"
@@ -155,8 +170,34 @@ export default function PhotoField({ hasPhoto, busy, error, onSave, onRemove, on
           >
             <RemoveIcon aria-hidden="true" />
           </button>
+          <button
+            type="button"
+            className={styles.action}
+            disabled={busy}
+            onClick={onCancel}
+            aria-label={copy.editCancelAction}
+          >
+            <CancelIcon aria-hidden="true" />
+          </button>
         </span>
-      ) : null}
+      ) : (
+        // Ні файлу, ні фото немає: сама зона вже запрошує вибрати файл
+        // кліком чи Enter, тож єдина дія, якої тут бракує, — вихід без
+        // вибору. Той самий Escape вище покриває клавіатуру; ця кнопка —
+        // те саме для миші, без неї в цьому стані взагалі не було б
+        // видимого способу вийти з правки.
+        <span className={styles.dropActions}>
+          <button
+            type="button"
+            className={styles.action}
+            disabled={busy}
+            onClick={onCancel}
+            aria-label={copy.editCancelAction}
+          >
+            <CancelIcon aria-hidden="true" />
+          </button>
+        </span>
+      )}
 
       {(error ?? localError) && (
         <p className={styles.error} role="alert">{error ?? localError}</p>

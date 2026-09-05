@@ -47,18 +47,26 @@ export default function InlineField({ value, kind, busy, error, onSave, onCancel
     inputRef.current?.select();
   }, []);
 
-  // Галочка з'являється лише тоді, коли значення справді змінилося: поки
-  // в полі те саме, що було, зберігати нічого, а кнопка, яка нічого не
-  // робить, — це обіцянка дії, якої не станеться.
-  const changed = draft.trim() !== value.trim();
+  const trimmedDraft = draft.trim();
+  // Галочка з'являється лише тоді, коли є що зберігати: порожнє
+  // значення сюди не рахується, навіть якщо воно відрізняється від
+  // вихідного. Причина не тільки в тому, що зберігати порожній текст
+  // безглуздо: сервер трактує порожнє значення характеристики (`extra`)
+  // як «прибрати цю характеристику», а InlineField навмисно не знає, яке
+  // саме поле він показує (той самий компонент вживається і для назви, і
+  // для ціни, і для характеристики), тож не може відрізнити «людина хоче
+  // прибрати характеристику» від «поле випадково спорожніло». Якщо
+  // прибирання характеристики через порожнє значення колись знадобиться
+  // — це рішення іншої задачі, на рівні того, хто викликає InlineField,
+  // а не тут.
+  const changed = trimmedDraft.length > 0 && trimmedDraft !== value.trim();
 
   const save = () => {
-    const next = draft.trim();
-    // Порожнє або незмінене значення зберігати нема сенсу: запит на 19
-    // рядків заради того самого тексту — це журнальний запис про
-    // правку, якої не було.
-    if (!next || !changed) return onCancel();
-    onSave(next);
+    // changed уже включає перевірку на порожнечу й на відмінність від
+    // value — окремої перевірки на !next тут більше не треба, вона лише
+    // дублювала б changed.
+    if (!changed) return onCancel();
+    onSave(trimmedDraft);
   };
 
   // Хрестик У ПОЛІ чистить поле, щоб набрати наново — він не скасовує
@@ -101,11 +109,24 @@ export default function InlineField({ value, kind, busy, error, onSave, onCancel
           if (!busy) onCancel();
         }}
       />
+      {/* tabIndex={-1} + onMouseDown(preventDefault) на кожній кнопці нижче
+          — той самий прийом, що й на кнопках очистити/шпилька в полі
+          адреси в MeasurementModal.tsx: він не пускає фокус піти з
+          інпута при кліку, тому onBlur узагалі не встигає спрацювати.
+          Без цього в Safari/WebKit клік по кнопці не переводить фокус на
+          неї (WebKit тут поводиться інакше за Chrome/Firefox) —
+          relatedTarget у onBlur не вказує на кнопку, guard там нижче не
+          розпізнає «свою» кнопку, і onCancel() із onBlur встигає
+          прибрати кнопку з DOM раніше, ніж спрацює клік по ній. Перевірку
+          relatedTarget у onBlur лишаємо як другий рубіж — вона нічого не
+          коштує і страхує на випадок, якщо фокус усе ж кудись піде. */}
       {draft.length > 0 && (
         <button
           type="button"
           className={styles.action}
           disabled={busy}
+          tabIndex={-1}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={clear}
           aria-label={copy.editClear}
         >
@@ -117,6 +138,8 @@ export default function InlineField({ value, kind, busy, error, onSave, onCancel
           type="button"
           className={`${styles.action} ${styles.confirm}`}
           disabled={busy}
+          tabIndex={-1}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={save}
           aria-label={copy.editConfirm}
         >
@@ -127,6 +150,8 @@ export default function InlineField({ value, kind, busy, error, onSave, onCancel
         type="button"
         className={styles.action}
         disabled={busy}
+        tabIndex={-1}
+        onMouseDown={(event) => event.preventDefault()}
         onClick={onCancel}
         aria-label={copy.editCancelAction}
       >
