@@ -38,6 +38,8 @@ export interface CatalogCopy {
   errorAction: string;
 
   /** Ручна правка товару — тільки в менеджера. */
+  /** Підпис кнопки, що розгортає фото товару. */
+  photoOpen: string;
   editName: string;
   editPrice: string;
   editPhoto: string;
@@ -147,6 +149,7 @@ export const CATALOG_COPY = {
     errorTitle: 'Не вдалося завантажити товари',
     errorAction: 'Спробувати ще раз',
 
+    photoOpen: 'Відкрити фото',
     editName: 'Змінити назву',
     editPrice: 'Змінити ціну',
     editPhoto: 'Змінити фото',
@@ -242,6 +245,7 @@ export const CATALOG_COPY = {
     errorTitle: 'Could not load the products',
     errorAction: 'Try again',
 
+    photoOpen: 'Open photo',
     editName: 'Edit name',
     editPrice: 'Edit price',
     editPhoto: 'Edit photo',

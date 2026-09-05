@@ -9,6 +9,7 @@ import PeopleAddIcon from "../../assets/icons/peopleaddsomething.svg?react";
 import ApprovedIcon from "../../assets/icons/approved.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
 import NoImageIcon from "../../assets/icons/noimage.svg?react";
+import CancelIcon from "../../assets/icons/cancel.svg?react";
 import EditablePart from "./EditablePart";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 
@@ -84,6 +85,28 @@ export default function ProductCard({
 
   const [specsOpen, setSpecsOpen] = useState(false);
   const [added, setAdded] = useState(false);
+  /** Фото розгорнуте на весь екран. */
+  const [photoOpen, setPhotoOpen] = useState(false);
+
+  // Той самий набір, що в перегляді робіт на головній і вкладень у
+  // чаті: Esc закриває, а сторінка під шаром не прокручується —
+  // інакше на телефоні палець гортає каталог замість знімка.
+  useEffect(() => {
+    if (!photoOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPhotoOpen(false);
+    };
+
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [photoOpen]);
 
   /** Чи саме цю частину зараз правлять. */
   const isEditing = (field: EditField) =>
@@ -185,17 +208,63 @@ export default function ProductCard({
   );
 
   const photoInner = product.imageUrl ? (
-    <img src={product.imageUrl} alt={name} loading="lazy" />
+    // Кнопка, а не просто img з onClick: розгортання фото — дія, і
+    // до неї має бути доступ із клавіатури, як до будь-якої іншої.
+    <button
+      type="button"
+      className={styles.photoOpen}
+      onClick={() => setPhotoOpen(true)}
+      aria-label={copy.photoOpen}
+    >
+      <img src={product.imageUrl} alt={name} loading="lazy" />
+    </button>
   ) : (
     <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
       <NoImageIcon className={styles.placeholderIcon} aria-hidden="true" />
     </div>
   );
 
+  const lightbox =
+    photoOpen && product.imageUrl
+      ? createPortal(
+          <div
+            className={styles.lightbox}
+            role="dialog"
+            aria-modal="true"
+            aria-label={copy.photoOpen}
+            onClick={() => setPhotoOpen(false)}
+          >
+            <button
+              type="button"
+              className={styles.lightboxClose}
+              onClick={() => setPhotoOpen(false)}
+              aria-label={copy.editCancel}
+            >
+              <CancelIcon className={styles.lightboxCloseIcon} aria-hidden="true" />
+            </button>
+
+            <img
+              className={styles.lightboxPhoto}
+              src={product.imageUrl}
+              alt={name}
+              /* Клік по самому знімку не закриває: закривають підложкою
+                 або хрестиком. Інакше спроба роздивитися фото пальцем
+                 щоразу вимикала б перегляд. */
+              onClick={(event) => event.stopPropagation()}
+            />
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div className={styles.card}>
+      {lightbox}
       {/* Ліва частина — контент */}
-      <div className={styles.cardLeft}>
+      {/* Без кнопки замовлення (майстер) вміст центрується: місце, яке
+          вона займала, інакше лишається порожнім унизу, і картка
+          виглядає обрізаною. */}
+      <div className={`${styles.cardLeft} ${canOrder ? "" : styles.cardLeftCentered}`}>
         {/* Бейдж */}
         {product.badge && (
           <span className={`${styles.badge} ${styles[product.badge]}`}>

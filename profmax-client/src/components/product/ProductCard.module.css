@@ -756,3 +756,83 @@
     font-size: 15px;
   }
 }
+
+/* Картка без кнопки замовлення — у майстра. Кнопка тримала низ через
+   margin-top: auto, і без неї весь вміст лишався притиснутим догори, а
+   під ним зяяла порожнеча заввишки з кнопку. Центруємо: висоту картки
+   однаково задає стовпчик фото поруч, тож розтягувати вміст нема куди,
+   а от розподілити його рівно — є. */
+.cardLeftCentered {
+  justify-content: center;
+}
+
+/* ── Фото на весь екран ──
+   Рецепт той самий, що в перегляді робіт на головній
+   (.lightbox у PhotoSection.module.css) і вкладень у чаті: три
+   однакові за призначенням шари застосунку не мають виглядати
+   по-різному. */
+.photoOpen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Зверху більше: там стоїть хрестик, і саме його місце фото не має
+     займати. */
+  padding: 72px 24px 24px;
+  /* Темніше за звичайну підложку й без розмиття: тут дивляться саме на
+     знімок, і все навколо має піти з очей. */
+  background: rgba(0, 0, 0, 0.86);
+  cursor: zoom-out;
+}
+
+/* Не на всю висоту: хрестик стоїть у верхньому правому куті, і високе
+   вертикальне фото лягало б точно під нього — кнопка ставала б
+   невидимою на самому знімку. */
+.lightboxPhoto {
+  max-width: 100%;
+  max-height: 88%;
+  border-radius: 12px;
+  object-fit: contain;
+  cursor: default;
+}
+
+.lightboxClose {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f0e8;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lightboxClose:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+}
+
+.lightboxCloseIcon {
+  width: 16px;
+  height: 16px;
+}
