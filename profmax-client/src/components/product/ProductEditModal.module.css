@@ -48,27 +48,10 @@
 
 .label {
   display: block;
-  margin-bottom: 6px;
+  margin: 0 0 6px;
   font-family: "DM Sans", sans-serif;
   font-size: 13px;
   color: var(--muted);
-}
-
-.input {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text);
-  font-family: "DM Sans", sans-serif;
-  font-size: 16px;
-}
-
-.input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-color: transparent;
 }
 
 /* Підказка про групу стоїть ПІД полем ціни, а не в заголовку: питання
@@ -80,47 +63,17 @@
   color: var(--muted);
 }
 
-.error {
-  margin: 10px 0 0;
-  font-family: "DM Sans", sans-serif;
-  font-size: 13px;
-  color: #8a2020;
-}
+/* Тут раніше стояли свої .input, .error, .actions, .save, .cancel —
+   сире поле вводу й пара кнопок під ним. Усе це прибрано, бо саме поле
+   тепер малює InlineField/PhotoField (InlineEdit.module.css): рудий
+   фокус (#b5651d, темна тема #d98a4a), власний текст помилки й власні
+   кнопки підтвердити/скасувати/очистити — той самий вигляд, що й на
+   телефоні.
 
-:global(:root[data-theme='dark']) .error {
-  color: #e08b7a;
-}
-
-.actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.save,
-.cancel {
-  flex: 1;
-  padding: 12px;
-  border-radius: 999px;
-  border: none;
-  font-family: "DM Sans", sans-serif;
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.save {
-  background: var(--accent);
-  color: #f9f7f4;
-}
-
-.save:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.cancel {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
-}
+   Окрему кнопку «Зберегти» під полем довелося б прибрати в будь-якому
+   разі: InlineField тримає чернетку в собі й віддає готове значення
+   лише по Enter або власній галочці, тож зовнішня кнопка не мала б
+   доступу до щойно набраного тексту — або нічого не зберігала б, або
+   зберігала стару, ще не оновлену чернетку. Кнопка «Скасувати» так само
+   зайва: те саме роблять хрестик у полі, Escape і клік по підкладці
+   вікна (.overlay вище). */

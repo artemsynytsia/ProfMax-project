@@ -1,11 +1,13 @@
 import { useState } from "react";
 import styles from "./ProductEditModal.module.css";
-import { editProduct, editProductPhoto } from "../../lib/catalog.api";
+import { editProduct, editProductPhoto, removeProductPhoto } from "../../lib/catalog.api";
 import type { ProductGroupKey } from "../../lib/catalog.api";
 import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
 import { useLanguage } from "../../context/LanguageContext";
 import { ApiError } from "../../lib/api";
 import type { EditField } from "../../type/product";
+import InlineField from "./InlineField";
+import PhotoField from "./PhotoField";
 
 // ============================================================
 //  ProductEditModal — правка одного поля товару
@@ -15,6 +17,15 @@ import type { EditField } from "../../type/product";
 //  полів означала б чотири різні запити з одного «Зберегти», з яких
 //  частина могла б не пройти. «Оновлено 19 позицій» після половинчастого
 //  успіху було б неправдою.
+//
+//  Саме поле (InlineField / PhotoField) тепер те саме, що й на телефоні:
+//  вікно лишається лише оболонкою навколо нього — заголовок, підпис
+//  групи й підказка про ціну. Свого «Зберегти» вікно більше НЕ малює:
+//  InlineField тримає чернетку в собі й віддає готове значення тільки
+//  по Enter або власній галочці, тож окрема кнопка під полем не мала б
+//  доступу до щойно набраного тексту й або нічого не робила б, або
+//  дублювала б чужу дію під іншим кольором. Кнопка «Скасувати» так само
+//  зайва: те саме робить хрестик у полі, Escape і клік по підкладці.
 // ============================================================
 
 interface Props {
@@ -31,8 +42,6 @@ export default function ProductEditModal({ group, field, current, onClose, onSav
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
 
-  const [value, setValue] = useState(current);
-  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,31 +62,54 @@ export default function ProductEditModal({ group, field, current, onClose, onSav
       ? field.key
       : copy.editTitle;
 
-  const save = async () => {
+  const finish = (updated: number) => {
+    onSaved(updated);
+    onClose();
+  };
+
+  const saveText = async (next: string) => {
+    // Ця гілка ніколи не викликається для фото (нижче для нього окремий
+    // обробник) — рання відсіч тут лише звужує тип field.kind до
+    // 'name' | 'price' | 'extra', щоб editProduct прийняв його без каста.
+    if (field.kind === "photo") return;
+
     setBusy(true);
     setError(null);
     try {
-      let res: { updated: number };
-      if (field.kind === "photo") {
-        if (!file) {
-          setBusy(false);
-          return;
-        }
-        res = await editProductPhoto(group, file);
-      } else if (field.kind === "extra") {
-        res = await editProduct(group, "extra", value, field.key);
-      } else {
-        res = await editProduct(group, field.kind, field.kind === "price" ? Number(value) : value);
-      }
-
-      onSaved(res.updated);
-      onClose();
+      const res =
+        field.kind === "extra"
+          ? await editProduct(group, "extra", next, field.key)
+          : await editProduct(group, field.kind, field.kind === "price" ? Number(next) : next);
+      finish(res.updated);
     } catch (err) {
       // Текст помилки пише сервер і він уже людський («Ціна не може бути
       // більшою за …»). Підміняти його загальним «щось пішло не так»
       // означало б викинути єдину підказку, яка тут щось пояснює.
       setError(err instanceof ApiError ? err.message : "Не вдалося зберегти");
-    } finally {
+      setBusy(false);
+    }
+  };
+
+  const savePhoto = async (file: File) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await editProductPhoto(group, file);
+      finish(res.updated);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Не вдалося зберегти");
+      setBusy(false);
+    }
+  };
+
+  const removePhoto = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await removeProductPhoto(group);
+      finish(res.updated);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Не вдалося зберегти");
       setBusy(false);
     }
   };
@@ -88,46 +120,34 @@ export default function ProductEditModal({ group, field, current, onClose, onSav
         <h2 className={styles.title}>{copy.editTitle}</h2>
         <p className={styles.subject}>{group.name}</p>
 
-        <label className={styles.label} htmlFor="product-edit-field">
-          {label}
-        </label>
+        <p className={styles.label}>{label}</p>
 
         {field.kind === "photo" ? (
-          <input
-            id="product-edit-field"
-            className={styles.input}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          <PhotoField
+            // group.imageUrl — це сирий шлях ДО правки (та сама половина
+            // ключа групи, що йде в запит), а не current: current для
+            // фото завжди порожній рядок (currentValue у CatalogPage не
+            // знає про шлях фото), тоді як group його вже містить.
+            hasPhoto={Boolean(group.imageUrl)}
+            busy={busy}
+            error={error}
+            onSave={savePhoto}
+            onRemove={removePhoto}
+            onCancel={onClose}
           />
         ) : (
-          <input
-            id="product-edit-field"
-            className={styles.input}
-            type={field.kind === "price" ? "number" : "text"}
-            inputMode={field.kind === "price" ? "decimal" : undefined}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoFocus
+          <InlineField
+            value={current}
+            kind={field.kind === "price" ? "price" : "text"}
+            busy={busy}
+            error={error}
+            onSave={saveText}
+            onCancel={onClose}
+            label={label}
           />
         )}
 
         {field.kind === "price" && <p className={styles.hint}>{copy.editPricePerGroup}</p>}
-        {error && <p className={styles.error}>{error}</p>}
-
-        <div className={styles.actions}>
-          <button type="button" className={styles.cancel} onClick={onClose} disabled={busy}>
-            {copy.editCancel}
-          </button>
-          <button
-            type="button"
-            className={styles.save}
-            onClick={save}
-            disabled={busy || (field.kind === "photo" ? !file : !value.trim())}
-          >
-            {copy.editSave}
-          </button>
-        </div>
       </div>
     </div>
   );
