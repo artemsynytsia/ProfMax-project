@@ -9,6 +9,7 @@ import type { ManagerCopy } from "./Manager.copy";
 import type { ManagerRequest, ManagerWorker } from "../../../hooks/useManagerRequests";
 
 import ClockIcon from "../../../assets/icons/clock.svg?react";
+import { isFresh } from "../../../lib/freshness";
 
 // ============================================================
 //  RequestSection — один список заявок: заміри або монтажі
@@ -140,7 +141,9 @@ export default function RequestSection({
                 Останньою в рядку, після часу: позначка коротка й
                 кольорова, і на правому краю всі вони стають одним
                 стовпчиком, який видно, не читаючи рядків. */}
-            {request.status === "new" && <span className={styles.allBadge}>{copy.badgeNew}</span>}
+            {request.status === "new" && isFresh(request.created_at) && (
+              <span className={styles.allBadge}>{copy.badgeNew}</span>
+            )}
           </span>
           <span className={styles.allAddress}>{request.address}</span>
         </>

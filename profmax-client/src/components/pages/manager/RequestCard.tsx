@@ -29,6 +29,7 @@ import AddIcon from "../../../assets/icons/add.svg?react";
 import ApprovedIcon from "../../../assets/icons/approved.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import ReloadIcon from "../../../assets/icons/reload.svg?react";
+import { isFresh } from "../../../lib/freshness";
 
 // ============================================================
 //  RequestCard — картка однієї заявки на замір
@@ -431,7 +432,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
             самий status === "new", що й у переліку, тож картка й
             рядок не можуть розійтися. */}
         <span className={styles.headSide}>
-          {request.status === "new" && (
+          {request.status === "new" && isFresh(request.created_at) && (
             <span className={styles.newBadge}>{copy.badgeNew}</span>
           )}
           {request.customer_phone && (

@@ -19,6 +19,7 @@ import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 import InstallerIcon from "../../../assets/icons/installer.svg?react";
 import SizeIcon from "../../../assets/icons/measurment.svg?react";
 import ClockIcon from "../../../assets/icons/clock.svg?react";
+import { isFresh } from "../../../lib/freshness";
 
 // ============================================================
 //  WorkerHome — виїзди майстра
@@ -145,7 +146,7 @@ export default function WorkerHome() {
         {/* «Нова» — виїзд, за яким майстер ще не натиснув «Я в дорозі».
             Окремого поля для цього не заводимо: статус заявки вже має
             рівно три значення, і pending означає саме це. */}
-        {request.measurement_status === "pending" && (
+        {request.measurement_status === "pending" && isFresh(request.created_at) && (
           <span className={styles.rowBadge}>{copy.badgeNew}</span>
         )}
         <span className={styles.rowWhen}>{when(request.scheduled_at) ?? copy.requestsNoDate}</span>
