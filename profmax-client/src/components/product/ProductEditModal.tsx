@@ -36,11 +36,22 @@ export default function ProductEditModal({ group, field, current, onClose, onSav
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Формуємо заголовок поля залежно від його типу (kind).
+  //
+  // У характеристики власного підпису в словнику немає й бути не може:
+  // її назву пише постачальник у extra, і зветься вона щоразу інакше —
+  // «Профіль», «Клас шумоізоляції», будь-що. Тому підписом стає сам
+  // ключ, а не рядок із CATALOG_COPY.
   const label =
-    field.kind === "name" ? copy.editName
-    : field.kind === "price" ? copy.editPrice
-    : field.kind === "photo" ? copy.editPhoto
-    : field.key;
+    field.kind === "name"
+      ? copy.editName
+      : field.kind === "price"
+      ? copy.editPrice
+      : field.kind === "photo"
+      ? copy.editPhoto
+      : field.kind === "extra"
+      ? field.key
+      : copy.editTitle;
 
   const save = async () => {
     setBusy(true);
@@ -48,10 +59,10 @@ export default function ProductEditModal({ group, field, current, onClose, onSav
     try {
       let res: { updated: number };
       if (field.kind === "photo") {
-        // Кнопка «Зберегти» без файлу вимкнена, тож сюди без нього не
-        // дійти — але перевірка лишається, бо вона тут дешевша за
-        // мовчазний запит без вкладення.
-        if (!file) return;
+        if (!file) {
+          setBusy(false);
+          return;
+        }
         res = await editProductPhoto(group, file);
       } else if (field.kind === "extra") {
         res = await editProduct(group, "extra", value, field.key);
@@ -77,7 +88,9 @@ export default function ProductEditModal({ group, field, current, onClose, onSav
         <h2 className={styles.title}>{copy.editTitle}</h2>
         <p className={styles.subject}>{group.name}</p>
 
-        <label className={styles.label} htmlFor="product-edit-field">{label}</label>
+        <label className={styles.label} htmlFor="product-edit-field">
+          {label}
+        </label>
 
         {field.kind === "photo" ? (
           <input
