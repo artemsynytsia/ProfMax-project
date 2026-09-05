@@ -7,7 +7,8 @@ import CartIcon from "../../assets/icons/cart.svg?react";
 import ApprovedIcon from "../../assets/icons/approved.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
 import NoImageIcon from "../../assets/icons/noimage.svg?react";
-import type { Product, ProductBadge } from "../../type/product";
+import EditablePart from "./EditablePart";
+import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 
 interface Props {
   product: Product;
@@ -27,6 +28,20 @@ interface Props {
    * там означало б дію, якої не сталося.
    */
   flashAdded?: boolean;
+  /**
+   * Відкрити правку поля. Передається ТІЛЬКИ менеджеру — саме за
+   * наявністю цього пропа картка вирішує, чи малювати олівці взагалі.
+   * У клієнтському каталозі вона лишається такою самою, як була.
+   */
+  onEdit?: (product: Product, field: EditField) => void;
+  /**
+   * Яку частину зараз правлять — вона й обводиться.
+   *
+   * Стан живе на сторінці, а не в картці: обводку вмикає утримання, а
+   * гасить закриття вікна правки, і про закриття знає саме сторінка.
+   * Локальний стан усередині картки лишався б увімкненим назавжди.
+   */
+  editingField?: EditField | null;
 }
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -50,9 +65,16 @@ export default function ProductCard({
   onAddToCart,
   addLabel = "Купити",
   flashAdded = true,
+  onEdit,
+  editingField = null,
 }: Props) {
   const [specsOpen, setSpecsOpen] = useState(false);
   const [added, setAdded] = useState(false);
+
+  /** Чи саме цю частину зараз правлять. */
+  const isEditing = (field: EditField) =>
+    editingField?.kind === field.kind &&
+    (field.kind !== "extra" || (editingField as { key: string }).key === field.key);
 
   // Дані товару приходять з БД українською, тому це саме той контент, для
   // якого потрібен Translate API — статичні надписи кнопок беруться зі
@@ -130,6 +152,32 @@ export default function ProductCard({
     setTimeout(() => setAdded(false), 1800);
   };
 
+  const priceInner = (
+    <>
+      {product.priceFrom && "від "}
+      {product.price.toLocaleString("uk-UA")} ₴
+      {priceNote && <span className={styles.priceNote}>{priceNote}</span>}
+      {product.variants && product.variants > 1 && (
+        <span className={styles.priceNote}>{variantsLabel(product.variants)}</span>
+      )}
+    </>
+  );
+
+  const specInner = (s: ProductSpec) => (
+    <>
+      <span className={styles.specLabel}>{s.label}</span>
+      <span className={styles.specValue}>{s.value}</span>
+    </>
+  );
+
+  const photoInner = product.imageUrl ? (
+    <img src={product.imageUrl} alt={name} loading="lazy" />
+  ) : (
+    <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
+      <NoImageIcon className={styles.placeholderIcon} aria-hidden="true" />
+    </div>
+  );
+
   return (
     <div className={styles.card}>
       {/* Ліва частина — контент */}
@@ -142,7 +190,19 @@ export default function ProductCard({
         )}
 
         {/* Назва */}
-        <h3 className={styles.name}>{name}</h3>
+        {onEdit ? (
+          <EditablePart
+            as="h3"
+            active={isEditing({ kind: "name" })}
+            label="Змінити назву"
+            className={styles.name}
+            onEdit={() => onEdit(product, { kind: "name" })}
+          >
+            {name}
+          </EditablePart>
+        ) : (
+          <h3 className={styles.name}>{name}</h3>
+        )}
 
         {/* Ціна стоїть на лицьовій стороні: раніше вона ховалась у попапі,
             і щоб порівняти два товари в сітці, доводилось розкривати
@@ -150,14 +210,19 @@ export default function ProductCard({
         {/* «від» — коли картка згортає кілька варіантів однієї моделі й
             серед них є дорожчі. Якщо всі коштують однаково, приставка
             була б неправдою, тому вона не безумовна. */}
-        <p className={styles.price}>
-          {product.priceFrom && "від "}
-          {product.price.toLocaleString("uk-UA")} ₴
-          {priceNote && <span className={styles.priceNote}>{priceNote}</span>}
-          {product.variants && product.variants > 1 && (
-            <span className={styles.priceNote}>{variantsLabel(product.variants)}</span>
-          )}
-        </p>
+        {onEdit ? (
+          <EditablePart
+            as="p"
+            active={isEditing({ kind: "price" })}
+            label="Змінити ціну"
+            className={styles.price}
+            onEdit={() => onEdit(product, { kind: "price" })}
+          >
+            {priceInner}
+          </EditablePart>
+        ) : (
+          <p className={styles.price}>{priceInner}</p>
+        )}
 
         {/* Характеристики — розгортка */}
         <div className={styles.specsWrapper}>
@@ -182,12 +247,22 @@ export default function ProductCard({
                 style={{ top: popoverPos.top, left: popoverPos.left, width: popoverPos.maxWidth }}
               >
                 <ul className={styles.specsList}>
-                  {product.specs.map((s) => (
-                    <li key={s.label} className={styles.specItem}>
-                      <span className={styles.specLabel}>{s.label}</span>
-                      <span className={styles.specValue}>{s.value}</span>
-                    </li>
-                  ))}
+                  {product.specs.map((s) =>
+                    onEdit ? (
+                      <EditablePart
+                        key={s.label}
+                        as="li"
+                        active={isEditing({ kind: "extra", key: s.label })}
+                        label={`Змінити «${s.label}»`}
+                        className={styles.specItem}
+                        onEdit={() => onEdit(product, { kind: "extra", key: s.label })}
+                      >
+                        {specInner(s)}
+                      </EditablePart>
+                    ) : (
+                      <li key={s.label} className={styles.specItem}>{specInner(s)}</li>
+                    ),
+                  )}
                 </ul>
               </div>,
               document.body,
@@ -219,15 +294,19 @@ export default function ProductCard({
           Показуємо спокійну заглушку, а не вічний скелетон: скелетон
           означає «зараз завантажиться», і коли фото немає взагалі,
           він читався б як зависання. */}
-      <div className={styles.cardImage}>
-        {product.imageUrl ? (
-          <img src={product.imageUrl} alt={name} loading="lazy" />
-        ) : (
-          <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
-            <NoImageIcon className={styles.placeholderIcon} aria-hidden="true" />
-          </div>
-        )}
-      </div>
+      {onEdit ? (
+        <EditablePart
+          as="div"
+          active={isEditing({ kind: "photo" })}
+          label="Змінити фото"
+          className={styles.cardImage}
+          onEdit={() => onEdit(product, { kind: "photo" })}
+        >
+          {photoInner}
+        </EditablePart>
+      ) : (
+        <div className={styles.cardImage}>{photoInner}</div>
+      )}
     </div>
   );
 }

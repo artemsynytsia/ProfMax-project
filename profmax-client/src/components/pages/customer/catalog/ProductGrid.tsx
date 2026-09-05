@@ -7,6 +7,7 @@ import { CATALOG_COPY } from './Catalog.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { PAGE_SIZE } from '../../../../type/catalog';
 import type { Product } from '../../../../type/product';
+import type { EditField } from '../../../../type/product';
 
 // ============================================================
 //  ProductGrid — сітка товарів разом зі своїми станами
@@ -29,6 +30,10 @@ interface Props {
   addLabel?: string;
   /** Чи блимати «Додано!» одразу по кліку — див. ProductCard. */
   flashAdded?: boolean;
+  /** Правка товару — передається лише в каталозі менеджера. */
+  onEdit?: (product: Product, field: EditField) => void;
+  /** Товар і його частина, які зараз правлять. */
+  editing?: { product: Product; field: EditField } | null;
 }
 
 export default function ProductGrid({
@@ -42,6 +47,8 @@ export default function ProductGrid({
   onAddToCart,
   addLabel,
   flashAdded,
+  onEdit,
+  editing = null,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -99,6 +106,8 @@ export default function ProductGrid({
             onAddToCart={onAddToCart}
             addLabel={addLabel}
             flashAdded={flashAdded}
+            onEdit={onEdit}
+            editingField={editing?.product.id === product.id ? editing.field : null}
           />
         ))}
       </div>

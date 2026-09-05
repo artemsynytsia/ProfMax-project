@@ -135,3 +135,43 @@ export async function searchProducts(
     total: response.total,
   };
 }
+
+/** Ключ групи: значення ДО правки. Саме за ними каталог згортає картки. */
+export interface ProductGroupKey {
+  name: string;
+  imageUrl: string;
+}
+
+export interface EditResult {
+  updated: number;
+  salePrice: number | null;
+}
+
+/** Правка текстового поля або ціни. Фото йде окремою функцією — там multipart. */
+export async function editProduct(
+  group: ProductGroupKey,
+  field: 'name' | 'price' | 'extra',
+  value: string | number,
+  key?: string,
+): Promise<EditResult> {
+  return apiFetch<EditResult>('/api/manager/catalog/product', {
+    method: 'PATCH',
+    body: JSON.stringify({ group, field, value, ...(key ? { key } : {}) }),
+  });
+}
+
+/** Правка фото. FormData, бо файл; group їде текстом JSON усередині форми. */
+export async function editProductPhoto(
+  group: ProductGroupKey,
+  file: File,
+): Promise<{ updated: number; imageUrl: string }> {
+  const form = new FormData();
+  form.append('photo', file);
+  form.append('field', 'photo');
+  // multipart не має вкладених обʼєктів — сервер розбирає цей рядок сам
+  form.append('group', JSON.stringify(group));
+  return apiFetch<{ updated: number; imageUrl: string }>('/api/manager/catalog/product', {
+    method: 'PATCH',
+    body: form,
+  });
+}

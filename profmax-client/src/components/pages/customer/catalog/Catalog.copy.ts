@@ -36,6 +36,19 @@ export interface CatalogCopy {
 
   errorTitle: string;
   errorAction: string;
+
+  /** Ручна правка товару — тільки в менеджера. */
+  editTitle: string;
+  editName: string;
+  editPrice: string;
+  editPhoto: string;
+  editSpec: string;
+  editSave: string;
+  editCancel: string;
+  /** «Оновлено 19 позицій» — множину обходимо тим самим способом, що й
+   *  у totalLabel: підпис попереду, число після. */
+  editDone: string;
+  editPricePerGroup: string;
 }
 
 export const CATALOG_COPY = {
@@ -113,6 +126,16 @@ export const CATALOG_COPY = {
 
     errorTitle: 'Не вдалося завантажити товари',
     errorAction: 'Спробувати ще раз',
+
+    editTitle: "Правка товару",
+    editName: "Назва",
+    editPrice: "Ціна, ₴",
+    editPhoto: "Фото",
+    editSpec: "Характеристика",
+    editSave: "Зберегти",
+    editCancel: "Скасувати",
+    editDone: "Оновлено позицій:",
+    editPricePerGroup: "Ціна застосується до всіх варіантів моделі однаковою націнкою",
   },
   en: {
     pageTitle: 'Catalogue',
@@ -188,6 +211,16 @@ export const CATALOG_COPY = {
 
     errorTitle: 'Could not load the products',
     errorAction: 'Try again',
+
+    editTitle: "Edit product",
+    editName: "Name",
+    editPrice: "Price, ₴",
+    editPhoto: "Photo",
+    editSpec: "Specification",
+    editSave: "Save",
+    editCancel: "Cancel",
+    editDone: "Positions updated:",
+    editPricePerGroup: "The price applies to every variant of the model as one markup",
   },
 } as const satisfies Record<Language, CatalogCopy>;
 

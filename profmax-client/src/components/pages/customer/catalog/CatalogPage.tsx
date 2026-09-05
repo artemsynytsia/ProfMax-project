@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
+import ProductEditModal from '../../../product/ProductEditModal';
 import CategoryTabs from './CategoryTabs';
 import SubcategoryTabs from './SubcategoryTabs';
 import SortSelect from './SortSelect';
@@ -15,6 +16,7 @@ import { useNotifications } from '../../../../context/NotificationContext';
 import { useUser } from '../../../../hooks/useUser';
 import type { SortOption } from '../../../../type/catalog';
 import type { Product } from '../../../../type/product';
+import type { EditField } from '../../../../type/product';
 
 // ============================================================
 //  CatalogPage — сторінка каталогу
@@ -44,6 +46,9 @@ export default function CatalogPage() {
 
   /** Товар, для якого менеджер зараз обирає заявку; null — вікно закрите. */
   const [pickFor, setPickFor] = useState<Product | null>(null);
+
+  /** Що саме зараз править менеджер; null — вікно закрите. */
+  const [editing, setEditing] = useState<{ product: Product; field: EditField } | null>(null);
 
   /**
    * Додати товар і одразу сказати, що з ним робити далі.
@@ -143,6 +148,17 @@ export default function CatalogPage() {
     setSearchParams(params, { replace: true });
   };
 
+  /** Чим заповнити поле вводу, щоб воно відкрилось не порожнім. */
+  const currentValue = (product: Product, field: EditField): string => {
+    if (field.kind === 'name') return product.name;
+    if (field.kind === 'price') return String(product.price);
+    if (field.kind === 'extra') {
+      const key = field.key;
+      return product.specs.find((s) => s.label === key)?.value ?? '';
+    }
+    return '';
+  };
+
   return (
     <div className={styles.page}>
       <nav className={styles.categoryRow} aria-label={copy.pageTitle}>
@@ -175,10 +191,27 @@ export default function CatalogPage() {
         onAddToCart={addToCart}
         addLabel={addLabel}
         flashAdded={!isManager}
+        onEdit={isManager ? (product, field) => setEditing({ product, field }) : undefined}
+        editing={editing}
       />
 
       {pickFor && (
         <OrderPickerModal product={pickFor} onClose={() => setPickFor(null)} />
+      )}
+
+      {editing && (
+        <ProductEditModal
+          group={{ name: editing.product.name, imageUrl: editing.product.imagePath }}
+          field={editing.field}
+          current={currentValue(editing.product, editing.field)}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            notify(`${copy.editDone} ${updated}`);
+            // Перечитуємо сторінку: правка назви або фото могла змінити
+            // згортання, і стара сітка показувала б групи, яких уже немає.
+            retry();
+          }}
+        />
       )}
     </div>
   );
