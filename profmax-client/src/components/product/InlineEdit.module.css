@@ -6,6 +6,24 @@
    РЕЖИМУ ПРАВКИ, яким користуються два різні компоненти.
    ============================================================ */
 
+/* Токени фокусу — свої, без глобального набору: кожен модуль проєкту
+   тримає їх сам (див. SearchBox.module.css, Profile.module.css,
+   MeasurementModal.module.css). Оголошені на ОБОХ коренях — .row тут і
+   .photoColumn нижче, — бо InlineField і PhotoField рендеряться кожен
+   у своєму, і токен, оголошений лише на одному з них, не дістався б
+   полів другого. */
+.row,
+.photoColumn {
+  --accent-secondary: #c8a96e;
+  --focus-accent: rgba(200, 169, 110, 0.18);
+}
+
+:global(:root[data-theme='dark']) .row,
+:global(:root[data-theme='dark']) .photoColumn {
+  --accent-secondary: #d4b07a;
+  --focus-accent: rgba(212, 176, 122, 0.22);
+}
+
 .row {
   display: flex;
   align-items: center;
@@ -32,13 +50,12 @@
   line-height: inherit;
 }
 
-/* Рудий — той самий колір, що обводить активне поле в картці (див.
-   «Обводка активного поля» в спеці): один стан правки — один колір,
-   незалежно від того, вікно це на комп'ютері чи поле на місці. */
+/* Той самий фокус, що й у решти полів застосунку — входу в профілі,
+   пошуку, вікна заміру: одна візуальна мова «це поле в фокусі» на всі
+   форми, а не власний колір лише тут. */
 .input:focus-visible {
-  outline: 2px solid #b5651d;
-  outline-offset: 2px;
-  border-color: transparent;
+  border-color: var(--accent-secondary);
+  box-shadow: 0 0 0 4px var(--focus-accent);
 }
 
 .input:disabled {
@@ -51,8 +68,12 @@
   color: #e8e6e1;
 }
 
+/* Правило :global(:root[data-theme='dark']) .input вище специфічніше за
+   .input:focus-visible (три складники селектора проти двох), тож без
+   цього повтору саме воно виграло б битву за border-color у темній
+   темі — і рамка на фокусі лишилась би тьмяно-сірою. */
 :global(:root[data-theme='dark']) .input:focus-visible {
-  outline-color: #d98a4a;
+  border-color: var(--accent-secondary);
 }
 
 /* Кнопки поруч із полем. Значки ті самі, що підтверджують і скасовують
@@ -160,15 +181,19 @@
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-/* Той самий рудий, що й у .input:focus-visible вище: зона завантаження —
-   теж поле, яке зараз правлять, і колір фокусу має лишатись одним. */
+/* Той самий фокус, що й у .input:focus-visible вище: зона завантаження —
+   теж поле, і вигляд фокусу має лишатись одним для всіх полів застосунку. */
 .drop:focus-visible {
-  outline: 2px solid #b5651d;
-  outline-offset: 3px;
+  border-color: var(--accent-secondary);
+  box-shadow: 0 0 0 4px var(--focus-accent);
 }
 
+/* Та сама причина, що й у дублі над .input:focus-visible вище:
+   :global(:root[data-theme='dark']) .drop специфічніший за
+   .drop:focus-visible, тож без повтору темна рамка перебила б колір
+   фокусу. */
 :global(:root[data-theme='dark']) .drop:focus-visible {
-  outline-color: #d98a4a;
+  border-color: var(--accent-secondary);
 }
 
 .dropActive {
