@@ -19,6 +19,19 @@ COPY . .
 ARG VITE_API_URL=""
 ENV VITE_API_URL=$VITE_API_URL
 
+# Ключі Google Maps — теж НА ЗБІРЦІ, з тієї ж причини.
+#
+# Локально вони лежать у profmax-client/.env, але той файл у
+# .dockerignore і в образ не потрапляє — інакше ключ опинився б у
+# кожній копії образу. Тому їх треба передати сюди явно, аргументом
+# збірки. Без цього збірка проходить успішно, а карта в застосунку
+# мовчки не вантажиться: замір, адреса клієнта, картка майстра —
+# усе на порожньому місці.
+ARG VITE_GOOGLE_MAPS_API_KEY=""
+ENV VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY
+ARG VITE_GOOGLE_MAPS_MAP_ID=""
+ENV VITE_GOOGLE_MAPS_MAP_ID=$VITE_GOOGLE_MAPS_MAP_ID
+
 RUN npm run build
 
 FROM nginx:alpine
