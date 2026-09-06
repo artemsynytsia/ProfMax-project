@@ -112,6 +112,20 @@ app.get('/', (req, res) => res.json({ status: 'ProfMax сервер працює
 // Якщо в будь-якому route трапиться throw або next(err) — потрапить сюди
 app.use((err, req, res, next) => {
   console.error('❌ Помилка сервера:', err.message);
+
+  // Multer не ставить status у своїх помилках, тож завелике фото
+  // діставало 500 і напис «Внутрішня помилка сервера». Людина при
+  // цьому бачила поламаний застосунок замість простого «файл
+  // завеликий» — і не мала жодної підказки, що робити далі.
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({
+      error: 'Файл завеликий. Аватар і фото товару — до 5 МБ, прайс — до 25 МБ.',
+    });
+  }
+  if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+    return res.status(400).json({ error: 'Надіслано файл у полі, якого сервер не чекав.' });
+  }
+
   res.status(err.status || 500).json({
     error: err.message || 'Внутрішня помилка сервера',
   });
