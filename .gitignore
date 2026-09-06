@@ -1,6 +1,6 @@
 # Ігноруємо залежності та секрети бекенду
 profmax-server/node_modules/
-profmax-server/.env
+profmax-server/.env*
 profmax-server/uploads/
 profmax-server/*.log
 
