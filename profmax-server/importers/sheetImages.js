@@ -15,9 +15,18 @@
 // ============================================================
 
 const fs = require('fs');
+const fsp = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
+const { promisify } = require('util');
 const { execFileSync } = require('child_process');
+
+// Асинхронне розтискання. Воно виконується в робочому потоці libuv, а
+// не в головному — тобто поки картинка розпаковується, сервер далі
+// відповідає всім іншим. Синхронний варіант лишається тільки для
+// дрібних XML усередині книги, де це не має значення.
+const inflateRawAsync = promisify(zlib.inflateRaw);
 
 const UPLOAD_DIR = path.join(__dirname, '..', 'uploads', 'catalog');
 
@@ -38,24 +47,49 @@ function readZipEntries(buffer) {
     const extraLen = buffer.readUInt16LE(ptr + 30);
     const commentLen = buffer.readUInt16LE(ptr + 32);
     const localOffset = buffer.readUInt32LE(ptr + 42);
+    // Розпакований розмір лежить просто в каталозі архіву. Це дрібниця
+    // з великим наслідком: адаптери вибирають найбільше фото моделі,
+    // і доти для цього доводилося РОЗТИСКАТИ кожну картинку, щоб
+    // дізнатися її довжину. Тепер розмір відомий наперед, і розтискати
+    // треба лише ту, що справді перемогла.
+    const size = buffer.readUInt32LE(ptr + 24);
     const name = buffer.toString('utf8', ptr + 46, ptr + 46 + nameLen);
-    entries.set(name, { localOffset });
+    entries.set(name, { localOffset, size });
     ptr += 46 + nameLen + extraLen + commentLen;
   }
   return entries;
 }
 
-/** Вміст одного запису; підтримуємо і stored, і deflate. */
-function readEntry(buffer, entry) {
+/** Стиснуті байти одного запису плюс спосіб, яким його стиснуто. */
+function sliceEntry(buffer, entry) {
   const { localOffset } = entry;
   const nameLen = buffer.readUInt16LE(localOffset + 26);
   const extraLen = buffer.readUInt16LE(localOffset + 28);
   const method = buffer.readUInt16LE(localOffset + 8);
   const compSize = buffer.readUInt32LE(localOffset + 18);
   const start = localOffset + 30 + nameLen + extraLen;
-  const raw = buffer.subarray(start, start + compSize);
+  return { method, raw: buffer.subarray(start, start + compSize) };
+}
+
+/** Вміст одного запису; підтримуємо і stored, і deflate. */
+function readEntry(buffer, entry) {
+  const { method, raw } = sliceEntry(buffer, entry);
   if (method === 0) return raw;
-  return require('zlib').inflateRawSync(raw);
+  return zlib.inflateRawSync(raw);
+}
+
+/**
+ * Те саме, але не займаючи головний потік.
+ *
+ * Для XML книги різниці немає — вони дрібні. Різниця з'являється на
+ * зображеннях: їх у прайсі бувають тисячі, і синхронне розтискання
+ * такої купи зупиняло сервер цілком. Поки йшов імпорт, сайт не
+ * відповідав НІКОМУ — відвідувач бачив застосунок, що завис.
+ */
+async function readEntryAsync(buffer, entry) {
+  const { method, raw } = sliceEntry(buffer, entry);
+  if (method === 0) return raw;
+  return inflateRawAsync(raw);
 }
 
 const textOf = (buffer, entries, name) => {
@@ -159,10 +193,24 @@ function extractImages(fileBuffer) {
     );
     const anchors = parseDrawing(textOf(fileBuffer, entries, drawingPath), drawingRels);
 
+    // Байти картинки тут НЕ читаються. Раніше цей рядок розтискав усі
+    // зображення книги одразу, ще до того як почнеться обхід товарів:
+    // на прайсі з тисячами фото це означало сотні мегабайтів у пам'яті
+    // водночас. На сервері з 2 ГБ таке йде в підкачку, а підкачка
+    // повільна — звідси хвилини замість секунд.
+    //
+    // Тепер лишається лише опис: де фото стоїть, як зветься і скільки
+    // важитиме. Розтискається воно згодом і поштучно — і тільки те,
+    // яке справді дісталося товару.
     const withData = anchors
       .map((a) => {
         const e = entries.get(a.file);
-        return e ? { ...a, buffer: readEntry(fileBuffer, e) } : null;
+        if (!e) return null;
+        return {
+          ...a,
+          size: e.size,
+          read: () => readEntryAsync(fileBuffer, e),
+        };
       })
       .filter(Boolean);
 
@@ -187,4 +235,59 @@ function saveImage(buffer, originalName) {
   return `/uploads/catalog/${fileName}`;
 }
 
-module.exports = { extractImages, saveImage };
+/** Те саме без зупинки головного потоку. */
+async function saveImageAsync(buffer, originalName) {
+  await fsp.mkdir(UPLOAD_DIR, { recursive: true });
+  const ext = (path.extname(originalName) || '.png').toLowerCase();
+  const hash = crypto.createHash('sha1').update(buffer).digest('hex').slice(0, 16);
+  const fileName = `${hash}${ext}`;
+  const full = path.join(UPLOAD_DIR, fileName);
+  // Ім'я — хеш вмісту, тож наявний файл гарантовано той самий:
+  // переписувати його нема сенсу.
+  try {
+    await fsp.access(full);
+  } catch {
+    await fsp.writeFile(full, buffer);
+  }
+  return `/uploads/catalog/${fileName}`;
+}
+
+/**
+ * Зберігач фотографій на один імпорт.
+ *
+ * Пам'ятає, що вже зберіг у цьому файлі. Одне зображення в книзі часто
+ * прив'язане до кількох товарів — без цієї пам'яті кожен з них
+ * розтискав би ті самі байти наново.
+ *
+ * Приймає і опис із read() (нове), і об'єкт із готовим buffer (так
+ * роблять тести й старий код) — щоб перехід не вимагав переписати все
+ * одночасно.
+ */
+function createPhotoSaver() {
+  const done = new Map();
+
+  return async function savePhoto(image) {
+    if (!image) return null;
+
+    const key = image.file;
+    if (key && done.has(key)) return done.get(key);
+
+    const buffer = image.read ? await image.read() : image.buffer;
+    if (!buffer) return null;
+
+    const url = await saveImageAsync(buffer, image.file);
+    if (key) done.set(key, url);
+    return url;
+  };
+}
+
+/**
+ * Скільки важитиме картинка після розпакування.
+ *
+ * Адаптери порівнюють фото за розміром, щоб узяти найбільше. З описом
+ * розмір відомий з заголовка архіву, без розпакування; зі старим
+ * об'єктом лишається довжина буфера.
+ */
+const imageSize = (image) => image?.size ?? image?.buffer?.length ?? 0;
+
+module.exports = { extractImages, saveImage, saveImageAsync, createPhotoSaver, imageSize };

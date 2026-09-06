@@ -106,7 +106,7 @@ function matchPhotos(rows, imagesBySheet, captionsBySheet = {}) {
       }
 
       if (target && !result.has(target.sku)) {
-        result.set(target.sku, { buffer: image.buffer, file: image.file });
+        result.set(target.sku, image);
       }
     }
   }

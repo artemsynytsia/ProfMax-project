@@ -22,7 +22,7 @@ const auth = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const uploadPrice = require('../middleware/uploadPrice');
 const { getAdapter } = require('../importers');
-const { extractImages, saveImage } = require('../importers/sheetImages');
+const { extractImages, createPhotoSaver } = require('../importers/sheetImages');
 const { matchPhotos } = require('../importers/photoMatch');
 
 router.use(auth, requireRole('manager'));
@@ -104,8 +104,16 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
       }
     }
 
+    // Скільки коштує кожен етап. Без цих чисел питання «чому імпорт
+    // довгий» вирішується здогадами, а здогади тут уже двічі виявилися
+    // хибними: і база, і розпакування картинок на перевірці показали
+    // секунди там, де очікувалися хвилини.
+    const t = { received: Date.now(), bytes: req.file.buffer.length };
+
     // Розбираємо ДО транзакції: якщо файл не той, немає сенсу відкривати її
+    const tParse = Date.now();
     const parsed = adapter.parse(req.file.buffer);
+    t.parse = Date.now() - tParse;
     if (!parsed.rows.length) {
       return res.status(422).json({ error: 'У файлі не знайдено жодної позиції з ціною' });
     }
@@ -114,7 +122,12 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     // впасти він може на будь-якому нестандартному файлі. Невдача тут не
     // має зривати завантаження цін — товар без фото кращий за жоден.
     let photos = new Map();
+    // Пам'ятає, що вже зберегла в межах цього файлу: одне зображення в
+    // книзі часто належить кільком товарам, і без цього кожен з них
+    // розтискав би ті самі байти наново.
+    const savePhoto = createPhotoSaver();
     let photoCoverage = null;
+    const tImages = Date.now();
     try {
       const images = extractImages(req.file.buffer);
       if (adapter.matchPhotos) {
@@ -129,6 +142,8 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     } catch (err) {
       console.warn('Зображення не вдалося прочитати:', err.message);
     }
+    t.images = Date.now() - tImages;
+    t.photosFound = photos.size;
 
     await client.query('BEGIN');
 
@@ -166,6 +181,7 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     const failures = [];
     const seenSkus = [];
 
+    const tRows = Date.now();
     for (const row of parsed.rows) {
       // Точка збереження на кожен рядок. Без неї перша ж невдача робила
       // всю транзакцію непридатною: Postgres відхиляє геть усі наступні
@@ -183,9 +199,13 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
           ? Math.round(row.costOriginal * rowRate * 100) / 100
           : row.costOriginal;
 
-        // Фото з файлу, якщо для цього товару воно знайшлося
-        const photo = photos.get(row.sku);
-        const photoUrl = photo ? saveImage(photo.buffer, photo.file) : null;
+        // Фото з файлу, якщо для цього товару воно знайшлося.
+        //
+        // Розпакування й запис відбуваються саме тут, поштучно, і саме
+        // тому await: доти всі зображення книги розтискалися гуртом
+        // перед початком обходу, синхронно. Сервер на цей час завмирав
+        // цілком, а пам'ять тримала сотні мегабайтів водночас.
+        const photoUrl = await savePhoto(photos.get(row.sku));
 
         // Чи є вже товар від цього постачальника з таким ключем
         const { rows: existing } = await client.query(
@@ -314,9 +334,22 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
       [supplierId],
     );
 
+    t.rows = Date.now() - tRows;
+
     await client.query('COMMIT');
+    t.total = Date.now() - t.received;
+
+    // У журнал сервера — там його видно через docker compose logs, і
+    // саме туди варто дивитися, коли наступного разу «вантажиться
+    // довго». Числа в мілісекундах.
+    console.log(
+      `[імпорт] ${req.file.originalname} — ${(t.bytes / 1024 / 1024).toFixed(1)} МБ, ` +
+      `${parsed.rows.length} рядків, фото ${t.photosFound}: ` +
+      `розбір ${t.parse}, зображення ${t.images}, рядки ${t.rows}, разом ${t.total}`,
+    );
 
     res.json({
+      timings: t,
       supplier: sup[0].name,
       mode,
       total: parsed.rows.length,

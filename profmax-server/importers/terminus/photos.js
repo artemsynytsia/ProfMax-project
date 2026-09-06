@@ -23,6 +23,8 @@
 // ============================================================
 
 /** Фото інколи чіпляється на рядок вище заголовка — дозволяємо один. */
+const { imageSize } = require('../sheetImages');
+
 const TOLERANCE_ABOVE = 1;
 
 /** Групує рядки в моделі: аркуш + панель + рядок заголовка. */
@@ -76,13 +78,13 @@ function matchPhotos(rows, imagesBySheet = {}) {
 
       const key = `${model.panelCol}|${model.modelRow}`;
       const current = best.get(key);
-      if (!current || image.buffer.length > current.image.buffer.length) {
+      if (!current || imageSize(image) > imageSize(current.image)) {
         best.set(key, { model, image });
       }
     }
 
     for (const { model, image } of best.values()) {
-      for (const row of model.rows) photos.set(row.sku, { buffer: image.buffer, file: image.file });
+      for (const row of model.rows) photos.set(row.sku, image);
     }
     withPhoto += best.size;
   }

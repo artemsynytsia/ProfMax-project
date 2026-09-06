@@ -381,7 +381,7 @@ function matchPhotos(rows, imagesBySheet) {
       }
 
       if (best && bestDistance <= ROW_TOLERANCE && !photos.has(best.sku)) {
-        photos.set(best.sku, { buffer: image.buffer, file: image.file });
+        photos.set(best.sku, image);
       }
     }
 

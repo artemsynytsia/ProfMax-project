@@ -18,6 +18,8 @@
 // ============================================================
 
 /** Якір інколи зачіпається на рядок вище початку блоку — дозволяємо один. */
+const { imageSize } = require('../sheetImages');
+
 const TOLERANCE_ABOVE = 1;
 
 /** Товари, згруповані в моделі: аркуш → блок → його рядки. */
@@ -64,13 +66,13 @@ function matchPhotos(rows, imagesBySheet = {}) {
 
       const key = String(model.modelRow);
       const current = best.get(key);
-      if (!current || image.buffer.length > current.image.buffer.length) {
+      if (!current || imageSize(image) > imageSize(current.image)) {
         best.set(key, { model, image });
       }
     }
 
     for (const { model, image } of best.values()) {
-      for (const row of model.rows) photos.set(row.sku, { buffer: image.buffer, file: image.file });
+      for (const row of model.rows) photos.set(row.sku, image);
     }
     withPhoto += best.size;
   }
