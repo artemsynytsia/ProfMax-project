@@ -45,6 +45,33 @@ if [ -f /root/.ssh/authorized_keys ]; then
   echo "ключ перенесено з root"
 fi
 
+# ── Підкачка ────────────────────────────────────────────────
+# На 2 ГБ памʼяті збірка фронтенда — найважче, що взагалі
+# відбувається на цьому сервері: Vite тримає в памʼяті весь граф
+# модулів, а поруч уже працюють Postgres і бекенд. Без підкачки
+# складання падає з «killed» посеред роботи, і причина з того
+# повідомлення не видна зовсім.
+#
+# 2 ГБ файлом, а не розділом: розділ довелося б різати при створенні
+# сервера, а файл можна додати будь-коли й так само прибрати.
+say "Файл підкачки"
+if swapon --show | grep -q swapfile; then
+  echo "вже є: $(swapon --show=SIZE --noheadings | head -1)"
+else
+  fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile >/dev/null
+  swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  # 10 замість типових 60: підкачка тут — запас на пік збірки, а не
+  # місце, куди система має щодня зсипати робочу памʼять. З високим
+  # значенням Postgres починає впиратися в диск на рівному місці.
+  sysctl -w vm.swappiness=10 >/dev/null
+  grep -q 'vm.swappiness' /etc/sysctl.conf || echo 'vm.swappiness=10' >> /etc/sysctl.conf
+  echo "створено 2 ГБ"
+fi
+free -h | head -3
+
 # ── Оновлення системи ───────────────────────────────────────
 say "Оновлення пакетів"
 export DEBIAN_FRONTEND=noninteractive
