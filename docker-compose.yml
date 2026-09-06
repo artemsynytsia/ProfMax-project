@@ -1,4 +1,14 @@
-version: '3.8'
+# ============================================================
+#  docker-compose.yml — три контейнери ProfMax
+#
+#  База, бекенд, роздача клієнта. Схему бази накочує сам бекенд при
+#  старті (migrations/run.js), тож на чистому сервері достатньо
+#  `docker compose up -d --build` — і застосунок підніметься з
+#  порожньою, але повністю створеною базою.
+#
+#  Ключ `version:` прибрано навмисно: сучасний docker compose його
+#  ігнорує й лише попереджає про застарілість.
+# ============================================================
 
 services:
   postgres_db:
@@ -9,10 +19,23 @@ services:
       POSTGRES_DB: profmax_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    # Порт назовні лишається для доступу з машини розробника. На бойовому
+    # сервері цей рядок варто закоментувати: усередині мережі docker
+    # бекенд однаково дістає базу за іменем, а відкритий 5432 у
+    # публічний інтернет — запрошення, яке краще не надсилати.
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    # Без цієї перевірки бекенд стартує тієї ж миті, що й база, і
+    # накочування міграцій падає на «connection refused»: depends_on сам
+    # по собі чекає лише ЗАПУСКУ контейнера, а не готовності Postgres
+    # приймати запити.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d profmax_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   backend:
     build: ./profmax-server
@@ -27,13 +50,38 @@ services:
       - DB_DATABASE=profmax_db
       - DB_USER=postgres
       - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
       - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
       - GOOGLE_TRANSLATE_API_KEY=${GOOGLE_TRANSLATE_API_KEY}
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
+      - VAPID_SUBJECT=${VAPID_SUBJECT}
+      - STORE_LAT=${STORE_LAT}
+      - STORE_LNG=${STORE_LNG}
+      - STORE_ADDRESS=${STORE_ADDRESS}
+      # Той самий доступ одним рядком — для інструментів, які читають
+      # саме DATABASE_URL. Тут стояло postgres:2023@db:5432/postgres —
+      # три помилки поспіль: хоста `db` не існує (сервіс зветься
+      # postgres_db), база названа не та, а пароль був вписаний у файл
+      # замість змінної.
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD}@postgres_db:5432/profmax_db?schema=public
+    volumes:
+      # Фото товарів і вкладення чату лежать на диску контейнера. Без
+      # тому вони зникали б при кожному перезбиранні образу — разом із
+      # усіма картинками, які менеджер завантажив руками.
+      - uploads:/app/uploads
     depends_on:
-      - postgres_db
+      postgres_db:
+        condition: service_healthy
 
   frontend:
-    build: ./profmax-client
+    build:
+      context: ./profmax-client
+      args:
+        # Порожньо — клієнт ходить на той самий хост, порт 5000.
+        # Щоб закрити 5000 назовні, поставте сюди /api: запити підуть
+        # через nginx усередині мережі docker (див. nginx.conf).
+        VITE_API_URL: ${VITE_API_URL:-}
     container_name: profmax_frontend
     restart: always
     ports:
@@ -43,3 +91,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:
