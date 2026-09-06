@@ -289,7 +289,13 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     await client.query(
       `UPDATE price_import_log
        SET status = $1, rows_created = $2, rows_updated = $3, rows_failed = $4,
-           error_log = $5, finished_at = NOW()
+           -- clock_timestamp(), а не NOW(). NOW() у Postgres — це час
+           -- ПОЧАТКУ транзакції, а не поточний. Увесь імпорт іде однією
+           -- транзакцією, тож обидва стовпці діставали однакове
+           -- значення, і тривалість у журналі виходила рівно 0.0 с,
+           -- скільки б насправді не тривала. Тобто журнал, заведений
+           -- саме щоб міряти, не міряв нічого.
+           error_log = $5, finished_at = clock_timestamp()
        WHERE id = $6`,
       [failures.length && created + updated === 0 ? 'failed' : 'completed', created, updated, failures.length,
        failures.length ? JSON.stringify(failures.slice(0, 50)) : null, logId],
