@@ -31,8 +31,13 @@ git checkout --quiet "$BRANCH"
 git pull --ff-only --quiet
 after=$(git rev-parse HEAD)
 
-if [ "$before" = "$after" ]; then
+FORCE="${1:-}"
+
+if [ "$before" = "$after" ] && [ "$FORCE" != "--all" ]; then
   echo "нічого нового — уже на $(git rev-parse --short HEAD)"
+  echo
+  echo "Якщо код ти забрав раніше вручну, а образи ще старі:"
+  echo "    bash deploy/update.sh --all"
   exit 0
 fi
 
@@ -46,10 +51,16 @@ changed=$(git diff --name-only "$before" "$after")
 # VITE_* прямо у файли. Тому будь-яка правка клієнта означає новий
 # образ — перезапуск контейнера сам собою нічого не змінить.
 services=""
-grep -q '^profmax-client/'    <<<"$changed" && services="$services frontend"
-grep -q '^profmax-server/'    <<<"$changed" && services="$services backend"
-# Зміна .env теж вимагає нового образу клієнта — з тієї ж причини.
-grep -qE '^(docker-compose\.yml|deploy/Caddyfile)$' <<<"$changed" && services="$services caddy"
+if [ "$FORCE" = "--all" ]; then
+  # Ручний режим: перезібрати все. Потрібен, коли код уже на місці, а
+  # образи від нього відстали — наприклад після git pull руками або
+  # після правки .env, яка вшивається в клієнта на збірці.
+  services="frontend backend caddy"
+else
+  grep -q '^profmax-client/' <<<"$changed" && services="$services frontend"
+  grep -q '^profmax-server/' <<<"$changed" && services="$services backend"
+  grep -qE '^(docker-compose\.yml|deploy/Caddyfile)$' <<<"$changed" && services="$services caddy"
+fi
 
 if [ -z "$services" ]; then
   say "Код змінився, але не в тому, що складається в образи"
