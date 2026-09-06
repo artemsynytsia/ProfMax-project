@@ -138,11 +138,7 @@
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease;
 }
-
-.clearBtn:hover {
-  background: var(--chip);
-  color: var(--text);
-}
+
 
 .clearIcon {
   width: 18px;
@@ -198,7 +194,8 @@
   transition: background-color 140ms ease;
 }
 
-.result:hover,
+/* :focus-visible лишається БЕЗ медіазапиту навмисно: клавіатура
+   трапляється і на планшеті з докою, а ховер поруч — ні. */
 .result:focus-visible {
   background: var(--page);
   outline: none;
@@ -243,10 +240,7 @@
   font-size: 14px;
   cursor: pointer;
 }
-
-.showAll:hover {
-  background: var(--page);
-}
+
 
 /* ── Телефон ── */
 .phoneTrigger {
@@ -358,4 +352,23 @@
   right: var(--rule-inset);
   height: 1px;
   background: var(--border);
+}
+
+/* Ховер ТІЛЬКИ там, де є справжня миша. Без цього медіазапиту на
+   тачскріні :hover залипає після тапу: людина відкриває сторінку,
+   вертається — а пункт лишається підсвіченим, доки вона не торкнеться
+   іншого місця. Саме це й ловилось на сторінці сповіщень. */
+@media (hover: hover) and (pointer: fine) {
+  .clearBtn:hover {
+  background: var(--chip);
+  color: var(--text);
+  }
+
+  .showAll:hover {
+  background: var(--page);
+  }
+
+  .result:hover {
+    background: var(--page);
+  }
 }

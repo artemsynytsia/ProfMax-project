@@ -17,6 +17,7 @@ import MarkerIcon from '../../../../assets/icons/mapMarker.svg?react';
 const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 const MAPS_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 import { apiFetch } from '../../../../lib/api';
+import { rememberProfile } from '../../../../lib/knownProfiles';
 import { notifyAuthChanged, useUser } from '../../../../hooks/useUser';
 import { markOrderPlaced } from '../../../shared/PushPrompt';
 import type { Product } from '../../../../type/product';
@@ -197,8 +198,16 @@ export default function MeasurementModal({ open, onClose }: Props) {
   }, [open, done, user]);
 
   // Фокус на перше поле кроку — щоб можна було одразу друкувати.
+  //
+  // preventScroll обовʼязковий. Браузер при фокусі сам прокручує до
+  // поля найближчого прокручуваного предка, а ним тут виявляється
+  // сторінка ПІД вікном. Оскільки фокус ставиться на кожному кроці,
+  // сторінка з'їжджала вниз крок за кроком і накопичувала зсув: людина
+  // закривала заявку й опинялася зовсім не там, звідки її відкривала.
+  // Приховане overflow цього не спиняє — воно забороняє гортати
+  // пальцем, а не програмну прокрутку.
   useEffect(() => {
-    if (open && !done) firstFieldRef.current?.focus();
+    if (open && !done) firstFieldRef.current?.focus({ preventScroll: true });
   }, [open, step, done]);
 
   // Сторінка під вікном не має прокручуватись: інакше на телефоні
@@ -258,7 +267,9 @@ export default function MeasurementModal({ open, onClose }: Props) {
 
 
     try {
-      await apiFetch('/api/orders/measurement', {
+      const created = await apiFetch<{
+        customer?: { id: number; first_name: string | null; phone: string | null };
+      }>('/api/orders/measurement', {
         method: 'POST',
         body: JSON.stringify({
           first_name: name.trim(),
@@ -282,6 +293,23 @@ export default function MeasurementModal({ open, onClose }: Props) {
       // застосунок і далі вважав би його неавторизованим, а банер
       // сповіщень показується лише тим, кого впізнано.
       notifyAuthChanged();
+
+      // ...і тим самим перестав бути гостем: сервер завів (або знайшов
+      // за номером) клієнта й видав йому сеанс. Такий самий вхід, як
+      // через форму, тільки без форми — тож і запам'ятовуємо його так
+      // само. Доти перемикач профілів про цю людину не знав нічого:
+      // вона ніколи не «входила», і після виходу повернутися в свій
+      // акаунт їй було нічим, окрім як подати другу заявку.
+      if (created?.customer?.id) {
+        void rememberProfile({
+          id: created.customer.id,
+          role: 'CUSTOMER',
+          name: created.customer.first_name || name.trim(),
+          phone: created.customer.phone ?? phone.trim(),
+          login: null,
+          avatarUrl: null,
+        });
+      }
 
       // Дозвіл на сповіщення просимо саме тут, а не при вході на сайт:
       // до заявки повідомляти людину не було про що. Функція існувала
@@ -469,70 +497,63 @@ export default function MeasurementModal({ open, onClose }: Props) {
                   <h3 className={styles.question}>{copy.addressTitle}</h3>
                   <p className={styles.hint}>{copy.addressHint}</p>
 
-                  <label className={styles.field}>
-                    <span className={styles.label}>
-                      <EditIcon className={styles.labelIcon} aria-hidden="true" />
-                      {copy.addressLabel}
-                    </span>
-                    {/* Карта відкривається значком У САМОМУ полі, а не
-                        окремою кнопкою під ним. Кнопка під полем читалася
-                        як наступний крок форми, хоч насправді це другий
-                        спосіб заповнити те саме поле — і стояти він має
-                        там, де поле.
+                  <div className={styles.field}>
+  <label htmlFor="address-input" className={styles.label}>
+    <EditIcon className={styles.labelIcon} aria-hidden="true" />
+    {copy.addressLabel}
+  </label>
 
-                        Поле від цього не міняється: у нього так само
-                        можна друкувати. Рамку-пігулку тримає обгортка,
-                        а поле й кнопки стоять у ній одним рядком — див.
-                        .addressControl. */}
-                    <span className={`${styles.fieldControl} ${styles.addressControl}`}>
-                      <input
-                        ref={firstFieldRef}
-                        className={`${styles.input} ${styles.addressInput}`}
-                        value={address}
-                        placeholder={copy.addressPlaceholder}
-                        autoComplete="street-address"
-                        onChange={(e) => setAddress(e.target.value)}
-                      />
-                      <span className={`${styles.fieldActions} ${styles.addressActions}`}>
-                        {/* Адресу з карти стирають найчастіше: геокодер
-                            віддає повний рядок із індексом і країною, а
-                            лишити треба своє. */}
-                        {address && (
-                          <button
-                            type="button"
-                            className={styles.clear}
-                            onClick={() => setAddress('')}
-                            aria-label={copy.clearField}
-                          >
-                            <CancelIcon className={styles.clearIcon} aria-hidden="true" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className={styles.mapPin}
-                          onClick={() => setMapOpen((open) => !open)}
-                          aria-expanded={mapOpen}
-                          aria-label={mapOpen ? copy.addressMapHide : copy.addressMapPick}
-                          title={mapOpen ? copy.addressMapHide : copy.addressMapPick}
-                        >
-                          <span
-                            className={`${styles.mapToggleIconWrap} ${
-                              mapOpen ? styles.mapToggleIconWrapOff : ''
-                            }`}
-                          >
-                            <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
-                          </span>
-                          {/* Підпис поруч зі шпилькою, і на телефоні теж:
-                              сама шпилька в полі читається як позначка
-                              того, що в полі адреса, а не як кнопка. Із
-                              текстом видно, що по ній можна натиснути. */}
-                          <span className={styles.mapPinText}>
-                            {mapOpen ? copy.addressMapHide : copy.addressMapPick}
-                          </span>
-                        </button>
-                      </span>
-                    </span>
-                  </label>
+  <span className={`${styles.fieldControl} ${styles.addressControl}`}>
+    <input
+      id="address-input"
+      ref={firstFieldRef}
+      className={`${styles.input} ${styles.addressInput}`}
+      value={address}
+      placeholder={copy.addressPlaceholder}
+      autoComplete="street-address"
+      onChange={(e) => setAddress(e.target.value)}
+    />
+    <span className={`${styles.fieldActions} ${styles.addressActions}`}>
+      {address && (
+        <button
+          type="button"
+          tabIndex={-1}
+          onMouseDown={(e) => e.preventDefault()} 
+          className={styles.clear}
+          onClick={() => {
+            setAddress('');
+            firstFieldRef.current?.focus();
+          }}
+          aria-label={copy.clearField}
+        >
+          <CancelIcon className={styles.clearIcon} aria-hidden="true" />
+        </button>
+      )}
+
+      <button
+        type="button"
+        tabIndex={-1} 
+        onMouseDown={(e) => e.preventDefault()} 
+        className={styles.mapPin}
+        onClick={() => setMapOpen((open) => !open)}
+        aria-expanded={mapOpen}
+        aria-label={mapOpen ? copy.addressMapHide : copy.addressMapPick}
+        title={mapOpen ? copy.addressMapHide : copy.addressMapPick}
+      >
+        <span
+          className={`${styles.mapToggleIconWrap} ${
+            mapOpen ? styles.mapToggleIconWrapOff : ''
+          }`}
+        >
+          <MarkerIcon className={styles.mapToggleIcon} aria-hidden="true" />
+        </span>
+        <span className={styles.mapPinText}>
+          {mapOpen ? copy.addressMapHide : copy.addressMapPick}
+        </span>
+      </button>
+    </span>
+  </span>
+</div>
 
                   {mapOpen && (
                     <div className={styles.mapBox}>
@@ -662,7 +683,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
                         className={`${styles.input} ${styles.textarea} ${
                           extra ? styles.inputClearable : ''
                         }`}
-                        rows={4}
+                        rows={2}
                         value={extra}
                         placeholder={copy.extraPlaceholder}
                         onChange={(e) => setExtra(e.target.value)}
@@ -702,11 +723,13 @@ export default function MeasurementModal({ open, onClose }: Props) {
                   щойно в них щось написали — «Надіслати заявку». Третьої
                   кнопки не з'являється: підпис міняється, місце ні. */}
               <button type="button" className={styles.primary} onClick={goNext} disabled={sending}>
-                {sending
-                  ? copy.sending
-                  : step < TOTAL_STEPS
-                    ? copy.next
-                    : sizeTouched ? copy.submit : copy.skip}
+             {sending
+             ? copy.sending
+             : step === 3
+             ? chosen.length > 0 ? copy.next : copy.skip
+             : step < TOTAL_STEPS
+             ? copy.next
+             : sizeTouched ? copy.submit : copy.skip}
               </button>
             </>
           )}

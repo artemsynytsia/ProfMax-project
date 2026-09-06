@@ -1,6 +1,6 @@
 # Ігноруємо залежності та секрети бекенду
 profmax-server/node_modules/
-profmax-server/.env
+profmax-server/.env*
 profmax-server/uploads/
 profmax-server/*.log
 
@@ -26,3 +26,13 @@ Thumbs.db
 
 # Робочий каталог виконання планів (superpowers SDD) — чернетки, не код.
 .superpowers/
+
+# Знімки даних для перенесення на сервер. Можуть містити персональні
+# дані клієнтів і хеші паролів — у git їм робити нічого.
+profmax-server/dump/
+
+# Скиллові теки, які створює `prisma skills sync` у postinstall.
+profmax-server/.agents/
+profmax-server/.claude/
+profmax-server/.cursor/
+profmax-server/.devin/

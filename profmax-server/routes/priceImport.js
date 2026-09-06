@@ -79,6 +79,31 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
       });
     }
 
+    // Живі ручні правки цього постачальника. Перевіряємо ДО розбору
+    // файлу: питати підтвердження після півхвилини парсингу означало б
+    // змусити чекати двічі.
+    //
+    // Перевірка стоїть у самому POST, а не окремим передзапитом,
+    // навмисно: клієнт, який забув спитати, інакше тихо затер би
+    // роботу менеджера.
+    if (req.body?.confirmEdits !== 'true' && req.body?.confirmEdits !== true) {
+      const { rows: edited } = await client.query(
+        `SELECT 1
+           FROM product_edit pe
+           JOIN supplier_product sp ON sp.product_id = pe.product_id
+          WHERE sp.supplier_id = $1 AND pe.overwritten_at IS NULL
+          LIMIT 1`,
+        [supplierId],
+      );
+      if (edited.length) {
+        // Скільки саме й яких — навмисно не кажемо. Задача цієї
+        // відповіді зупинити руку, а не відзвітувати: перелік із
+        // дванадцяти назв читають рівно нуль разів, а вирішувати все
+        // одно доведеться так само.
+        return res.status(409).json({ needsConfirm: true });
+      }
+    }
+
     // Розбираємо ДО транзакції: якщо файл не той, немає сенсу відкривати її
     const parsed = adapter.parse(req.file.buffer);
     if (!parsed.rows.length) {
@@ -268,6 +293,19 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
        WHERE id = $6`,
       [failures.length && created + updated === 0 ? 'failed' : 'completed', created, updated, failures.length,
        failures.length ? JSON.stringify(failures.slice(0, 50)) : null, logId],
+    );
+
+    // Правки, які цей файл щойно перезаписав, більше не живі. Не
+    // видаляємо: історія лишається, і з неї рахується «N з власною
+    // ціною» в списку постачальників.
+    await client.query(
+      `UPDATE product_edit pe
+          SET overwritten_at = NOW()
+         FROM supplier_product sp
+        WHERE sp.product_id = pe.product_id
+          AND sp.supplier_id = $1
+          AND pe.overwritten_at IS NULL`,
+      [supplierId],
     );
 
     await client.query('COMMIT');

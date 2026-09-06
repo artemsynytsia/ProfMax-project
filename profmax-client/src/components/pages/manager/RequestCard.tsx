@@ -29,6 +29,7 @@ import AddIcon from "../../../assets/icons/add.svg?react";
 import ApprovedIcon from "../../../assets/icons/approved.svg?react";
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import ReloadIcon from "../../../assets/icons/reload.svg?react";
+import { isFresh } from "../../../lib/freshness";
 
 // ============================================================
 //  RequestCard — картка однієї заявки на замір
@@ -425,14 +426,24 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           <span className={styles.blockedBadge}>{copy.customers.blockedBadge}</span>
         ) : null}
 
-        {request.customer_phone && (
-          <a className={styles.phone} href={`tel:${request.customer_phone.replace(/\s/g, "")}`}>
-            {/* Саме phone.svg: тут номер, за яким дзвонять, а значок
-                чату поруч із ним обіцяв листування. */}
-            <PhoneIcon className={styles.phoneIcon} aria-hidden="true" />
-            {request.customer_phone}
-          </a>
-        )}
+        {/* Правий стовпчик шапки: позначка «нова» над номером.
+            Саме над, а не поруч, — номер тут найдовший елемент, і
+            позначка збоку від нього губилася б у кінці рядка. Той
+            самий status === "new", що й у переліку, тож картка й
+            рядок не можуть розійтися. */}
+        <span className={styles.headSide}>
+          {request.status === "new" && isFresh(request.created_at) && (
+            <span className={styles.newBadge}>{copy.badgeNew}</span>
+          )}
+          {request.customer_phone && (
+            <a className={styles.phone} href={`tel:${request.customer_phone.replace(/\s/g, "")}`}>
+              {/* Саме phone.svg: тут номер, за яким дзвонять, а значок
+                  чату поруч із ним обіцяв листування. */}
+              <PhoneIcon className={styles.phoneIcon} aria-hidden="true" />
+              {request.customer_phone}
+            </a>
+          )}
+        </span>
       </header>
 
       <div className={styles.body}>

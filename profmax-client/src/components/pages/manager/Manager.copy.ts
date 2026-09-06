@@ -89,6 +89,13 @@ export interface ManagerCopy {
   closedDelivered: string;
   closedCancelled: string;
 
+  /**
+   * Позначка щойно поданої заявки — тієї, якої менеджер ще не торкався.
+   * Та сама, що в майстра: у списку з десяти рядків без неї не видно,
+   * котрий рядок чекає на першу дію.
+   */
+  badgeNew: string;
+
   /** Виробництво: кроки, якими менеджер доводить замовлення до кінця. */
   toProduction: string;
   productionDone: string;
@@ -207,6 +214,11 @@ export interface ManagerCopy {
   importDeleted: string;
   importDeletedProducts: string;
   importKept: string;
+  /** Смуга над кнопкою завантаження, коли новий прайс затре ручні правки. */
+  importEditsWarning: string;
+  importEditsConfirm: string;
+  /** Хвіст до числа: «19 з власною ціною». */
+  importEditedCount: string;
   toPanel: string;
 }
 
@@ -272,6 +284,7 @@ export const MANAGER_COPY = {
     sizesHint: "Пишіть так, як зручно: у кожного виробу свої характеристики. Це поле бачать і майстер, і менеджер.",
     sizesSave: "Зберегти",
     closedDelivered: "Виконано",
+    badgeNew: "Нова",
     closedCancelled: "Скасовано",
 
     toProduction: "У виробництво",
@@ -336,13 +349,13 @@ export const MANAGER_COPY = {
       removedBadge: "Видалено",
       blockTitle: "Заблокувати клієнта?",
       blockText: (name: string) =>
-        `${name} більше не зможе увійти, лишити заявку чи написати в чат. Замовлення, які вже є, лишаються в панелі — це облік. Розблокувати можна тією ж кнопкою.`,
+        `${name} не зможе увійти, лишити заявку чи написати в чат. Розблокувати можна тією ж кнопкою.`,
       blockReason: "Причина",
       blockReasonHint: "Напр.: спам у чаті",
       blockConfirm: "Так, заблокувати",
       removeTitle: "Видалити дані клієнта?",
       removeText: (name: string) =>
-        `Ім’я, телефон, пошта, адреса й листування «${name}» будуть стерті назовсім. Замовлення лишаться в обліку без імені — зносити їх не можна, це виручка. Скасувати це неможливо.`,
+        `Ім’я, телефон, пошта й листування «${name}» зникнуть назовсім. Замовлення лишаться без імені. Скасувати неможливо.`,
       removeConfirm: "Так, видалити дані",
       cancel: "Скасувати",
       failed: "Не вдалося. Спробуйте ще раз.",
@@ -400,6 +413,9 @@ export const MANAGER_COPY = {
     importDeleted: "Видалено",
     importDeletedProducts: "товарів прибрано",
     importKept: "залишено (є в замовленнях)",
+    importEditsWarning: "Нові дані постачальника скасують ручні правки в каталозі",
+    importEditsConfirm: "Завантажити все одно",
+    importEditedCount: "з власною ціною",
     toPanel: "До панелі",
   },
   en: {
@@ -463,6 +479,7 @@ export const MANAGER_COPY = {
     sizesHint: "Write it the way it suits you — every product has its own specifics. Both the installer and the manager see this field.",
     sizesSave: "Save",
     closedDelivered: "Completed",
+    badgeNew: "New",
     closedCancelled: "Cancelled",
 
     toProduction: "Send to production",
@@ -527,13 +544,13 @@ export const MANAGER_COPY = {
       removedBadge: "Deleted",
       blockTitle: "Block this customer?",
       blockText: (name: string) =>
-        `${name} will no longer be able to sign in, place a request or write in chat. Existing orders stay in the panel — that is bookkeeping. The same button unblocks them.`,
+        `${name} will not be able to sign in, place a request or write in chat. The same button unblocks them.`,
       blockReason: "Reason",
       blockReasonHint: "e.g. spam in chat",
       blockConfirm: "Yes, block",
       removeTitle: "Delete this customer's data?",
       removeText: (name: string) =>
-        `The name, phone, email, address and chat history of "${name}" will be erased for good. Orders stay in the books without a name — they cannot be removed, that is revenue. This cannot be undone.`,
+        `The name, phone, email and chat history of "${name}" will be erased for good. Orders stay without a name. This cannot be undone.`,
       removeConfirm: "Yes, delete the data",
       cancel: "Cancel",
       failed: "That did not work. Please try again.",
@@ -590,6 +607,9 @@ export const MANAGER_COPY = {
     importDeleted: "Deleted",
     importDeletedProducts: "products removed",
     importKept: "kept (used in orders)",
+    importEditsWarning: "The supplier's new data will discard manual catalogue edits",
+    importEditsConfirm: "Upload anyway",
+    importEditedCount: "with a manual price",
     toPanel: "Back to panel",
   },
 } as const satisfies Record<Language, ManagerCopy>;

@@ -74,7 +74,7 @@ export default function ManagerHome() {
 
   // Числа для діаграми. Доти тут стояли самі null — три рівні сектори з
   // «%» замість чисел, бо джерела не існувало взагалі.
-  const { stats, loading: statsLoading, reload: reloadStats } = useManagerStats();
+  const { stats, loading: statsLoading, reload: reloadStats, month, setMonth } = useManagerStats();
   const { notify } = useNotifications();
 
   return (
@@ -134,6 +134,21 @@ export default function ManagerHome() {
         copy={STATS_COPY[language]}
         stats={stats}
         loading={statsLoading}
+        month={month}
+        availableMonths={stats?.availableMonths}
+        onMonthChange={setMonth}
+        previousTotals={[
+          stats?.previous
+            ? stats.previous.products.reduce((sum, slice) => sum + slice.value, 0)
+            : null,
+          stats?.previous
+            ? stats.previous.customers.registered + stats.previous.customers.guests
+            : null,
+          stats?.previous
+            ? stats.previous.requests.measurements + stats.previous.requests.installations
+            : null,
+          null,
+        ]}
         customersAction={
           // Люди за цифрою — тут же. Доти ендпоінт списку клієнтів
           // існував, але жоден екран його не викликав: менеджер

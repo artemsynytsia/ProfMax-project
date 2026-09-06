@@ -9,6 +9,7 @@ import type { ManagerCopy } from "./Manager.copy";
 import type { ManagerRequest, ManagerWorker } from "../../../hooks/useManagerRequests";
 
 import ClockIcon from "../../../assets/icons/clock.svg?react";
+import { isFresh } from "../../../lib/freshness";
 
 // ============================================================
 //  RequestSection — один список заявок: заміри або монтажі
@@ -132,6 +133,17 @@ export default function RequestSection({
           <span className={styles.allTop}>
             <span className={styles.allName}>{request.customer_name ?? copy.requestsNoName}</span>
             <span className={styles.allWhen}>{stamp(request.created_at)}</span>
+            {/* «Нова» — заявка, якої менеджер ще не підтверджував.
+                Окремого поля під це немає й не треба: status === "new"
+                означає рівно це, і саме за ним світиться перша крапка
+                таймлайну.
+
+                Останньою в рядку, після часу: позначка коротка й
+                кольорова, і на правому краю всі вони стають одним
+                стовпчиком, який видно, не читаючи рядків. */}
+            {request.status === "new" && isFresh(request.created_at) && (
+              <span className={styles.allBadge}>{copy.badgeNew}</span>
+            )}
           </span>
           <span className={styles.allAddress}>{request.address}</span>
         </>

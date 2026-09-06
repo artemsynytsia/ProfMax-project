@@ -1,13 +1,17 @@
 // components/ProductCard/ProductCard.tsx
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useTranslated } from "../../context/LanguageContext";
+import { useLanguage, useTranslated } from "../../context/LanguageContext";
+import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
 import styles from "./ProductCard.module.css";
 import CartIcon from "../../assets/icons/cart.svg?react";
+import PeopleAddIcon from "../../assets/icons/peopleaddsomething.svg?react";
 import ApprovedIcon from "../../assets/icons/approved.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
 import NoImageIcon from "../../assets/icons/noimage.svg?react";
-import type { Product, ProductBadge } from "../../type/product";
+import CancelIcon from "../../assets/icons/cancel.svg?react";
+import EditablePart from "./EditablePart";
+import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 
 interface Props {
   product: Product;
@@ -27,6 +31,28 @@ interface Props {
    * там означало б дію, якої не сталося.
    */
   flashAdded?: boolean;
+  /**
+   * Чи взагалі можна щось замовити з цієї картки.
+   *
+   * false у майстра: він не замовляє нічого й ніколи, тож кнопки в
+   * нього немає зовсім. Вимкнена кнопка була б гіршою — вона обіцяє
+   * дію, яка колись стане доступною.
+   */
+  canOrder?: boolean;
+  /**
+   * Відкрити правку поля. Передається ТІЛЬКИ менеджеру — саме за
+   * наявністю цього пропа картка вирішує, чи малювати олівці взагалі.
+   * У клієнтському каталозі вона лишається такою самою, як була.
+   */
+  onEdit?: (product: Product, field: EditField) => void;
+  /**
+   * Яку частину зараз правлять — вона й обводиться.
+   *
+   * Стан живе на сторінці, а не в картці: обводку вмикає утримання, а
+   * гасить закриття вікна правки, і про закриття знає саме сторінка.
+   * Локальний стан усередині картки лишався б увімкненим назавжди.
+   */
+  editingField?: EditField | null;
 }
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -48,11 +74,44 @@ function variantsLabel(count: number): string {
 export default function ProductCard({
   product,
   onAddToCart,
-  addLabel = "Купити",
+  addLabel,
   flashAdded = true,
+  canOrder = true,
+  onEdit,
+  editingField = null,
 }: Props) {
+  const { language } = useLanguage();
+  const copy = CATALOG_COPY[language];
+
   const [specsOpen, setSpecsOpen] = useState(false);
   const [added, setAdded] = useState(false);
+  /** Фото розгорнуте на весь екран. */
+  const [photoOpen, setPhotoOpen] = useState(false);
+
+  // Той самий набір, що в перегляді робіт на головній і вкладень у
+  // чаті: Esc закриває, а сторінка під шаром не прокручується —
+  // інакше на телефоні палець гортає каталог замість знімка.
+  useEffect(() => {
+    if (!photoOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPhotoOpen(false);
+    };
+
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [photoOpen]);
+
+  /** Чи саме цю частину зараз правлять. */
+  const isEditing = (field: EditField) =>
+    editingField?.kind === field.kind &&
+    (field.kind !== "extra" || (editingField as { key: string }).key === field.key);
 
   // Дані товару приходять з БД українською, тому це саме той контент, для
   // якого потрібен Translate API — статичні надписи кнопок беруться зі
@@ -130,10 +189,82 @@ export default function ProductCard({
     setTimeout(() => setAdded(false), 1800);
   };
 
+  const priceInner = (
+    <>
+      {product.priceFrom && "від "}
+      {product.price.toLocaleString("uk-UA")} ₴
+      {priceNote && <span className={styles.priceNote}>{priceNote}</span>}
+      {product.variants && product.variants > 1 && (
+        <span className={styles.priceNote}>{variantsLabel(product.variants)}</span>
+      )}
+    </>
+  );
+
+  const specInner = (s: ProductSpec) => (
+    <>
+      <span className={styles.specLabel}>{s.label}</span>
+      <span className={styles.specValue}>{s.value}</span>
+    </>
+  );
+
+  const photoInner = product.imageUrl ? (
+    // Кнопка, а не просто img з onClick: розгортання фото — дія, і
+    // до неї має бути доступ із клавіатури, як до будь-якої іншої.
+    <button
+      type="button"
+      className={styles.photoOpen}
+      onClick={() => setPhotoOpen(true)}
+      aria-label={copy.photoOpen}
+    >
+      <img src={product.imageUrl} alt={name} loading="lazy" />
+    </button>
+  ) : (
+    <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
+      <NoImageIcon className={styles.placeholderIcon} aria-hidden="true" />
+    </div>
+  );
+
+  const lightbox =
+    photoOpen && product.imageUrl
+      ? createPortal(
+          <div
+            className={styles.lightbox}
+            role="dialog"
+            aria-modal="true"
+            aria-label={copy.photoOpen}
+            onClick={() => setPhotoOpen(false)}
+          >
+            <button
+              type="button"
+              className={styles.lightboxClose}
+              onClick={() => setPhotoOpen(false)}
+              aria-label={copy.editCancel}
+            >
+              <CancelIcon className={styles.lightboxCloseIcon} aria-hidden="true" />
+            </button>
+
+            <img
+              className={styles.lightboxPhoto}
+              src={product.imageUrl}
+              alt={name}
+              /* Клік по самому знімку не закриває: закривають підложкою
+                 або хрестиком. Інакше спроба роздивитися фото пальцем
+                 щоразу вимикала б перегляд. */
+              onClick={(event) => event.stopPropagation()}
+            />
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div className={styles.card}>
+      {lightbox}
       {/* Ліва частина — контент */}
-      <div className={styles.cardLeft}>
+      {/* Без кнопки замовлення (майстер) вміст центрується: місце, яке
+          вона займала, інакше лишається порожнім унизу, і картка
+          виглядає обрізаною. */}
+      <div className={`${styles.cardLeft} ${canOrder ? "" : styles.cardLeftCentered}`}>
         {/* Бейдж */}
         {product.badge && (
           <span className={`${styles.badge} ${styles[product.badge]}`}>
@@ -142,7 +273,19 @@ export default function ProductCard({
         )}
 
         {/* Назва */}
-        <h3 className={styles.name}>{name}</h3>
+        {onEdit ? (
+          <EditablePart
+            as="h3"
+            active={isEditing({ kind: "name" })}
+            label={copy.editName}
+            className={styles.name}
+            onEdit={() => onEdit(product, { kind: "name" })}
+          >
+            {name}
+          </EditablePart>
+        ) : (
+          <h3 className={styles.name}>{name}</h3>
+        )}
 
         {/* Ціна стоїть на лицьовій стороні: раніше вона ховалась у попапі,
             і щоб порівняти два товари в сітці, доводилось розкривати
@@ -150,14 +293,19 @@ export default function ProductCard({
         {/* «від» — коли картка згортає кілька варіантів однієї моделі й
             серед них є дорожчі. Якщо всі коштують однаково, приставка
             була б неправдою, тому вона не безумовна. */}
-        <p className={styles.price}>
-          {product.priceFrom && "від "}
-          {product.price.toLocaleString("uk-UA")} ₴
-          {priceNote && <span className={styles.priceNote}>{priceNote}</span>}
-          {product.variants && product.variants > 1 && (
-            <span className={styles.priceNote}>{variantsLabel(product.variants)}</span>
-          )}
-        </p>
+        {onEdit ? (
+          <EditablePart
+            as="p"
+            active={isEditing({ kind: "price" })}
+            label={copy.editPrice}
+            className={styles.price}
+            onEdit={() => onEdit(product, { kind: "price" })}
+          >
+            {priceInner}
+          </EditablePart>
+        ) : (
+          <p className={styles.price}>{priceInner}</p>
+        )}
 
         {/* Характеристики — розгортка */}
         <div className={styles.specsWrapper}>
@@ -182,12 +330,22 @@ export default function ProductCard({
                 style={{ top: popoverPos.top, left: popoverPos.left, width: popoverPos.maxWidth }}
               >
                 <ul className={styles.specsList}>
-                  {product.specs.map((s) => (
-                    <li key={s.label} className={styles.specItem}>
-                      <span className={styles.specLabel}>{s.label}</span>
-                      <span className={styles.specValue}>{s.value}</span>
-                    </li>
-                  ))}
+                  {product.specs.map((s) =>
+                    onEdit ? (
+                      <EditablePart
+                        key={s.label}
+                        as="li"
+                        active={isEditing({ kind: "extra", key: s.label })}
+                        label={copy.editSpecValue}
+                        className={styles.specItem}
+                        onEdit={() => onEdit(product, { kind: "extra", key: s.label })}
+                      >
+                        {specInner(s)}
+                      </EditablePart>
+                    ) : (
+                      <li key={s.label} className={styles.specItem}>{specInner(s)}</li>
+                    ),
+                  )}
                 </ul>
               </div>,
               document.body,
@@ -196,22 +354,37 @@ export default function ProductCard({
 
         {/* Кнопка додавання до замовлення. «Кошик» тут навмисно не
             вживається: покупець замовляє вікна й двері з заміром і
-            монтажем, а не складає продукти в супермаркеті. */}
-        <button
-          className={`${styles.cartBtn} ${added ? styles.cartBtnAdded : ""}`}
-          onClick={handleAddToCart}
-          disabled={!product.inStock}
-          type="button"
-        >
-          {/* Значок міняється разом із підписом: сама лише зміна кольору
-              триває мить і на широкій кнопці читається погано. */}
-          {added ? (
-            <ApprovedIcon className={styles.cartIcon} />
-          ) : (
-            <CartIcon className={styles.cartIcon} />
-          )}
-          {added ? "Додано!" : product.inStock ? addLabel : "Немає в наявності"}
-        </button>
+            монтажем, а не складає продукти в супермаркеті.
+
+            У майстра кнопки немає ЗОВСІМ (canOrder), а не вимкненої:
+            вимкнена кнопка обіцяє дію, яку колись можна буде зробити, —
+            а майстер не замовляє нічого й ніколи. Він приходить у
+            каталог подивитися, що саме везти на виїзд. */}
+        {canOrder && (
+          <button
+            className={`${styles.cartBtn} ${added ? styles.cartBtnAdded : ""}`}
+            onClick={handleAddToCart}
+            disabled={!product.inStock}
+            type="button"
+          >
+            {/* Значок міняється разом із підписом: сама лише зміна кольору
+                триває мить і на широкій кнопці читається погано.
+
+                У менеджера значок інший — людина з плюсом, а не кошик.
+                Кошик означає «беру собі», а менеджер докладає позицію в
+                ЧУЖУ заявку, і з кошиком поруч підпис «Додати клієнту»
+                суперечив сам собі. Ознака та сама, що й для підпису:
+                addLabel передають лише менеджеру. */}
+            {added ? (
+              <ApprovedIcon className={styles.cartIcon} />
+            ) : addLabel !== undefined ? (
+              <PeopleAddIcon className={styles.cartIcon} />
+            ) : (
+              <CartIcon className={styles.cartIcon} />
+            )}
+            {added ? "Додано!" : product.inStock ? (addLabel ?? "Купити") : "Немає в наявності"}
+          </button>
+        )}
       </div>
 
       {/* Права частина — фото. Прайси постачальників приходять без
@@ -219,15 +392,19 @@ export default function ProductCard({
           Показуємо спокійну заглушку, а не вічний скелетон: скелетон
           означає «зараз завантажиться», і коли фото немає взагалі,
           він читався б як зависання. */}
-      <div className={styles.cardImage}>
-        {product.imageUrl ? (
-          <img src={product.imageUrl} alt={name} loading="lazy" />
-        ) : (
-          <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
-            <NoImageIcon className={styles.placeholderIcon} aria-hidden="true" />
-          </div>
-        )}
-      </div>
+      {onEdit ? (
+        <EditablePart
+          as="div"
+          active={isEditing({ kind: "photo" })}
+          label={copy.editPhoto}
+          className={styles.cardImage}
+          onEdit={() => onEdit(product, { kind: "photo" })}
+        >
+          {photoInner}
+        </EditablePart>
+      ) : (
+        <div className={styles.cardImage}>{photoInner}</div>
+      )}
     </div>
   );
 }

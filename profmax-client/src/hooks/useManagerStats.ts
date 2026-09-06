@@ -53,6 +53,22 @@ export interface ManagerStats {
    * екраном замість того, щоб показати нулі.
    */
   presence?: PresenceStats;
+  /** Місяць, за який ці числа, у вигляді YYYY-MM. */
+  month?: string;
+  /**
+   * Той самий зріз за попередній місяць — щоб було з чим порівняти.
+   * Число без порівняння мало про що говорить: «12 замірів» — це
+   * багато чи мало?
+   */
+  previous?: {
+    month: string;
+    products: StatsSlice[];
+    customers: { registered: number; guests: number };
+    requests: { measurements: number; installations: number };
+  };
+  /** Лише ті місяці, де щось відбувалося: порожній у перемикачі
+   *  виглядав би поломкою, хоч тоді просто нічого не було. */
+  availableMonths?: string[];
 }
 
 interface Result {
@@ -62,6 +78,9 @@ interface Result {
   /** Перечитати. Потрібне діям, які міняють самі числа, — наприклад
       видаленню даних клієнта з переліку. */
   reload: () => void;
+  /** Обраний місяць (YYYY-MM) або null — «поточний, хай вирішує сервер». */
+  month: string | null;
+  setMonth: (month: string | null) => void;
 }
 
 /**
@@ -71,17 +90,23 @@ interface Result {
  */
 export function useManagerStats(scope: 'manager' | 'worker' = 'manager'): Result {
   const [stats, setStats] = useState<ManagerStats | null>(null);
+  // null означає «не вибирали» — тоді місяць обирає сервер, і панель
+  // при відкритті показує поточний, не знаючи наперед, який він.
+  const [month, setMonth] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
     setFailed(false);
-    apiFetch<ManagerStats>(`/api/${scope}/stats`)
+    // Місяць у запиті лише коли його справді обрали: інакше сервер сам
+    // візьме поточний, і клієнтові не треба знати, котрий сьогодні.
+    const query = month ? `?month=${encodeURIComponent(month)}` : '';
+    apiFetch<ManagerStats>(`/api/${scope}/stats${query}`)
       .then((data) => setStats(data ?? null))
       .catch(() => setFailed(true))
       .finally(() => setLoading(false));
-  }, [scope]);
+  }, [scope, month]);
 
   useEffect(load, [load]);
 
@@ -98,5 +123,5 @@ export function useManagerStats(scope: 'manager' | 'worker' = 'manager'): Result
   // не був би показником присутності взагалі.
   useEffect(() => onPresenceChanged(load), [onPresenceChanged, load]);
 
-  return { stats, loading, failed, reload: load };
+  return { stats, loading, failed, reload: load, month, setMonth };
 }

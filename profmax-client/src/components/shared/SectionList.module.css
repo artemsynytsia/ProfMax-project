@@ -384,10 +384,28 @@
   font-family: "DM Sans", sans-serif;
   font-size: 16px;
   color: var(--text);
+  /* Ім'я забирає весь вільний простір, щоб час і позначка лишалися
+     разом біля правого краю. Без цього space-between розкидав би три
+     елементи по рядку нарівно, і час завис би десь посередині. */
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Позначка «нова» в рядку переліку. Стоїть між іменем і часом, а не в
+   кінці: рядок читають зліва направо, і ознака «ще не в роботі»
+   потрібна раніше, ніж дата подання. */
+.allBadge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-secondary);
+  color: var(--btn-text, #f5f0e8);
+  font-family: "DM Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .allWhen {

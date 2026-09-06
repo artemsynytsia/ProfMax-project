@@ -114,3 +114,15 @@
 :global(:root[data-theme='dark']) .inlineError {
   color: #e08a8a;
 }
+
+
+/* ── Планшет: 641–1024px ──
+   minmax(380px, 1fr) просить під дві колонки 380+380+проміжок — на 820px
+   стільки немає, тож auto-fill чесно падав в одну колонку й половина
+   ширини лишалася порожньою. Тут кажемо прямо: дві колонки, а картка
+   під них підтискається (див. ProductCard.module.css). */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

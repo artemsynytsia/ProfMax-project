@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
+import ProductEditModal from '../../../product/ProductEditModal';
 import CategoryTabs from './CategoryTabs';
 import SubcategoryTabs from './SubcategoryTabs';
 import SortSelect from './SortSelect';
@@ -15,6 +16,7 @@ import { useNotifications } from '../../../../context/NotificationContext';
 import { useUser } from '../../../../hooks/useUser';
 import type { SortOption } from '../../../../type/catalog';
 import type { Product } from '../../../../type/product';
+import type { EditField } from '../../../../type/product';
 
 // ============================================================
 //  CatalogPage — сторінка каталогу
@@ -40,10 +42,20 @@ export default function CatalogPage() {
   // Менеджер нічого не купує: він докладає позицію в чуже замовлення.
   // «Купити» в його руках читалося б як покупка від власного імені.
   const isManager = user?.role === 'MANAGER';
+  // Майстер приходить у каталог подивитися, ЩО везти на виїзд, а не
+  // купувати. Кнопки замовлення в нього немає зовсім — не вимкненої:
+  // вимкнена обіцяла б дію, яка колись стане доступною.
+  const isWorker = user?.role === 'WORKER';
   const addLabel = isManager ? copy.addForClient : undefined;
 
   /** Товар, для якого менеджер зараз обирає заявку; null — вікно закрите. */
   const [pickFor, setPickFor] = useState<Product | null>(null);
+
+  /** Що саме зараз править менеджер; null — вікно закрите. Довгим
+   *  утриманням на картці або кліком по олівцю запускається те саме
+   *  вікно правки — незалежно від розміру екрана, — а з цього стану
+   *  воно знає, яку частину картки обвести рудим позаду себе. */
+  const [editing, setEditing] = useState<{ product: Product; field: EditField } | null>(null);
 
   /**
    * Додати товар і одразу сказати, що з ним робити далі.
@@ -82,12 +94,21 @@ export default function CatalogPage() {
     hasMore,
     loadMore,
     retry,
+    refresh,
   } = useCatalogSearch({
     category: category?.slug,
     subcategory: subcategorySlug,
     q: query,
     sort,
   });
+
+  /**
+   * Хвіст адреси — «?q=…&sort=…» — треба тягнути за собою в КОЖНОМУ
+   * переході нижче. <Navigate to="/catalog/doors"> лишає по собі лише
+   * шлях: параметри запиту він мовчки викидає.
+   */
+  const search = searchParams.toString();
+  const keepSearch = (path: string) => (search ? `${path}?${search}` : path);
 
   // Відкрили каталог без категорії — ведемо на першу («Двері»), а вона
   // правилом нижче поведе на свій перший підрозділ. Доти /catalog
@@ -96,7 +117,13 @@ export default function CatalogPage() {
   // насправді просто нічого не було вибрано.
   //
   // Стосується всіх ролей: сторінка каталогу в них одна.
-  if (!categorySlug && CATEGORIES.length) {
+  //
+  // АЛЕ не тоді, коли є запит. Пошук — це зріз через УСІ категорії, і
+  // власної категорії в нього немає: /catalog?q=… і є сторінкою
+  // результатів. Саме тут ламався пошук за назвою — адреса одразу
+  // відлітала на /catalog/doors, запит по дорозі губився, і замість
+  // знайденого товару людина бачила перший підрозділ дверей.
+  if (!categorySlug && !query && CATEGORIES.length) {
     return <Navigate to={`/catalog/${CATEGORIES[0].slug}`} replace />;
   }
 
@@ -104,14 +131,16 @@ export default function CatalogPage() {
   // Інакше другий ряд виглядав як напис, а не як перемикач: жоден пункт
   // не підсвічений, і незрозуміло, що по них можна клікати.
   if (category && !subcategorySlug && category.subcategories.length) {
-    return <Navigate to={`/catalog/${category.slug}/${category.subcategories[0]}`} replace />;
+    return (
+      <Navigate to={keepSearch(`/catalog/${category.slug}/${category.subcategories[0]}`)} replace />
+    );
   }
 
   // Адресу могли набрати руками або зберегти до перейменування розділу.
   // Замість порожньої сторінки повертаємо на найближчий існуючий рівень.
-  if (categorySlug && !category) return <Navigate to="/catalog" replace />;
+  if (categorySlug && !category) return <Navigate to={keepSearch('/catalog')} replace />;
   if (category && subcategorySlug && !hasSubcategory(category, subcategorySlug)) {
-    return <Navigate to={`/catalog/${category.slug}`} replace />;
+    return <Navigate to={keepSearch(`/catalog/${category.slug}`)} replace />;
   }
 
   const handleSortChange = (next: SortOption) => {
@@ -125,6 +154,25 @@ export default function CatalogPage() {
     // replace, а не push: інакше кнопка «назад» ходила б по історії
     // сортувань замість того, щоб вивести з каталогу.
     setSearchParams(params, { replace: true });
+  };
+
+  /** Чим заповнити поле вводу, щоб воно відкрилось не порожнім. */
+  const currentValue = (product: Product, field: EditField): string => {
+    if (field.kind === 'name') return product.name;
+    if (field.kind === 'price') return String(product.price);
+    if (field.kind === 'extra') {
+      const key = field.key;
+      return product.specs.find((s) => s.label === key)?.value ?? '';
+    }
+    return '';
+  };
+
+  // Тост і ЗАМІНА списку. Саме тут retry() не годиться (див. коментар
+  // при refresh() у useCatalogSearch.ts): перейменована чи знята з фото
+  // картка інакше не оновилась би, доки не нагорнути сторінку заново.
+  const afterEditSaved = (updated: number) => {
+    notify(`${copy.editDone} ${updated}`);
+    refresh();
   };
 
   return (
@@ -159,10 +207,31 @@ export default function CatalogPage() {
         onAddToCart={addToCart}
         addLabel={addLabel}
         flashAdded={!isManager}
+        canOrder={!isWorker}
+        onEdit={
+          isManager
+            ? (product, field) => setEditing({ product, field })
+            : undefined
+        }
+        editing={editing}
       />
 
       {pickFor && (
         <OrderPickerModal product={pickFor} onClose={() => setPickFor(null)} />
+      )}
+
+      {/* Вікно правки — одне на всі розміри екрана. Другий, спрощений
+          спосіб правити те саме поле прямо на картці коштував дорожче
+          свого приводу для існування: тісноти екрана на телефоні саме
+          вікно не боїться, а два способи довелось би тримати в парі. */}
+      {editing && (
+        <ProductEditModal
+          group={{ name: editing.product.name, imageUrl: editing.product.imagePath }}
+          field={editing.field}
+          current={currentValue(editing.product, editing.field)}
+          onClose={() => setEditing(null)}
+          onSaved={afterEditSaved}
+        />
       )}
     </div>
   );

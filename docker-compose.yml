@@ -1,45 +1,191 @@
-version: '3.8'
+# ============================================================
+#  docker-compose.yml — три контейнери ProfMax
+#
+#  База, бекенд, роздача клієнта. Схему бази накочує сам бекенд при
+#  старті (migrations/run.js), тож на чистому сервері достатньо
+#  `docker compose up -d --build` — і застосунок підніметься з
+#  порожньою, але повністю створеною базою.
+#
+#  Ключ `version:` прибрано навмисно: сучасний docker compose його
+#  ігнорує й лише попереджає про застарілість.
+# ============================================================
 
 services:
   postgres_db:
-    image: postgres:15-alpine
+    # Та сама мажорна версія, що на машині розробника (Postgres 18).
+    #
+    # Тут стояла 15, і це не дрібниця: дамп, знятий з 18-ї, 15-та може
+    # не прийняти зовсім, а поведінка, перевірена локально, на сервері
+    # виявилася б іншою. Розробка й бойовий сервер мають бути на одній
+    # версії — інакше сервер стає місцем, де вперше зустрічаються
+    # незнайомі одне з одним речі.
+    image: postgres:18-alpine
     container_name: profmax_db
     restart: always
     environment:
       POSTGRES_DB: profmax_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    # 5433 назовні, а не 5432 — і це головне, що дає змогу тримати обидві
+    # бази водночас. Рідний Postgres на цій машині слухає 5432; поки
+    # контейнер публікував той самий порт, вони змагалися за нього, і
+    # застосунок міг непомітно говорити не з тією базою.
+    #
+    # Тепер поділ однозначний:
+    #   localhost:5432 — рідна база з робочими даними
+    #   localhost:5433 — контейнерна, знімок для перевірки розгортання
+    #
+    # Прив'язка до 127.0.0.1 обовʼязкова. Docker публікує порти
+    # власними правилами в iptables, які спрацьовують РАНІШЕ за ufw:
+    # «ufw deny 5433» на такий порт не діє, хоч у виводі ufw все
+    # виглядає закрито. Без адреси попереду база була б відкрита в
+    # інтернет, і сканери знаходять такі порти за години.
+    #
+    # З нею порт видно лише з самої машини — тобто з ноутбука локально
+    # і по SSH на сервері, чого для розбирань цілком досить.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Саме /var/lib/postgresql, а не .../data — з 18-ї версії офіційний
+      # образ чекає том на рівень вище й кладе дані в підтеку сам. Зі
+      # старим шляхом контейнер піднімається, бачить свої дані «поза
+      # томом» і йде в нескінченний перезапуск.
+      - pgdata:/var/lib/postgresql
+    # Без цієї перевірки бекенд стартує тієї ж миті, що й база, і
+    # накочування міграцій падає на «connection refused»: depends_on сам
+    # по собі чекає лише ЗАПУСКУ контейнера, а не готовності Postgres
+    # приймати запити.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d profmax_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   backend:
     build: ./profmax-server
     container_name: profmax_backend
     restart: always
+    # Прив'язка саме до 127.0.0.1, а не просто "5000:5000".
+    #
+    # Це не дрібниця. Docker публікує порти власними правилами в
+    # iptables, які спрацьовують РАНІШЕ за ufw — тобто «ufw deny» на
+    # такий порт нічого не боронить, хоч у його виводі все виглядає
+    # закрито. З адресою попереду порт видно лише з самої машини:
+    # зайшов по SSH — дивишся, ззовні його немає зовсім.
+    #
+    # Назовні бекенд і не потрібен: nginx ходить до нього за іменем
+    # усередині мережі docker. Публікація тут лише для того, щоб
+    # можна було постукати до нього напряму під час розбирань.
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     environment:
       - PORT=5000
+      # Від цього рядка залежить прапорець Secure на куці входу
+      # (див. setTokenCookie у routes/auth.js). З production куку
+      # віддають лише через HTTPS — саме те, що треба на домені.
+      #
+      # УВАГА, пастка. Поки сайт крутиться на голому IP без
+      # сертифіката, production робить вхід НЕМОЖЛИВИМ: браузер
+      # отримає куку з прапорцем Secure по HTTP і мовчки її викине.
+      # Виглядає це так, ніби пароль неправильний. На цей час у .env
+      # треба поставити development і повернути production, коли
+      # з'явиться домен.
+      - NODE_ENV=${NODE_ENV:-production}
+      # Кому дозволено звертатися до API. Порожнє значення вмикає
+      # дозвільне правило для розробки (див. corsOptions у server.js).
+      - FRONTEND_URL=${FRONTEND_URL:-}
+      # Скільки проксі попереду — щоб бекенд бачив адресу відвідувача, а
+      # не сусіднього контейнера. Тут завжди щонайменше nginx + Caddy.
+      - TRUST_PROXY=${TRUST_PROXY:-2}
       - DB_HOST=postgres_db
       - DB_PORT=5432
       - DB_DATABASE=profmax_db
       - DB_USER=postgres
       - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
       - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
       - GOOGLE_TRANSLATE_API_KEY=${GOOGLE_TRANSLATE_API_KEY}
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
+      - VAPID_SUBJECT=${VAPID_SUBJECT}
+      - STORE_LAT=${STORE_LAT}
+      - STORE_LNG=${STORE_LNG}
+      - STORE_ADDRESS=${STORE_ADDRESS}
+      # Той самий доступ одним рядком — для інструментів, які читають
+      # саме DATABASE_URL. Тут стояло postgres:2023@db:5432/postgres —
+      # три помилки поспіль: хоста `db` не існує (сервіс зветься
+      # postgres_db), база названа не та, а пароль був вписаний у файл
+      # замість змінної.
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD}@postgres_db:5432/profmax_db?schema=public
+    volumes:
+      # Фото товарів і вкладення чату лежать на диску контейнера. Без
+      # тому вони зникали б при кожному перезбиранні образу — разом із
+      # усіма картинками, які менеджер завантажив руками.
+      - uploads:/app/uploads
     depends_on:
-      - postgres_db
+      postgres_db:
+        condition: service_healthy
 
   frontend:
-    build: ./profmax-client
+    build:
+      context: ./profmax-client
+      args:
+        # Порожньо — клієнт ходить на той самий хост, порт 5000. Для
+        # домену з HTTPS так НЕ МОЖНА: сторінка на https, а запит на
+        # http://домен:5000 — браузер таке блокує як змішаний вміст.
+        #
+        # Тому з доменом сюди ставлять повну адресу сайту:
+        #   VITE_API_URL=https://profmax.in.ua
+        # Тоді запит іде на https://profmax.in.ua/api/... і потрапляє
+        # на бекенд через nginx. Саме повну адресу, а не /api: клієнт
+        # складає її як /api/..., і з /api вийшло б
+        # /api/api/... (див. src/lib/api.ts).
+        VITE_API_URL: ${VITE_API_URL:-}
+        # Карти. Ці ключі лежали лише в profmax-client/.env, а той файл у
+        # .dockerignore — тож у зібраному образі їх не було зовсім.
+        # Збірка при цьому проходила без жодної скарги, а карта в
+        # застосунку просто не з'являлася: і в замірі, і в адресі
+        # клієнта, і в картці майстра.
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_GOOGLE_MAPS_MAP_ID: ${VITE_GOOGLE_MAPS_MAP_ID:-}
     container_name: profmax_frontend
     restart: always
-    ports:
-      - "80:80"
+    # Порт назовні НЕ публікується: до фронтенда ходить лише Caddy,
+    # усередині мережі docker. Відкритий 80 в обхід нього означав би
+    # доступ до сайту без шифрування повз усі сертифікати.
+    expose:
+      - "80"
     depends_on:
       - backend
 
+  # Шар TLS перед усім іншим. Сертифікат Let’s Encrypt отримує й
+  # оновлює сам — ані certbot, ані cron не потрібні.
+  caddy:
+    image: caddy:2-alpine
+    container_name: profmax_caddy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # Домен — і сертифікат випуститься сам. Не задано — лишається
+      # звичайний HTTP на голому IP, щоб до появи домену теж працювало.
+      - SITE_ADDRESS=${SITE_ADDRESS:-:80}
+      - ACME_EMAIL=${ACME_EMAIL:-}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Сертифікати ОБОВʼЯЗКОВО в томі. Без нього кожен перезапуск
+      # просив би новий, а Let’s Encrypt має межу на кількість
+      # видач — і за кілька перезапусків сайт лишився б без HTTPS
+      # на тиждень.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+
 volumes:
   pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

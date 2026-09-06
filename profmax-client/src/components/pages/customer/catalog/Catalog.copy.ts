@@ -36,6 +36,41 @@ export interface CatalogCopy {
 
   errorTitle: string;
   errorAction: string;
+
+  /** Ручна правка товару — тільки в менеджера. */
+  /** Підпис кнопки, що розгортає фото товару. */
+  photoOpen: string;
+  editName: string;
+  editPrice: string;
+  editPhoto: string;
+  editSpecValue: string;
+  /** Підписи кнопок біля поля. */
+  editConfirm: string;
+  editCancelAction: string;
+  /** Хрестик у полі: чистить draft, не скасовує правку й нічого не
+   *  зберігає (див. «Коли правка записується» в спеці). */
+  editClear: string;
+  /** Зона завантаження фото. */
+  editPhotoDrop: string;
+  editPhotoHint: string;
+  /** Дії під зоною, коли в групи вже є фото. */
+  editPhotoReplace: string;
+  editPhotoRemove: string;
+  /** «Оновлено позицій: 19» — множину обходимо тим самим способом, що
+   *  й у totalLabel: підпис попереду, число після. */
+  editDone: string;
+
+  // НЕ ВИДАЛЯТИ editTitle / editSave / editCancel / editSpec /
+  // editPricePerGroup: вікно правки на комп'ютері — не тимчасовий код, що
+  // чекає на видалення, а постійний спосіб правки поруч із редагуванням на
+  // місці на телефоні (див. «Два способи правки» в спеці). Task 10 вкладає
+  // в це вікно саме InlineField і PhotoField із цього файлу, тож ці п'ять
+  // ключів лишаються назавжди, а не до найближчого прибирання.
+  editTitle: string;
+  editSave: string;
+  editCancel: string;
+  editSpec: string;
+  editPricePerGroup: string;
 }
 
 export const CATALOG_COPY = {
@@ -113,6 +148,27 @@ export const CATALOG_COPY = {
 
     errorTitle: 'Не вдалося завантажити товари',
     errorAction: 'Спробувати ще раз',
+
+    photoOpen: 'Відкрити фото',
+    editName: 'Змінити назву',
+    editPrice: 'Змінити ціну',
+    editPhoto: 'Змінити фото',
+    editSpecValue: 'Змінити характеристику',
+    editConfirm: 'Зберегти',
+    editCancelAction: 'Скасувати',
+    editClear: 'Очистити',
+    editPhotoDrop: 'Перетягніть зображення або оберіть файл',
+    editPhotoHint: 'JPG, PNG або WebP, до 5 МБ',
+    editPhotoReplace: 'Замінити',
+    editPhotoRemove: 'Зняти',
+    editDone: 'Оновлено позицій:',
+
+    // Вікно правки на комп'ютері — див. коментар при описі типу вище.
+    editTitle: "Правка товару",
+    editSave: "Зберегти",
+    editCancel: "Скасувати",
+    editSpec: "Характеристика",
+    editPricePerGroup: "Ціна застосується до всіх варіантів моделі однаковою націнкою",
   },
   en: {
     pageTitle: 'Catalogue',
@@ -188,6 +244,27 @@ export const CATALOG_COPY = {
 
     errorTitle: 'Could not load the products',
     errorAction: 'Try again',
+
+    photoOpen: 'Open photo',
+    editName: 'Edit name',
+    editPrice: 'Edit price',
+    editPhoto: 'Edit photo',
+    editSpecValue: 'Edit specification',
+    editConfirm: 'Save',
+    editCancelAction: 'Cancel',
+    editClear: 'Clear',
+    editPhotoDrop: 'Drag an image here or choose a file',
+    editPhotoHint: 'JPG, PNG or WebP, up to 5 MB',
+    editPhotoReplace: 'Replace',
+    editPhotoRemove: 'Remove',
+    editDone: 'Positions updated:',
+
+    // Edit dialog on desktop — see the comment on the type above.
+    editTitle: "Edit product",
+    editSave: "Save",
+    editCancel: "Cancel",
+    editSpec: "Specification",
+    editPricePerGroup: "The price applies to every variant of the model as one markup",
   },
 } as const satisfies Record<Language, CatalogCopy>;
 

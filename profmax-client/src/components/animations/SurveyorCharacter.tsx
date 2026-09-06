@@ -7,51 +7,54 @@ interface Props {
 }
 
 // ============================================================
-//  SurveyorCharacter — замірник із лупою над кресленням
+//  SurveyorCharacter — замірник дивиться крізь лупу
 //
 //  Третій персонаж поруч із HandymanCharacter і ManagerCharacter, у тій
 //  самій манері: та сама палітра шкіри й взуття, ті самі пропорції
-//  голови до тіла. Відрізняє його рід занять — він РОЗГЛЯДАЄ: у руці
-//  лупа, під лупою аркуш із кресленням вікна.
+//  голови до тіла, та сама зачіска на бік, що в менеджера. Відрізняє
+//  його рід занять — він РОЗГЛЯДАЄ: у руці лупа, піднесена до ока, у
+//  другій руці аркуш із кресленням вікна.
 //
-//  Столу й ноутбука тут немає навмисно. Персонаж стоїть у порожньому
-//  місці поруч із таймлайном замовлення, і будь-які меблі поруч
-//  читалися б як окрема сцена, що вимагає свого місця на екрані.
+//  Столу й ноутбука тут немає навмисно: персонаж стоїть у порожньому
+//  місці поруч із таймлайном замовлення, і меблі поруч читалися б як
+//  окрема сцена, що вимагає свого місця на екрані.
 //
-//  ── Про сам зум ──
-//  Лупа справді збільшує, а не малює «щось дрібне всередині кола».
-//  Креслення описане РІВНО ОДИН раз (<g id={planId}>) і вставляється
-//  двічі: як є — на аркуш, і вдруге — всередину кола, обрізаного
-//  clipPath, з матрицею translate(...) scale(k). Точка, яку лупа
-//  тримає в центрі, повільно повзе аркушем, а k дихає, — тому видно
-//  саме наближення, а не статичну картинку в кружечку.
+//  ── Про зум ──
+//  Збільшує саме ОКО, а не якийсь окремий візерунок усередині кола.
+//  Око описане РІВНО ОДИН раз (<g id={eyeId}>) і вставляється тричі:
+//  ліве, праве і третій раз — усередину лінзи, обрізаної clipPath, з
+//  матрицею translate(...) scale(k). Через <use> усі три копії живі:
+//  зіниця рухається в оригіналі, а повторюється в кожній, тож погляд
+//  ніколи не розходиться між оком під лупою й оком поруч.
 //
-//  Формула матриці: щоб точка (fx, fy) креслення опинилася в центрі
-//  лінзи (LENS_X, LENS_Y) при збільшенні k, зсув дорівнює
-//  center − k · focus. Інакше при зміні k картинка «тікала» б з-під
-//  лінзи вбік, бо scale розтягує ще й саму відстань до початку
-//  координат.
+//  Матриця: щоб точка (fx, fy) опинилася в центрі лінзи при збільшенні
+//  k, зсув дорівнює center − k · focus. Тут фокус збігається з центром
+//  лінзи, тобто око просто росте на місці. Без цього доданка scale
+//  розтягував би ще й відстань до початку координат, і око «тікало» б
+//  з-під скла вбік, щойно k змінюється.
 // ============================================================
 
-/** Центр лінзи в координатах viewBox — від нього рахується вся матриця. */
-const LENS_X = 196;
-const LENS_Y = 194;
+/** Центр правого ока — він же центр лінзи, від нього рахується матриця. */
+const EYE_X = 140;
+const EYE_Y = 91;
 
-export default function SurveyorCharacter({ width = 104, height = 136, className }: Props) {
+export default function SurveyorCharacter({ width = 92, height = 161, className }: Props) {
   const bodyRef = useRef<SVGGElement>(null);
+  const armRef = useRef<SVGGElement>(null);
   const zoomRef = useRef<SVGGElement>(null);
+  const pupilRef = useRef<SVGGElement>(null);
   const glintRef = useRef<SVGPathElement>(null);
 
   // Ідентифікатори за useId, а не рядком: на сторінці замовлень картка
   // не одна, і два однакові id на clipPath означали б, що всі лінзи
   // обрізаються по першій із них.
   const uid = useId().replace(/:/g, "");
-  const planId = `plan-${uid}`;
+  const eyeId = `eye-${uid}`;
   const clipId = `lens-${uid}`;
 
   useEffect(() => {
     // Кому рух заважає — тому статична картинка. Персонаж декоративний,
-    // і жодної інформації разом із анімацією не зникає.
+    // і разом із анімацією не зникає жодної інформації.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let raf: number;
@@ -63,23 +66,38 @@ export default function SurveyorCharacter({ width = 104, height = 136, className
         bodyRef.current.style.transform = `translateY(${Math.sin(t) * 3}px)`;
       }
 
+      // Рука підводить і опускає лупу — саме цей рух і читається як
+      // «придивляється». Обертання навколо плеча, а не зсув: плече
+      // лишається на місці, рухається тільки передпліччя з лупою.
+      if (armRef.current) {
+        armRef.current.style.transform = `rotate(${Math.sin(t * 0.9) * 3.5}deg)`;
+        armRef.current.style.transformOrigin = "158px 136px";
+      }
+
+      // Око росте й меншає на місці: k дихає повільно, інакше рух
+      // читається як тремтіння, а не як наведення різкості.
       if (zoomRef.current) {
-        // k «дихає» повільніше за рух точки фокуса: коли обидва
-        // періоди близькі, рух читається як тремтіння, а не як огляд.
-        const k = 2.2 + Math.sin(t * 0.55) * 0.45;
-        const fx = 196 + Math.sin(t * 0.31) * 7;
-        const fy = 196 + Math.sin(t * 0.43) * 4;
+        const k = 2.05 + Math.sin(t * 0.6) * 0.25;
         zoomRef.current.setAttribute(
           "transform",
-          `translate(${LENS_X - k * fx} ${LENS_Y - k * fy}) scale(${k})`,
+          `translate(${EYE_X - k * EYE_X} ${EYE_Y - k * EYE_Y}) scale(${k})`,
         );
+      }
+
+      // Зіниця в оригіналі — отже, і в обох <use> копіях. Під склом її
+      // хід помножений на k, і саме тому крізь лупу видно, що герой
+      // РОЗГЛЯДАЄ, а не просто тримає скло біля обличчя.
+      if (pupilRef.current) {
+        const dx = Math.sin(t * 0.9) * 2;
+        const dy = Math.sin(t * 0.62) * 1.2;
+        pupilRef.current.setAttribute("transform", `translate(${dx} ${dy})`);
       }
 
       if (glintRef.current) {
         // Відблиск ходить склом туди-сюди: без нього лінза читається як
-        // дірка в аркуші, а не як скло над ним.
-        glintRef.current.style.transform = `translateX(${Math.sin(t * 0.7) * 5}px)`;
-        glintRef.current.style.opacity = String(0.35 + Math.sin(t * 0.7) * 0.2);
+        // дірка в обличчі, а не як скло перед ним.
+        glintRef.current.style.transform = `translateX(${Math.sin(t * 0.7) * 4}px)`;
+        glintRef.current.style.opacity = String(0.3 + Math.sin(t * 0.7) * 0.18);
       }
 
       raf = requestAnimationFrame(tick);
@@ -92,7 +110,7 @@ export default function SurveyorCharacter({ width = 104, height = 136, className
     <svg
       width={width}
       height={height}
-      viewBox="60 38 184 240"
+      viewBox="58 38 134 234"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -100,34 +118,26 @@ export default function SurveyorCharacter({ width = 104, height = 136, className
       focusable="false"
     >
       <defs>
-        {/* Креслення на аркуші. Описане один раз — і на аркуші, і в
-            лупі стоїть той самий <use>, тож збільшене й звичайне
-            зображення не можуть розійтися. */}
-        <g id={planId}>
-          <rect x="172" y="170" width="32" height="4" rx="2" fill="#cfc7b8" />
-          <rect x="210" y="170" width="18" height="4" rx="2" fill="#e0dacd" />
-
-          <rect x="172" y="180" width="52" height="32" rx="2" fill="#eef4ef" stroke="#3a4f42" strokeWidth="2.5" />
-          <line x1="198" y1="180" x2="198" y2="212" stroke="#3a4f42" strokeWidth="2.5" />
-          <path d="M177 209 L193 183" stroke="#9ec3a8" strokeWidth="1.5" strokeLinecap="round" />
-          <circle cx="202" cy="196" r="2" fill="#3a4f42" />
-
-          {/* Розмірна лінія з засічками — те, заради чого замірник і
-              приїжджає. */}
-          <line x1="172" y1="218" x2="224" y2="218" stroke="#C8A96E" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="172" y1="215.5" x2="172" y2="220.5" stroke="#C8A96E" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="224" y1="215.5" x2="224" y2="220.5" stroke="#C8A96E" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Око з бровою — одне на обидва боки обличчя й на те, що під
+            лупою. Ліве отримує його зі зсувом на 32 вліво, тож обидва
+            завжди дивляться в один бік. */}
+        <g id={eyeId}>
+          <path d="M133 78 Q140 73 147 78" stroke="#5a3010" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <ellipse cx={EYE_X} cy={EYE_Y} rx="10" ry="10" fill="white" />
+          <g ref={pupilRef}>
+            <circle cx="141" cy="92" r="6" fill="#3a2010" />
+            <circle cx="143" cy="90" r="2.5" fill="white" />
+          </g>
         </g>
 
         <clipPath id={clipId}>
-          <circle cx={LENS_X} cy={LENS_Y} r="14" />
+          <circle cx={EYE_X} cy={EYE_Y} r="18" />
         </clipPath>
       </defs>
 
-      {/* Тіні лежать на «підлозі» й не гойдаються разом із персонажем:
+      {/* Тінь лежить на «підлозі» й не гойдається разом із персонажем:
           тінь від дихання не рухається. */}
       <ellipse cx="123" cy="256" rx="52" ry="8" fill="rgba(0,0,0,0.09)" />
-      <ellipse cx="200" cy="232" rx="34" ry="4" fill="rgba(0,0,0,0.07)" />
 
       <g ref={bodyRef}>
         {/* ── Ноги й взуття ── */}
@@ -147,21 +157,25 @@ export default function SurveyorCharacter({ width = 104, height = 136, className
         <polygon points="129,126 148,150 132,158 124,150" fill="#33463b" />
         <rect x="139" y="146" width="12" height="8" rx="1.5" fill="#C8A96E" />
 
-        {/* Ліва рука вільна */}
-        <rect x="70" y="132" width="20" height="54" rx="9" fill="#3a4f42" />
-        <ellipse cx="80" cy="189" rx="13" ry="12" fill="#f0c89a" />
-        <ellipse cx="68" cy="186" rx="7" ry="5" fill="#f0c89a" transform="rotate(-15,68,186)" />
+        {/* Ліва рука зігнута — тримає аркуш перед собою */}
+        <rect x="70" y="132" width="20" height="54" rx="9" fill="#3a4f42" transform="rotate(-20,80,140)" />
 
-        {/* Права рука тягнеться донизу-вправо, до аркуша */}
-        <rect
-          x="152"
-          y="126"
-          width="20"
-          height="52"
-          rx="9"
-          fill="#3a4f42"
-          transform="rotate(-70,162,134)"
-        />
+        {/* ── Аркуш із кресленням у лівій руці ── */}
+        <rect x="94" y="156" width="66" height="54" rx="4" fill="#f5f0e8" stroke="#e0d8c8" strokeWidth="1" />
+        <rect x="102" y="163" width="28" height="3.5" rx="1.75" fill="#cfc7b8" />
+        <rect x="136" y="163" width="14" height="3.5" rx="1.75" fill="#e0dacd" />
+        <rect x="102" y="172" width="46" height="26" rx="2" fill="#eef4ef" stroke="#3a4f42" strokeWidth="2" />
+        <line x1="125" y1="172" x2="125" y2="198" stroke="#3a4f42" strokeWidth="2" />
+        <path d="M106 195 L120 175" stroke="#9ec3a8" strokeWidth="1.3" strokeLinecap="round" />
+        {/* Розмірна лінія з засічками — те, заради чого замірник і
+            приїжджає. */}
+        <line x1="102" y1="203" x2="148" y2="203" stroke="#C8A96E" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="102" y1="200.5" x2="102" y2="205.5" stroke="#C8A96E" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="148" y1="200.5" x2="148" y2="205.5" stroke="#C8A96E" strokeWidth="1.4" strokeLinecap="round" />
+
+        {/* Долоня поверх аркуша — вона його й тримає */}
+        <ellipse cx="97" cy="186" rx="12" ry="11" fill="#f0c89a" />
+        <ellipse cx="88" cy="194" rx="6" ry="4.5" fill="#f0c89a" transform="rotate(-20,88,194)" />
 
         <rect x="115" y="112" width="22" height="20" rx="6" fill="#f0c89a" />
 
@@ -171,29 +185,27 @@ export default function SurveyorCharacter({ width = 104, height = 136, className
         <ellipse cx="163" cy="93" rx="8" ry="11" fill="#e8b888" />
         <ellipse cx="90" cy="93" rx="4" ry="6" fill="#dda878" opacity="0.5" />
 
-        {/* Коротка стрижка з чубчиком — щоб не сплутати з менеджером,
-            у якого зачіска на бік. */}
+        {/* ── Зачіска на бік — та сама, що в менеджера ── */}
         <path
-          d="M90 86
-             Q88 62 106 51
-             Q126 42 146 51
-             Q162 60 162 86
-             Q156 68 140 62
-             Q124 57 108 63
-             Q94 69 90 86 Z"
-          fill="#2f2118"
+          d="M92 84
+             Q90 68 97 58
+             Q105 49 120 46
+             Q140 43 152 54
+             Q160 61 158 75
+             Q152 63 141 57
+             Q126 50 111 53
+             Q99 56 95 68
+             Q93 76 92 84 Z"
+          fill="#3a2a1a"
         />
-        <path d="M116 48 Q127 40 139 48" stroke="#241a12" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M148 48 Q130 50 113 61" stroke="#2a1c10" strokeWidth="4" fill="none" strokeLinecap="round" opacity="0.75" />
+        <path d="M139 46 Q148 50 154 57" stroke="#5a4530" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.5" />
+        <path d="M92 80 Q92 69 97 61" stroke="#2a1c10" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.4" />
 
-        <path d="M110 78 Q117 73 124 78" stroke="#5a3010" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <path d="M128 78 Q135 73 142 78" stroke="#5a3010" strokeWidth="3" fill="none" strokeLinecap="round" />
-
-        <ellipse cx="116" cy="91" rx="10" ry="10" fill="white" />
-        <ellipse cx="136" cy="91" rx="10" ry="10" fill="white" />
-        <circle cx="117" cy="92" r="6" fill="#3a2010" />
-        <circle cx="137" cy="92" r="6" fill="#3a2010" />
-        <circle cx="119" cy="90" r="2.5" fill="white" />
-        <circle cx="139" cy="90" r="2.5" fill="white" />
+        {/* ── ОБЛИЧЧЯ ──
+            Обидва ока — копії одного опису; ліве зсунуте на 32 вліво. */}
+        <use href={`#${eyeId}`} transform="translate(-32 0)" />
+        <use href={`#${eyeId}`} />
 
         <ellipse cx="126" cy="103" rx="5" ry="4.5" fill="#d4a070" />
         <circle cx="123" cy="104" r="1.8" fill="#c09060" opacity="0.6" />
@@ -204,38 +216,42 @@ export default function SurveyorCharacter({ width = 104, height = 136, className
         <ellipse cx="101" cy="106" rx="10" ry="7" fill="#e89080" opacity="0.36" />
         <ellipse cx="151" cy="106" rx="10" ry="7" fill="#e89080" opacity="0.36" />
 
-        {/* ── Аркуш із кресленням ── */}
-        <rect x="164" y="162" width="74" height="64" rx="4" fill="#f5f0e8" stroke="#e0d8c8" strokeWidth="1" />
-        <use href={`#${planId}`} />
+        {/* ── Права рука з лупою ──
+            Рука, держак і саме скло рухаються одним вузлом: якби лінза
+            стояла окремо, вона з'їжджала б з ока щоразу, коли рука
+            хитнеться. */}
+        <g ref={armRef}>
+          <rect x="158" y="118" width="20" height="60" rx="9" fill="#3a4f42" />
 
-        {/* ── Лупа ──
-            Спершу скло з обрізаною копією креслення, потім оправа
-            поверх нього, і аж потім держак із рукою: так рука тримає
-            лупу, а не просвічує крізь неї. */}
-        <circle cx={LENS_X} cy={LENS_Y} r="14" fill="#f5f0e8" />
-        <g clipPath={`url(#${clipId})`}>
-          <g ref={zoomRef}>
-            <use href={`#${planId}`} />
+          <line x1="171" y1="114" x2="156" y2="104" stroke="#8a6a3a" strokeWidth="8" strokeLinecap="round" />
+
+          {/* Скло: спершу шкіра як тло — крізь лупу видно обличчя, а не
+              порожнечу, — потім збільшене око, потім теплий відтінок і
+              відблиск. */}
+          <circle cx={EYE_X} cy={EYE_Y} r="18" fill="#f0c89a" />
+          <g clipPath={`url(#${clipId})`}>
+            <g ref={zoomRef}>
+              <use href={`#${eyeId}`} />
+            </g>
+            <circle cx={EYE_X} cy={EYE_Y} r="18" fill="#C8A96E" opacity="0.1" />
+            <path
+              ref={glintRef}
+              d="M129 84 Q137 77 148 79"
+              stroke="white"
+              strokeWidth="5"
+              fill="none"
+              strokeLinecap="round"
+              opacity="0.35"
+            />
           </g>
-          {/* Ледь помітний теплий відтінок скла — саме він відрізняє
-              «крізь лупу» від «вирізано ножицями». */}
-          <circle cx={LENS_X} cy={LENS_Y} r="14" fill="#C8A96E" opacity="0.12" />
-          <path
-            ref={glintRef}
-            d="M186 189 Q193 183 203 185"
-            stroke="white"
-            strokeWidth="4"
-            fill="none"
-            strokeLinecap="round"
-            opacity="0.4"
-          />
-        </g>
-        <circle cx={LENS_X} cy={LENS_Y} r="16" fill="none" stroke="#C8A96E" strokeWidth="5" />
-        <circle cx={LENS_X} cy={LENS_Y} r="13" fill="none" stroke="#a88848" strokeWidth="1" opacity="0.5" />
+          <circle cx={EYE_X} cy={EYE_Y} r="20" fill="none" stroke="#C8A96E" strokeWidth="5" />
+          <circle cx={EYE_X} cy={EYE_Y} r="16.5" fill="none" stroke="#a88848" strokeWidth="1" opacity="0.5" />
 
-        <line x1="205" y1="156" x2="200" y2="178" stroke="#8a6a3a" strokeWidth="8" strokeLinecap="round" />
-        <ellipse cx="204" cy="151" rx="12" ry="11" fill="#f0c89a" />
-        <ellipse cx="212" cy="155" rx="6" ry="4.5" fill="#f0c89a" transform="rotate(28,212,155)" />
+          {/* Долоня на держаку — після нього, інакше держак ішов би
+              поверх пальців. */}
+          <ellipse cx="172" cy="116" rx="12" ry="11" fill="#f0c89a" />
+          <ellipse cx="180" cy="122" rx="6" ry="4.5" fill="#f0c89a" transform="rotate(28,180,122)" />
+        </g>
       </g>
     </svg>
   );

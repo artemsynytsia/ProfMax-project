@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { searchProducts } from '../lib/catalog.api';
 import { PAGE_SIZE } from '../type/catalog';
 import type { CategorySlug, SortOption } from '../type/catalog';
@@ -30,6 +30,20 @@ interface Result {
   hasMore: boolean;
   loadMore: () => void;
   retry: () => void;
+  /**
+   * Перечитує список від нуля до поточної глибини погортаного й
+   * ЗАМІНЮЄ його — на відміну від retry(), не піднімає loading.
+   *
+   * retry() тут не годиться: він лише змінює attempt, а основний ефект
+   * нижче все одно запитує сторінку за ПОТОЧНИМ offset і зливає
+   * результат із наявним списком, відкидаючи вже відомі id (рядок
+   * «Дублікати можливі…» нижче). Після «Показати ще» це означає, що
+   * перейменована картка не оновиться взагалі: сервер поверне ту саму
+   * сторінку зі старим id і новою назвою, а filter відкине рядок як
+   * «вже відомий», бо звіряє тільки id — стара назва так і лишиться на
+   * екрані.
+   */
+  refresh: () => void;
 }
 
 export function useCatalogSearch({ category, subcategory, q, sort }: Params): Result {
@@ -105,6 +119,37 @@ export function useCatalogSearch({ category, subcategory, q, sort }: Params): Re
     setAttempt((previous) => previous + 1);
   }, []);
 
+  // Свій AbortController поза основним ефектом: refresh() викликають не
+  // з рендеру, а з обробника «зберегти правку», тому його не можна
+  // почепити на dependency-масив useEffect вище — там і без того досить
+  // залежностей, які й так відповідають за ПЕРШЕ завантаження сторінки.
+  const refreshController = useRef<AbortController | null>(null);
+  useEffect(() => () => refreshController.current?.abort(), []);
+
+  const refresh = useCallback(() => {
+    refreshController.current?.abort();
+    const controller = new AbortController();
+    refreshController.current = controller;
+
+    // Глибина — це скільки товарів людина вже нагортала «Показати ще»,
+    // а не PAGE_SIZE: один запит із limit=depth, offset=0 повертає рівно
+    // той самий шматок каталогу однією заміною, без злиття сторінок і
+    // без ризику розсинхронізації офсетів.
+    const depth = Math.max(products.length, PAGE_SIZE);
+
+    searchProducts({ category, subcategory, q, sort, limit: depth, offset: 0 }, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setTotal(result.total);
+        setProducts(result.products);
+      })
+      .catch(() => {
+        // Мовчки лишаємо старий список: людина щойно побачила «Оновлено
+        // N позицій» — друга помилка одразу по тому читалася б як провал
+        // самої правки, хоч запис на сервері вже стався.
+      });
+  }, [category, subcategory, q, sort, products.length]);
+
   return {
     products,
     total,
@@ -114,5 +159,6 @@ export function useCatalogSearch({ category, subcategory, q, sort }: Params): Re
     hasMore: products.length < total,
     loadMore,
     retry,
+    refresh,
   };
 }

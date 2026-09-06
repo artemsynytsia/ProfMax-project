@@ -66,6 +66,49 @@
   margin-bottom: 14px;
 }
 
+/* Смуга-«ручка»: за шапку аркуш і тягнуть униз. Існує лише в аркуші —
+   на комп'ютері вікно стоїть посеред екрана, тягнути його нікуди. */
+.sheetFull .head {
+  position: relative;
+  /* Палець тягне аркуш, а не гортає список під ним. Без цього браузер
+     забирає жест собі ще до першого pointermove. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.sheetFull .head:active {
+  cursor: grabbing;
+}
+
+.sheetFull .head::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 38px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--border);
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetFull {
+    animation: none;
+  }
+}
+
 .title {
   margin: 0;
   font-family: "Playfair Display", serif;
@@ -469,14 +512,20 @@
    підтвердження, і три затемнення одне на одному перетворювали панель
    під ними на чорний прямокутник. Той самий прийом, що в пошуку й у
    сповіщеннях. */
+/* Шар під аркушем. Був окремим ЕКРАНОМ на всю площу — тепер нижній
+   аркуш, як решта вікон на телефоні: аркуш притиснутий до низу, згори
+   лишається смуга сторінки, і закривається він протягуванням за шапку.
+   Підложка потрібна саме через цю смугу: без неї сторінка під аркушем
+   лишалася б різкою й читалася як частина того самого екрана. */
 .screen {
   position: fixed;
   inset: 0;
   z-index: 400;
   display: flex;
-  /* Підложки немає навмисно: під шаром нічого не видно, затемнювати
-     нічого. */
-  background: var(--page-bg, #f9f7f4);
+  align-items: flex-end;
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
 }
 
 :global(:root[data-theme='dark']) .screen {
@@ -506,10 +555,22 @@
   --content-inset: 12px;
 
   width: 100%;
-  max-height: 100%;
+  /* 44px згори — та сама смуга, крізь яку видно сторінку: без неї
+     аркуш читається як новий екран, а не як шар над списком. */
+  max-height: calc(100dvh - 44px);
   display: flex;
   flex-direction: column;
   padding: 0;
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+  position: relative;
+  /* Виїзд знизу; крива з довгим «доїздом» — рух має гальмувати, а не
+     ставати. Повернення на місце, коли аркуш потягнули недостатньо
+     далеко, анімує transition; під час самого жесту компонент вимикає
+     його інлайном, інакше аркуш відставав би від пальця. */
+  animation: sheetUp 480ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
   /* Колір СТОРІНКИ, а не картки. Це окремий екран, а не вікно поверх
      чогось: біле тло на теплому паперовому тлі застосунку читалося як
      чужа вставка. Рядки списку лишаються білими — на цьому тлі вони
@@ -518,13 +579,14 @@
   color: var(--text);
 }
 
-/* Безпечна зона лише у встановленому застосунку: у вкладці Safari
-   віддає її й так, хоч смугу стану там уже перекриває панель браузера,
-   і відступ додавався другим поверхом — вміст з'їжджав униз. */
-@media (display-mode: standalone) {
-  .sheetFull {
-    padding-top: calc(14px + env(safe-area-inset-top, 0px));
-  }
+/* Верхнього safe-area відступу тут більше немає: він був потрібен
+   екрану, що починався під смугою стану. Аркуш до неї не дістає — його
+   верх на 44px нижче. Натомість своя зона потрібна ЗНИЗУ: аркуш лежить
+   на краю екрана, і на телефонах зі смугою жесту «додому» останній
+   рядок опинявся б під нею. */
+.sheetFull .list,
+.sheetFull .loadingList {
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
 }
 
 :global(:root[data-theme='dark']) .sheetFull {
@@ -622,7 +684,8 @@
   .sheetFull .head {
     min-height: 56px;
     margin-bottom: 6px;
-    padding: 8px var(--screen-inset);
+    /* 18px згори замість 8: під смугу-ручку. */
+    padding: 18px var(--screen-inset) 8px;
   }
 
   /* Вміст — по краю <main>, як картки товару в каталозі. */

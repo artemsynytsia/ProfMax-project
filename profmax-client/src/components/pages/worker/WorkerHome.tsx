@@ -19,6 +19,7 @@ import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 import InstallerIcon from "../../../assets/icons/installer.svg?react";
 import SizeIcon from "../../../assets/icons/measurment.svg?react";
 import ClockIcon from "../../../assets/icons/clock.svg?react";
+import { isFresh } from "../../../lib/freshness";
 
 // ============================================================
 //  WorkerHome — виїзди майстра
@@ -41,7 +42,7 @@ export default function WorkerHome() {
   const { requests, loading, failed, reload } = useWorkerRequests();
   // Свій ендпоінт, спільний обробник: майстрові не можна ходити в
   // /api/manager, а числа там ті самі (routes/companyStats.js).
-  const { stats, loading: statsLoading } = useManagerStats("worker");
+  const { stats, loading: statsLoading, month, setMonth } = useManagerStats("worker");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState(false);
 
@@ -145,7 +146,7 @@ export default function WorkerHome() {
         {/* «Нова» — виїзд, за яким майстер ще не натиснув «Я в дорозі».
             Окремого поля для цього не заводимо: статус заявки вже має
             рівно три значення, і pending означає саме це. */}
-        {request.measurement_status === "pending" && (
+        {request.measurement_status === "pending" && isFresh(request.created_at) && (
           <span className={styles.rowBadge}>{copy.badgeNew}</span>
         )}
         <span className={styles.rowWhen}>{when(request.scheduled_at) ?? copy.requestsNoDate}</span>
@@ -226,7 +227,26 @@ export default function WorkerHome() {
           зараз онлайн» і «замірів проти монтажів» — питання про
           спільну роботу, не про чужу кухню. Дії «Керувати клієнтами»
           в нього немає: це не його справа. */}
-      <StatsSlider copy={STATS_COPY[language]} stats={stats} loading={statsLoading} />
+      <StatsSlider
+        copy={STATS_COPY[language]}
+        stats={stats}
+        loading={statsLoading}
+        month={month}
+        availableMonths={stats?.availableMonths}
+        onMonthChange={setMonth}
+        previousTotals={[
+          stats?.previous
+            ? stats.previous.products.reduce((sum, slice) => sum + slice.value, 0)
+            : null,
+          stats?.previous
+            ? stats.previous.customers.registered + stats.previous.customers.guests
+            : null,
+          stats?.previous
+            ? stats.previous.requests.measurements + stats.previous.requests.installations
+            : null,
+          null,
+        ]}
+      />
     </div>
   );
 }

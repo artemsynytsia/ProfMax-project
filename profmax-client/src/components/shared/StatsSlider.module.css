@@ -292,3 +292,50 @@
     font-size: 18px;
   }
 }
+
+/* ── Перемикач місяця ──
+   Притиснутий до правого краю шапки: заголовок читають першим, а вибір
+   періоду — це вже уточнення до нього. */
+.monthPick {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--border, #ede8e0);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ── Порівняння з попереднім місяцем ── */
+.compare {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted, #6b6760);
+}
+
+/* Зростання зелене, спад цегляний — та сама пара, якою застосунок
+   всюди розрізняє «добре» і «погано». Але тут вони не оцінка: менше
+   замірів у січні не провина, тож колір лише показує напрям. */
+.up {
+  color: #3b4a3f;
+  font-weight: 500;
+}
+
+.down {
+  color: #8a2020;
+  font-weight: 500;
+}
+
+:global(:root[data-theme='dark']) .up {
+  color: #7ca684;
+}
+
+:global(:root[data-theme='dark']) .down {
+  color: #e08b7a;
+}

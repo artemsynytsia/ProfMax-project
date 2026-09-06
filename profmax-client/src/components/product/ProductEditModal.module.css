@@ -1,0 +1,79 @@
+/* Вікно правки товару. Токени свої, як і в решті модулів проєкту. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(26, 18, 8, 0.45);
+}
+
+.sheet {
+  --surface: #ffffff;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+:global(:root[data-theme='dark']) .sheet {
+  --surface: #242526;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #7ca684;
+}
+
+.title {
+  margin: 0 0 4px;
+  font-family: "Playfair Display", serif;
+  font-size: 22px;
+}
+
+.subject {
+  margin: 0 0 18px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.label {
+  display: block;
+  margin: 0 0 6px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Підказка про групу стоїть ПІД полем ціни, а не в заголовку: питання
+   «а це на всі варіанти?» виникає рівно в мить набору числа. */
+.hint {
+  margin: 8px 0 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Тут раніше стояли свої .input, .error, .actions, .save, .cancel —
+   сире поле вводу й пара кнопок під ним. Усе це прибрано, бо саме поле
+   тепер малює InlineField/PhotoField (InlineEdit.module.css): рудий
+   фокус (#b5651d, темна тема #d98a4a), власний текст помилки й власні
+   кнопки підтвердити/скасувати/очистити — той самий вигляд, що й на
+   телефоні.
+
+   Окрему кнопку «Зберегти» під полем довелося б прибрати в будь-якому
+   разі: InlineField тримає чернетку в собі й віддає готове значення
+   лише по Enter або власній галочці, тож зовнішня кнопка не мала б
+   доступу до щойно набраного тексту — або нічого не зберігала б, або
+   зберігала стару, ще не оновлену чернетку. Кнопка «Скасувати» так само
+   зайва: те саме роблять хрестик у полі, Escape і клік по підкладці
+   вікна (.overlay вище). */

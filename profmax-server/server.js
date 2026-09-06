@@ -28,9 +28,31 @@ const statsRoutes    = require('./routes/stats');
 const pushRoutes     = require('./routes/push');
 const translateRoutes = require('./routes/translate');
 const priceImportRoutes = require('./routes/priceImport');
+const catalogEditRoutes = require('./routes/catalogEditRoutes');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
+
+// ─── ЧИЯ АДРЕСА ВВАЖАЄТЬСЯ АДРЕСОЮ ВІДВІДУВАЧА ───────────────
+//
+// У розгортанні запит іде не напряму, а через шар проксі. Express про
+// це не здогадується сам: без цього рядка req.ip повертає адресу
+// найближчого сусіда — контейнера nginx. Вона однакова для ВСІХ
+// відвідувачів.
+//
+// Це не косметика. На req.ip тримається обмеження частоти в
+// routes/translate.js, яке боронить платну квоту Google Translate.
+// Зі спільною адресою обмеження перетворюється на одне відро на весь
+// сайт: кілька людей, що просто гортають каталог англійською,
+// вичерпують ліміт — і решта отримує 429.
+//
+// Число — це скільки проксі стоїть попереду, рахуючи від бекенда.
+// Довіряти всім підряд (true) не можна: тоді відвідувач може вписати
+// собі будь-яку адресу в заголовок і обмеження обійти.
+//   2 — nginx + Caddy (звичайне розгортання)
+//   3 — те саме плюс Cloudflare
+//   0 — прямий запуск без проксі (розробка)
+app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 0));
 
 // ─── MIDDLEWARE (виконуються для КОЖНОГО запиту) ─────────────
 
@@ -73,6 +95,9 @@ app.use('/api/map',      mapRoutes);      // карта магазину і за
 // Вужчий шлях монтуємо ПЕРШИМ: інакше запит спершу пройшов би крізь
 // managerRoutes і покладався б на те, що той його не перехопить
 app.use('/api/manager/import', priceImportRoutes); // завантаження прайсів
+// Перед '/api/manager': Express бере ПЕРШИЙ збіг префікса, і загальний
+// managerRoutes перехопив би цей шлях, віддавши 404 свого роутера.
+app.use('/api/manager/catalog', catalogEditRoutes); // ручна правка товару
 app.use('/api/manager',  managerRoutes);  // ендпоінти тільки для менеджера
 app.use('/api/worker',   workerRoutes);   // ендпоінти тільки для робітника
 app.use('/api/prices',   priceRoutes);    // ціни, націнки, xlsx імпорт

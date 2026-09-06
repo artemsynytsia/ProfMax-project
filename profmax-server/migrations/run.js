@@ -33,10 +33,7 @@ async function run() {
     )
   `);
 
-  const { rows } = await pool.query('SELECT filename FROM schema_migrations');
-  const applied = new Set(rows.map((r) => r.filename));
-
-  // Сортуємо за назвою — тому файли й нумеруються 001-, 002-, ...
+  // Сортуємо за назвою — тому файли й нумеруються 000-, 001-, 002-, ...
   // Порядок важливий: пізніша міграція може спиратись на ранішу.
   const files = fs
     .readdirSync(__dirname)
@@ -46,7 +43,20 @@ async function run() {
   let ranAny = false;
 
   for (const file of files) {
-    if (applied.has(file)) {
+    // Питаємо базу ПЕРЕД КОЖНИМ файлом, а не один список на весь цикл.
+    //
+    // Різниця не теоретична. 000-baseline.sql — знімок бази, яка вже
+    // пройшла всі наступні міграції, тож він сам вписує їх у журнал як
+    // накочені. Зі списком, прочитаним один раз на початку, цикл про це
+    // не дізнавався б і йшов виконувати 001 — а її власний INSERT
+    // бився б із рядком, який щойно вписав 000. На чистому сервері
+    // розгортання падало саме тут, на першому ж запуску.
+    const { rows } = await pool.query(
+      'SELECT 1 FROM schema_migrations WHERE filename = $1',
+      [file],
+    );
+
+    if (rows.length) {
       console.log(`• ${file} — вже накочено, пропускаємо`);
       continue;
     }

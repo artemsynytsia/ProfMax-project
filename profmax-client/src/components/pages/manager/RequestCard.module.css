@@ -77,6 +77,43 @@
   white-space: nowrap;
 }
 
+/* Правий край шапки. У потоці тут САМ номер — він і стоїть на одній
+   лінії з іменем клієнта; позначка «нова» висить над ним (див. нижче).
+   Праворуч, бо шапку читають зліва направо, і стан заявки — останнє,
+   що з неї треба взнати. */
+.headSide {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  /* Висота на випадок, коли номера немає й лишається сама позначка:
+     без неї стовпчик схлопнувся б у нуль і позначці не було б від чого
+     відштовхнутись. */
+  min-height: 24px;
+}
+
+/* Над номером, а не перед ним у стовпчику.
+
+   Доти стовпчик тримав обидва елементи й вирівнювався по центру — тож
+   на лінії з іменем клієнта не стояв ЖОДЕН із них: номер опинявся
+   нижче, позначка вище. Тепер у потоці лишається сам номер, і саме він
+   тримає лінію імені, а позначка висить над ним. */
+.newBadge {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-secondary);
+  color: var(--btn-text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .phone {
   display: inline-flex;
   align-items: center;
@@ -89,9 +126,12 @@
 }
 
 .phoneIcon {
-  width: 18px;
-  height: 18px;
-  color: var(--muted);
+  /* Більший і повного кольору. Значок намальований суцільною формою
+     (fill), а не лінією, тож «товщини» в нього немає — щільнішим його
+     робить саме розмір і те, що він більше не приглушений сірим. */
+  width: 20px;
+  height: 20px;
+  color: var(--text);
 }
 
 /* ── Тіло: карта ліворуч, дані праворуч ── */
@@ -808,7 +848,9 @@
   background: transparent;
   color: var(--text);
   font-family: "DM Sans", sans-serif;
-  font-size: 15px;
+  /* 16px — не смак, а межа: Safari на iPhone сам зумить сторінку, щойно
+     фокус потрапляє в дрібніше поле, і картка від цього стрибає. */
+  font-size: 16px;
 }
 
 .itemSearchInput::-webkit-search-cancel-button {
