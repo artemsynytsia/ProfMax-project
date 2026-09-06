@@ -97,17 +97,55 @@ services:
     build:
       context: ./profmax-client
       args:
-        # Порожньо — клієнт ходить на той самий хост, порт 5000.
-        # Щоб закрити 5000 назовні, поставте сюди /api: запити підуть
-        # через nginx усередині мережі docker (див. nginx.conf).
+        # Порожньо — клієнт ходить на той самий хост, порт 5000. Для
+        # домену з HTTPS так НЕ МОЖНА: сторінка на https, а запит на
+        # http://домен:5000 — браузер таке блокує як змішаний вміст.
+        #
+        # Тому з доменом сюди ставлять повну адресу сайту:
+        #   VITE_API_URL=https://profmax.in.ua
+        # Тоді запит іде на https://profmax.in.ua/api/... і потрапляє
+        # на бекенд через nginx. Саме повну адресу, а не /api: клієнт
+        # складає її як /api/..., і з /api вийшло б
+        # /api/api/... (див. src/lib/api.ts).
         VITE_API_URL: ${VITE_API_URL:-}
     container_name: profmax_frontend
     restart: always
-    ports:
-      - "80:80"
+    # Порт назовні НЕ публікується: до фронтенда ходить лише Caddy,
+    # усередині мережі docker. Відкритий 80 в обхід нього означав би
+    # доступ до сайту без шифрування повз усі сертифікати.
+    expose:
+      - "80"
     depends_on:
       - backend
+
+  # Шар TLS перед усім іншим. Сертифікат Let’s Encrypt отримує й
+  # оновлює сам — ані certbot, ані cron не потрібні.
+  caddy:
+    image: caddy:2-alpine
+    container_name: profmax_caddy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # Домен — і сертифікат випуститься сам. Не задано — лишається
+      # звичайний HTTP на голому IP, щоб до появи домену теж працювало.
+      - SITE_ADDRESS=${SITE_ADDRESS:-:80}
+      - ACME_EMAIL=${ACME_EMAIL:-}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Сертифікати ОБОВʼЯЗКОВО в томі. Без нього кожен перезапуск
+      # просив би новий, а Let’s Encrypt має межу на кількість
+      # видач — і за кілька перезапусків сайт лишився б без HTTPS
+      # на тиждень.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
 
 volumes:
   pgdata:
   uploads:
+  caddy_data:
+  caddy_config:
