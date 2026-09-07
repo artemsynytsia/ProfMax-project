@@ -349,7 +349,16 @@ function matchPhotos(rows, imagesBySheet) {
   const sheetKey = (name) => clean(name).toLowerCase();
   const rowsBySheet = new Map();
   for (const row of rows) {
-    const key = String(row.sku).split('/')[1] ?? '';
+    // Ключ проганяємо через sheetKey — рівно тим самим правилом, яким
+    // нижче нормалізують назву аркуша.
+    //
+    // Доти тут стояв сирий сегмент ключа товару, і збігу не було там,
+    // де назва аркуша має зайві пробіли. У прайсі kupizamok аркуш
+    // зветься «PRIUS Ручки » — із пробілом у кінці. У ключі товару той
+    // пробіл лишався, при пошуку аркуша його обрізали, і 67 ручок
+    // PRIUS не зустрічалися зі своїми 181 знімком ЖОДНОГО разу: не
+    // частина фото губилася, а весь аркуш цілком.
+    const key = sheetKey(String(row.sku).split('/')[1] ?? '');
     if (!rowsBySheet.has(key)) rowsBySheet.set(key, []);
     rowsBySheet.get(key).push(row);
   }
@@ -367,6 +376,10 @@ function matchPhotos(rows, imagesBySheet) {
     // ручки з колонки 0, і та лишалася без фото.
     const ordered = [...images].sort((a, b) => a.col - b.col);
 
+    // Які знімки вже комусь дісталися. Потрібне для другого проходу:
+    // без цього він роздав би тим, хто лишився, ті самі картинки.
+    const takenImages = new Set();
+
     for (const image of ordered) {
       let best = null;
       let bestDistance = Infinity;
@@ -382,6 +395,41 @@ function matchPhotos(rows, imagesBySheet) {
 
       if (best && bestDistance <= ROW_TOLERANCE && !photos.has(best.sku)) {
         photos.set(best.sku, image);
+        takenImages.add(image);
+      }
+    }
+
+    // ── 1б. Зворотний прохід: тепер шукає рядок, а не знімок ──
+    //
+    // Прохід вище йде від зображень: кожне обирає найближчий рядок і,
+    // якщо той уже зайнятий, ПРОПАДАЄ — наступного за близькістю рядка
+    // воно не пробує. Через це на аркуші з 255 знімками задіяними
+    // виявлялися 93, а поруч стояли товари без жодного фото.
+    //
+    // Заміряно на реальному прайсі kupizamok: у ВСІХ 56 рядків, що
+    // лишалися ні з чим, зображення стояло в межах того самого допуску.
+    // Тобто бракувало не терпимості до відстані, а погляду з другого
+    // боку.
+    for (const row of sheetRows) {
+      if (row.sourceRow === undefined || photos.has(row.sku)) continue;
+
+      let best = null;
+      let bestDistance = Infinity;
+      for (const image of ordered) {
+        if (takenImages.has(image)) continue;
+        const distance = Math.abs(row.sourceRow - image.row);
+        // При однаковій відстані виграє лівіша колонка — з тієї ж
+        // причини, що й сортування вище: праворуч висять накладки й
+        // фіксатори, а не сам товар.
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = image;
+        }
+      }
+
+      if (best && bestDistance <= ROW_TOLERANCE) {
+        photos.set(row.sku, best);
+        takenImages.add(best);
       }
     }
 
