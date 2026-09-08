@@ -31,6 +31,11 @@ export interface ChatMessagePayload {
 
 type MessageHandler = (threadId: number, message: ChatMessagePayload) => void;
 type MessageDeletedHandler = (threadId: number, messageId: number) => void;
+/** Розмову дочитали — час прочитання обох сторін. */
+type ThreadReadHandler = (
+  threadId: number,
+  stamps: { customer_read_at: string | null; employee_read_at: string | null },
+) => void;
 
 interface ChatSocketContextValue {
   hasUnread: boolean;
@@ -38,6 +43,8 @@ interface ChatSocketContextValue {
   /** Повідомлення відредаговане автором — треба замінити наявне. */
   onMessageUpdated: (handler: MessageHandler) => () => void;
   onMessageDeleted: (handler: MessageDeletedHandler) => () => void;
+  /** Співрозмовник дочитав розмову — треба пересунути «Переглянуто». */
+  onThreadRead: (handler: ThreadReadHandler) => () => void;
   markThreadRead: (threadId: number) => void;
   /**
    * Заявки змінилися — комусь треба перечитати список.
@@ -155,6 +162,7 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
   const handlersRef = useRef<Set<MessageHandler>>(new Set());
   const updatedHandlersRef = useRef<Set<MessageHandler>>(new Set());
   const deletedHandlersRef = useRef<Set<MessageDeletedHandler>>(new Set());
+  const readHandlersRef = useRef<Set<ThreadReadHandler>>(new Set());
 
   // ── Позначка непрочитаного при завантаженні сторінки ──
   //
@@ -252,6 +260,27 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
     socket.on("chat:message-deleted", ({ threadId, messageId }: { threadId: number; messageId: number }) => {
       deletedHandlersRef.current.forEach((handler) => handler(threadId, messageId));
     });
+
+    // Розмову дочитали.
+    //
+    // Подія несе ЧАС обох сторін, а не «прочитано так/ні»: напис
+    // «Переглянуто» стоїть під конкретним повідомленням, і щоб знати,
+    // під яким саме, потрібен момент, а не прапорець.
+    socket.on(
+      "chat:read",
+      (payload: {
+        threadId: number;
+        customer_read_at: string | null;
+        employee_read_at: string | null;
+      }) => {
+        readHandlersRef.current.forEach((handler) =>
+          handler(payload.threadId, {
+            customer_read_at: payload.customer_read_at,
+            employee_read_at: payload.employee_read_at,
+          }),
+        );
+      },
+    );
 
     // ─── Заявки ───────────────────────────────────────────────
     //
@@ -366,6 +395,11 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
     return () => deletedHandlersRef.current.delete(handler);
   }, []);
 
+  const onThreadRead = useCallback<ChatSocketContextValue["onThreadRead"]>((handler) => {
+    readHandlersRef.current.add(handler);
+    return () => readHandlersRef.current.delete(handler);
+  }, []);
+
   const onRequestsChanged = useCallback<ChatSocketContextValue["onRequestsChanged"]>((handler) => {
     requestHandlersRef.current.add(handler);
     return () => requestHandlersRef.current.delete(handler);
@@ -398,6 +432,7 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
       onMessage,
       onMessageUpdated,
       onMessageDeleted,
+      onThreadRead,
       onRequestsChanged,
       onPresenceChanged,
       reportRequestFlow,
@@ -408,6 +443,7 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
       onMessage,
       onMessageUpdated,
       onMessageDeleted,
+      onThreadRead,
       onRequestsChanged,
       onPresenceChanged,
       reportRequestFlow,

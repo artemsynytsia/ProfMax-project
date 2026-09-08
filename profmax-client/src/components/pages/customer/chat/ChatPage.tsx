@@ -55,6 +55,20 @@ interface ChatThread {
   last_message_at?: string | null;
   /** Хто написав останнім. Якщо клієнт — черга менеджера. */
   last_sender_role?: "customer" | "manager" | "worker" | null;
+  /** Докуди дочитала кожна сторона. Звідси береться «Переглянуто»:
+      воно рахується порівнянням часу, без запиту на кожне
+      повідомлення. */
+  customer_read_at?: string | null;
+  employee_read_at?: string | null;
+  /** Обличчя менеджера для клієнта: хто веде розмову, хто зараз
+      онлайн, або той, кого призначено за замовчуванням. Правило
+      вибору — на сервері, в routes/chatManager.js. */
+  manager?: {
+    id: number;
+    full_name: string;
+    avatar_url: string | null;
+    online: boolean;
+  } | null;
 }
 
 type ChatMessage = ChatMessagePayload;
@@ -63,7 +77,8 @@ type Section = "manager" | "worker";
 
 export default function ChatPage() {
   const { user } = useUser();
-  const { onMessage, onMessageUpdated, onMessageDeleted, markThreadRead } = useChatSocket();
+  const { onMessage, onMessageUpdated, onMessageDeleted, onThreadRead, markThreadRead } =
+    useChatSocket();
   const isMobile = useIsMobile();
 
   // Менеджер бачить усі розмови — сервер віддає їх без фільтра за роллю
@@ -73,6 +88,12 @@ export default function ChatPage() {
   const [supportThread, setSupportThread] = useState<ChatThread | null>(null);
   const [orderThread, setOrderThread] = useState<ChatThread | null>(null);
   const [activeTab, setActiveTab] = useState<Section>("manager");
+
+  // Обличчя менеджера. Сервер кладе його в кожну розмову клієнта
+  // однаковим, тож беремо з першої, яка його має, — і не залежимо від
+  // того, яку саме вкладку зараз відкрито.
+  const chatManager =
+    supportThread?.manager ?? allThreads.find((t) => t.manager)?.manager ?? null;
   const [messages, setMessages] = useState<Record<number, ChatMessage[]>>({});
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
@@ -269,13 +290,62 @@ export default function ChatPage() {
     }
   }, []);
 
+  /**
+   * Сказати серверу, що розмову дочитано.
+   *
+   * markThreadRead із сокета — це інше: він гасить оранжеву крапку в
+   * ЦЬОМУ браузері й далі свого пристрою не йде. А «Переглянуто» має
+   * побачити співрозмовник, тож час прочитання мусить дійти до бази.
+   *
+   * Відповідь несе час обох сторін, і ми одразу кладемо його в розмову:
+   * інакше напис оновився б аж при наступному перезавантаженні списку.
+   *
+   * Помилку ковтаємо навмисно. Не дійшла позначка — співрозмовник
+   * побачить її трохи пізніше; сварити людину вікном помилки за те,
+   * чого вона не робила, було б гірше за саму затримку.
+   */
+  const markReadOnServer = useCallback(async (threadId: number) => {
+    try {
+      const stamps = await apiFetch<{
+        customer_read_at: string | null;
+        employee_read_at: string | null;
+      }>(`/api/chat/threads/${threadId}/read`, { method: "POST" });
+
+      const apply = (t: ChatThread | null) =>
+        t && t.id === threadId ? { ...t, ...stamps } : t;
+
+      setAllThreads((prev) => prev.map((t) => apply(t) as ChatThread));
+      setSupportThread((prev) => apply(prev));
+      setOrderThread((prev) => apply(prev));
+    } catch {
+      /* див. коментар вище */
+    }
+  }, []);
+
+  // Співрозмовник дочитав — пересуваємо «Переглянуто» одразу.
+  //
+  // Без цього напис з'являвся б аж при наступному перезавантаженні
+  // списку розмов, тобто через хвилини після того, як людина справді
+  // прочитала. Саме миттєвість тут і є вся суть позначки.
+  useEffect(() => {
+    return onThreadRead((threadId, stamps) => {
+      const apply = (t: ChatThread | null) =>
+        t && t.id === threadId ? { ...t, ...stamps } : t;
+
+      setAllThreads((prev) => prev.map((t) => apply(t) as ChatThread));
+      setSupportThread((prev) => apply(prev));
+      setOrderThread((prev) => apply(prev));
+    });
+  }, [onThreadRead]);
+
   // Відкритий розділ вважаємо прочитаним — і зараз, і коли в нього
   // приходить нове повідомлення, поки він на екрані.
   useEffect(() => {
     if (!activeThread) return;
     loadMessages(activeThread.id);
     markThreadRead(activeThread.id);
-  }, [activeThread?.id, loadMessages, markThreadRead]);
+    markReadOnServer(activeThread.id);
+  }, [activeThread?.id, loadMessages, markThreadRead, markReadOnServer]);
 
   // Живі повідомлення з WebSocket замінюють опитування раз на кілька
   // секунд — сервер сам штовхає нове повідомлення одразу після запису в БД.
@@ -747,6 +817,37 @@ if (!list.length) {
     </div>
   );
 }
+    // ── Де показати «Переглянуто» ──
+    //
+    // Один напис на всю розмову, під ОСТАННІМ моїм повідомленням, яке
+    // співрозмовник устиг прочитати. Так це зроблено в месенджерах, і
+    // причина проста: позначка біля кожної репліки перетворює стрічку
+    // на частокіл написів, а відповідає вона щоразу на те саме
+    // питання — «докуди мене прочитали».
+    //
+    // Час беремо з ПРОТИЛЕЖНОЇ сторони: клієнта цікавить
+    // employee_read_at, працівника — customer_read_at. Свій власний час
+    // означав би «я прочитав те, що сам і написав».
+    const otherReadAt = !activeThread
+      ? null
+      : user?.role.toLowerCase() === "customer"
+        ? activeThread.employee_read_at
+        : activeThread.customer_read_at;
+
+    const seenIndex = (() => {
+      if (!otherReadAt || !user) return -1;
+      const readMs = new Date(otherReadAt).getTime();
+      // Ідемо з кінця: потрібне ОСТАННЄ прочитане, і на довгій розмові
+      // так виходить за кілька кроків замість повного проходу.
+      for (let i = list.length - 1; i >= 0; i--) {
+        const m = list[i];
+        const mine =
+          m.sender_id === Number(user.id) && m.sender_role === user.role.toLowerCase();
+        if (mine && new Date(m.created_at).getTime() <= readMs) return i;
+      }
+      return -1;
+    })();
+
     return (
       <div className={styles.messageList}>
         {list.map((m, index) => {
@@ -863,6 +964,12 @@ if (!list.length) {
               </button>
             </div>
           )}
+          {/* Поза бульбашкою, окремим рядком під нею: це стан розмови,
+              а не частина повідомлення. Усередині напис читався б як
+              текст, який хтось надіслав. */}
+          {index === seenIndex && (
+            <span className={styles.seenMark}>Переглянуто</span>
+          )}
           </div>
           );
         })}
@@ -927,12 +1034,36 @@ if (!list.length) {
   onClick={() => setActiveTab("manager")}
   aria-current={activeTab === "manager" ? "true" : undefined}
 >
-  {activeTab === "manager" ? (
+  {/* Обличчя замість значка.
+
+      Клієнт говорить не з «підтримкою», а з людиною, і бачити він має
+      саме її. Значок лишається запасним варіантом, і не лише поки
+      завантажується список: у менеджера може просто не бути фото, і
+      тоді порожній кружечок гірший за звичайну іконку.
+
+      Кому показувати чиє обличчя, вирішує сервер (routes/chatManager.js):
+      той, хто веде розмову; якщо нікого — хто зараз онлайн; якщо й
+      таких немає — менеджер за замовчуванням. Тут ми лише малюємо. */}
+  {!isManager && chatManager?.avatar_url ? (
+    <img
+      src={`${API_BASE}${chatManager.avatar_url}`}
+      alt=""
+      className={`${styles.tabIcon} ${styles.tabAvatar}`}
+      aria-hidden="true"
+    />
+  ) : activeTab === "manager" ? (
     <ManagerActiveIcon className={styles.tabIcon} aria-hidden="true" />
   ) : (
     <ManagerIcon className={styles.tabIcon} aria-hidden="true" />
   )}
-  <span>{isManager ? "Клієнти" : "Менеджер"}</span>
+  <span>
+    {isManager
+      ? "Клієнти"
+      : /* Ім'я замість слова «Менеджер» — коли воно відоме. Перше слово,
+           а не повне: у вкладку більше не влазить, а «Дем'ян» упізнається
+           не гірше за «Дем'ян Ткачук». */
+        (chatManager?.full_name?.split(" ")[0] ?? "Менеджер")}
+  </span>
 </button>
 
         <button
