@@ -61,6 +61,33 @@ async function run() {
       continue;
     }
 
+    // База, старша за сам механізм міграцій.
+    //
+    // 000-baseline.sql — знімок, ЗНЯТИЙ із машини розробника. На ній
+    // самій він у журналі не значиться: журнал завели пізніше, і в
+    // ньому лежать лише 001–016. Тому скрипт бачив базовий знімок як
+    // ненакочений і намагався створити схему, що вже існує, — падаючи
+    // на «таблиця "order" не може містити кілька первинних ключів».
+    // Виглядало це так, ніби зламані міграції, хоча зламаний був лише
+    // облік.
+    //
+    // Перевіряємо не порожність журналу, а наявність самої схеми:
+    // журнал міг існувати й на порожній базі, а от таблиця chat_threads
+    // означає, що будувати вже нічого.
+    if (file === '000-baseline.sql') {
+      const { rows: built } = await pool.query(
+        `SELECT to_regclass('public.chat_threads') AS present`,
+      );
+      if (built[0].present) {
+        await pool.query(
+          'INSERT INTO schema_migrations (filename) VALUES ($1) ON CONFLICT DO NOTHING',
+          [file],
+        );
+        console.log(`• ${file} — схема вже на місці, записую як накочений`);
+        continue;
+      }
+    }
+
     const sql = fs.readFileSync(path.join(__dirname, file), 'utf8');
     // Окреме з'єднання, бо BEGIN/COMMIT мають піти в одне й те саме,
     // а pool.query кожного разу може взяти інше з пулу.

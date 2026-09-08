@@ -25,6 +25,7 @@ const auth   = require('../middleware/auth');
 const { requireUnblockedCustomer } = require('./customerAccess');
 const { attachmentKind, attachmentName, singleAttachment } = require('../middleware/uploadChat');
 const attachmentRateLimit = require('../middleware/attachmentRateLimit');
+const { resolveChatManager } = require('./chatManager');
 const { recordUpload } = require('../middleware/attachmentRateLimit');
 const {
   emitNewMessage,
@@ -119,6 +120,22 @@ router.get('/threads', auth, async (req, res, next) => {
        ORDER BY lm.created_at DESC NULLS LAST`,
       params
     );
+
+    // Обличчя менеджера — тільки для клієнта.
+    //
+    // Менеджерові й майстрові воно ні до чого: перший бачить у списку
+    // клієнтів, другий говорить із менеджером у власному треді.
+    // Підставляти їм ще одну аватарку означало б плутати того, хто
+    // пише, з тим, кому пишуть.
+    //
+    // Ходимо в базу один раз на всі розмови, а не на кожну: у клієнта
+    // тредів одиниці, менеджер у них той самий, і повторний запит на
+    // кожен рядок був би платою ні за що.
+    if (role === 'customer' && rows.length) {
+      const assigned = rows.find((t) => t.employee_id) ?? rows[0];
+      const manager = await resolveChatManager(pool, assigned);
+      for (const row of rows) row.manager = manager;
+    }
 
     res.json(rows);
   } catch (err) {

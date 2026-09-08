@@ -126,4 +126,33 @@ function snapshot() {
   };
 }
 
-module.exports = { WHERE, join, move, leave, snapshot, onChange };
+/**
+ * Хто з цієї ролі зараз онлайн — від найзалученіших до решти.
+ *
+ * snapshot() віддає лише КІЛЬКОСТІ, і для діаграми цього досить. Але
+ * чату треба знати саме особу: клієнт має бачити обличчя менеджера, з
+ * яким говорить, а не безіменний значок.
+ *
+ * Порядок не випадковий. Першими йдуть ті, у кого відкритий сам чат:
+ * якщо в застосунку двоє менеджерів, а в чаті лише один, відповість
+ * майже напевно він.
+ *
+ * Одна людина може мати кілька вкладок; рахуємо її раз, за
+ * найважливішим вікном — тим самим правилом, що й snapshot().
+ */
+function onlineByRole(role) {
+  const rank = { [WHERE.APP]: 0, [WHERE.REQUEST]: 1, [WHERE.CHAT]: 2 };
+  const best = new Map();
+
+  for (const { role: r, userId, where } of sockets.values()) {
+    if (r !== role || userId === undefined || userId === null) continue;
+    const known = best.get(userId);
+    if (known === undefined || rank[where] > rank[known]) best.set(userId, where);
+  }
+
+  return [...best.entries()]
+    .sort((a, b) => rank[b[1]] - rank[a[1]])
+    .map(([userId]) => userId);
+}
+
+module.exports = { WHERE, join, move, leave, snapshot, onChange, onlineByRole };
