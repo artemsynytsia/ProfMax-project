@@ -118,6 +118,20 @@ function emitMessageUpdated(io, thread, message) {
   }
 }
 
+// ─── Розмову прочитали ────────────────────────────────────────────────
+//
+// Окрема подія, бо змінилося не повідомлення, а стан розмови: приймач
+// має пересунути напис «переглянуто», не чіпаючи саму стрічку.
+//
+// Надсилаємо обом сторонам, а не лише авторові повідомлень. Той, хто
+// щойно прочитав, теж має оновити свій бік: він міг читати з другої
+// вкладки або з телефона, і там напис лишився б старим.
+function emitThreadRead(io, thread, payload) {
+  for (const room of roomsFor(thread)) {
+    io.to(room).emit('chat:read', { threadId: thread.id, ...payload });
+  }
+}
+
 // ─── Видалене повідомлення ────────────────────────────────────────────
 function emitMessageDeleted(io, thread, messageId) {
   for (const room of roomsFor(thread)) {
@@ -160,6 +174,7 @@ module.exports = {
   initChatSocket,
   emitNewMessage,
   emitMessageUpdated,
+  emitThreadRead,
   emitMessageDeleted,
   emitRequestCreated,
   emitRequestUpdated,

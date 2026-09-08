@@ -30,6 +30,7 @@ const { recordUpload } = require('../middleware/attachmentRateLimit');
 const {
   emitNewMessage,
   emitMessageUpdated,
+  emitThreadRead,
   emitMessageDeleted,
   isUserOnline,
 } = require('../sockets/chat');
@@ -82,6 +83,9 @@ router.get('/threads', auth, async (req, res, next) => {
     const { rows } = await pool.query(
       `SELECT
          t.id, t.customer_id, t.order_id, t.thread_type, t.status, t.employee_id,
+         -- Час, до якого дочитала кожна сторона. Звідси клієнт рахує
+         -- «переглянуто», не питаючи сервер про кожне повідомлення.
+         t.customer_read_at, t.employee_read_at,
          -- CONCAT_WS, а не «||»: у SQL NULL || щось дає NULL, а прізвища
          -- в гостя немає ніколи — воно заповнюється лише при реєстрації.
          -- Через це ім'я зникало цілком, і менеджер бачив у списку розмов
@@ -138,6 +142,54 @@ router.get('/threads', auth, async (req, res, next) => {
     }
 
     res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── ПОЗНАЧИТИ РОЗМОВУ ПРОЧИТАНОЮ ───────────────────────────────
+//
+// POST /api/chat/threads/:threadId/read
+//
+// Час пишемо на розмову, а не на кожне повідомлення: сторін тут дві й
+// читають вони підряд, тож достатньо знати, до якої миті дочитала
+// кожна. «Переглянуто» стає порівнянням часу — без запису на кожне
+// повідомлення при кожному відкритті чату.
+//
+// Менеджер і майстер діляться одним стовпцем employee_read_at: у
+// розмові вони ніколи не стоять по різні боки — клієнтові відповідає
+// або один, або другий, і для клієнта це однаково «мене прочитали».
+router.post('/threads/:threadId/read', auth, async (req, res, next) => {
+  try {
+    const threadId = Number(req.params.threadId);
+    const { thread, allowed } = await loadThreadWithAccess(threadId, req.user);
+
+    if (!thread) return res.status(404).json({ error: 'Розмову не знайдено' });
+    if (!allowed) return res.status(403).json({ error: 'Немає доступу до цієї розмови' });
+
+    const column = req.user.role === 'customer' ? 'customer_read_at' : 'employee_read_at';
+
+    // GREATEST, а не просто NOW(): дві вкладки закривають чат у різному
+    // порядку, і та, що відповіла пізніше, могла б відкотити позначку
+    // назад. Час прочитання рухається тільки вперед.
+    const { rows } = await pool.query(
+      `UPDATE chat_threads
+          SET ${column} = GREATEST(COALESCE(${column}, to_timestamp(0)), NOW())
+        WHERE id = $1
+        RETURNING customer_read_at, employee_read_at`,
+      [threadId],
+    );
+
+    const io = req.app.get('io');
+    if (io) {
+      emitThreadRead(io, thread, {
+        role: req.user.role === 'customer' ? 'customer' : 'employee',
+        customer_read_at: rows[0].customer_read_at,
+        employee_read_at: rows[0].employee_read_at,
+      });
+    }
+
+    res.json(rows[0]);
   } catch (err) {
     next(err);
   }
