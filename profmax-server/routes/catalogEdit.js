@@ -129,10 +129,96 @@ function applyExtra(current, key, value) {
   return next;
 }
 
+/** Стеля ціни товару, заведеного руками. */
+const MAX_MANUAL_PRICE = 9999999.99;
+
+/** Довжина поля name у базі — довше просто не влізе. */
+const MAX_NAME = 200;
+
+/**
+ * Перевірка даних нового товару, заведеного менеджером руками.
+ *
+ * Повертає або { error }, або готові до запису поля.
+ *
+ * ЧОМУ ЦІНА ТУТ ЗВИЧАЙНЕ ЧИСЛО, а в правці — націнка. Ціна товару з
+ * прайсу рахується від собівартості постачальника, тож правити її можна
+ * лише через націнку. У товару, заведеного руками, постачальника немає
+ * за визначенням: рахувати нема від чого, і ціна стає тим, що сказала
+ * людина. Саме заради цього в базі й з'явився прапорець is_manual —
+ * інакше найближчий перерахунок стер би її в NULL (див. міграцію 018).
+ *
+ * Порожні поля відкидаємо тут, а не покладаємось на NOT NULL у базі:
+ * помилка бази прийшла б у вигляді «null value in column "name"
+ * violates not-null constraint», і показувати таке людині означає
+ * визнати, що ми не подумали про порожню форму.
+ */
+function normalizeNewProduct(body = {}) {
+  const name = String(body.name ?? '').trim();
+  if (!name) return { error: 'Вкажіть назву товару' };
+  if (name.length > MAX_NAME) {
+    return { error: `Назва задовга: до ${MAX_NAME} символів` };
+  }
+
+  const categoryType = String(body.categoryType ?? '').trim();
+  if (!categoryType) return { error: 'Оберіть розділ каталогу' };
+
+  // Кома як роздільник дробової частини: людина вводить «1 250,50», і
+  // Number() на такому рядку дає NaN. Пробіли всередині — теж звичний
+  // спосіб відділяти тисячі.
+  const rawPrice = String(body.price ?? '').replace(/\s/g, '').replace(',', '.');
+  const price = Number(rawPrice);
+  if (!Number.isFinite(price) || price <= 0) {
+    return { error: 'Вкажіть ціну числом, більшим за нуль' };
+  }
+  if (price > MAX_MANUAL_PRICE) {
+    return { error: `Ціна не може бути більшою за ${MAX_MANUAL_PRICE.toLocaleString('uk-UA')} ₴` };
+  }
+
+  const description = String(body.description ?? '').trim() || null;
+
+  // Одиниця виміру впливає на те, як рахується позиція в замовленні,
+  // тож чуже значення сюди пускати не можна.
+  const unit = String(body.priceUnit ?? 'item').trim();
+  const priceUnit = ['item', 'm2', 'm'].includes(unit) ? unit : 'item';
+
+  let extra = {};
+  if (body.extra !== undefined && body.extra !== null && body.extra !== '') {
+    const raw = typeof body.extra === 'string' ? safeParse(body.extra) : body.extra;
+    if (raw === undefined) return { error: 'Пошкоджені характеристики' };
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+      return { error: 'Характеристики мають бути парами «назва — значення»' };
+    }
+    for (const [key, value] of Object.entries(raw)) {
+      const k = String(key).trim();
+      const v = String(value ?? '').trim();
+      // Порожні пари просто пропускаємо: у формі лишився незаповнений
+      // рядок, і це не помилка людини, а звичайний спосіб передумати.
+      if (!k || !v) continue;
+      if (PROTECTED_EXTRA_KEYS.has(k)) {
+        return { error: `Характеристику «${k}» задає каталог, її не можна вписати руками` };
+      }
+      extra[k] = v;
+    }
+  }
+
+  return { name, categoryType, price: Math.round(price * 100) / 100, description, priceUnit, extra };
+}
+
+/** JSON.parse, що не кидає: пошкоджений рядок дає undefined. */
+function safeParse(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 module.exports = {
   MAX_MARKUP,
+  MAX_MANUAL_PRICE,
   maxPriceFor,
   markupFromPrice,
   normalizeEdit,
+  normalizeNewProduct,
   applyExtra,
 };

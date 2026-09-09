@@ -17,7 +17,13 @@ const auth = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const uploadPhoto = require('../middleware/uploadPhoto');
 const { saveImage } = require('../importers/sheetImages');
-const { maxPriceFor, markupFromPrice, normalizeEdit, applyExtra } = require('./catalogEdit');
+const {
+  maxPriceFor,
+  markupFromPrice,
+  normalizeEdit,
+  normalizeNewProduct,
+  applyExtra,
+} = require('./catalogEdit');
 
 router.use(auth, requireRole('manager'));
 
@@ -199,6 +205,87 @@ router.patch('/product', uploadPhoto.single('photo'), async (req, res, next) => 
 
     await client.query('COMMIT');
     res.json({ updated: ids.length, salePrice, ...(imageUrl ? { imageUrl } : {}) });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
+/**
+ * POST /api/manager/catalog/product — завести товар руками
+ *
+ * Тіло — multipart (коли є фото) або JSON:
+ *   name, categoryType, price, description?, priceUnit?, extra?, photo?
+ *
+ * ЧИМ ЦЕЙ ТОВАР ВІДРІЗНЯЄТЬСЯ ВІД ЗАВАНТАЖЕНОГО З ПРАЙСУ.
+ *
+ * У нього немає постачальника — і це не недогляд, а сама суть: його
+ * заводять саме тому, що в жодному прайсі його немає. Наслідок для
+ * бази: рядка в supplier_product не з'являється, а отже
+ * recalc_sale_price не має від чого рахувати ціну. Тому товар
+ * позначається is_manual, і функція перерахунку його ціну не чіпає
+ * (див. міграцію 018).
+ *
+ * Без цього прапорця товар зникав би з каталогу за першої-ліпшої зміни
+ * націнки — мовчки, бо в базі він лишався б на місці.
+ *
+ * Ідентифікатор у нього звичайний SERIAL із самої таблиці product:
+ * вигадувати окремий ключ не треба. Прив'язка до постачальника живе в
+ * supplier_product, і саме її ВІДСУТНІСТЬ робить товар власним.
+ */
+router.post('/product', uploadPhoto.single('photo'), async (req, res, next) => {
+  const client = await pool.connect();
+  try {
+    // multipart приносить усе рядками; extra доїжджає JSON-текстом і
+    // розбирається всередині normalizeNewProduct — там же ловиться й
+    // пошкоджений рядок, щоб SyntaxError не дійшов до 500.
+    const data = normalizeNewProduct(req.body);
+    if (data.error) return res.status(400).json({ error: data.error });
+
+    await client.query('BEGIN');
+
+    const { rows: cat } = await client.query(
+      'SELECT id FROM category WHERE type = $1', [data.categoryType],
+    );
+    if (!cat.length) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Такого розділу каталогу немає' });
+    }
+
+    const imageUrl = req.file ? saveImage(req.file.buffer, req.file.originalname) : null;
+
+    // sale_price пишемо НАПРЯМУ — єдине місце в проєкті, де так можна.
+    // Для товару з прайсу це було б помилкою: там ціну рахує тригер, і
+    // вписане руками число він затер би при найближчому перерахунку.
+    const { rows: created } = await client.query(
+      `INSERT INTO product (category_id, name, description, sale_price, image_url,
+                            price_unit, is_manual, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, TRUE, TRUE)
+       RETURNING id, name, sale_price, image_url, price_unit`,
+      [cat[0].id, data.name, data.description, data.price, imageUrl, data.priceUnit],
+    );
+    const product = created[0];
+
+    // Рядок характеристик заводимо ЗАВЖДИ, навіть із порожнім extra:
+    // каталог приєднує product_characteristic зліва, тож товар без
+    // нього працює, але будь-яка подальша правка характеристик мусила б
+    // спершу з'ясовувати, чи той рядок узагалі існує.
+    await client.query(
+      'INSERT INTO product_characteristic (product_id, extra) VALUES ($1, $2)',
+      [product.id, JSON.stringify(data.extra)],
+    );
+
+    await client.query('COMMIT');
+    res.status(201).json({
+      id: product.id,
+      name: product.name,
+      salePrice: product.sale_price === null ? null : Number(product.sale_price),
+      imageUrl: product.image_url,
+      priceUnit: product.price_unit,
+    });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     if (err.status) return res.status(err.status).json({ error: err.message });
