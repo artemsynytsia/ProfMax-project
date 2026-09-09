@@ -184,3 +184,50 @@ export async function editProductPhoto(
     body: form,
   });
 }
+
+/** Товар, який менеджер заводить руками, без прайсу. */
+export interface NewProduct {
+  name: string;
+  categoryType: string;
+  price: string;
+  description?: string;
+  priceUnit?: 'item' | 'm2' | 'm';
+  /** Вільні пари «назва → значення»: сталих наборів для розділів немає. */
+  extra?: Record<string, string>;
+  photo?: File | null;
+}
+
+export interface CreatedProduct {
+  id: number;
+  name: string;
+  salePrice: number | null;
+  imageUrl: string | null;
+  priceUnit: string;
+}
+
+/**
+ * Створити товар.
+ *
+ * Завжди multipart, навіть без фото: інакше довелося б тримати дві
+ * гілки — JSON і форму, — які легко розходяться. Ціна тут іде РЯДКОМ
+ * як є: сервер сам розбирає «1 250,50», і перетворювати її на число тут
+ * означало б зробити це двічі, по-різному.
+ */
+export async function createProduct(data: NewProduct): Promise<CreatedProduct> {
+  const form = new FormData();
+  form.append('name', data.name);
+  form.append('categoryType', data.categoryType);
+  form.append('price', data.price);
+  if (data.description) form.append('description', data.description);
+  if (data.priceUnit) form.append('priceUnit', data.priceUnit);
+  // multipart не має вкладених обʼєктів — сервер розбирає цей рядок сам
+  if (data.extra && Object.keys(data.extra).length) {
+    form.append('extra', JSON.stringify(data.extra));
+  }
+  if (data.photo) form.append('photo', data.photo);
+
+  return apiFetch<CreatedProduct>('/api/manager/catalog/product', {
+    method: 'POST',
+    body: form,
+  });
+}

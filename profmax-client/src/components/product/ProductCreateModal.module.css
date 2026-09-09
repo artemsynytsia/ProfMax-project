@@ -1,0 +1,325 @@
+/* ============================================================
+   ProductCreateModal — форма нового товару
+
+   На комп'ютері вікно по центру, на телефоні аркуш знизу. Різниця не
+   косметична: на вузькому екрані вікно по центру лишає марні поля
+   згори й знизу, а форма з фото, п'ятьма полями й рядками
+   характеристик у них не вміщається.
+   ============================================================ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* Спільний рецепт підложки — див. :root в index.css. */
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
+  animation: fade 0.18s ease;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.panel {
+  width: min(100%, 560px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 20px;
+  box-shadow: 0 20px 55px rgba(26, 18, 8, 0.28);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.closeIcon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Прокручується САМЕ середина, а не все вікно: заголовок і кнопки
+   лишаються на місці. Інакше «Зберегти» їхало б за межу екрана рівно
+   тоді, коли характеристик додали багато — тобто коли воно найпотрібніше. */
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 20px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Фото ── */
+
+.photo {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border, #d8d3ca);
+  border-radius: 16px;
+  background: var(--surface-muted);
+  color: var(--text-muted, #8a8a8a);
+  cursor: pointer;
+  overflow: hidden;
+  padding: 0;
+}
+
+.photoPreview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.photoIcon {
+  width: 34px;
+  height: 34px;
+  opacity: 0.7;
+}
+
+/* Справжній <input type="file"> сховано, але НЕ через display: none:
+   так він лишається доступним для читача екрана й для автозаповнення. */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Поля ── */
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted, #6b6760);
+}
+
+.input {
+  /* 16px рівно: менший розмір змушує iOS наближати сторінку при фокусі,
+     і форма стрибає під пальцем. */
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--text);
+  padding: 10px 12px;
+  border: 1px solid var(--border, #d8d3ca);
+  border-radius: 12px;
+  background: var(--surface);
+  width: 100%;
+}
+
+.input:focus {
+  outline: 2px solid #c8a96e;
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 44px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* ── Характеристики ── */
+
+.specs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.specsTitle {
+  font-size: 13px;
+  color: var(--text-muted, #6b6760);
+}
+
+/* Дві колонки й кнопка: назва вужча за значення, бо «Колір» коротше за
+   «чорний матовий із напиленням». */
+.specRow {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.specRemove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted, #8a8a8a);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.specRemoveIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.specAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  border: 1px dashed var(--border, #d8d3ca);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.specAddIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── Низ ── */
+
+.error {
+  margin: 0;
+  padding: 10px 20px 0;
+  font-size: 14px;
+  color: #b5651d;
+}
+
+.foot {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 14px 20px 18px;
+}
+
+.cancel,
+.save {
+  padding: 11px 22px;
+  font-size: 15px;
+  font-family: inherit;
+  border-radius: 999px;
+  cursor: pointer;
+  border: none;
+}
+
+.cancel {
+  background: transparent;
+  color: var(--text-muted, #6b6760);
+}
+
+.save {
+  background: var(--accent);
+  color: #f9f7f4;
+  font-weight: 600;
+}
+
+.save:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ── Телефон: аркуш знизу ── */
+
+@media (max-width: 640px) {
+  .overlay {
+    /* Прибираємо поля й притискаємо до низу: аркуш має виїжджати з
+       краю екрана, а не висіти посеред нього. */
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .panel {
+    width: 100%;
+    /* Не на весь екран: смужка підложки згори лишається навмисно —
+       по ній видно, що це аркуш поверх сторінки, і туди ж зручно
+       натиснути, щоб закрити. */
+    max-height: 92vh;
+    max-height: 92dvh;
+    border-radius: 20px 20px 0 0;
+    animation: rise 0.22s ease;
+  }
+
+  /* Місце під смугу жесту «додому»: без нього кнопки опиняються рівно
+     під нею, і натиснути «Зберегти» стає лотереєю. */
+  .foot {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes rise {
+  from { transform: translateY(12%); }
+  to   { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .panel {
+    animation: none;
+  }
+}

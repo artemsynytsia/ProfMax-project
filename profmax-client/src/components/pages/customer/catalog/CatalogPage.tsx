@@ -3,6 +3,8 @@ import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
 import ProductEditModal from '../../../product/ProductEditModal';
+import ProductCreateModal from '../../../product/ProductCreateModal';
+import AddIcon from '../../../../assets/icons/add.svg?react';
 import CategoryTabs from './CategoryTabs';
 import SubcategoryTabs from './SubcategoryTabs';
 import SortSelect from './SortSelect';
@@ -56,6 +58,9 @@ export default function CatalogPage() {
    *  вікно правки — незалежно від розміру екрана, — а з цього стану
    *  воно знає, яку частину картки обвести рудим позаду себе. */
   const [editing, setEditing] = useState<{ product: Product; field: EditField } | null>(null);
+
+  /** Чи відкрита форма нового товару. */
+  const [creating, setCreating] = useState(false);
 
   /**
    * Додати товар і одразу сказати, що з ним робити далі.
@@ -188,6 +193,21 @@ export default function CatalogPage() {
       )}
 
       <div className={styles.toolbar}>
+        {/* Завести товар руками — тільки менеджерові.
+
+            Стоїть ЛІВОРУЧ від сортування, а не в кінці ряду: це дія над
+            каталогом, а сортування й лічильник лише описують те, що вже
+            є. Кнопка в кінці читалася б як продовження опису. */}
+        {isManager && (
+          <button
+            type="button"
+            className={styles.addProduct}
+            onClick={() => setCreating(true)}
+          >
+            <AddIcon className={styles.addProductIcon} aria-hidden="true" />
+            <span className={styles.addProductLabel}>Додати товар</span>
+          </button>
+        )}
         <SortSelect value={sort} onChange={handleSortChange} />
         {!loading && total > 0 && (
           <span className={styles.total}>
@@ -231,6 +251,23 @@ export default function CatalogPage() {
           current={currentValue(editing.product, editing.field)}
           onClose={() => setEditing(null)}
           onSaved={afterEditSaved}
+        />
+      )}
+
+      {/* Форма нового товару. Розділ підставляємо той, у якому менеджер
+          зараз стоїть: він відкриває її саме тоді, коли побачив, що
+          потрібної позиції в цьому розділі немає. */}
+      {creating && (
+        <ProductCreateModal
+          defaultSection={category?.slug}
+          onClose={() => setCreating(false)}
+          onCreated={(product) => {
+            notify(`Товар «${product.name}» додано`);
+            // refresh(), а не retry(): щойно створений товар з'явиться
+            // лише в новому запиті до сервера, і без цього менеджер
+            // побачив би його аж після перезавантаження сторінки.
+            refresh();
+          }}
         />
       )}
     </div>

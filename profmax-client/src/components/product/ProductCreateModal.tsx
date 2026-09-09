@@ -1,0 +1,324 @@
+import { useEffect, useRef, useState } from "react";
+import styles from "./ProductCreateModal.module.css";
+import { createProduct } from "../../lib/catalog.api";
+import type { CreatedProduct } from "../../lib/catalog.api";
+import { ApiError } from "../../lib/api";
+import ImageIcon from "../../assets/icons/noimage.svg?react";
+import CloseIcon from "../../assets/icons/cancel.svg?react";
+import AddIcon from "../../assets/icons/add.svg?react";
+
+// ============================================================
+//  ProductCreateModal — завести товар руками
+//
+//  Не плутати з ProductEditModal: те вікно править РІВНО ОДНЕ поле вже
+//  наявного товару, і форма з кількох полів там свідомо відкинута.
+//  Тут навпаки — товару ще немає, і половини його бути не може: назва
+//  без ціни або ціна без розділу не збережуться взагалі. Тому одна
+//  форма й одне «Зберегти».
+//
+//  ХАРАКТЕРИСТИКИ — ВІЛЬНІ ПАРИ, а не готовий набір полів для розділу.
+//  Це рішення власника: у дверей, ручок і підвіконників немає спільного
+//  переліку, а вигаданий наперед набір змушував би заповнювати чуже й
+//  не давав вписати своє.
+//
+//  На комп'ютері це вікно по центру, на телефоні — аркуш, що
+//  висувається знизу. Різниця не косметична: на вузькому екрані вікно
+//  по центру лишає над собою й під собою марні поля, а форма з
+//  кількома рядками в них не вміщається.
+// ============================================================
+
+/** Розділи каталогу. Слаг збігається з category.type у базі. */
+const SECTIONS = [
+  { type: "doors", label: "Двері" },
+  { type: "windows", label: "Вікна" },
+  { type: "shutters", label: "Ролети" },
+  { type: "nets", label: "Сітки" },
+  { type: "handles", label: "Ручки" },
+  { type: "windowsills", label: "Підвіконники" },
+] as const;
+
+const UNITS = [
+  { value: "item", label: "за штуку" },
+  { value: "m2", label: "за м²" },
+  { value: "m", label: "за метр" },
+] as const;
+
+/** Рядок характеристики. id потрібен ключем React — назва ще порожня. */
+interface SpecRow {
+  id: number;
+  key: string;
+  value: string;
+}
+
+interface Props {
+  /** Розділ, у якому менеджер зараз стоїть — ним і заповнюємо форму. */
+  defaultSection?: string;
+  onClose: () => void;
+  onCreated: (product: CreatedProduct) => void;
+}
+
+let nextSpecId = 1;
+
+export default function ProductCreateModal({ defaultSection, onClose, onCreated }: Props) {
+  const [name, setName] = useState("");
+  // Тип рядком, а не звуженим об'єднанням із SECTIONS: значення сюди
+  // приходить із <select>, тобто завжди рядком, і звужений тип змушував
+  // би приводити його вручну на кожній зміні.
+  const [section, setSection] = useState<string>(
+    () => SECTIONS.find((s) => s.type === defaultSection)?.type ?? SECTIONS[0].type,
+  );
+  const [price, setPrice] = useState("");
+  const [unit, setUnit] = useState<"item" | "m2" | "m">("item");
+  const [description, setDescription] = useState("");
+  const [specs, setSpecs] = useState<SpecRow[]>([]);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fileRef = useRef<HTMLInputElement>(null);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
+
+  // Фокус у першому полі одразу: інакше людина, яка щойно натиснула
+  // «Додати товар», мусить ще раз цілитися мишею в те саме вікно.
+  useEffect(() => {
+    firstFieldRef.current?.focus();
+  }, []);
+
+  // Escape закриває — той самий вихід, що й хрестик із кліком по
+  // підкладці. Три способи вийти, бо шукають їх усі троє по-різному.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  // Адресу попереднього перегляду обов'язково відкликаємо: інакше файл
+  // лишається в пам'яті вкладки до її закриття, а менеджер за день
+  // перебирає десятки фотографій.
+  useEffect(() => {
+    if (!photo) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  const addSpec = () =>
+    setSpecs((prev) => [...prev, { id: nextSpecId++, key: "", value: "" }]);
+
+  const changeSpec = (id: number, patch: Partial<SpecRow>) =>
+    setSpecs((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+
+  const removeSpec = (id: number) => setSpecs((prev) => prev.filter((s) => s.id !== id));
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
+
+    setError(null);
+    setSaving(true);
+    try {
+      // Порожні пари відкидаємо тут же: незаповнений рядок — це спосіб
+      // передумати, а не помилка, і сварити за нього нема за що.
+      const extra: Record<string, string> = {};
+      for (const s of specs) {
+        const k = s.key.trim();
+        const v = s.value.trim();
+        if (k && v) extra[k] = v;
+      }
+
+      const created = await createProduct({
+        name,
+        categoryType: section,
+        price,
+        description,
+        priceUnit: unit,
+        extra,
+        photo,
+      });
+      onCreated(created);
+      onClose();
+    } catch (err) {
+      // Текст беремо від сервера: саме там живуть правила — межа ціни,
+      // довжина назви, заборонені характеристики. Друга копія тих самих
+      // правил тут неминуче розійшлася б із першою.
+      setError(err instanceof ApiError ? err.message : "Не вдалося зберегти товар");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className={styles.overlay}
+      onMouseDown={(e) => {
+        // Саме mousedown на самій підкладці: click спрацьовував би й
+        // тоді, коли людина почала виділяти текст усередині форми й
+        // відпустила кнопку за її межами — вікно закривалося б посеред
+        // набору.
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <form className={styles.panel} onSubmit={handleSubmit}>
+        <header className={styles.head}>
+          <h2 className={styles.title}>Новий товар</h2>
+          <button
+            type="button"
+            className={styles.close}
+            onClick={onClose}
+            aria-label="Закрити"
+          >
+            <CloseIcon className={styles.closeIcon} aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className={styles.body}>
+          {/* ── Фото ── */}
+          <button
+            type="button"
+            className={styles.photo}
+            onClick={() => fileRef.current?.click()}
+          >
+            {preview ? (
+              <img src={preview} alt="" className={styles.photoPreview} />
+            ) : (
+              // Заглушка, а не порожній прямокутник: без неї незрозуміло,
+              // що сюди взагалі можна щось покласти.
+              <span className={styles.photoEmpty}>
+                <ImageIcon className={styles.photoIcon} aria-hidden="true" />
+                <span>Додати фото</span>
+              </span>
+            )}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className={styles.file}
+            onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+          />
+
+          <div className={styles.fields}>
+            <label className={styles.label}>
+              Назва
+              <input
+                ref={firstFieldRef}
+                className={styles.input}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Наприклад, Ручка Rich-Art ОНТАРІО"
+                maxLength={200}
+              />
+            </label>
+
+            <label className={styles.label}>
+              Розділ каталогу
+              <select
+                className={styles.input}
+                value={section}
+                onChange={(e) => setSection(e.target.value)}
+              >
+                {SECTIONS.map((s) => (
+                  <option key={s.type} value={s.type}>{s.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <div className={styles.pair}>
+              <label className={styles.label}>
+                Ціна, ₴
+                {/* inputMode, а не type="number": на телефоні відкриває
+                    цифрову клавіатуру, але не додає стрілочок і не
+                    відкидає кому як недопустимий символ. */}
+                <input
+                  className={styles.input}
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  inputMode="decimal"
+                  placeholder="0"
+                />
+              </label>
+
+              <label className={styles.label}>
+                Одиниця
+                <select
+                  className={styles.input}
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value as typeof unit)}
+                >
+                  {UNITS.map((u) => (
+                    <option key={u.value} value={u.value}>{u.label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className={styles.label}>
+              Опис
+              <textarea
+                className={`${styles.input} ${styles.textarea}`}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={2}
+                placeholder="Необов'язково"
+              />
+            </label>
+
+            {/* ── Характеристики ── */}
+            <div className={styles.specs}>
+              <span className={styles.specsTitle}>Характеристики</span>
+
+              {specs.map((s) => (
+                <div key={s.id} className={styles.specRow}>
+                  <input
+                    className={styles.input}
+                    value={s.key}
+                    onChange={(e) => changeSpec(s.id, { key: e.target.value })}
+                    placeholder="Назва"
+                    aria-label="Назва характеристики"
+                  />
+                  <input
+                    className={styles.input}
+                    value={s.value}
+                    onChange={(e) => changeSpec(s.id, { value: e.target.value })}
+                    placeholder="Значення"
+                    aria-label="Значення характеристики"
+                  />
+                  <button
+                    type="button"
+                    className={styles.specRemove}
+                    onClick={() => removeSpec(s.id)}
+                    aria-label="Прибрати характеристику"
+                  >
+                    <CloseIcon className={styles.specRemoveIcon} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+
+              <button type="button" className={styles.specAdd} onClick={addSpec}>
+                <AddIcon className={styles.specAddIcon} aria-hidden="true" />
+                Додати характеристику
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {error && <p className={styles.error} role="alert">{error}</p>}
+
+        <footer className={styles.foot}>
+          <button type="button" className={styles.cancel} onClick={onClose}>
+            Скасувати
+          </button>
+          <button type="submit" className={styles.save} disabled={saving}>
+            {saving ? "Зберігаю…" : "Зберегти"}
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}
