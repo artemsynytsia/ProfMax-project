@@ -133,32 +133,92 @@
 }
 
 /* Тіло характеристик — накладається поверх, не змінюючи висоту картки */
-.specsBody {
-  /* fixed, бо блок рендериться в body через портал — інакше його ріже
-     горизонтальний скрол ряду карток. Координати задає ProductCard. */
+/* ── Характеристики: вікно, а не попап біля кнопки ──
+
+   Попап треба було тримати рівно під кнопкою, а кнопка їде: ряд карток
+   скролиться по горизонталі, сторінка окремо, плюс інерційний скрол на
+   телефоні. Через це в компоненті жив цикл на requestAnimationFrame,
+   який щокадру переміряв положення. Вікну міряти нічого — воно стоїть
+   по центру й нікуди не їде. */
+.specsOverlay {
   position: fixed;
-  z-index: 40;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
+  animation: specsFade 0.18s ease;
+}
+
+@keyframes specsFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.specsBody {
+  width: min(100%, 420px);
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  /* Розмір визначає вміст. Тут стояло max-height з прокруткою — і в
-     товарів з п'ятьма характеристиками список обрізався, а всередині
-     маленького попапа з'являвся власний скрол. Характеристик у товару
-     одиниці, тому їх завжди можна показати повністю. */
-  max-height: none;
-  overflow: visible;
-  /* Ширину задає компонент інлайном — вона дорівнює кнопці, тобто тій
-     самій межі, що й лінія під назвою товару. Через position: fixed
-     жоден відсоток тут не спрацював би: 100% означало б ширину екрана. */
-  /* max-width приходить інлайном з компонента — він знає, скільки місця
-     лишилось до краю вікна */
-  /* Той самий фон, що й у картки товару: раніше тут був #EDE8E0, і в
-     темній темі попап відрізнявся від картки відчутним відтінком */
+  overflow-y: auto;
   background: #ffffff;
   border-radius: 16px;
   box-shadow: 0 10px 28px rgba(26, 18, 8, 0.16);
   animation: specsPop 0.18s ease;
+}
+
+.specsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.specsTitle {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.specsClose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.specsCloseIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Телефон: аркуш знизу. Список із десятка характеристик у вікні по
+   центру лишав би марні поля згори й знизу, а прокручувати його все
+   одно довелося б. */
+@media (max-width: 640px) {
+  .specsOverlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .specsBody {
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
 }
 
 @keyframes specsPop {

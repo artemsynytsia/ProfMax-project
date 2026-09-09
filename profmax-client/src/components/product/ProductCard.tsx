@@ -1,5 +1,5 @@
 // components/ProductCard/ProductCard.tsx
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage, useTranslated } from "../../context/LanguageContext";
 import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
@@ -118,69 +118,18 @@ export default function ProductCard({
   // словників. Поки переклад їде, показуємо оригінал.
   const [name, priceNote] = useTranslated([product.name, product.priceNote ?? ""]);
 
-  // Попап характеристик рендеримо в body через портал. Всередині картки
-  // він обрізався: ряд карток скролиться по горизонталі (overflow-x: auto),
-  // а в CSS друга вісь тоді не може бути visible — тож будь-який
-  // absolute-блок, що виходить за картку, ріжеться.
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number; maxWidth: number } | null>(null);
-
-  // Ширину попапа задає його вміст, а не кнопка-перемикач. Раніше сюди
-  // йшла ширина кнопки, і на широкій картці попап розтягувався разом із
-  // нею: рядок «Матеріал ......... МДФ» розганяло в різні кінці, бо
-  // .specItem розкладає підпис і значення по краях.
+  // Характеристики показуємо ВІКНОМ, а не попапом біля кнопки.
   //
-  // Звідси лишається тільки МЕЖА ширини — щоб попап не вийшов за екран.
-  // Саму ширину обирає CSS через width: max-content.
-  const computePopoverRect = (rect: DOMRect) => {
-    const viewportMargin = 16;
-    // Ширина по кнопці — а вона рівно така сама, як лінія під назвою
-    // товару. Так попап стає продовженням картки, а не вужчим клаптиком
-    // усередині неї. Обмеження за екраном лишається.
-    const maxWidth = Math.min(rect.width, window.innerWidth - viewportMargin * 2);
-    // Праворуч місця може не вистачити — тоді зсуваємо попап уліво рівно
-    // настільки, щоб він вмістився
-    const left = Math.min(
-      Math.max(rect.left, viewportMargin),
-      window.innerWidth - maxWidth - viewportMargin,
-    );
-    return { top: rect.bottom + 8, left, maxWidth };
-  };
-
-  // Перший замір — синхронно до відмальовки, щоб попап з'явився одразу на
-  // своєму місці, не чекаючи кадру rAF (а в фоновій вкладці кадрів немає).
-  useLayoutEffect(() => {
-    if (!specsOpen) return;
-    const rect = toggleRef.current?.getBoundingClientRect();
-    if (rect) setPopoverPos(computePopoverRect(rect));
-  }, [specsOpen]);
-
-  // Далі тримаємо попап рівно під кнопкою через rAF, а не через слухачі scroll:
-  // ряд карток скролиться сам, сторінка — окремо, плюс інерційний скрол на
-  // мобільних. Перевіряти позицію щокадру простіше й надійніше, ніж ловити
-  // всі можливі джерела руху. Луп працює лише поки попап відкритий.
-  useEffect(() => {
-    if (!specsOpen) return;
-
-    let frame = 0;
-    const tick = () => {
-      const rect = toggleRef.current?.getBoundingClientRect();
-      if (rect) {
-        const next = computePopoverRect(rect);
-        // Повертаємо той самий об'єкт, якщо нічого не змінилось —
-        // інакше setState щокадру ганяв би зайві перерендери.
-        setPopoverPos((prev) =>
-          prev && prev.top === next.top && prev.left === next.left && prev.maxWidth === next.maxWidth
-            ? prev
-            : next,
-        );
-      }
-      frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [specsOpen]);
+  // Попап треба було тримати рівно під кнопкою, а кнопка їде: ряд
+  // карток скролиться по горизонталі, сторінка — окремо, плюс
+  // інерційний скрол на телефоні. Через це тут жив цикл на
+  // requestAnimationFrame, який щокадру переміряв положення. Вікну
+  // нічого міряти не треба: воно стоїть по центру екрана й нікуди не
+  // їде, тож увесь цей вузол зник разом із попапом.
+  //
+  // На телефоні те саме вікно виїжджає знизу аркушем: список із
+  // десятка характеристик у вікні по центру лишав би марні поля
+  // згори й знизу, а сам список усе одно доводилося б прокручувати.
 
   const handleAddToCart = () => {
     onAddToCart(product);
@@ -310,7 +259,6 @@ export default function ProductCard({
         {/* Характеристики — розгортка */}
         <div className={styles.specsWrapper}>
           <button
-            ref={toggleRef}
             className={styles.specsToggle}
             onClick={() => setSpecsOpen((v) => !v)}
             type="button"
@@ -323,12 +271,28 @@ export default function ProductCard({
           </button>
 
           {specsOpen &&
-            popoverPos &&
             createPortal(
               <div
-                className={styles.specsBody}
-                style={{ top: popoverPos.top, left: popoverPos.left, width: popoverPos.maxWidth }}
+                className={styles.specsOverlay}
+                onMouseDown={(e) => {
+                  // Саме mousedown на самій підкладці: click закривав би
+                  // вікно й тоді, коли людина почала виділяти значення
+                  // характеристики, а відпустила кнопку за межами списку.
+                  if (e.target === e.currentTarget) setSpecsOpen(false);
+                }}
               >
+              <div className={styles.specsBody}>
+                <header className={styles.specsHead}>
+                  <span className={styles.specsTitle}>Характеристики</span>
+                  <button
+                    type="button"
+                    className={styles.specsClose}
+                    onClick={() => setSpecsOpen(false)}
+                    aria-label="Закрити"
+                  >
+                    <CancelIcon className={styles.specsCloseIcon} aria-hidden="true" />
+                  </button>
+                </header>
                 <ul className={styles.specsList}>
                   {product.specs.map((s) =>
                     onEdit ? (
@@ -347,6 +311,7 @@ export default function ProductCard({
                     ),
                   )}
                 </ul>
+              </div>
               </div>,
               document.body,
             )}
