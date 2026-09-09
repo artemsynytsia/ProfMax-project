@@ -55,6 +55,21 @@ function CustomerLayout() {
 
   const isHomePage = location.pathname === homePath;
 
+  /**
+   * У чаті підвалу немає.
+   *
+   * Розмова має власну прокрутку й займає весь екран до самого поля
+   * вводу. Підвал під нею додає ДРУГУ зону прокрутки, і людина, гортаючи
+   * стрічку вниз, замість кінця розмови впирається в контакти магазину.
+   * Звідти шлях назад до поля вводу або до списку бесід уже не
+   * очевидний — а це саме та мить, коли людина хотіла написати.
+   *
+   * Прибираємо сам елемент, а не ховаємо стилями: підвал у розмітці
+   * лишався б у порядку читання з клавіатури й для читача екрана, тобто
+   * пастка нікуди б не поділася — просто стала б невидимою.
+   */
+  const isChatPage = location.pathname.startsWith("/chat");
+
   return (
     <div className={styles.layout}>
       <header className={styles.header}>
@@ -182,11 +197,13 @@ function CustomerLayout() {
         <Outlet />
       </main>
 
-      <footer className={styles.footer}>
-        <div className={styles.footerContainer}>
-          <p>© 2026 ProfMax. Всі права захищені.</p>
-        </div>
-      </footer>
+      {!isChatPage && (
+        <footer className={styles.footer}>
+          <div className={styles.footerContainer}>
+            <p>© 2026 ProfMax. Всі права захищені.</p>
+          </div>
+        </footer>
+      )}
 
       {/* Нижня навігація — тільки на мобільних, дублює праву секцію хедера */}
       <nav ref={bottomNavRef} className={styles.bottomNav} aria-label={nav.navigation}>

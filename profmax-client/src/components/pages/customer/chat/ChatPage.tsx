@@ -1074,12 +1074,38 @@ if (!list.length) {
   disabled={!isManager && !isWorker && !orderThread}
   title={orderThread ? undefined : "З'явиться, коли буде оформлено заявку на замір"}
 >
-  {activeTab === "worker" ? (
+  {/* Обличчя майстра — за іншим правилом, ніж у менеджера, і це
+      навмисно.
+
+      До менеджера є запасний ланцюжок: не веде розмову ніхто —
+      показуємо будь-кого онлайн, немає й таких — того, хто за
+      замовчуванням. Це чесно, бо в підтримці відповість той, хто
+      вільний.
+
+      Майстер натомість завжди КОНКРЕТНИЙ: він призначений на цей
+      замір і приїде саме він. Підставити «будь-якого онлайн» тут
+      означало б показати клієнтові чуже обличчя перед візитом
+      незнайомця. Тому поки майстра не призначено — звичайний значок,
+      без вигадок. */}
+  {!isManager && !isWorker && orderThread?.worker_avatar ? (
+    <img
+      src={`${API_BASE}${orderThread.worker_avatar}`}
+      alt=""
+      className={`${styles.tabIcon} ${styles.tabAvatar}`}
+      aria-hidden="true"
+    />
+  ) : activeTab === "worker" ? (
     <WorkerActiveIcon className={styles.tabIcon} aria-hidden="true" />
   ) : (
     <WorkerIcon className={styles.tabIcon} aria-hidden="true" />
   )}
-  <span>{isManager ? "Майстри" : isWorker ? "Клієнти" : "Майстер"}</span>
+  <span>
+    {isManager
+      ? "Майстри"
+      : isWorker
+        ? "Клієнти"
+        : (orderThread?.worker_name?.split(" ")[0] ?? "Майстер")}
+  </span>
 </button>
         </div>
       </nav>
