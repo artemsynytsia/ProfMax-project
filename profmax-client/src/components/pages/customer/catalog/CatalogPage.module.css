@@ -81,12 +81,29 @@
   padding: 8px 16px;
   font-family: 'DM Sans', sans-serif;
   font-size: 15px;
-  color: var(--text);
-  background: transparent;
-  border: 1px dashed var(--border, #d8d3ca);
+  /* Другорядна дія, а не заклик. Каталог тут головний, кнопка лише
+     дозволяє додати те, чого в ньому бракує, тож вона тримається того
+     самого приглушеного сірого, що й сортування поруч. Пунктирна рамка
+     була б навпаки помітнішою за все навколо. */
+  color: #6B6760;
+  background: rgba(59, 74, 63, 0.06);
+  border: none;
   border-radius: 999px;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .addProduct:hover {
+    background: rgba(59, 74, 63, 0.12);
+    color: #2C2A26;
+  }
+}
+
+:global(:root[data-theme='dark']) .addProduct {
+  color: #9A9790;
+  background: rgba(232, 230, 225, 0.08);
 }
 
 .addProductIcon {

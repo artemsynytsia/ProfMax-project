@@ -8,6 +8,19 @@
    ============================================================ */
 
 .overlay {
+  /* Палітра оголошується ТУТ, а не береться з global: у цьому проєкті
+     кожен модуль стилів тримає свої змінні в себе, і жодного спільного
+     :root із --surface немає. Я на цьому вже спіткнувся — вікно вийшло
+     прозорим, бо var(--surface) не розкривалося ні в що. */
+  --page: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --surface: #ffffff;
+  --surface-muted: #ede8e0;
+  --danger: #8a2020;
+
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -20,6 +33,17 @@
   backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
   animation: fade 0.18s ease;
+}
+
+:global(:root[data-theme='dark']) .overlay {
+  --page: #18191a;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #5a7a5f;
+  --surface: #242526;
+  --surface-muted: #242526;
+  --danger: #e08a8a;
 }
 
 @keyframes fade {
@@ -92,10 +116,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--border, #d8d3ca);
+  border: 1px dashed var(--border);
   border-radius: 16px;
   background: var(--surface-muted);
-  color: var(--text-muted, #8a8a8a);
+  color: var(--muted);
   cursor: pointer;
   overflow: hidden;
   padding: 0;
@@ -148,7 +172,7 @@
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  color: var(--text-muted, #6b6760);
+  color: var(--muted);
 }
 
 .input {
@@ -158,7 +182,7 @@
   font-family: inherit;
   color: var(--text);
   padding: 10px 12px;
-  border: 1px solid var(--border, #d8d3ca);
+  border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
   width: 100%;
@@ -191,7 +215,7 @@
 
 .specsTitle {
   font-size: 13px;
-  color: var(--text-muted, #6b6760);
+  color: var(--muted);
 }
 
 /* Дві колонки й кнопка: назва вужча за значення, бо «Колір» коротше за
@@ -212,7 +236,7 @@
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: var(--text-muted, #8a8a8a);
+  color: var(--muted);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -231,7 +255,7 @@
   font-size: 14px;
   font-family: inherit;
   color: var(--text);
-  border: 1px dashed var(--border, #d8d3ca);
+  border: 1px dashed var(--border);
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
@@ -270,7 +294,7 @@
 
 .cancel {
   background: transparent;
-  color: var(--text-muted, #6b6760);
+  color: var(--muted);
 }
 
 .save {
