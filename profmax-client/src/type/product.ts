@@ -5,6 +5,14 @@ export interface ProductSpec {
   value: string;   // "WDS 600"
 }
 
+export interface ProductColor {
+  name: string;
+  /** Зразок #rrggbb для кружечка; може не бути, якщо його не обрали. */
+  hex: string | null;
+  /** Готова адреса фото — уже з префіксом API_BASE. */
+  imageUrl: string | null;
+}
+
 export interface Product {
   id: string;
   name: string;                  // "Вікно WDS 600"
@@ -26,6 +34,14 @@ export interface Product {
   /** Слаг підкатегорії. У базі лежить в product_characteristic.extra.subcategory,
    *  тому поле опційне: старі товари можуть його не мати. */
   subcategoryId?: string;
+  /**
+   * Кольори товару, у кожного своє фото.
+   *
+   * Лежать в extra під ключем «Кольори» СПИСКОМ, а не парою
+   * «назва: значення», — тому й окреме поле: решта extra перетворюється
+   * на текст, і список об'єктів у ній ставав рядком «[object Object]».
+   */
+  colors?: ProductColor[];
   /** Скільки позицій згорнуто в цю картку. Одна модель — це десятки
    *  декорів і кромок, і показувати їх окремими картками означає
    *  ховати асортимент за дублікатами. */

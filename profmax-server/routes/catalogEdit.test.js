@@ -129,19 +129,23 @@ test('порожня форма не проходить: кожне поле к�
   // бачити, ЩО саме лишилось незаповненим, а не шукати самотужки.
   assert.match(normalizeNewProduct({}).error, /назву/);
   assert.match(normalizeNewProduct({ name: 'Ручка' }).error, /розділ/);
-  assert.match(normalizeNewProduct({ name: 'Ручка', categoryType: 'handles' }).error, /ціну/);
+  assert.match(normalizeNewProduct({ name: 'Ручка', categoryType: 'handles' }).error, /підрозділ/);
+  assert.match(
+    normalizeNewProduct({ name: 'Ручка', categoryType: 'handles', subcategory: 'door' }).error,
+    /ціну/,
+  );
 });
 
 test('ціна приймається так, як її пишуть люди', () => {
   // «1 250,50» — звичний український запис. Number() на такому рядку
   // дає NaN, і без підготовки форма відхиляла б правильно введену ціну.
-  const ok = normalizeNewProduct({ name: 'Ручка', categoryType: 'handles', price: '1 250,50' });
+  const ok = normalizeNewProduct({ name: 'Ручка', categoryType: 'handles', subcategory: 'door', price: '1 250,50' });
   assert.equal(ok.price, 1250.5);
 });
 
 test('нуль і мінус — не ціна', () => {
-  const zero = normalizeNewProduct({ name: 'A', categoryType: 'handles', price: '0' });
-  const neg = normalizeNewProduct({ name: 'A', categoryType: 'handles', price: '-5' });
+  const zero = normalizeNewProduct({ name: 'A', categoryType: 'handles', subcategory: 'door', price: '0' });
+  const neg = normalizeNewProduct({ name: 'A', categoryType: 'handles', subcategory: 'door', price: '-5' });
   assert.ok(zero.error);
   assert.ok(neg.error);
 });
@@ -150,23 +154,25 @@ test('чужа одиниця виміру мовчки замінюється �
   // Одиниця впливає на те, як рахується позиція в замовленні, тож
   // стороннє значення сюди пускати не можна. Але й відмовляти нема за
   // що: це не помилка людини, а недогляд форми.
-  const r = normalizeNewProduct({ name: 'A', categoryType: 'handles', price: '5', priceUnit: 'кг' });
+  const r = normalizeNewProduct({ name: 'A', categoryType: 'handles', subcategory: 'door', price: '5', priceUnit: 'кг' });
   assert.equal(r.priceUnit, 'item');
 });
 
 test('порожні рядки характеристик просто пропускаються', () => {
   // Незаповнений рядок у формі — це спосіб передумати, а не помилка.
   const r = normalizeNewProduct({
-    name: 'A', categoryType: 'handles', price: '5',
+    name: 'A', categoryType: 'handles', subcategory: 'door', price: '5',
     extra: { 'Колір': 'чорний', '': 'нічого', 'Вага': '' },
   });
-  assert.deepEqual(r.extra, { 'Колір': 'чорний' });
+  // subcategory тепер теж лежить в extra — саме звідти його читає
+  // фільтр каталогу, — тож звіряємо його окремо від вільних пар.
+  assert.deepEqual(r.extra, { 'Колір': 'чорний', subcategory: 'door' });
 });
 
 test('subcategory руками не вписати', () => {
   // Це навігація каталогу, а не характеристика: за нею фільтрує запит.
   const r = normalizeNewProduct({
-    name: 'A', categoryType: 'handles', price: '5', extra: { subcategory: 'roller' },
+    name: 'A', categoryType: 'handles', subcategory: 'door', price: '5', extra: { subcategory: 'roller' },
   });
   assert.match(r.error, /subcategory/);
 });
@@ -175,14 +181,14 @@ test('пошкоджені характеристики дають зрозум�
   // JSON.parse кинув би SyntaxError, той дійшов би до загального
   // обробника й повернувся людині як 500 із текстом парсера V8.
   const r = normalizeNewProduct({
-    name: 'A', categoryType: 'handles', price: '5', extra: '{зламано',
+    name: 'A', categoryType: 'handles', subcategory: 'door', price: '5', extra: '{зламано',
   });
   assert.match(r.error, /Пошкоджені/);
 });
 
 test('назва й опис обрізаються з боків', () => {
   const r = normalizeNewProduct({
-    name: '  Ручка Rich  ', categoryType: 'handles', price: '5', description: '  міцна  ',
+    name: '  Ручка Rich  ', categoryType: 'handles', subcategory: 'door', price: '5', description: '  міцна  ',
   });
   assert.equal(r.name, 'Ручка Rich');
   assert.equal(r.description, 'міцна');
@@ -228,4 +234,21 @@ test('забагато кольорів — відмова з числом', () 
 test('пошкоджений список дає зрозумілу відмову, а не падіння', () => {
   assert.match(normalizeColors('{зламано').error, /Пошкоджений/);
   assert.match(normalizeColors(JSON.stringify({ a: 1 })).error, /списком/);
+});
+
+test('без підрозділу товар не зберігається', () => {
+  // Каталог фільтрує саме за subcategory, і товар без нього не
+  // потрапляє в жоден список — його видно лише пошуком. Саме так і
+  // сталося з першим товаром, заведеним руками: помилки не було, а
+  // товару в каталозі не було теж.
+  const r = normalizeNewProduct({ name: 'Ручка', categoryType: 'handles', price: '5' });
+  assert.match(r.error, /підрозділ/);
+});
+
+test('підрозділ перевіряється як слаг, а не як довільний текст', () => {
+  // Форма шле значення зі списку. Кирилиця чи пробіли тут означають
+  // підроблений запит, а не описку людини.
+  const base = { name: 'Ручка', categoryType: 'handles', price: '5' };
+  assert.ok(normalizeNewProduct({ ...base, subcategory: 'Міжкімнатні' }).error);
+  assert.equal(normalizeNewProduct({ ...base, subcategory: 'door' }).extra.subcategory, 'door');
 });

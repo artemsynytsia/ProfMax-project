@@ -84,6 +84,24 @@ export default function ProductCard({
   const copy = CATALOG_COPY[language];
 
   const [specsOpen, setSpecsOpen] = useState(false);
+
+  /**
+   * Який колір зараз обраний.
+   *
+   * Індексом, а не назвою: назви можуть повторюватися між товарами, а
+   * всередині одного вони вже перевірені на унікальність сервером.
+   *
+   * Нуль за замовчуванням — перший колір вважається активним одразу.
+   * Порожня картка з кружечками, жоден з яких не вибраний, змушувала б
+   * людину зробити зайвий клік, щоб побачити те, що й так мало бути
+   * видно.
+   */
+  const [activeColor, setActiveColor] = useState(0);
+
+  // Фото активного кольору заміщає головне. Якщо в кольору свого фото
+  // немає, лишається загальне: краще показати модель, ніж порожнє місце.
+  const colors = product.colors ?? [];
+  const shownImage = colors[activeColor]?.imageUrl ?? product.imageUrl;
   const [added, setAdded] = useState(false);
   /** Фото розгорнуте на весь екран. */
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -156,7 +174,7 @@ export default function ProductCard({
     </>
   );
 
-  const photoInner = product.imageUrl ? (
+  const photoInner = shownImage ? (
     // Кнопка, а не просто img з onClick: розгортання фото — дія, і
     // до неї має бути доступ із клавіатури, як до будь-якої іншої.
     <button
@@ -165,7 +183,7 @@ export default function ProductCard({
       onClick={() => setPhotoOpen(true)}
       aria-label={copy.photoOpen}
     >
-      <img src={product.imageUrl} alt={name} loading="lazy" />
+      <img src={shownImage} alt={name} loading="lazy" />
     </button>
   ) : (
     <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
@@ -174,7 +192,7 @@ export default function ProductCard({
   );
 
   const lightbox =
-    photoOpen && product.imageUrl
+    photoOpen && shownImage
       ? createPortal(
           <div
             className={styles.lightbox}
@@ -194,7 +212,7 @@ export default function ProductCard({
 
             <img
               className={styles.lightboxPhoto}
-              src={product.imageUrl}
+              src={shownImage}
               alt={name}
               /* Клік по самому знімку не закриває: закривають підложкою
                  або хрестиком. Інакше спроба роздивитися фото пальцем
@@ -257,6 +275,32 @@ export default function ProductCard({
         )}
 
         {/* Характеристики — розгортка */}
+        {/* ── Кольори ──
+
+            Кружечки над «Всі характеристики», а не всередині вікна: це
+            не довідка про товар, а ВИБІР, який міняє те, що видно на
+            картці просто зараз. Ховати його за кнопкою означало б
+            сховати саму можливість. */}
+        {colors.length > 0 && (
+          <div className={styles.colors} role="group" aria-label="Кольори">
+            {colors.map((c, i) => (
+              <button
+                key={c.name}
+                type="button"
+                className={`${styles.colorDot} ${i === activeColor ? styles.colorDotActive : ""}`}
+                style={c.hex ? { background: c.hex } : undefined}
+                onClick={() => setActiveColor(i)}
+                title={c.name}
+                aria-label={c.name}
+                aria-pressed={i === activeColor}
+              />
+            ))}
+            {/* Назва обраного поруч: сам кружечок каже про відтінок, але
+                не про те, як цей колір зветься в прайсі. */}
+            <span className={styles.colorName}>{colors[activeColor]?.name}</span>
+          </div>
+        )}
+
         <div className={styles.specsWrapper}>
           <button
             className={styles.specsToggle}

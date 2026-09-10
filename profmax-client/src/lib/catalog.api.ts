@@ -75,11 +75,33 @@ function toSpecs(row: ServerProductRow): ProductSpec[] {
   // це службове поле навігації, а не характеристика товару.
   for (const [key, value] of Object.entries(row.extra ?? {})) {
     if (key === 'subcategory') continue;
+    // «Кольори» — список об'єктів, і String() від нього дає
+    // «[object Object]». Їх розбирає toColors нижче й показує кружечками.
+    if (key === 'Кольори') continue;
     if (value === null || value === undefined || value === '') continue;
     specs.push({ label: humanizeKey(key), value: String(value) });
   }
 
   return specs;
+}
+
+/** Кольори з extra. Чужі дані, тож перевіряємо форму кожного поля. */
+function toColors(extra: Record<string, unknown> | null | undefined) {
+  const raw = extra?.['Кольори'];
+  if (!Array.isArray(raw)) return undefined;
+
+  const colors = raw
+    .filter((c): c is Record<string, unknown> => !!c && typeof c === 'object')
+    .map((c) => ({
+      name: String(c.name ?? '').trim(),
+      hex: typeof c.hex === 'string' ? c.hex : null,
+      // Той самий префікс, що й у головного фото: шлях у базі
+      // відносний, а роздає його бекенд.
+      imageUrl: typeof c.image_url === 'string' ? `${API_BASE}${c.image_url}` : null,
+    }))
+    .filter((c) => c.name);
+
+  return colors.length ? colors : undefined;
 }
 
 function toProduct(row: ServerProductRow): Product {
@@ -102,6 +124,7 @@ function toProduct(row: ServerProductRow): Product {
     // До їх появи вважаємо товар доступним і бейдж не ставимо.
     inStock: true,
     categoryId: row.category_type ?? '',
+    colors: toColors(row.extra),
     subcategoryId: typeof subcategory === 'string' ? subcategory : undefined,
     variants: row.variants ?? undefined,
     // «від» ставимо лише коли в групі справді є дорожчі варіанти.
@@ -189,6 +212,8 @@ export async function editProductPhoto(
 export interface NewProduct {
   name: string;
   categoryType: string;
+  /** Підрозділ каталогу. Без нього товар не потрапляє в жоден список. */
+  subcategory: string;
   price: string;
   description?: string;
   priceUnit?: 'item' | 'm2' | 'm';
@@ -226,6 +251,7 @@ export async function createProduct(data: NewProduct): Promise<CreatedProduct> {
   const form = new FormData();
   form.append('name', data.name);
   form.append('categoryType', data.categoryType);
+  form.append('subcategory', data.subcategory);
   form.append('price', data.price);
   if (data.description) form.append('description', data.description);
   if (data.priceUnit) form.append('priceUnit', data.priceUnit);

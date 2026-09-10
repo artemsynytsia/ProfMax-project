@@ -6,6 +6,8 @@ import { ApiError } from "../../lib/api";
 import ImageIcon from "../../assets/icons/noimage.svg?react";
 import CloseIcon from "../../assets/icons/cancel.svg?react";
 import AddIcon from "../../assets/icons/add.svg?react";
+import { CATEGORIES } from "../pages/customer/catalog/catalog.taxonomy";
+import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
 
 // ============================================================
 //  ProductCreateModal — завести товар руками
@@ -27,15 +29,29 @@ import AddIcon from "../../assets/icons/add.svg?react";
 //  кількома рядками в них не вміщається.
 // ============================================================
 
-/** Розділи каталогу. Слаг збігається з category.type у базі. */
-const SECTIONS = [
-  { type: "doors", label: "Двері" },
-  { type: "windows", label: "Вікна" },
-  { type: "shutters", label: "Ролети" },
-  { type: "nets", label: "Сітки" },
-  { type: "handles", label: "Ручки" },
-  { type: "windowsills", label: "Підвіконники" },
-] as const;
+/**
+ * Розділи каталогу беремо з ТІЄЇ САМОЇ таксономії, що й навігація.
+ *
+ * Свій список тут уже був, і саме він приховав помилку: розділи в ньому
+ * збігалися, а підрозділів не було зовсім — тож товар зберігався без
+ * subcategory й не потрапляв у жоден список каталогу. Два джерела
+ * правди для однієї навігації розходяться завжди, питання лише коли.
+ */
+const SECTIONS = CATEGORIES;
+
+/** Підписи звідти ж, звідки їх бере сам каталог. */
+const LABELS = CATALOG_COPY.uk;
+
+/**
+ * Підписи підрозділів, зведені до простого словника.
+ *
+ * У CATALOG_COPY кожен розділ має власний, ЖОРСТКО описаний набір
+ * ключів, тож звертатися до нього змінною типу string TypeScript не
+ * дозволяє — і правильно робить. Тут же розділ обирає людина, тобто
+ * ключ відомий лише під час роботи.
+ */
+const SUB_LABELS: Record<string, Record<string, string>> =
+  LABELS.subcategories as unknown as Record<string, Record<string, string>>;
 
 const UNITS = [
   { value: "item", label: "за штуку" },
@@ -77,7 +93,15 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
   // приходить із <select>, тобто завжди рядком, і звужений тип змушував
   // би приводити його вручну на кожній зміні.
   const [section, setSection] = useState<string>(
-    () => SECTIONS.find((s) => s.type === defaultSection)?.type ?? SECTIONS[0].type,
+    () => SECTIONS.find((c) => c.slug === defaultSection)?.slug ?? SECTIONS[0].slug,
+  );
+  /**
+   * Підрозділ. Обовʼязковий: каталог фільтрує саме за ним, і товар без
+   * підрозділу не потрапляє в жоден список — його видно лише пошуком.
+   */
+  const [sub, setSub] = useState<string>(
+    () => CATEGORIES.find((c) => c.slug === (defaultSection ?? ''))?.subcategories[0]
+      ?? CATEGORIES[0].subcategories[0],
   );
   const [price, setPrice] = useState("");
   const [unit, setUnit] = useState<"item" | "m2" | "m">("item");
@@ -88,6 +112,9 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const subOptions =
+    CATEGORIES.find((c) => c.slug === section)?.subcategories ?? [];
 
   const fileRef = useRef<HTMLInputElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
@@ -185,6 +212,7 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
       const created = await createProduct({
         name,
         categoryType: section,
+        subcategory: sub,
         price,
         description,
         priceUnit: unit,
@@ -275,10 +303,32 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
               <select
                 className={styles.input}
                 value={section}
-                onChange={(e) => setSection(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSection(next);
+                  // Підрозділи в розділів різні: лишити старий означало б
+                  // покласти двері в підрозділ вікон, і товар зник би з
+                  // обох списків.
+                  setSub(CATEGORIES.find((c) => c.slug === next)?.subcategories[0] ?? '');
+                }}
               >
-                {SECTIONS.map((s) => (
-                  <option key={s.type} value={s.type}>{s.label}</option>
+                {SECTIONS.map((c) => (
+                  <option key={c.slug} value={c.slug}>{LABELS.categories[c.slug]}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className={styles.label}>
+              Підрозділ
+              <select
+                className={styles.input}
+                value={sub}
+                onChange={(e) => setSub(e.target.value)}
+              >
+                {subOptions.map((slug) => (
+                  <option key={slug} value={slug}>
+                    {SUB_LABELS[section]?.[slug] ?? slug}
+                  </option>
                 ))}
               </select>
             </label>
