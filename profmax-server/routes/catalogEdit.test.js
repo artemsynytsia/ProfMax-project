@@ -6,6 +6,7 @@ const {
   markupFromPrice,
   normalizeEdit,
   normalizeNewProduct,
+  normalizeColors,
   applyExtra,
 } = require('./catalogEdit');
 
@@ -185,4 +186,46 @@ test('назва й опис обрізаються з боків', () => {
   });
   assert.equal(r.name, 'Ручка Rich');
   assert.equal(r.description, 'міцна');
+});
+
+// ── Кольори товару ──
+
+test('колір без зразка дозволений, з кривим зразком — ні', () => {
+  // Зразок не обов'язковий: менеджер може вписати «Мокко» й не морочитися
+  // з відтінком. А от «коричневий» замість #7a4b2a — це вже спроба
+  // покласти в поле кольору текст, і мовчки прийняти її не можна.
+  assert.equal(normalizeColors([{ name: 'Мокко' }]).colors[0].hex, null);
+  assert.match(normalizeColors([{ name: 'Дуб', hex: 'коричневий' }]).error, /зразок/);
+});
+
+test('той самий колір двічі — відмова, і в назві сказано який', () => {
+  // Два однакові кольори означають два різні фото на одну назву, і
+  // жодного способу вибрати. Регістр тут не рахується: «Дуб» і «дуб» —
+  // та сама фарба.
+  const r = normalizeColors([{ name: 'Дуб' }, { name: 'дуб' }]);
+  assert.match(r.error, /дуб/i);
+});
+
+test('порожній рядок пропускається, а не ламає збереження', () => {
+  // Людина додала рядок і передумала — це не помилка.
+  const r = normalizeColors([{ name: '  ' }, { name: 'Дуб', hex: '#C9A227' }]);
+  assert.equal(r.colors.length, 1);
+  assert.equal(r.colors[0].hex, '#c9a227');
+});
+
+test('індекс зберігається — за ним роутер шукає фото кольору', () => {
+  // Файли приходять під іменами color-0, color-1… Якщо колір без назви
+  // просто викинути й перенумерувати решту, фото з'їдуть на одне.
+  const r = normalizeColors([{ name: '' }, { name: 'Дуб' }, { name: 'Горіх' }]);
+  assert.deepEqual(r.colors.map((c) => c.index), [1, 2]);
+});
+
+test('забагато кольорів — відмова з числом', () => {
+  const багато = Array.from({ length: 25 }, (_, i) => ({ name: `Колір ${i}` }));
+  assert.match(normalizeColors(багато).error, /20/);
+});
+
+test('пошкоджений список дає зрозумілу відмову, а не падіння', () => {
+  assert.match(normalizeColors('{зламано').error, /Пошкоджений/);
+  assert.match(normalizeColors(JSON.stringify({ a: 1 })).error, /списком/);
 });

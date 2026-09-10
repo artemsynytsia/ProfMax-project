@@ -43,6 +43,18 @@ const UNITS = [
   { value: "m", label: "за метр" },
 ] as const;
 
+/** Рядок кольору. Своє фото в кожного — саме заради цього все й робиться. */
+interface ColorRow {
+  id: number;
+  name: string;
+  /** Зразок для кружечка. Обирають палітрою, а не вгадують із назви:
+      «горіх», «антрацит» і «мокко» не вгадуються ніяк. */
+  hex: string;
+  photo: File | null;
+  /** Адреса для попереднього перегляду; звільняється при заміні. */
+  preview: string | null;
+}
+
 /** Рядок характеристики. id потрібен ключем React — назва ще порожня. */
 interface SpecRow {
   id: number;
@@ -71,6 +83,7 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
   const [unit, setUnit] = useState<"item" | "m2" | "m">("item");
   const [description, setDescription] = useState("");
   const [specs, setSpecs] = useState<SpecRow[]>([]);
+  const [colors, setColors] = useState<ColorRow[]>([]);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -116,6 +129,43 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
 
   const removeSpec = (id: number) => setSpecs((prev) => prev.filter((s) => s.id !== id));
 
+  // ── Кольори ──
+  //
+  // Зразок нового рядка беремо світло-сірим, а не чорним: чорний кружечок
+  // виглядає як уже зроблений вибір, і людина його просто не помічає.
+  const addColor = () =>
+    setColors((prev) => [
+      ...prev,
+      { id: nextSpecId++, name: '', hex: '#cccccc', photo: null, preview: null },
+    ]);
+
+  const changeColor = (id: number, patch: Partial<ColorRow>) =>
+    setColors((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+
+  /**
+   * Фото кольору.
+   *
+   * Стару адресу перегляду звільняємо ТУТ, а не в useEffect: рядків
+   * може бути двадцять, і ефект на кожен означав би двадцять окремих
+   * підписок заради однієї заміни файлу.
+   */
+  const setColorPhoto = (id: number, file: File | null) =>
+    setColors((prev) =>
+      prev.map((c) => {
+        if (c.id !== id) return c;
+        if (c.preview) URL.revokeObjectURL(c.preview);
+        return { ...c, photo: file, preview: file ? URL.createObjectURL(file) : null };
+      }),
+    );
+
+  const removeColor = (id: number) =>
+    setColors((prev) =>
+      prev.filter((c) => {
+        if (c.id === id && c.preview) URL.revokeObjectURL(c.preview);
+        return c.id !== id;
+      }),
+    );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
@@ -140,6 +190,10 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
         priceUnit: unit,
         extra,
         photo,
+        // Порожні рядки не шлемо: людина додала колір і передумала.
+        colors: colors
+          .filter((c) => c.name.trim())
+          .map((c) => ({ name: c.name.trim(), hex: c.hex, photo: c.photo })),
       });
       onCreated(created);
       onClose();
@@ -303,6 +357,68 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
               <button type="button" className={styles.specAdd} onClick={addSpec}>
                 <AddIcon className={styles.specAddIcon} aria-hidden="true" />
                 Додати характеристику
+              </button>
+            </div>
+
+            {/* ── Кольори ──
+
+                Кожен колір — окремий рядок: зразок, назва й своє фото.
+                Саме фото на КОЛІР, а не одне на товар: двері «горіх» і
+                «антрацит» — це та сама модель і різні знімки, і одна
+                картка мусить показати обидва. */}
+            <div className={styles.specs}>
+              <span className={styles.specsTitle}>Кольори</span>
+
+              {colors.map((c) => (
+                <div key={c.id} className={styles.colorRow}>
+                  {/* Кружечок і є полем вибору: окрема кнопка «обрати
+                      колір» поруч зі зразком дублювала б саму себе. */}
+                  <label className={styles.swatch} style={{ background: c.hex }}>
+                    <input
+                      type="color"
+                      className={styles.swatchInput}
+                      value={c.hex}
+                      onChange={(e) => changeColor(c.id, { hex: e.target.value })}
+                      aria-label="Зразок кольору"
+                    />
+                  </label>
+
+                  <input
+                    className={styles.input}
+                    value={c.name}
+                    onChange={(e) => changeColor(c.id, { name: e.target.value })}
+                    placeholder="Назва кольору"
+                    aria-label="Назва кольору"
+                  />
+
+                  <label className={styles.colorPhoto}>
+                    {c.preview ? (
+                      <img src={c.preview} alt="" className={styles.colorPhotoImg} />
+                    ) : (
+                      <ImageIcon className={styles.colorPhotoIcon} aria-hidden="true" />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className={styles.file}
+                      onChange={(e) => setColorPhoto(c.id, e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    className={styles.specRemove}
+                    onClick={() => removeColor(c.id)}
+                    aria-label="Прибрати колір"
+                  >
+                    <CloseIcon className={styles.specRemoveIcon} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+
+              <button type="button" className={styles.specAdd} onClick={addColor}>
+                <AddIcon className={styles.specAddIcon} aria-hidden="true" />
+                Додати колір
               </button>
             </div>
           </div>

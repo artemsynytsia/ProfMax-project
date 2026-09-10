@@ -213,6 +213,69 @@ function safeParse(text) {
   }
 }
 
+/** Скільки кольорів приймаємо. Те саме число, що й межа файлів у multer. */
+const MAX_COLORS = 20;
+
+/** #rgb або #rrggbb — рівно те, що віддає <input type="color">. */
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+/**
+ * Перевірка списку кольорів товару.
+ *
+ * Кожен колір — це назва, зразок кольору й, необов'язково, своє фото.
+ * Фото приходять окремими файлами, тож тут перевіряється лише текстова
+ * частина; прив'язку файлів робить роутер, бо тільки він їх бачить.
+ *
+ * ЧОМУ ЗРАЗОК ОБИРАЮТЬ, А НЕ ВГАДУЮТЬ ІЗ НАЗВИ. Спокусливо взяти
+ * «чорний» і намалювати чорний кружечок, але список кольорів у дверях
+ * — це «горіх», «антрацит», «мокко», «золотий дуб». Вгадування працює
+ * для десятка слів і мовчки не працює для решти, а мовчазна помилка
+ * тут гірша за зайве поле: кружечок не той, і ніхто не знає чому.
+ */
+function normalizeColors(raw, max = MAX_COLORS) {
+  if (raw === undefined || raw === null || raw === '') return { colors: [] };
+
+  const parsed = typeof raw === 'string' ? safeParse(raw) : raw;
+  if (parsed === undefined) return { error: 'Пошкоджений список кольорів' };
+  if (!Array.isArray(parsed)) return { error: 'Кольори мають бути списком' };
+  if (parsed.length > max) {
+    return { error: `Забагато кольорів: не більше ${max}` };
+  }
+
+  const colors = [];
+  const seen = new Set();
+
+  for (const item of parsed) {
+    if (!item || typeof item !== 'object') continue;
+
+    const name = String(item.name ?? '').trim();
+    // Порожній рядок — це спосіб передумати, а не помилка: людина
+    // додала рядок і лишила його незаповненим.
+    if (!name) continue;
+
+    const key = name.toLowerCase();
+    if (seen.has(key)) {
+      return { error: `Колір «${name}» вказано двічі` };
+    }
+    seen.add(key);
+
+    const hex = String(item.hex ?? '').trim();
+    if (hex && !HEX.test(hex)) {
+      return { error: `Незрозумілий зразок кольору в «${name}»` };
+    }
+
+    colors.push({
+      name,
+      hex: hex ? hex.toLowerCase() : null,
+      // Індекс потрібен роутеру, щоб знайти файл цього кольору серед
+      // надісланих: імена полів мають вигляд color-0, color-1…
+      index: parsed.indexOf(item),
+    });
+  }
+
+  return { colors };
+}
+
 module.exports = {
   MAX_MARKUP,
   MAX_MANUAL_PRICE,
@@ -220,5 +283,7 @@ module.exports = {
   markupFromPrice,
   normalizeEdit,
   normalizeNewProduct,
+  normalizeColors,
+  MAX_COLORS,
   applyExtra,
 };

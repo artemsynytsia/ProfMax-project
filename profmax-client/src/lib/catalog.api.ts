@@ -195,6 +195,15 @@ export interface NewProduct {
   /** Вільні пари «назва → значення»: сталих наборів для розділів немає. */
   extra?: Record<string, string>;
   photo?: File | null;
+  /** Кольори товару, у кожного своє фото. */
+  colors?: NewColor[];
+}
+
+export interface NewColor {
+  name: string;
+  /** Зразок у вигляді #rrggbb — те, що віддає <input type="color">. */
+  hex: string | null;
+  photo: File | null;
 }
 
 export interface CreatedProduct {
@@ -225,6 +234,21 @@ export async function createProduct(data: NewProduct): Promise<CreatedProduct> {
     form.append('extra', JSON.stringify(data.extra));
   }
   if (data.photo) form.append('photo', data.photo);
+
+  // Кольори йдуть двома частинами: текстовий опис одним полем, фото —
+  // окремими файлами під іменами color-0, color-1…
+  //
+  // Саме за ІНДЕКСОМ у списку, а не за назвою кольору: назва може мати
+  // пробіли, кирилицю й лапки, і збирати з неї ім'я поля означало б
+  // залежати від того, як його поверне браузер.
+  if (data.colors?.length) {
+    form.append('colors', JSON.stringify(
+      data.colors.map((c) => ({ name: c.name, hex: c.hex })),
+    ));
+    data.colors.forEach((c, i) => {
+      if (c.photo) form.append(`color-${i}`, c.photo);
+    });
+  }
 
   return apiFetch<CreatedProduct>('/api/manager/catalog/product', {
     method: 'POST',

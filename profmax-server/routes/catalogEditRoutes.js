@@ -22,6 +22,7 @@ const {
   markupFromPrice,
   normalizeEdit,
   normalizeNewProduct,
+  normalizeColors,
   applyExtra,
 } = require('./catalogEdit');
 
@@ -236,7 +237,7 @@ router.patch('/product', uploadPhoto.single('photo'), async (req, res, next) => 
  * вигадувати окремий ключ не треба. Прив'язка до постачальника живе в
  * supplier_product, і саме її ВІДСУТНІСТЬ робить товар власним.
  */
-router.post('/product', uploadPhoto.single('photo'), async (req, res, next) => {
+router.post('/product', uploadPhoto.any(), async (req, res, next) => {
   const client = await pool.connect();
   try {
     // multipart приносить усе рядками; extra доїжджає JSON-текстом і
@@ -244,6 +245,17 @@ router.post('/product', uploadPhoto.single('photo'), async (req, res, next) => {
     // пошкоджений рядок, щоб SyntaxError не дійшов до 500.
     const data = normalizeNewProduct(req.body);
     if (data.error) return res.status(400).json({ error: data.error });
+
+    const palette = normalizeColors(req.body.colors);
+    if (palette.error) return res.status(400).json({ error: palette.error });
+
+    // .any() віддає ПЛОСКИЙ список файлів, тож розкладаємо їх за іменем
+    // поля: головне фото товару приходить під 'photo', фото кольорів —
+    // під 'color-0', 'color-1' і так далі. Іменований словник, а не
+    // масив за порядком: колір без фото не надсилає файла зовсім, і
+    // будь-яке зіставлення «за позицією» тут з'їхало б на один.
+    const files = new Map((req.files ?? []).map((f) => [f.fieldname, f]));
+    const mainFile = files.get('photo');
 
     await client.query('BEGIN');
 
@@ -255,7 +267,25 @@ router.post('/product', uploadPhoto.single('photo'), async (req, res, next) => {
       return res.status(400).json({ error: 'Такого розділу каталогу немає' });
     }
 
-    const imageUrl = req.file ? saveImage(req.file.buffer, req.file.originalname) : null;
+    // Кольори зі своїми фотографіями. Той самий saveImage, що в
+    // імпорті прайсів: два способи класти файл у uploads/catalog
+    // розійшлися б за іменуванням, а воно тут не випадкове — ім'я є
+    // хешем вмісту, тож однакове фото не дублюється на диску.
+    const colors = palette.colors.map((c) => {
+      const file = files.get(`color-${c.index}`);
+      return {
+        name: c.name,
+        hex: c.hex,
+        image_url: file ? saveImage(file.buffer, file.originalname) : null,
+      };
+    });
+
+    // Головне фото картки. Якщо його не дали, але кольори з фото є —
+    // беремо перше з них: картка без зображення виглядає як помилка
+    // завантаження, хоча фотографії насправді додали.
+    const imageUrl = mainFile
+      ? saveImage(mainFile.buffer, mainFile.originalname)
+      : colors.find((c) => c.image_url)?.image_url ?? null;
 
     // sale_price пишемо НАПРЯМУ — єдине місце в проєкті, де так можна.
     // Для товару з прайсу це було б помилкою: там ціну рахує тригер, і
@@ -273,9 +303,16 @@ router.post('/product', uploadPhoto.single('photo'), async (req, res, next) => {
     // каталог приєднує product_characteristic зліва, тож товар без
     // нього працює, але будь-яка подальша правка характеристик мусила б
     // спершу з'ясовувати, чи той рядок узагалі існує.
+    //
+    // Кольори лягають у той самий extra окремим ключем «Кольори» —
+    // списком, а не парою «назва: значення». Так уже зроблено для
+    // тканин Valko (ключ «Тканини»), і другий спосіб зберігати те саме
+    // означав би дві гілки читання в кожному місці, де це показують.
+    const extra = colors.length ? { ...data.extra, 'Кольори': colors } : data.extra;
+
     await client.query(
       'INSERT INTO product_characteristic (product_id, extra) VALUES ($1, $2)',
-      [product.id, JSON.stringify(data.extra)],
+      [product.id, JSON.stringify(extra)],
     );
 
     await client.query('COMMIT');
