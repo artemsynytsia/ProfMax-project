@@ -1096,3 +1096,107 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ── Видалення свайпом (лише менеджер) ──
+
+   Обгортка тримає під карткою кнопку «Видалити»: свайп уліво відсуває
+   картку й показує її. overflow: hidden і той самий радіус, що в картки,
+   — щоб червоний шар не визирав з-за заокруглених кутів.
+
+   Тінь переїжджає з картки на обгортку: overflow: hidden обрізав би
+   тінь самої картки по краях. */
+.swipeWrap {
+  position: relative;
+  min-width: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease;
+}
+
+.swipeWrap:hover {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.10);
+}
+
+/* Картка лежить ПОВЕРХ кнопки й непрозора в обох темах, тож поки дію не
+   відкрито, кнопки не видно зовсім. Тінь у неї знята в усіх станах —
+   її малює обгортка; селектор із темою тут потрібен, бо правило темної
+   теми вище важче за .swipeWrap > .card. */
+.swipeWrap > .card,
+.swipeWrap > .card:hover,
+.swipeWrap > .card:active,
+:global(:root[data-theme='dark']) .swipeWrap > .card,
+:global(:root[data-theme='dark']) .swipeWrap > .card:hover,
+:global(:root[data-theme='dark']) .swipeWrap > .card:active {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  box-shadow: none;
+}
+
+/* Телефон: радіус картки там 16px — обгортка мусить обрізати рівно по
+   ньому, інакше червоний шар визирав би з кутів. Підсвітка — на :active,
+   як і в самої картки. */
+@media (max-width: 640px) {
+  .swipeWrap {
+    border-radius: 16px;
+  }
+
+  .swipeWrap:hover {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  .swipeWrap:active {
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+  }
+}
+
+.swipeDelete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  /* Ширина збігається з revealWidth у useSwipeReveal: картка
+     від'їжджає рівно на стільки, скільки займає кнопка. */
+  width: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: #8a2020;
+  color: #ffffff;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.swipeDeleteIcon {
+  width: 22px;
+  height: 22px;
+}
+
+:global(:root[data-theme='dark']) .swipeWrap {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+:global(:root[data-theme='dark']) .swipeWrap:hover {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+
+@media (max-width: 640px) {
+  :global(:root[data-theme='dark']) .swipeWrap:hover {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  :global(:root[data-theme='dark']) .swipeWrap:active {
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  }
+}
+
+:global(:root[data-theme='dark']) .swipeDelete {
+  background: #b33a3a;
+}

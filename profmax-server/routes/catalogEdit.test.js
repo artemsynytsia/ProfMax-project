@@ -7,6 +7,7 @@ const {
   normalizeEdit,
   normalizeNewProduct,
   normalizeColors,
+  normalizeGroup,
   applyExtra,
 } = require('./catalogEdit');
 
@@ -251,4 +252,19 @@ test('підрозділ перевіряється як слаг, а не як 
   const base = { name: 'Ручка', categoryType: 'handles', price: '5' };
   assert.ok(normalizeNewProduct({ ...base, subcategory: 'Міжкімнатні' }).error);
   assert.equal(normalizeNewProduct({ ...base, subcategory: 'door' }).extra.subcategory, 'door');
+});
+
+// ── Видалення товару ──
+
+test('без назви групи видаляти нічого', () => {
+  assert.match(normalizeGroup({}).error, /видаляємо/);
+  assert.match(normalizeGroup({ group: { name: '   ' } }).error, /видаляємо/);
+});
+
+test('порожнє фото і null — той самий ключ групи, що й у каталозі', () => {
+  // Каталог групує за COALESCE(image_url, ''). Лишити null означало б не
+  // знайти жодного рядка, і видалення тихо не сталося б.
+  assert.equal(normalizeGroup({ group: { name: 'A', imageUrl: null } }).group.imageUrl, '');
+  assert.equal(normalizeGroup({ group: { name: 'A' } }).group.imageUrl, '');
+  assert.equal(normalizeGroup({ group: { name: 'A', imageUrl: '/u/x.jpg' } }).group.imageUrl, '/u/x.jpg');
 });

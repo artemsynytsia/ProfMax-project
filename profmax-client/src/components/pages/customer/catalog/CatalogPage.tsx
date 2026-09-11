@@ -4,6 +4,8 @@ import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
 import ProductEditModal from '../../../product/ProductEditModal';
 import ProductCreateModal from '../../../product/ProductCreateModal';
+import ConfirmDialog from '../../../shared/ConfirmDialog';
+import { deleteProduct } from '../../../../lib/catalog.api';
 import AddIcon from '../../../../assets/icons/add.svg?react';
 import CategoryTabs from './CategoryTabs';
 import SubcategoryTabs from './SubcategoryTabs';
@@ -61,6 +63,11 @@ export default function CatalogPage() {
 
   /** Чи відкрита форма нового товару. */
   const [creating, setCreating] = useState(false);
+
+  /** Товар, для якого відкрите вікно видалення; null — вікно закрите. */
+  const [deleting, setDeleting] = useState<Product | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   /**
    * Додати товар і одразу сказати, що з ним робити далі.
@@ -180,6 +187,37 @@ export default function CatalogPage() {
     refresh();
   };
 
+  /**
+   * Видалити після підтвердження.
+   *
+   * Вікно не закриваємо до відповіді сервера: закрите одразу, воно не
+   * показало б ані відмови, ані того, що товар лише сховано, бо він є в
+   * замовленнях.
+   */
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const result = await deleteProduct({ name: deleting.name, imageUrl: deleting.imagePath });
+      setDeleting(null);
+      if (result.hidden > 0 && result.deleted === 0) {
+        notify('Товар сховано з каталогу: він є в замовленнях, тому з бази не видалявся');
+      } else if (result.fromPriceList > 0) {
+        notify('Товар видалено. Він повернеться з наступним імпортом прайсу постачальника');
+      } else {
+        notify('Товар видалено');
+      }
+      // refresh(), а не retry(): видалена картка зникне лише з новим
+      // запитом до сервера.
+      refresh();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Не вдалося видалити товар');
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
   return (
     <div className={styles.page}>
       <nav className={styles.categoryRow} aria-label={copy.pageTitle}>
@@ -234,6 +272,14 @@ export default function CatalogPage() {
             : undefined
         }
         editing={editing}
+        onDelete={
+          isManager
+            ? (product) => {
+                setDeleteError(null);
+                setDeleting(product);
+              }
+            : undefined
+        }
       />
 
       {pickFor && (
@@ -268,6 +314,36 @@ export default function CatalogPage() {
             // побачив би його аж після перезавантаження сторінки.
             refresh();
           }}
+        />
+      )}
+
+      {/* Підтвердження видалення. Текст різний для товару, заведеного
+          вручну, і товару з прайсу: другий повернеться з наступним
+          імпортом, і сказати про це треба ДО натискання, а не після. */}
+      {deleting && (
+        <ConfirmDialog
+          title="Видалити товар?"
+          danger
+          confirmLabel="Видалити"
+          busy={deleteBusy}
+          error={deleteError}
+          onCancel={() => {
+            if (deleteBusy) return;
+            setDeleting(null);
+            setDeleteError(null);
+          }}
+          onConfirm={confirmDelete}
+          message={
+            <>
+              <p>«{deleting.name}» зникне з каталогу.</p>
+              {deleting.isManual ? (
+                <p>Товар заведено вручну — його буде видалено назавжди.</p>
+              ) : (
+                <p>Це товар із прайсу постачальника: наступний імпорт того самого прайсу поверне його в каталог.</p>
+              )}
+              <p>Якщо товар уже є в замовленнях, його сховають, а не видалять, щоб історія замовлень лишилась цілою.</p>
+            </>
+          }
         />
       )}
     </div>

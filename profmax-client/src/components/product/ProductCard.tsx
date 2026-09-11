@@ -10,6 +10,8 @@ import ApprovedIcon from "../../assets/icons/approved.svg?react";
 import ChevronIcon from "../../assets/icons/chevron.svg?react";
 import NoImageIcon from "../../assets/icons/noimage.svg?react";
 import CancelIcon from "../../assets/icons/cancel.svg?react";
+import DeleteIcon from "../../assets/icons/delete.svg?react";
+import { useSwipeReveal } from "../../hooks/useSwipeReveal";
 import EditablePart from "./EditablePart";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 
@@ -53,6 +55,12 @@ interface Props {
    * Локальний стан усередині картки лишався б увімкненим назавжди.
    */
   editingField?: EditField | null;
+  /**
+   * Видалити товар. Передається ТІЛЬКИ менеджеру — як і onEdit, саме за
+   * наявністю пропа картка вмикає свайп і праву кнопку. У клієнта й
+   * майстра картка лишається рівно такою, як була.
+   */
+  onDelete?: (product: Product) => void;
 }
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -79,6 +87,7 @@ export default function ProductCard({
   canOrder = true,
   onEdit,
   editingField = null,
+  onDelete,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -102,6 +111,34 @@ export default function ProductCard({
   // немає, лишається загальне: краще показати модель, ніж порожнє місце.
   const colors = product.colors ?? [];
   const shownImage = colors[activeColor]?.imageUrl ?? product.imageUrl;
+
+  // ── Видалення ──
+  //
+  // Жест є лише в менеджера: onDelete передають тільки йому.
+  const swipe = useSwipeReveal({ enabled: !!onDelete });
+
+  /**
+   * Права кнопка на картці — видалення на комп'ютері.
+   *
+   * На полях картки (назва, ціна, фото, характеристики) права кнопка вже
+   * відкриває ПРАВКУ: там стоїть useLongPress, і його обробник робить
+   * preventDefault, але подію не зупиняє — вона спливає сюди. Тому
+   * перевіряємо defaultPrevented і пропускаємо таку подію. Правий клік по
+   * полю, як і раніше, править, а по вільному місцю картки — видаляє.
+   * Одна кнопка на два значення без жодного конфлікту.
+   *
+   * Android на довге утримання пальцем теж шле contextmenu. Такий дотик
+   * пропускаємо: на телефоні видалення живе на свайпі, а утримання там
+   * уже означає правку — відкривати ще й видалення тим самим жестом
+   * означало б лякати людину вікном, якого вона не просила.
+   */
+  const handleCardContextMenu = (event: React.MouseEvent) => {
+    if (!onDelete || event.defaultPrevented) return;
+    const pointerType = (event.nativeEvent as PointerEvent).pointerType;
+    if (pointerType === "touch" || pointerType === "pen") return;
+    event.preventDefault();
+    onDelete(product);
+  };
   const [added, setAdded] = useState(false);
   /** Фото розгорнуте на весь екран. */
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -224,8 +261,13 @@ export default function ProductCard({
         )
       : null;
 
-  return (
-    <div className={styles.card}>
+  const cardEl = (
+    <div
+      className={styles.card}
+      onContextMenu={handleCardContextMenu}
+      {...swipe.bind}
+      style={swipe.style}
+    >
       {lightbox}
       {/* Ліва частина — контент */}
       {/* Без кнопки замовлення (майстер) вміст центрується: місце, яке
@@ -475,6 +517,33 @@ export default function ProductCard({
       ) : (
         <div className={styles.cardImage}>{photoInner}</div>
       )}
+    </div>
+  );
+
+  // Без дії видалення — та сама картка без жодної обгортки: у клієнта й
+  // майстра розмітка не змінюється взагалі.
+  if (!onDelete) return cardEl;
+
+  return (
+    <div className={styles.swipeWrap}>
+      {/* Кнопка лежить ПІД карткою: свайп уліво відсуває картку й показує
+          її. Поки дію не відкрито, до неї не дістатися ні пальцем, ні
+          клавіатурою — інакше Tab водив би фокус по невидимих кнопках. */}
+      <button
+        type="button"
+        className={styles.swipeDelete}
+        onClick={() => {
+          swipe.close();
+          onDelete(product);
+        }}
+        tabIndex={swipe.open ? 0 : -1}
+        aria-hidden={!swipe.open}
+        aria-label="Видалити товар"
+      >
+        <DeleteIcon className={styles.swipeDeleteIcon} aria-hidden="true" />
+        <span>Видалити</span>
+      </button>
+      {cardEl}
     </div>
   );
 }

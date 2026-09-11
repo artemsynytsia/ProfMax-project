@@ -306,6 +306,30 @@ function normalizeColors(raw, max = MAX_COLORS) {
   return { colors };
 }
 
+/**
+ * Адреса групи для видалення: { group: { name, imageUrl } }.
+ *
+ * Та сама, що в правці. Картка каталогу — це DISTINCT ON (name, image_url)
+ * над кількома рядками product, тож видаляється вся група, а не рядок, який
+ * випадково став представником.
+ *
+ * null і '' — той самий «без фото», яким групує каталог. Якби тут лишився
+ * null, запит не знайшов би жодного рядка, і видалення тихо не відбулося б.
+ */
+function normalizeGroup(body) {
+  const rawName = body?.group?.name;
+  if (typeof rawName !== 'string' || !rawName.trim()) {
+    return { error: 'Не вказано, який товар видаляємо' };
+  }
+  const rawImage = body?.group?.imageUrl;
+  return {
+    group: {
+      name: rawName,
+      imageUrl: rawImage === null || rawImage === undefined ? '' : String(rawImage),
+    },
+  };
+}
+
 module.exports = {
   MAX_MARKUP,
   MAX_MANUAL_PRICE,
@@ -315,5 +339,6 @@ module.exports = {
   normalizeNewProduct,
   normalizeColors,
   MAX_COLORS,
+  normalizeGroup,
   applyExtra,
 };

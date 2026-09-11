@@ -40,6 +40,8 @@ interface ServerProductRow {
   variants?: number | null;
   /** Найдорожча ціна групи; сама sale_price — найдешевша з неї. */
   price_max?: number | string | null;
+  /** Товар заведено руками — див. міграцію 018. */
+  is_manual?: boolean | null;
 }
 
 interface ServerSearchResponse {
@@ -125,6 +127,7 @@ function toProduct(row: ServerProductRow): Product {
     inStock: true,
     categoryId: row.category_type ?? '',
     colors: toColors(row.extra),
+    isManual: row.is_manual === true,
     subcategoryId: typeof subcategory === 'string' ? subcategory : undefined,
     variants: row.variants ?? undefined,
     // «від» ставимо лише коли в групі справді є дорожчі варіанти.
@@ -279,5 +282,22 @@ export async function createProduct(data: NewProduct): Promise<CreatedProduct> {
   return apiFetch<CreatedProduct>('/api/manager/catalog/product', {
     method: 'POST',
     body: form,
+  });
+}
+
+export interface DeleteResult {
+  /** Скільки рядків видалено з бази. */
+  deleted: number;
+  /** Скільки сховано: на них посилаються замовлення чи заміри. */
+  hidden: number;
+  /** Скільки з них прийшли з прайсу — такі повернуться з наступним імпортом. */
+  fromPriceList: number;
+}
+
+/** Видалити картку каталогу — всю групу за тією ж адресою, що й правка. */
+export async function deleteProduct(group: ProductGroupKey): Promise<DeleteResult> {
+  return apiFetch<DeleteResult>('/api/manager/catalog/product', {
+    method: 'DELETE',
+    body: JSON.stringify({ group }),
   });
 }

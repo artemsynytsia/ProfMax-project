@@ -36,6 +36,8 @@ interface Props {
   onEdit?: (product: Product, field: EditField) => void;
   /** Товар і його частина, які зараз правлять. */
   editing?: { product: Product; field: EditField } | null;
+  /** Видалення товару — передається лише в каталозі менеджера. */
+  onDelete?: (product: Product) => void;
 }
 
 export default function ProductGrid({
@@ -52,6 +54,7 @@ export default function ProductGrid({
   canOrder,
   onEdit,
   editing = null,
+  onDelete,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -112,6 +115,7 @@ export default function ProductGrid({
             canOrder={canOrder}
             onEdit={onEdit}
             editingField={editing?.product.id === product.id ? editing.field : null}
+            onDelete={onDelete}
           />
         ))}
       </div>

@@ -23,6 +23,7 @@ const {
   normalizeEdit,
   normalizeNewProduct,
   normalizeColors,
+  normalizeGroup,
   applyExtra,
 } = require('./catalogEdit');
 
@@ -326,6 +327,83 @@ router.post('/product', uploadPhoto.any(), async (req, res, next) => {
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     if (err.status) return res.status(err.status).json({ error: err.message });
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
+/**
+ * DELETE /api/manager/catalog/product
+ *
+ * Тіло: { group: { name, imageUrl } } — та сама адреса групи, що й у PATCH.
+ *
+ * ЧОМУ НЕ ПРОСТО DELETE. На товар посилаються order_item і
+ * measurement_result з ON DELETE RESTRICT: товар, який уже є в замовленні
+ * чи замірі, база видалити не дасть, і людина отримала б 500. До того ж
+ * видалити його означало б зіпсувати історію покупок.
+ *
+ * Тому група ділиться надвоє:
+ *   - рядки, на які посилаються, ХОВАЄМО (is_active = false) — у каталозі
+ *     їх немає, а замовлення лишаються цілими;
+ *   - решту ВИДАЛЯЄМО; характеристики, зв'язки з постачальниками й журнал
+ *     правок ідуть за ними каскадом.
+ *
+ * ЩО ПОВЕРНЕТЬСЯ. Імпорт прайсу при оновленні ставить is_active = TRUE, а
+ * рядок, якого немає, створює заново. Отже товар із прайсу після видалення
+ * повернеться з наступним імпортом того самого прайсу. Назавжди зникає лише
+ * товар, заведений руками. fromPriceList у відповіді каже клієнтові, про
+ * що попередити.
+ */
+router.delete('/product', async (req, res, next) => {
+  const client = await pool.connect();
+  try {
+    const target = normalizeGroup(req.body);
+    if (target.error) return res.status(400).json({ error: target.error });
+
+    await client.query('BEGIN');
+
+    // FOR UPDATE: між читанням групи й видаленням сюди може прийти імпорт
+    // або правка, і частина рядків поїхала б за ними.
+    const { rows: group } = await client.query(
+      `SELECT p.id,
+              (EXISTS (SELECT 1 FROM order_item oi WHERE oi.product_id = p.id)
+                OR EXISTS (SELECT 1 FROM measurement_result mr WHERE mr.product_id = p.id)) AS referenced,
+              EXISTS (SELECT 1 FROM supplier_product sp WHERE sp.product_id = p.id) AS from_price
+         FROM product p
+        WHERE p.name = $1 AND COALESCE(p.image_url, '') = $2 AND p.is_active = TRUE
+        ORDER BY p.id
+        FOR UPDATE`,
+      [target.group.name, target.group.imageUrl],
+    );
+
+    if (!group.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Товар не знайдено — можливо, його вже видалили' });
+    }
+
+    const hideIds = group.filter((row) => row.referenced).map((row) => row.id);
+    const dropIds = group.filter((row) => !row.referenced).map((row) => row.id);
+
+    if (hideIds.length) {
+      await client.query(
+        'UPDATE product SET is_active = FALSE, updated_at = NOW() WHERE id = ANY($1::int[])',
+        [hideIds],
+      );
+    }
+    if (dropIds.length) {
+      await client.query('DELETE FROM product WHERE id = ANY($1::int[])', [dropIds]);
+    }
+
+    await client.query('COMMIT');
+
+    res.json({
+      deleted: dropIds.length,
+      hidden: hideIds.length,
+      fromPriceList: group.filter((row) => row.from_price).length,
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     next(err);
   } finally {
     client.release();

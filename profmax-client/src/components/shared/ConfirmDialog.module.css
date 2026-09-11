@@ -1,0 +1,159 @@
+/* ============================================================
+   ConfirmDialog — підтвердження незворотної дії
+
+   Палітра оголошується тут, а не береться з global: у проєкті кожен модуль
+   стилів тримає свої змінні сам, спільного :root із --surface немає.
+   ============================================================ */
+
+.overlay {
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --surface: #ffffff;
+  --danger: #8a2020;
+
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--overlay-bg);
+  backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
+  animation: fade 0.16s ease;
+}
+
+:global(:root[data-theme='dark']) .overlay {
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --surface: #242526;
+  --danger: #e08a8a;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.panel {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 20px;
+  box-shadow: 0 20px 55px rgba(26, 18, 8, 0.28);
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.message {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.message p {
+  margin: 0 0 8px;
+}
+
+.message p:last-child {
+  margin-bottom: 0;
+}
+
+.error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.cancel,
+.confirm {
+  padding: 11px 20px;
+  font-size: 15px;
+  font-family: inherit;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+}
+
+.cancel {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.confirm {
+  background: #3b4a3f;
+  color: #f9f7f4;
+  font-weight: 600;
+}
+
+/* Червоний лише для руйнівної дії: колір має попереджати, а не прикрашати. */
+.danger {
+  background: #8a2020;
+}
+
+:global(:root[data-theme='dark']) .danger {
+  background: #b33a3a;
+}
+
+.cancel:disabled,
+.confirm:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Телефон: аркуш знизу, кнопки на всю ширину. Велика ціль під палець
+   важить більше за охайний ряд. */
+@media (max-width: 640px) {
+  .overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .panel {
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom));
+    animation: rise 0.2s ease;
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+  }
+
+  .cancel,
+  .confirm {
+    width: 100%;
+    padding: 13px 20px;
+  }
+}
+
+@keyframes rise {
+  from { transform: translateY(12%); }
+  to   { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .panel {
+    animation: none;
+  }
+}
