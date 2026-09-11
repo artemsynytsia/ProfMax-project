@@ -948,3 +948,151 @@
 :global(:root[data-theme='dark']) .colorName {
   color: #9a9790;
 }
+
+/* ── Кольори у вікні «Всі характеристики» ──
+
+   Плитками з ВЛАСНИМ фото кожного кольору. У картці кружечки міняють
+   одне фото по черзі, і відповідність «колір ↔ знімок» доводиться
+   збирати в голові, перемикаючи. Тут вона видна одразу, вся.
+
+   Вікно ширшає під плитки: 420px, як для текстових пігулок, давали б
+   лише дві плитки в ряд із дрібними фото. */
+.specsBody:has(.specsColors) {
+  width: min(100%, 640px);
+}
+
+.specsColors {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.specsColorsTitle {
+  font-size: 12px;
+  font-family: "DM Sans", sans-serif;
+  color: #8a7a60;
+}
+
+/* auto-fill з мінімумом, а не фіксована кількість колонок: у дверей
+   буває два кольори, а буває дванадцять, і сітка має лягати сама. */
+.specsColorGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+}
+
+.specsColorTile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid #ede8e0;
+  border-radius: 14px;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .specsColorTile:hover {
+    border-color: #d8cdb8;
+  }
+}
+
+/* Обраний — кільцем того ж акценту, що й кружечок у картці: це той
+   самий вибір, і виглядати він має однаково в обох місцях. */
+.specsColorTileActive {
+  border-color: #3b4a3f;
+  box-shadow: 0 0 0 1px #3b4a3f;
+}
+
+/* Квадрат, а не смуга: двері й ручки на фото вертикальні, і в широкій
+   смузі від них лишалася б середина. contain замість cover — щоб колір
+   не обрізало разом із краями виробу. */
+.specsColorPhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  background: #f4f1ec;
+  overflow: hidden;
+}
+
+.specsColorPhotoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.specsColorPhotoEmpty {
+  width: 28px;
+  height: 28px;
+  opacity: 0.45;
+}
+
+.specsColorMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.specsColorDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(44, 42, 38, 0.18);
+  background: #ede8e0;
+  flex-shrink: 0;
+}
+
+/* Одним рядком із трьома крапками: довга назва кольору не має розсувати
+   плитку й ламати сітку. Повну назву видно в кружечку картки. */
+.specsColorName {
+  font-size: 12px;
+  font-family: "DM Sans", sans-serif;
+  color: #2a1e08;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Коли над текстовими пігулками стоять кольори — відділяємо їх
+   повітрям, інакше пігулки прилипають до сітки плиток. */
+.specsColors + .specsList {
+  margin-top: 6px;
+}
+
+:global(:root[data-theme='dark']) .specsColorsTitle {
+  color: #9a9790;
+}
+
+:global(:root[data-theme='dark']) .specsColorTile {
+  background: #2a2b2c;
+  border-color: #3a3b3c;
+}
+
+:global(:root[data-theme='dark']) .specsColorTileActive {
+  border-color: #9ec3a5;
+  box-shadow: 0 0 0 1px #9ec3a5;
+}
+
+:global(:root[data-theme='dark']) .specsColorPhoto {
+  background: #1e1f20;
+}
+
+:global(:root[data-theme='dark']) .specsColorName {
+  color: #e8e6e1;
+}
+
+/* Телефон: дві плитки в ряд — на аркуші шириною ~375px мінімум 128px
+   давав би дві нерівні колонки з порожнім хвостом. */
+@media (max-width: 640px) {
+  .specsColorGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -337,6 +337,66 @@ export default function ProductCard({
                     <CancelIcon className={styles.specsCloseIcon} aria-hidden="true" />
                   </button>
                 </header>
+
+                {/* ── Кольори з фото ──
+
+                    Першими, над текстовими характеристиками: колір — це
+                    вибір, а решта полів лише описує вже вибране. У
+                    кожного кольору своя плитка з ВЛАСНИМ фото, тож
+                    відповідність «колір ↔ знімок» видно одразу, без
+                    перемикання по одному.
+
+                    Клік по плитці робить колір активним і в самій
+                    картці: людина обрала «горіх» тут — і, закривши
+                    вікно, бачить на картці горіх, а не той колір, з
+                    якого почала. */}
+                {colors.length > 0 && (
+                  <section className={styles.specsColors} aria-label="Кольори">
+                    <span className={styles.specsColorsTitle}>Кольори</span>
+                    <div className={styles.specsColorGrid}>
+                      {colors.map((c, i) => (
+                        <button
+                          key={c.name}
+                          type="button"
+                          className={`${styles.specsColorTile} ${
+                            i === activeColor ? styles.specsColorTileActive : ""
+                          }`}
+                          onClick={() => setActiveColor(i)}
+                          aria-pressed={i === activeColor}
+                        >
+                          <span className={styles.specsColorPhoto}>
+                            {c.imageUrl ? (
+                              <img
+                                src={c.imageUrl}
+                                alt=""
+                                loading="lazy"
+                                className={styles.specsColorPhotoImg}
+                              />
+                            ) : (
+                              // Заглушка, а не фото товару: підставити чуже
+                              // фото означало б показати колір, якого на ньому
+                              // немає, — рівно та плутанина, яку тут лікуємо.
+                              <NoImageIcon className={styles.specsColorPhotoEmpty} aria-hidden="true" />
+                            )}
+                          </span>
+                          <span className={styles.specsColorMeta}>
+                            <span
+                              className={styles.specsColorDot}
+                              style={c.hex ? { background: c.hex } : undefined}
+                              aria-hidden="true"
+                            />
+                            <span className={styles.specsColorName}>{c.name}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* Список лише коли в ньому є що показати: у товару, заведеного
+                    руками, можуть бути самі кольори без жодного текстового
+                    поля, і порожній <ul> лишав би під ними зайвий проміжок. */}
+                {product.specs.length > 0 && (
                 <ul className={styles.specsList}>
                   {product.specs.map((s) =>
                     onEdit ? (
@@ -355,6 +415,7 @@ export default function ProductCard({
                     ),
                   )}
                 </ul>
+                )}
               </div>
               </div>,
               document.body,
