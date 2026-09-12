@@ -468,10 +468,9 @@
 }
 
 .saveIcon {
-  width: 17px;
-  height: 17px;
-  /* currentColor: галочка бере колір самої кнопки — так само зроблено
-     в заявках менеджера і в картці товару. */
+  /* Галочка обведена штрихом, тож 18px читаються краще за 17. */
+  width: 18px;
+  height: 18px;
   color: currentColor;
   flex-shrink: 0;
 }
@@ -527,5 +526,42 @@
     /* Повертає аркуш після недотягнутого жесту; на час протягування
        хук вимикає перехід інлайном, щоб аркуш не відставав від пальця. */
     transition: transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+}
+
+/* ── Зникання ──
+   Дзеркало появи: підкладка гасне, а на телефоні аркуш з'їжджає вниз,
+   туди ж, звідки виїхав. forwards тримає останній кадр — без нього
+   вікно блимає назад у видимий стан перед зняттям із екрана. */
+.overlay.closing {
+  animation: createFadeOut 0.2s ease forwards;
+}
+
+.panel.closing {
+  animation: createPopOut 0.2s ease forwards;
+}
+
+@keyframes createFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes createPopOut {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (max-width: 640px) {
+  .panel.closing {
+    animation: createSheetDown 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+@keyframes createSheetDown {
+  to {
+    transform: translateY(100%);
   }
 }

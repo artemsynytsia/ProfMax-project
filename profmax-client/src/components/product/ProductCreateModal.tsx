@@ -6,9 +6,14 @@ import { ApiError } from "../../lib/api";
 import ImageIcon from "../../assets/icons/noimage.svg?react";
 import CloseIcon from "../../assets/icons/cancel.svg?react";
 import AddIcon from "../../assets/icons/add.svg?react";
-import ApprovedIcon from "../../assets/icons/approved.svg?react";
+// check.svg, а не approved.svg: в approved значок намальований як
+// кружечок із галочкою всередині, де і кружечок, і галочка беруть
+// currentColor. На темно-зеленій кнопці обидва ставали світлими, і
+// замість галочки виходила біла пляма.
+import CheckIcon from "../../assets/icons/check.svg?react";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { useDismissAnimation } from "../../hooks/useDismissAnimation";
 import { CATEGORIES } from "../pages/customer/catalog/catalog.taxonomy";
 import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
 
@@ -118,6 +123,10 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
   // Аркуш закривається протягуванням за пігулку — той самий хук, що в
   // заміру, у списку клієнтів і у вікні характеристик. Поки йде
   // збереження, жест вимкнено: форма поїхала б униз, а запит лишився б.
+  // Закриття чекає на анімацію — вікно заїжджає назад, а не зникає.
+  // Протягування пальцем закриває напряму: аркуш уже й так унизу.
+  const { closing, requestClose } = useDismissAnimation(onClose);
+
   const isPhone = useIsMobile();
   const swipe = useSheetSwipe({ onClose, enabled: isPhone && !saving });
   const [error, setError] = useState<string | null>(null);
@@ -138,11 +147,11 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
   // підкладці. Три способи вийти, бо шукають їх усі троє по-різному.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") requestClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [requestClose]);
 
   // Адресу попереднього перегляду обов'язково відкликаємо: інакше файл
   // лишається в пам'яті вкладки до її закриття, а менеджер за день
@@ -246,16 +255,16 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
 
   return (
     <div
-      className={styles.overlay}
+      className={`${styles.overlay} ${closing ? styles.closing : ""}`}
       onMouseDown={(e) => {
         // Саме mousedown на самій підкладці: click спрацьовував би й
         // тоді, коли людина почала виділяти текст усередині форми й
         // відпустила кнопку за її межами — вікно закривалося б посеред
         // набору.
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) requestClose();
       }}
     >
-      <form className={styles.panel} onSubmit={handleSubmit} {...swipe.sheetProps}>
+      <form className={`${styles.panel} ${closing ? styles.closing : ""}`} onSubmit={handleSubmit} {...swipe.sheetProps}>
         {/* Пігулка протягування — лише на телефоні (CSS). */}
         <div className={styles.sheetGrab} {...swipe.handleProps} aria-hidden="true" />
         <header className={styles.head}>
@@ -263,7 +272,7 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
           <button
             type="button"
             className={styles.close}
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Закрити"
           >
             <CloseIcon className={styles.closeIcon} aria-hidden="true" />
@@ -488,15 +497,14 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
         {error && <p className={styles.error} role="alert">{error}</p>}
 
         <footer className={styles.foot}>
-          <button type="button" className={styles.cancel} onClick={onClose}>
+          <button type="button" className={styles.cancel} onClick={requestClose}>
             Скасувати
           </button>
           <button type="submit" className={styles.save} disabled={saving}>
-            {/* Галочка на currentColor — той самий значок, що на
-                «Прийняти» в заявках і на «Додано!» в картці. Поки триває
+            {/* Галочка на currentColor. Поки триває
                 запит, її немає: підпис «Зберігаю…» говорить про те, що
                 ще НЕ сталося, а галочка поруч казала б протилежне. */}
-            {!saving && <ApprovedIcon className={styles.saveIcon} aria-hidden="true" />}
+            {!saving && <CheckIcon className={styles.saveIcon} aria-hidden="true" />}
             {saving ? "Зберігаю…" : "Зберегти"}
           </button>
         </footer>

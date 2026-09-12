@@ -342,3 +342,37 @@
     transition: transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 }
+
+/* ── Зникання ── дзеркало появи, див. useDismissAnimation. */
+.overlay.closing {
+  animation: pickerFadeOut 0.2s ease forwards;
+}
+
+.card.closing {
+  animation: pickerPopOut 0.2s ease forwards;
+}
+
+@keyframes pickerFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pickerPopOut {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (max-width: 640px) {
+  .card.closing {
+    animation: pickerSheetDown 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+@keyframes pickerSheetDown {
+  to {
+    transform: translateY(100%);
+  }
+}

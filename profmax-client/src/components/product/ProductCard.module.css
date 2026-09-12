@@ -1028,12 +1028,12 @@
    даних і задається інлайном у розмітці. Тут лишається запасний
    варіант для кольору без зразка: у нього обводити нема чим. */
 .specsColorChipActive {
-  /* Обводка кольором самого зразка: змінну --ring ставить розмітка з
-     даних. Друге кільце — тонке й нейтральне: білий чи кремовий зразок
-     на білій кнопці інакше не було б видно зовсім. Запасне значення —
-     для кольору без зразка, у якого обводити нема чим. */
+  /* Обводка — самим кольором зразка, і більше нічим. Тут стояло ще
+     нейтральне кільце навколо, щоб було видно білий зразок; воно
+     читалося як зайва сіра лінія довкола кольору, тож прибране.
+     Запасний колір — для зразка без відтінку, у якого обводити нема чим. */
   border-color: var(--ring, #3b4a3f);
-  box-shadow: 0 0 0 2px var(--ring, #3b4a3f), 0 0 0 3px rgba(44, 42, 38, 0.18);
+  box-shadow: 0 0 0 2px var(--ring, #3b4a3f);
 }
 
 .specsColorDot {
@@ -1083,8 +1083,7 @@
 
 :global(:root[data-theme='dark']) .specsColorChipActive {
   border-color: var(--ring, #9ec3a5);
-  /* На темному тлі контрастне кільце світле — темне зникло б у фоні. */
-  box-shadow: 0 0 0 2px var(--ring, #9ec3a5), 0 0 0 3px rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 2px var(--ring, #9ec3a5);
 }
 
 :global(:root[data-theme='dark']) .specsColorName {
@@ -1258,4 +1257,81 @@
 
 :global(:root[data-theme='dark']) .swipeDelete {
   background: #b33a3a;
+}
+
+/* ── Зникання вікна характеристик ──
+   Дзеркало появи: підкладка гасне, аркуш з'їжджає вниз, звідки виїхав. */
+.specsOverlay.closing {
+  animation: specsFadeOut 0.2s ease forwards;
+}
+
+.specsBody.closing {
+  animation: specsPopOut 0.2s ease forwards;
+}
+
+@keyframes specsFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes specsPopOut {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 640px) {
+  .specsBody.closing {
+    animation: specsSheetDown 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+@keyframes specsSheetDown {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* ── Кнопка правки кольорів (лише менеджер) ──
+   Другорядна: сама по собі вона нічого не змінює, а лише відкриває
+   вікно, тож і виглядає тихіше за дію в самому вікні. */
+.specsColorsEdit {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid #ede8e0;
+  border-radius: 999px;
+  background: transparent;
+  color: #6b6760;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .specsColorsEdit:hover {
+    border-color: #d8cdb8;
+    color: #2a1e08;
+  }
+}
+
+.specsColorsEditIcon {
+  width: 15px;
+  height: 15px;
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+:global(:root[data-theme='dark']) .specsColorsEdit {
+  border-color: #3a3b3c;
+  color: #9a9790;
+}
+
+:global(:root[data-theme='dark']) .specsColorsEdit:hover {
+  color: #e8e6e1;
 }

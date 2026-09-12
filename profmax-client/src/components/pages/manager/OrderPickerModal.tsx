@@ -9,6 +9,7 @@ import type { ManagerRequest } from "../../../hooks/useManagerRequests";
 import type { Product } from "../../../type/product";
 import { useSheetSwipe } from "../../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useDismissAnimation } from "../../../hooks/useDismissAnimation";
 
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import AddIcon from "../../../assets/icons/add.svg?react";
@@ -138,18 +139,21 @@ export default function OrderPickerModal({ product, onClose }: Props) {
 
   // Аркуш закривається протягуванням за пігулку — той самий хук, що в
   // решти нижніх аркушів застосунку.
+  // Закриття з рухом: вікно заїжджає назад, а не зникає з тапу.
+  const { closing, requestClose } = useDismissAnimation(onClose);
+
   const isPhone = useIsMobile();
   const swipe = useSheetSwipe({ onClose, enabled: isPhone });
 
   return createPortal(
     <div
-      className={styles.overlay}
+      className={`${styles.overlay} ${closing ? styles.closing : ""}`}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
       <div
-        className={styles.card}
+        className={`${styles.card} ${closing ? styles.closing : ""}`}
         {...swipe.sheetProps}
         role="dialog"
         aria-modal="true"
@@ -162,7 +166,7 @@ export default function OrderPickerModal({ product, onClose }: Props) {
             <AddIcon className={styles.titleIcon} aria-hidden="true" />
             {copy.pickOrderTitle}
           </h2>
-          <button type="button" className={styles.close} onClick={onClose}>
+          <button type="button" className={styles.close} onClick={requestClose}>
             {copy.requestsClose}
           </button>
         </header>

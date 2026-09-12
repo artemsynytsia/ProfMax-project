@@ -290,19 +290,29 @@
      сторінки до пошуку читався як підміна екрана — око щоразу наново
      шукало, куди подівся каталог. */
   transform-origin: top right;
-  animation: searchOpen 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: searchOpen 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @keyframes searchOpen {
   from {
-    opacity: 0;
-    /* 0.94, а не 0.5: вікно має розгорнутися, а не вилетіти — сильніший
-       масштаб на весь екран виглядає як стрибок. */
-    transform: scale(0.94);
+    /* Їде з правого краю, з-під самої лупи: вікно ніби витягують
+       праворуч наліво. Масштаб тут стояв замість руху — виглядало як
+       спалах на місці, а не як поява збоку. */
+    transform: translateX(100%);
   }
   to {
-    opacity: 1;
-    transform: scale(1);
+    transform: translateX(0);
+  }
+}
+
+/* Зникання — той самий шлях у зворотний бік. */
+.sheet.closing {
+  animation: searchClose 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes searchClose {
+  to {
+    transform: translateX(100%);
   }
 }
 
@@ -326,8 +336,14 @@
 }
 
 /* Кому рух заважає — тому його немає. */
+.sheet.closing .sheetHead,
+.sheet.closing .sheetIdle {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet,
+  .sheet.closing,
   .sheetHead,
   .sheetIdle {
     animation: none;

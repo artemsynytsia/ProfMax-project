@@ -5,6 +5,7 @@ import styles from "./ConfirmDialog.module.css";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { useDismissAnimation } from "../../hooks/useDismissAnimation";
 
 // ============================================================
 //  ConfirmDialog — підтвердження дії, яку не скасуєш
@@ -53,6 +54,11 @@ export default function ConfirmDialog({
   // протягуванням за пігулку, як решту аркушів застосунку. Поки триває
   // запит, жест вимкнено разом із кнопками: аркуш поїхав би вниз, а
   // видалення однаково сталося б.
+  // Закриття чекає на анімацію: вікно має заїхати назад униз, а не
+  // зникнути. Протягування пальцем — виняток: аркуш уже внизу, і
+  // доганяти його анімацією з нуля означало б смикнути його вгору.
+  const { closing, requestClose } = useDismissAnimation(onCancel);
+
   const isPhone = useIsMobile();
   const swipe = useSheetSwipe({ onClose: onCancel, enabled: isPhone && !busy });
 
@@ -64,21 +70,21 @@ export default function ConfirmDialog({
     const onKey = (event: KeyboardEvent) => {
       // Поки запит іде, вийти не можна: вікно зникло б, а видалення
       // однаково сталося б — і людина не побачила б, чим воно скінчилось.
-      if (event.key === "Escape" && !busy) onCancel();
+      if (event.key === "Escape" && !busy) requestClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [busy, onCancel]);
+  }, [busy, requestClose]);
 
   return createPortal(
     <div
-      className={styles.overlay}
+      className={`${styles.overlay} ${closing ? styles.closing : ""}`}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onCancel();
+        if (event.target === event.currentTarget && !busy) requestClose();
       }}
     >
       <div
-        className={styles.panel}
+        className={`${styles.panel} ${closing ? styles.closing : ""}`}
         {...swipe.sheetProps}
         role="alertdialog"
         aria-modal="true"
@@ -96,7 +102,7 @@ export default function ConfirmDialog({
             ref={cancelRef}
             type="button"
             className={styles.cancel}
-            onClick={onCancel}
+            onClick={requestClose}
             disabled={busy}
           >
             {cancelLabel}

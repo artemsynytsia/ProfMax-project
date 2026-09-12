@@ -42,7 +42,7 @@ router.use(auth, requireRole('manager'));
  * ролей — адреси й нового значення — найкоротший шлях до запиту, який
  * перейменовує не ту групу.
  */
-router.patch('/product', uploadPhoto.single('photo'), async (req, res, next) => {
+router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
   const client = await pool.connect();
   try {
     // multipart приносить усе рядками, тому group приходить як JSON-текст.
@@ -63,11 +63,17 @@ router.patch('/product', uploadPhoto.single('photo'), async (req, res, next) => 
       body = req.body;
     }
 
+    // .any() замість .single(): правка кольорів несе по файлу на колір
+    // (color-0, color-1…), і одним полем вони не вміщаються. Тому
+    // головне фото шукаємо в списку за іменем поля, а не в req.file.
+    const files = new Map((req.files ?? []).map((f) => [f.fieldname, f]));
+    const photoFile = files.get('photo');
+
     const edit = normalizeEdit(body);
     if (edit.error) return res.status(400).json({ error: edit.error });
     // Файл обов'язковий лише для ЗАМІНИ: видалення (edit.remove) навмисно
     // приходить без файла, і та сама перевірка відхиляла б і його.
-    if (edit.field === 'photo' && !edit.remove && !req.file) {
+    if (edit.field === 'photo' && !edit.remove && !photoFile) {
       return res.status(400).json({ error: 'Файл зображення не надіслано' });
     }
 
@@ -151,10 +157,71 @@ router.patch('/product', uploadPhoto.single('photo'), async (req, res, next) => 
     } else if (edit.field === 'photo') {
       // Той самий saveImage, що в імпорті: два способи класти файл у
       // uploads/catalog розійшлися б за іменуванням.
-      imageUrl = saveImage(req.file.buffer, req.file.originalname);
+      imageUrl = saveImage(photoFile.buffer, photoFile.originalname);
       journal.push(['photo', edit.group.imageUrl || null, imageUrl]);
       await client.query('UPDATE product SET image_url = $1, updated_at = NOW() WHERE id = ANY($2::int[])',
         [imageUrl, ids]);
+
+    } else if (edit.field === 'colors') {
+      /*
+       * Кольори наявного товару.
+       *
+       * Досі кольори можна було задати лише в момент створення, тобто
+       * товар із прайсу лишався без них назавжди — а саме такі товари
+       * в каталозі майже всі.
+       *
+       * Прийом такий самий, як у формі нового товару: текстовий опис
+       * одним полем, фото — окремими файлами color-0, color-1… за
+       * ІНДЕКСОМ у надісланому списку. Колір, у якого фото вже є,
+       * повертається шляхом і не перезавантажується.
+       */
+      const palette = normalizeColors(req.body.colors);
+      if (palette.error) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: palette.error });
+      }
+
+      const colors = palette.colors.map((c) => {
+        const file = files.get(`color-${c.index}`);
+        return {
+          name: c.name,
+          hex: c.hex,
+          image_url: file ? saveImage(file.buffer, file.originalname) : c.image_url,
+        };
+      });
+
+      // По рядку, а не однією командою: у кожного рядка групи свій
+      // набір характеристик, і затерти його спільним JSON означало б
+      // знищити розміри й матеріал сусідніх декорів.
+      const { rows: chars } = await client.query(
+        'SELECT product_id, extra FROM product_characteristic WHERE product_id = ANY($1::int[])',
+        [ids],
+      );
+      const byProduct = new Map(chars.map((r) => [r.product_id, r.extra]));
+
+      for (const id of ids) {
+        const current = byProduct.get(id) ?? null;
+        const next = { ...(current ?? {}) };
+        // Порожній список означає «кольорів немає» — саме так їх і
+        // прибирають, окремої кнопки видалення для цього не треба.
+        if (colors.length) next['Кольори'] = colors;
+        else delete next['Кольори'];
+        // Підкатегорія недоторканна: без неї товар зникає з навігації.
+        if (current?.subcategory !== undefined) next.subcategory = current.subcategory;
+
+        journal.push(['extra', JSON.stringify(current ?? {}), JSON.stringify(next), id]);
+
+        const { rowCount } = await client.query(
+          'UPDATE product_characteristic SET extra = $1 WHERE product_id = $2',
+          [JSON.stringify(next), id],
+        );
+        if (rowCount === 0) {
+          await client.query(
+            'INSERT INTO product_characteristic (product_id, extra) VALUES ($1, $2)',
+            [id, JSON.stringify(next)],
+          );
+        }
+      }
 
     } else {
       // extra. Кожен рядок групи має свій набір характеристик, тому

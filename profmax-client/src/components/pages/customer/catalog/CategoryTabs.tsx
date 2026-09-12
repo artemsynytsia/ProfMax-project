@@ -3,6 +3,7 @@ import styles from './CategoryTabs.module.css';
 import { CATEGORIES } from './catalog.taxonomy';
 import { CATALOG_COPY } from './Catalog.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { useKeepActiveVisible } from '../../../../hooks/useKeepActiveVisible';
 import type { CategorySlug } from '../../../../type/catalog';
 
 // ============================================================
@@ -24,14 +25,21 @@ export default function CategoryTabs({ variant, activeCategory, onSelect }: Prop
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
 
+  // У випадайці шапки ряд не прокручується — там утримувати нічого.
+  const { listRef, activeRef } = useKeepActiveVisible<HTMLUListElement, HTMLAnchorElement>(
+    activeCategory,
+    variant === 'page',
+  );
+
   return (
-    <ul className={`${styles.list} ${styles[variant]}`} role={variant === 'menu' ? 'menu' : undefined}>
+    <ul ref={listRef} className={`${styles.list} ${styles[variant]}`} role={variant === 'menu' ? 'menu' : undefined}>
       {CATEGORIES.map(({ slug, Icon }) => {
         const isActive = slug === activeCategory;
 
         return (
           <li key={slug} role={variant === 'menu' ? 'none' : undefined}>
             <Link
+              ref={isActive ? activeRef : undefined}
               to={`/catalog/${slug}`}
               className={`${styles.tab} ${isActive ? styles.tabActive : ''}`}
               role={variant === 'menu' ? 'menuitem' : undefined}

@@ -268,3 +268,36 @@ test('порожнє фото і null — той самий ключ групи,
   assert.equal(normalizeGroup({ group: { name: 'A' } }).group.imageUrl, '');
   assert.equal(normalizeGroup({ group: { name: 'A', imageUrl: '/u/x.jpg' } }).group.imageUrl, '/u/x.jpg');
 });
+
+// ── Кольори наявного товару ──
+
+test('правка кольорів — окреме поле, значення в тілі немає', () => {
+  // Список і фото приходять полями форми, тож normalizeEdit лише
+  // впізнає поле й адресу групи.
+  const r = normalizeEdit({ field: 'colors', group: { name: 'Двері', imageUrl: null } });
+  assert.equal(r.error, undefined);
+  assert.equal(r.field, 'colors');
+  assert.equal(r.group.imageUrl, '');
+});
+
+test('фото кольору можна повернути шляхом, а не файлом', () => {
+  // Інакше кожне збереження змушувало б перезавантажувати всі знімки.
+  const { colors } = normalizeColors(JSON.stringify([
+    { name: 'Білий', hex: '#ffffff', image_url: '/uploads/catalog/abc.jpg' },
+    { name: 'Горіх' },
+  ]));
+  assert.equal(colors[0].image_url, '/uploads/catalog/abc.jpg');
+  assert.equal(colors[1].image_url, null);
+});
+
+test('чужа адреса замість нашого фото не приймається', () => {
+  // Інакше це був би спосіб підставити в каталог сторонню картинку.
+  assert.match(
+    normalizeColors(JSON.stringify([{ name: 'X', image_url: 'http://evil.example/x.jpg' }])).error,
+    /фото/,
+  );
+  assert.match(
+    normalizeColors(JSON.stringify([{ name: 'X', image_url: '/etc/passwd' }])).error,
+    /фото/,
+  );
+});

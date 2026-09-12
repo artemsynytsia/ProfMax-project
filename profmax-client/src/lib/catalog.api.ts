@@ -107,6 +107,7 @@ function toColors(extra: Record<string, unknown> | null | undefined) {
       // Той самий префікс, що й у головного фото: шлях у базі
       // відносний, а роздає його бекенд.
       imageUrl: typeof c.image_url === 'string' ? `${API_BASE}${c.image_url}` : null,
+      path: typeof c.image_url === 'string' ? c.image_url : null,
     }))
     .filter((c) => c.name);
 
@@ -306,5 +307,48 @@ export async function deleteProduct(group: ProductGroupKey): Promise<DeleteResul
   return apiFetch<DeleteResult>('/api/manager/catalog/product', {
     method: 'DELETE',
     body: JSON.stringify({ group }),
+  });
+}
+
+/** Колір у вікні правки: або вже збережений (path), або новий файл. */
+export interface ColorEdit {
+  name: string;
+  hex: string | null;
+  /** Шлях до вже збереженого фото — повертаємо його серверу як є. */
+  path: string | null;
+  /** Новий файл; якщо він є, то заміщає path. */
+  photo: File | null;
+}
+
+/**
+ * Переписати кольори наявного товару.
+ *
+ * Порожній список прибирає кольори зовсім — окремої дії видалення
+ * для цього не треба.
+ *
+ * Завжди multipart, навіть без жодного нового фото: інакше довелося б
+ * тримати дві гілки — JSON і форму, — які легко розходяться.
+ */
+export async function editProductColors(
+  group: ProductGroupKey,
+  colors: ColorEdit[],
+): Promise<EditResult> {
+  const form = new FormData();
+  form.append('field', 'colors');
+  // multipart не має вкладених обʼєктів — сервер розбирає цей рядок сам
+  form.append('group', JSON.stringify(group));
+  form.append(
+    'colors',
+    JSON.stringify(colors.map((c) => ({ name: c.name, hex: c.hex, image_url: c.path }))),
+  );
+  // Файли — за ІНДЕКСОМ у надісланому списку, а не за назвою кольору:
+  // назва може мати пробіли, кирилицю й лапки.
+  colors.forEach((c, i) => {
+    if (c.photo) form.append(`color-${i}`, c.photo);
+  });
+
+  return apiFetch<EditResult>('/api/manager/catalog/product', {
+    method: 'PATCH',
+    body: form,
   });
 }

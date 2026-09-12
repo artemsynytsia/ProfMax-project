@@ -11,9 +11,11 @@ import ChevronIcon from "../../assets/icons/chevron.svg?react";
 import NoImageIcon from "../../assets/icons/noimage.svg?react";
 import CancelIcon from "../../assets/icons/cancel.svg?react";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
+import EditIcon from "../../assets/icons/edit.svg?react";
 import { useSwipeReveal } from "../../hooks/useSwipeReveal";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { useDismissAnimation } from "../../hooks/useDismissAnimation";
 import EditablePart from "./EditablePart";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 
@@ -63,6 +65,13 @@ interface Props {
    * майстра картка лишається рівно такою, як була.
    */
   onDelete?: (product: Product) => void;
+  /**
+   * Відкрити правку кольорів. Теж лише в менеджера.
+   *
+   * Кольори доти можна було задати тільки при створенні товару
+   * руками, тобто товар із прайсу лишався без них назавжди.
+   */
+  onEditColors?: (product: Product) => void;
 }
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -90,6 +99,7 @@ export default function ProductCard({
   onEdit,
   editingField = null,
   onDelete,
+  onEditColors,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -124,6 +134,11 @@ export default function ProductCard({
   // це вікно по центру, тягнути його нікуди, тому жест вимкнено.
   const isPhone = useIsMobile();
   const specsSwipe = useSheetSwipe({ onClose: () => setSpecsOpen(false), enabled: isPhone });
+
+  // Закриття вікна характеристик теж із рухом: тап повз аркуш відправляє
+  // його вниз, а не гасить миттєво. Протягування пальцем закриває
+  // напряму — аркуш уже й так їде за пальцем.
+  const specsDismiss = useDismissAnimation(() => setSpecsOpen(false));
 
   /**
    * Права кнопка на картці — видалення на комп'ютері.
@@ -355,15 +370,18 @@ export default function ProductCard({
           {specsOpen &&
             createPortal(
               <div
-                className={styles.specsOverlay}
+                className={`${styles.specsOverlay} ${specsDismiss.closing ? styles.closing : ""}`}
                 onMouseDown={(e) => {
                   // Саме mousedown на самій підкладці: click закривав би
                   // вікно й тоді, коли людина почала виділяти значення
                   // характеристики, а відпустила кнопку за межами списку.
-                  if (e.target === e.currentTarget) setSpecsOpen(false);
+                  if (e.target === e.currentTarget) specsDismiss.requestClose();
                 }}
               >
-              <div className={styles.specsBody} {...specsSwipe.sheetProps}>
+              <div
+                className={`${styles.specsBody} ${specsDismiss.closing ? styles.closing : ""}`}
+                {...specsSwipe.sheetProps}
+              >
                 {/* Пігулка для протягування. Видима лише на телефоні
                     (CSS): на комп'ютері аркуша немає, і смуга під
                     заголовком була б незрозумілою рискою. */}
@@ -377,7 +395,7 @@ export default function ProductCard({
                   <button
                     type="button"
                     className={styles.specsClose}
-                    onClick={() => setSpecsOpen(false)}
+                    onClick={specsDismiss.requestClose}
                     aria-label="Закрити"
                   >
                     <CancelIcon className={styles.specsCloseIcon} aria-hidden="true" />
@@ -456,6 +474,25 @@ export default function ProductCard({
                       ))}
                     </div>
                   </section>
+                )}
+
+                {/* Кнопка стоїть ПОЗА списком кольорів: коли кольорів
+                    немає, саме її й треба показати — інакше додати
+                    перший колір просто нема звідки. */}
+                {onEditColors && (
+                  <button
+                    type="button"
+                    className={styles.specsColorsEdit}
+                    onClick={() => {
+                      // Спершу закриваємо це вікно: два накладені
+                      // одне на одне читалися б як помилка.
+                      setSpecsOpen(false);
+                      onEditColors(product);
+                    }}
+                  >
+                    <EditIcon className={styles.specsColorsEditIcon} aria-hidden="true" />
+                    {colors.length ? "Змінити кольори" : "Додати кольори"}
+                  </button>
                 )}
 
                 {/* Список лише коли в ньому є що показати: у товару, заведеного

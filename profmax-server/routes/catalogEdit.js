@@ -23,7 +23,7 @@
  */
 const MAX_MARKUP = 999.99;
 
-const FIELDS = new Set(['name', 'price', 'photo', 'extra']);
+const FIELDS = new Set(['name', 'price', 'photo', 'extra', 'colors']);
 
 /**
  * Ключі extra, які правити не можна.
@@ -102,6 +102,13 @@ function normalizeEdit(body) {
     }
     const value = body?.value === null || body?.value === undefined ? null : String(body.value).trim();
     return { group, field, key, value };
+  }
+
+  if (field === 'colors') {
+    // Сам список кольорів приходить окремим полем форми, а їхні фото —
+    // окремими файлами: запит multipart. Розбирає його normalizeColors,
+    // якому потрібні ще й файли, тобто вже роутер.
+    return { group, field };
   }
 
   // photo — саме зображення приходить окремим полем форми, у тілі його немає.
@@ -249,6 +256,9 @@ const MAX_COLORS = 20;
 /** #rgb або #rrggbb — рівно те, що віддає <input type="color">. */
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
+/** Шлях до вже збереженого фото — рівно такий, який видає saveImage. */
+const UPLOAD_PATH = new RegExp('^/uploads/[A-Za-z0-9._/-]{1,200}$');
+
 /**
  * Перевірка списку кольорів товару.
  *
@@ -294,9 +304,20 @@ function normalizeColors(raw, max = MAX_COLORS) {
       return { error: `Незрозумілий зразок кольору в «${name}»` };
     }
 
+    // Фото, яке в кольору ВЖЕ є: при правці клієнт повертає його шляхом,
+    // а не файлом. Інакше кожне збереження змушувало б завантажувати всі
+    // знімки заново — і байтами, і руками. Приймаємо рівно те, що ми самі
+    // й видали: чужий URL тут став би способом підставити сторонню
+    // картинку в наш каталог.
+    const image = String(item.image_url ?? '').trim();
+    if (image && !UPLOAD_PATH.test(image)) {
+      return { error: `Незрозуміле фото кольору в «${name}»` };
+    }
+
     colors.push({
       name,
       hex: hex ? hex.toLowerCase() : null,
+      image_url: image || null,
       // Індекс потрібен роутеру, щоб знайти файл цього кольору серед
       // надісланих: імена полів мають вигляд color-0, color-1…
       index: parsed.indexOf(item),

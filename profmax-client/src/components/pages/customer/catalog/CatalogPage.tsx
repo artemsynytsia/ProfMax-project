@@ -4,6 +4,7 @@ import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
 import ProductEditModal from '../../../product/ProductEditModal';
 import ProductCreateModal from '../../../product/ProductCreateModal';
+import ProductColorsModal from '../../../product/ProductColorsModal';
 import ConfirmDialog from '../../../shared/ConfirmDialog';
 import { deleteProduct } from '../../../../lib/catalog.api';
 import AddIcon from '../../../../assets/icons/add.svg?react';
@@ -63,6 +64,9 @@ export default function CatalogPage() {
 
   /** Чи відкрита форма нового товару. */
   const [creating, setCreating] = useState(false);
+
+  /** Товар, якому зараз правлять кольори; null — вікно закрите. */
+  const [colorsFor, setColorsFor] = useState<Product | null>(null);
 
   /** Товар, для якого відкрите вікно видалення; null — вікно закрите. */
   const [deleting, setDeleting] = useState<Product | null>(null);
@@ -272,6 +276,7 @@ export default function CatalogPage() {
             : undefined
         }
         editing={editing}
+        onEditColors={isManager ? (product) => setColorsFor(product) : undefined}
         onDelete={
           isManager
             ? (product) => {
@@ -312,6 +317,20 @@ export default function CatalogPage() {
             // refresh(), а не retry(): щойно створений товар з'явиться
             // лише в новому запиті до сервера, і без цього менеджер
             // побачив би його аж після перезавантаження сторінки.
+            refresh();
+          }}
+        />
+      )}
+
+      {/* Кольори наявного товару. Після збереження — refresh(), а не
+          retry(): нові кольори приходять лише з новим запитом, і без
+          нього менеджер побачив би їх аж після перезавантаження. */}
+      {colorsFor && (
+        <ProductColorsModal
+          product={colorsFor}
+          onClose={() => setColorsFor(null)}
+          onSaved={(updated) => {
+            notify(`Кольори збережено: ${updated}`);
             refresh();
           }}
         />

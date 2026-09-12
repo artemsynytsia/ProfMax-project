@@ -222,3 +222,41 @@
     transition: transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 }
+
+/* ── Зникання ──
+   Дзеркало появи: підкладка гасне, вікно з'їжджає туди, звідки вийшло.
+   forwards обов'язковий — інакше останній кадр відскакує назад у
+   видимий стан на ту мить, поки компонент іще не зняли з екрана. */
+.overlay.closing {
+  animation: confirmFadeOut 0.2s ease forwards;
+}
+
+.panel.closing {
+  animation: confirmPopOut 0.2s ease forwards;
+}
+
+@keyframes confirmFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes confirmPopOut {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (max-width: 640px) {
+  /* На телефоні вікно — аркуш, тож і йде воно вниз, за край екрана. */
+  .panel.closing {
+    animation: confirmSheetDown 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+@keyframes confirmSheetDown {
+  to {
+    transform: translateY(100%);
+  }
+}

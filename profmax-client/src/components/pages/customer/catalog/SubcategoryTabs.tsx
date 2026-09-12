@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import styles from './SubcategoryTabs.module.css';
 import { CATALOG_COPY, subcategoryLabel } from './Catalog.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { useKeepActiveVisible } from '../../../../hooks/useKeepActiveVisible';
 import type { CatalogCategory } from './catalog.taxonomy';
 
 // ============================================================
@@ -22,14 +23,21 @@ export default function SubcategoryTabs({ category, activeSubcategory }: Props) 
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
 
+  // Те саме, що в ряді категорій: обраний підрозділ має бути видним
+  // одразу, а не ховатися за краєм після переходу.
+  const { listRef, activeRef } = useKeepActiveVisible<HTMLUListElement, HTMLAnchorElement>(
+    activeSubcategory,
+  );
+
   return (
-    <ul className={styles.list}>
+    <ul ref={listRef} className={styles.list}>
       {category.subcategories.map((slug) => {
         const isActive = slug === activeSubcategory;
 
         return (
           <li key={slug}>
             <Link
+              ref={isActive ? activeRef : undefined}
               // Повторний клік по активному підрозділу повертає до всієї
               // категорії — інакше звузивши вибір, розширити його назад
               // можна було б лише через шапку.

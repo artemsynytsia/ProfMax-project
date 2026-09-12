@@ -6,6 +6,7 @@ import ClearIcon from '../../../assets/icons/clear.svg?react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { NAV_COPY } from './customerLayout.copy';
 import { useSearchSuggestions } from '../../../hooks/useSearchSuggestions';
+import { useDismissAnimation } from '../../../hooks/useDismissAnimation';
 import HandymanCharacter from '../../animations/Handymancharacter';
 
 // ============================================================
@@ -113,6 +114,11 @@ export default function SearchBox() {
     setPhoneOpen(false);
     inputRef.current?.blur();
   }, []);
+
+  // Закриття теж із рухом: вікно їде назад праворуч, туди ж, звідки
+  // приїхало. Доти воно зникало миттєво, і повернення до сторінки
+  // читалося як збій, а не як закриття пошуку.
+  const { closing, requestClose } = useDismissAnimation(close);
 
   const openSearch = useCallback(() => {
     if (isPhone) setPhoneOpen(true);
@@ -282,10 +288,10 @@ export default function SearchBox() {
         </button>
 
         {phoneOpen && (
-          <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={nav.searchTitle}>
+          <div className={`${styles.sheet} ${closing ? styles.closing : ''}`} role="dialog" aria-modal="true" aria-label={nav.searchTitle}>
             <div className={styles.sheetHead}>
               {field}
-              <button type="button" className={styles.sheetClose} onClick={close}>
+              <button type="button" className={styles.sheetClose} onClick={requestClose}>
                 {nav.searchClose}
               </button>
             </div>

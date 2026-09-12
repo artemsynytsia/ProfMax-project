@@ -38,6 +38,8 @@ interface Props {
   editing?: { product: Product; field: EditField } | null;
   /** Видалення товару — передається лише в каталозі менеджера. */
   onDelete?: (product: Product) => void;
+  /** Правка кольорів — теж лише в каталозі менеджера. */
+  onEditColors?: (product: Product) => void;
 }
 
 export default function ProductGrid({
@@ -55,6 +57,7 @@ export default function ProductGrid({
   onEdit,
   editing = null,
   onDelete,
+  onEditColors,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -116,6 +119,7 @@ export default function ProductGrid({
             onEdit={onEdit}
             editingField={editing?.product.id === product.id ? editing.field : null}
             onDelete={onDelete}
+            onEditColors={onEditColors}
           />
         ))}
       </div>
