@@ -19,6 +19,8 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 import { useDismissAnimation } from "../../hooks/useDismissAnimation";
 import { useScrollLock } from "../../hooks/useScrollLock";
 import EditablePart from "./EditablePart";
+import InlineField from "./InlineField";
+import PhotoField from "./PhotoField";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 import type { ColorEdit } from "../../lib/catalog.api";
 
@@ -53,15 +55,9 @@ interface Props {
    * наявністю цього пропа картка вирішує, чи малювати олівці взагалі.
    * У клієнтському каталозі вона лишається такою самою, як була.
    */
-  onEdit?: (product: Product, field: EditField) => void;
-  /**
-   * Яку частину зараз правлять — вона й обводиться.
-   *
-   * Стан живе на сторінці, а не в картці: обводку вмикає утримання, а
-   * гасить закриття вікна правки, і про закриття знає саме сторінка.
-   * Локальний стан усередині картки лишався б увімкненим назавжди.
-   */
-  editingField?: EditField | null;
+  onSaveField?: (product: Product, field: EditField, value: string) => Promise<void>;
+  /** Зберегти нове фото або зняти наявне (null). Теж лише менеджеру. */
+  onSavePhoto?: (product: Product, file: File | null) => Promise<void>;
   /**
    * Видалити товар. Передається ТІЛЬКИ менеджеру — як і onEdit, саме за
    * наявністю пропа картка вмикає свайп і праву кнопку. У клієнта й
@@ -116,8 +112,8 @@ export default function ProductCard({
   addLabel,
   flashAdded = true,
   canOrder = true,
-  onEdit,
-  editingField = null,
+  onSaveField,
+  onSavePhoto,
   onDelete,
   onSaveColors,
 }: Props) {
@@ -292,10 +288,67 @@ export default function ProductCard({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [photoOpen]);
 
+  /**
+   * Яке поле правлять просто зараз; null — жодного.
+   *
+   * Стан живе В КАРТЦІ, а не на сторінці, бо правка тепер відбувається
+   * на місці: замість назви, ціни, фото чи пігулки характеристики стає
+   * саме поле вводу. Доти сторінка тримала цей стан для окремого вікна
+   * правки — воно відкривалося поверх картки й показувало те саме
+   * значення вдруге, ховаючи товар, який правлять.
+   */
+  const [editing, setEditing] = useState<EditField | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  /** Правити можна лише там, де є кому зберігати, тобто в менеджера. */
+  const canEdit = !!onSaveField;
+
   /** Чи саме цю частину зараз правлять. */
   const isEditing = (field: EditField) =>
-    editingField?.kind === field.kind &&
-    (field.kind !== "extra" || (editingField as { key: string }).key === field.key);
+    editing?.kind === field.kind &&
+    (field.kind !== "extra" || (editing as { key: string }).key === field.key);
+
+  const startEdit = (field: EditField) => {
+    setEditError(null);
+    setEditing(field);
+  };
+
+  const cancelEdit = () => {
+    setEditing(null);
+    setEditError(null);
+  };
+
+  const saveField = async (next: string) => {
+    if (!onSaveField || !editing) return;
+    setEditBusy(true);
+    setEditError(null);
+    try {
+      await onSaveField(product, editing, next);
+      setEditing(null);
+    } catch (err) {
+      // Текст від сервера: правила (межа ціни, довжина назви, заборонені
+      // ключі) живуть саме там, і друга їх копія тут розійшлася б.
+      setEditError(err instanceof Error ? err.message : "Не вдалося зберегти");
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  /** Фото: файл або null, якщо його знімають. */
+  const savePhoto = async (file: File | null) => {
+    if (!onSavePhoto) return;
+    setEditBusy(true);
+    setEditError(null);
+    try {
+      await onSavePhoto(product, file);
+      setEditing(null);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Не вдалося зберегти фото");
+    } finally {
+      setEditBusy(false);
+    }
+  };
 
   // Дані товару приходять з БД українською, тому це саме той контент, для
   // якого потрібен Translate API — статичні надписи кнопок беруться зі
@@ -390,9 +443,13 @@ export default function ProductCard({
         )
       : null;
 
+  // Поки правлять назву або ціну, картка віддає місце текстовій
+  // колонці: поле вводу шириною 123px на телефоні незручне.
+  const editingText = editing?.kind === "name" || editing?.kind === "price";
+
   const cardEl = (
     <div
-      className={styles.card}
+      className={`${styles.card} ${editingText ? styles.cardEditingText : ""}`}
       onContextMenu={handleCardContextMenu}
       {...swipe.bind}
       style={swipe.style}
@@ -411,13 +468,24 @@ export default function ProductCard({
         )}
 
         {/* Назва */}
-        {onEdit ? (
+        {isEditing({ kind: "name" }) ? (
+          // Поле стає НА МІСЦЕ назви: правлять те саме, що бачать.
+          <InlineField
+            value={product.name}
+            kind="text"
+            busy={editBusy}
+            error={editError}
+            label={copy.editName}
+            onSave={saveField}
+            onCancel={cancelEdit}
+          />
+        ) : canEdit ? (
           <EditablePart
             as="h3"
-            active={isEditing({ kind: "name" })}
+            active={false}
             label={copy.editName}
             className={styles.name}
-            onEdit={() => onEdit(product, { kind: "name" })}
+            onEdit={() => startEdit({ kind: "name" })}
           >
             {name}
           </EditablePart>
@@ -431,13 +499,23 @@ export default function ProductCard({
         {/* «від» — коли картка згортає кілька варіантів однієї моделі й
             серед них є дорожчі. Якщо всі коштують однаково, приставка
             була б неправдою, тому вона не безумовна. */}
-        {onEdit ? (
+        {isEditing({ kind: "price" }) ? (
+          <InlineField
+            value={String(product.price)}
+            kind="price"
+            busy={editBusy}
+            error={editError}
+            label={copy.editPrice}
+            onSave={saveField}
+            onCancel={cancelEdit}
+          />
+        ) : canEdit ? (
           <EditablePart
             as="p"
-            active={isEditing({ kind: "price" })}
+            active={false}
             label={copy.editPrice}
             className={styles.price}
-            onEdit={() => onEdit(product, { kind: "price" })}
+            onEdit={() => startEdit({ kind: "price" })}
           >
             {priceInner}
           </EditablePart>
@@ -726,14 +804,29 @@ export default function ProductCard({
                     // значення є ключ. Висота, матеріал і фурнітура
                     // приходять окремими колонками таблиці, і змінювати
                     // їх поки нема чим — олівця там немає.
-                    onEdit && s.key ? (
+                    s.key && isEditing({ kind: "extra", key: s.key }) ? (
+                      // Поле стає на місце самої пігулки: правлять те
+                      // значення, на яке щойно дивилися.
+                      <li key={s.key} className={styles.specItemEditing}>
+                        <span className={styles.specLabel}>{s.label}</span>
+                        <InlineField
+                          value={s.value}
+                          kind="text"
+                          busy={editBusy}
+                          error={editError}
+                          label={copy.editSpecValue}
+                          onSave={saveField}
+                          onCancel={cancelEdit}
+                        />
+                      </li>
+                    ) : canEdit && s.key ? (
                       <EditablePart
                         key={s.key}
                         as="li"
-                        active={isEditing({ kind: "extra", key: s.key })}
+                        active={false}
                         label={copy.editSpecValue}
                         className={styles.specItem}
-                        onEdit={() => onEdit(product, { kind: "extra", key: s.key as string })}
+                        onEdit={() => startEdit({ kind: "extra", key: s.key as string })}
                       >
                         {specInner(s)}
                       </EditablePart>
@@ -789,13 +882,26 @@ export default function ProductCard({
           Показуємо спокійну заглушку, а не вічний скелетон: скелетон
           означає «зараз завантажиться», і коли фото немає взагалі,
           він читався б як зависання. */}
-      {onEdit ? (
+      {isEditing({ kind: "photo" }) ? (
+        // Зона вибору файлу стає на місце самого фото — там, де його й
+        // міняють.
+        <div className={`${styles.cardImage} ${styles.cardImageEditing}`}>
+          <PhotoField
+            hasPhoto={!!product.imageUrl}
+            busy={editBusy}
+            error={editError}
+            onSave={(file) => savePhoto(file)}
+            onRemove={() => savePhoto(null)}
+            onCancel={cancelEdit}
+          />
+        </div>
+      ) : canEdit ? (
         <EditablePart
           as="div"
-          active={isEditing({ kind: "photo" })}
+          active={false}
           label={copy.editPhoto}
           className={styles.cardImage}
-          onEdit={() => onEdit(product, { kind: "photo" })}
+          onEdit={() => startEdit({ kind: "photo" })}
         >
           {photoInner}
         </EditablePart>

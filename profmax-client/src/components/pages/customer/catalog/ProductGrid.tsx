@@ -33,10 +33,15 @@ interface Props {
   flashAdded?: boolean;
   /** false у майстра — кнопки замовлення в картці не буде зовсім. */
   canOrder?: boolean;
-  /** Правка товару — передається лише в каталозі менеджера. */
-  onEdit?: (product: Product, field: EditField) => void;
-  /** Товар і його частина, які зараз правлять. */
-  editing?: { product: Product; field: EditField } | null;
+  /**
+   * Зберегти правку поля — передається лише в каталозі менеджера.
+   *
+   * Стан «що саме правлять» тримає сама картка: правка відбувається на
+   * місці, без окремого вікна, тож сітці про неї знати нічого не треба.
+   */
+  onSaveField?: (product: Product, field: EditField, value: string) => Promise<void>;
+  /** Зберегти або зняти фото товару. */
+  onSavePhoto?: (product: Product, file: File | null) => Promise<void>;
   /** Видалення товару — передається лише в каталозі менеджера. */
   onDelete?: (product: Product) => void;
   /** Збереження кольорів — теж лише в каталозі менеджера. */
@@ -55,8 +60,8 @@ export default function ProductGrid({
   addLabel,
   flashAdded,
   canOrder,
-  onEdit,
-  editing = null,
+  onSaveField,
+  onSavePhoto,
   onDelete,
   onSaveColors,
 }: Props) {
@@ -117,8 +122,8 @@ export default function ProductGrid({
             addLabel={addLabel}
             flashAdded={flashAdded}
             canOrder={canOrder}
-            onEdit={onEdit}
-            editingField={editing?.product.id === product.id ? editing.field : null}
+            onSaveField={onSaveField}
+            onSavePhoto={onSavePhoto}
             onDelete={onDelete}
             onSaveColors={onSaveColors}
           />

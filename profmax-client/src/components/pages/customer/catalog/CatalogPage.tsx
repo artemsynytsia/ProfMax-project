@@ -2,10 +2,15 @@ import { useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
-import ProductEditModal from '../../../product/ProductEditModal';
 import ProductCreateModal from '../../../product/ProductCreateModal';
 import ConfirmDialog from '../../../shared/ConfirmDialog';
-import { deleteProduct, editProductColors } from '../../../../lib/catalog.api';
+import {
+  deleteProduct,
+  editProduct,
+  editProductColors,
+  editProductPhoto,
+  removeProductPhoto,
+} from '../../../../lib/catalog.api';
 import type { ColorEdit } from '../../../../lib/catalog.api';
 import AddIcon from '../../../../assets/icons/add.svg?react';
 import CategoryTabs from './CategoryTabs';
@@ -56,11 +61,6 @@ export default function CatalogPage() {
   /** Товар, для якого менеджер зараз обирає заявку; null — вікно закрите. */
   const [pickFor, setPickFor] = useState<Product | null>(null);
 
-  /** Що саме зараз править менеджер; null — вікно закрите. Довгим
-   *  утриманням на картці або кліком по олівцю запускається те саме
-   *  вікно правки — незалежно від розміру екрана, — а з цього стану
-   *  воно знає, яку частину картки обвести рудим позаду себе. */
-  const [editing, setEditing] = useState<{ product: Product; field: EditField } | null>(null);
 
   /** Чи відкрита форма нового товару. */
   const [creating, setCreating] = useState(false);
@@ -169,26 +169,34 @@ export default function CatalogPage() {
     setSearchParams(params, { replace: true });
   };
 
-  /** Чим заповнити поле вводу, щоб воно відкрилось не порожнім. */
-  const currentValue = (product: Product, field: EditField): string => {
-    if (field.kind === 'name') return product.name;
-    if (field.kind === 'price') return String(product.price);
-    if (field.kind === 'extra') {
-      const key = field.key;
-      // За КЛЮЧЕМ, а не за підписом: у товарів із прайсу ключі технічні
-      // («lock»), а підпис зроблений із них для читання. Пошук за
-      // підписом не знаходив нічого, і поле правки відкривалося
-      // порожнім — так, ніби значення й не було.
-      return product.specs.find((s) => s.key === key)?.value ?? '';
-    }
-    return '';
+
+  /**
+   * Зберегти правку поля товару.
+   *
+   * Помилку НЕ ковтаємо: картка показує її просто під полем, яке саме й
+   * не збереглося. Тут лишається те, що знає лише сторінка, — тост і
+   * оновлення списку.
+   *
+   * refresh(), а не retry(): перейменований товар чи нова ціна
+   * приходять лише з новим запитом до сервера (див. useCatalogSearch).
+   */
+  const saveField = async (product: Product, field: EditField, value: string) => {
+    const group = { name: product.name, imageUrl: product.imagePath };
+    const result =
+      field.kind === 'extra'
+        ? await editProduct(group, 'extra', value, field.key)
+        : field.kind === 'price'
+          ? await editProduct(group, 'price', Number(value))
+          : await editProduct(group, 'name', value);
+    notify(`${copy.editDone} ${result.updated}`);
+    refresh();
   };
 
-  // Тост і ЗАМІНА списку. Саме тут retry() не годиться (див. коментар
-  // при refresh() у useCatalogSearch.ts): перейменована чи знята з фото
-  // картка інакше не оновилась би, доки не нагорнути сторінку заново.
-  const afterEditSaved = (updated: number) => {
-    notify(`${copy.editDone} ${updated}`);
+  const savePhoto = async (product: Product, file: File | null) => {
+    const group = { name: product.name, imageUrl: product.imagePath };
+    // null означає «зняти фото» — це окремий запит, не завантаження.
+    const result = file ? await editProductPhoto(group, file) : await removeProductPhoto(group);
+    notify(`${copy.editDone} ${result.updated}`);
     refresh();
   };
 
@@ -289,12 +297,8 @@ export default function CatalogPage() {
         addLabel={addLabel}
         flashAdded={!isManager}
         canOrder={!isWorker}
-        onEdit={
-          isManager
-            ? (product, field) => setEditing({ product, field })
-            : undefined
-        }
-        editing={editing}
+        onSaveField={isManager ? saveField : undefined}
+        onSavePhoto={isManager ? savePhoto : undefined}
         onSaveColors={isManager ? saveColors : undefined}
         onDelete={
           isManager
@@ -308,20 +312,6 @@ export default function CatalogPage() {
 
       {pickFor && (
         <OrderPickerModal product={pickFor} onClose={() => setPickFor(null)} />
-      )}
-
-      {/* Вікно правки — одне на всі розміри екрана. Другий, спрощений
-          спосіб правити те саме поле прямо на картці коштував дорожче
-          свого приводу для існування: тісноти екрана на телефоні саме
-          вікно не боїться, а два способи довелось би тримати в парі. */}
-      {editing && (
-        <ProductEditModal
-          group={{ name: editing.product.name, imageUrl: editing.product.imagePath }}
-          field={editing.field}
-          current={currentValue(editing.product, editing.field)}
-          onClose={() => setEditing(null)}
-          onSaved={afterEditSaved}
-        />
       )}
 
       {/* Форма нового товару. Розділ підставляємо той, у якому менеджер
