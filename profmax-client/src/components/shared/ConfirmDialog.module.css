@@ -50,6 +50,8 @@
   color: var(--text);
   border-radius: 20px;
   box-shadow: 0 20px 55px rgba(26, 18, 8, 0.28);
+  /* Прокрутка лишається у вмісті вікна. */
+  overscroll-behavior: contain;
 }
 
 .title {

@@ -7,6 +7,7 @@ import NotificationIcon from "../../assets/icons/notification.svg?react";
 import NoNotificationIcon from "../../assets/icons/nonotification.svg?react";
 import ClearIcon from "../../assets/icons/clear.svg?react";
 import CancelIcon from "../../assets/icons/cancel.svg?react";
+import { useScrollLock } from "../../hooks/useScrollLock";
 
 // ============================================================
 //  NotificationsMenu — розділ «Сповіщення» в шапці
@@ -99,14 +100,7 @@ export default function NotificationsMenu({
     // На повному екрані закривати «кліком повз» нічого: панель займає
     // усе, і єдиний вихід — власна кнопка.
     if (isMobile) {
-      // Сторінка під панеллю не має прокручуватись — так само, як під
-      // вікном заявки.
-      const previous = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = previous;
-        window.removeEventListener("keydown", onKey);
-      };
+      return () => window.removeEventListener("keydown", onKey);
     }
 
     const close = (event: MouseEvent) => {
@@ -125,6 +119,12 @@ export default function NotificationsMenu({
       window.removeEventListener("scroll", place, true);
     };
   }, [open, isMobile]);
+
+  // Панель на телефоні займає весь екран, і сторінка під нею стоїть.
+  // Блокування прокрутки — спільним хуком: він тримає html і body
+  // (на самому body воно не діє: прокруткою керує html) і рахує
+  // вкладені вікна, щоб верхнє не розблоковувало сторінку за нижнє.
+  useScrollLock(open && isMobile);
 
   const stamp = (value: number) =>
     new Date(value).toLocaleString(language === "uk" ? "uk-UA" : "en-GB", {

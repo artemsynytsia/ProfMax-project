@@ -10,6 +10,7 @@ import type { Product } from "../../../type/product";
 import { useSheetSwipe } from "../../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { useDismissAnimation } from "../../../hooks/useDismissAnimation";
+import { useScrollLock } from "../../../hooks/useScrollLock";
 
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import AddIcon from "../../../assets/icons/add.svg?react";
@@ -141,6 +142,8 @@ export default function OrderPickerModal({ product, onClose }: Props) {
   // решти нижніх аркушів застосунку.
   // Закриття з рухом: вікно заїжджає назад, а не зникає з тапу.
   const { closing, requestClose } = useDismissAnimation(onClose);
+
+  useScrollLock(true);
 
   const isPhone = useIsMobile();
   const swipe = useSheetSwipe({ onClose, enabled: isPhone });

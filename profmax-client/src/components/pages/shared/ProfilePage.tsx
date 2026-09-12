@@ -1,4 +1,5 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
+import { useScrollLock } from '../../../hooks/useScrollLock';
 import { useLocation, useNavigate } from 'react-router-dom';
 import logoDark from '../../../assets/icons/logo-dark.svg';
 import logoLight from '../../../assets/icons/logo-light.svg';
@@ -390,12 +391,9 @@ export const ProfilePage = ({
   }, [isStaffFormOpen]);
 
   const isAnyModalOpen = isLoginModalOpen || isLogoutConfirmOpen;
-  useEffect(() => {
-    if (!isAnyModalOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previous; };
-  }, [isAnyModalOpen]);
+  // Спільний хук: він тримає html і body (на самому body блокування не
+  // діє — прокруткою керує html) і рахує вкладені вікна.
+  useScrollLock(isAnyModalOpen);
   const text = COPY[language];
 
   // Збереження мови і document.lang робить LanguageProvider

@@ -17,6 +17,7 @@ import { useSwipeReveal } from "../../hooks/useSwipeReveal";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useDismissAnimation } from "../../hooks/useDismissAnimation";
+import { useScrollLock } from "../../hooks/useScrollLock";
 import EditablePart from "./EditablePart";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 import type { ColorEdit } from "../../lib/catalog.api";
@@ -272,6 +273,11 @@ export default function ProductCard({
   /** Фото розгорнуте на весь екран. */
   const [photoOpen, setPhotoOpen] = useState(false);
 
+  // Поки відкрите вікно характеристик або знімок — сторінка під ними не
+  // їде. Хук рахує вкладеність сам, тож два відкритих шари один одному
+  // блокування не знімають.
+  useScrollLock(specsOpen || photoOpen);
+
   // Той самий набір, що в перегляді робіт на головній і вкладень у
   // чаті: Esc закриває, а сторінка під шаром не прокручується —
   // інакше на телефоні палець гортає каталог замість знімка.
@@ -282,14 +288,8 @@ export default function ProductCard({
       if (event.key === "Escape") setPhotoOpen(false);
     };
 
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [photoOpen]);
 
   /** Чи саме цю частину зараз правлять. */
@@ -681,7 +681,8 @@ export default function ProductCard({
                         ])
                       }
                     >
-                      + Додати колір
+                      <PaletteIcon className={styles.colorsEditorAddIcon} aria-hidden="true" />
+                      Додати колір
                     </button>
 
                     {colorError && (
@@ -721,19 +722,23 @@ export default function ProductCard({
                 {product.specs.length > 0 && (
                 <ul className={styles.specsList}>
                   {product.specs.map((s) =>
-                    onEdit ? (
+                    // Правити можна лише те, що лежить в extra: у такого
+                    // значення є ключ. Висота, матеріал і фурнітура
+                    // приходять окремими колонками таблиці, і змінювати
+                    // їх поки нема чим — олівця там немає.
+                    onEdit && s.key ? (
                       <EditablePart
-                        key={s.label}
+                        key={s.key}
                         as="li"
-                        active={isEditing({ kind: "extra", key: s.label })}
+                        active={isEditing({ kind: "extra", key: s.key })}
                         label={copy.editSpecValue}
                         className={styles.specItem}
-                        onEdit={() => onEdit(product, { kind: "extra", key: s.label })}
+                        onEdit={() => onEdit(product, { kind: "extra", key: s.key as string })}
                       >
                         {specInner(s)}
                       </EditablePart>
                     ) : (
-                      <li key={s.label} className={styles.specItem}>{specInner(s)}</li>
+                      <li key={s.key ?? s.label} className={styles.specItem}>{specInner(s)}</li>
                     ),
                   )}
                 </ul>

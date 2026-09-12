@@ -175,7 +175,11 @@ export default function CatalogPage() {
     if (field.kind === 'price') return String(product.price);
     if (field.kind === 'extra') {
       const key = field.key;
-      return product.specs.find((s) => s.label === key)?.value ?? '';
+      // За КЛЮЧЕМ, а не за підписом: у товарів із прайсу ключі технічні
+      // («lock»), а підпис зроблений із них для читання. Пошук за
+      // підписом не знаходив нічого, і поле правки відкривалося
+      // порожнім — так, ніби значення й не було.
+      return product.specs.find((s) => s.key === key)?.value ?? '';
     }
     return '';
   };

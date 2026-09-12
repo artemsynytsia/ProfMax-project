@@ -7,6 +7,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { NAV_COPY } from './customerLayout.copy';
 import { useSearchSuggestions } from '../../../hooks/useSearchSuggestions';
 import { useDismissAnimation } from '../../../hooks/useDismissAnimation';
+import { useScrollLock } from '../../../hooks/useScrollLock';
 import HandymanCharacter from '../../animations/Handymancharacter';
 
 // ============================================================
@@ -75,6 +76,9 @@ export default function SearchBox() {
   const [value, setValue] = useState(urlQuery);
   const [focused, setFocused] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
+
+  // Поки вікно пошуку відкрите, каталог під ним не гортається.
+  useScrollLock(phoneOpen);
 
   // Дальші зміни адреси підхоплюються під час рендеру, а не в ефекті:
   // ефект спрацював би вже після того, як старий текст намалювався.

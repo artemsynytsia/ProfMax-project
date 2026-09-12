@@ -8,6 +8,7 @@ import { useChatSocket } from '../../../../context/ChatSocketContext';
 import { useTheme } from '../../../../hooks/useTheme';
 import { useIsMobile } from '../../../../hooks/useIsMobile';
 import { useSheetSwipe } from '../../../../hooks/useSheetSwipe';
+import { useScrollLock } from '../../../../hooks/useScrollLock';
 import { useVisualViewport } from '../../../../hooks/useVisualViewport';
 import { ErrorBoundary } from '../../../shared/ErrorBoundary';
 import { OrderMap } from '../../../map-google-api/mapSection';
@@ -212,12 +213,10 @@ export default function MeasurementModal({ open, onClose }: Props) {
 
   // Сторінка під вікном не має прокручуватись: інакше на телефоні
   // палець гортає каталог замість форми.
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previous; };
-  }, [open]);
+  // Блокування прокрутки — спільним хуком: він тримає html і body
+  // (на самому body воно не діє: прокруткою керує html) і рахує
+  // вкладені вікна, щоб верхнє не розблоковувало сторінку за нижнє.
+  useScrollLock(open);
 
   useEffect(() => {
     if (!open) return;

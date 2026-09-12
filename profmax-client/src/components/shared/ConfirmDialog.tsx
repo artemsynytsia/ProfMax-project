@@ -6,6 +6,7 @@ import DeleteIcon from "../../assets/icons/delete.svg?react";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useDismissAnimation } from "../../hooks/useDismissAnimation";
+import { useScrollLock } from "../../hooks/useScrollLock";
 
 // ============================================================
 //  ConfirmDialog — підтвердження дії, яку не скасуєш
@@ -58,6 +59,8 @@ export default function ConfirmDialog({
   // зникнути. Протягування пальцем — виняток: аркуш уже внизу, і
   // доганяти його анімацією з нуля означало б смикнути його вгору.
   const { closing, requestClose } = useDismissAnimation(onCancel);
+
+  useScrollLock(true);
 
   const isPhone = useIsMobile();
   const swipe = useSheetSwipe({ onClose: onCancel, enabled: isPhone && !busy });

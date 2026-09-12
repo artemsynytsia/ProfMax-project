@@ -28,6 +28,8 @@
   border-radius: 20px;
   background: var(--surface);
   color: var(--text);
+  /* Прокрутка лишається у вмісті вікна. */
+  overscroll-behavior: contain;
 }
 
 :global(:root[data-theme='dark']) .sheet {

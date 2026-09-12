@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import styles from "./CustomersModal.module.css";
 import { apiFetch, ApiError, API_BASE } from "../../../lib/api";
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useScrollLock } from "../../../hooks/useScrollLock";
 import { useSheetSwipe } from "../../../hooks/useSheetSwipe";
 import { PeopleListSkeleton } from "../../shared/Skeletons";
 
@@ -123,14 +124,14 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
       else onClose();
     };
 
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [confirmBlock, confirmRemove, onClose]);
+
+  // Блокування прокрутки — спільним хуком: він тримає html і body
+  // (на самому body воно не діє: прокруткою керує html) і рахує
+  // вкладені вікна, щоб верхнє не розблоковувало сторінку за нижнє.
+  useScrollLock(true);
 
   const nameOf = (person: ManagerCustomer) =>
     [person.first_name, person.last_name].filter(Boolean).join(" ").trim() ||

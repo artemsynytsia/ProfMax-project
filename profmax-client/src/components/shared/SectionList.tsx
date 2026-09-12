@@ -1,4 +1,5 @@
 import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { useScrollLock } from '../../hooks/useScrollLock';
 import styles from "./SectionList.module.css";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
@@ -56,6 +57,9 @@ export default function SectionList<T>({
 }: SectionListProps<T>) {
   const [open, setOpen] = useState(false);
   const [pickedKey, setPickedKey] = useState<number | string | null>(null);
+
+  // Поки аркуш «усі» відкритий, сторінка під ним стоїть на місці.
+  useScrollLock(open);
 
   /* На телефоні перелік — нижній аркуш, і закривати його можна
      протягуванням за шапку. Жест вмикається шириною, а не

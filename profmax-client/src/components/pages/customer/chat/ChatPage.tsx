@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useScrollLock } from "../../../../hooks/useScrollLock";
 import { Link, useSearchParams } from "react-router-dom";
 import EditIcon from "../../../../assets/icons/edit.svg?react";
 import DeleteIcon from "../../../../assets/icons/delete.svg?react";
@@ -429,16 +430,16 @@ export default function ChatPage() {
       else setMediaOpen(false);
     };
 
-    // Сторінка під шаром не прокручується: інакше на телефоні палець
-    // гортає розмову замість того, що зверху.
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [mediaOpen, preview]);
+
+  // Сторінка під шаром не прокручується: інакше на телефоні палець
+  // гортає розмову замість того, що зверху.
+  // Блокування прокрутки — спільним хуком: він тримає html і body
+  // (на самому body воно не діє: прокруткою керує html) і рахує
+  // вкладені вікна, щоб верхнє не розблоковувало сторінку за нижнє.
+  useScrollLock(mediaOpen || preview !== null);
 
   // ── Надсилання повідомлення (створює тред, якщо його ще нема) ──
   const handleSend = async (event: FormEvent) => {

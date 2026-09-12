@@ -88,7 +88,13 @@ function toSpecs(row: ServerProductRow): ProductSpec[] {
     // «[object Object]». Їх розбирає toColors нижче й показує кружечками.
     if (key === 'Кольори') continue;
     if (value === null || value === undefined || value === '') continue;
-    specs.push({ label: humanizeKey(key), value: String(value) });
+    specs.push({
+      label: humanizeKey(key),
+      // Ключ їде разом із підписом: саме за ним сервер знаходить, що
+      // оновлювати. Див. ProductSpec.key.
+      key,
+      value: String(value),
+    });
   }
 
   return specs;

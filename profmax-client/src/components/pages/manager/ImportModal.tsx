@@ -9,6 +9,7 @@ import UploadIcon from "../../../assets/icons/upload.svg?react";
 import UpdateIcon from "../../../assets/icons/update.svg?react";
 import CancelIcon from "../../../assets/icons/cancel.svg?react";
 import ApprovedIcon from "../../../assets/icons/approved.svg?react";
+import { useScrollLock } from "../../../hooks/useScrollLock";
 import ImportIcon from "../../../assets/icons/import.svg?react";
 import BackIcon from "../../../assets/icons/back.svg?react";
 import { useIsMobile } from "../../../hooks/useIsMobile";
@@ -74,6 +75,9 @@ function isSpreadsheet(file: File): boolean {
 }
 
 export default function ImportModal({ onClose }: Props) {
+  // Сторінка під вікном імпорту не прокручується.
+  useScrollLock(true);
+
   const { language } = useLanguage();
   const copy = MANAGER_COPY[language];
   const isMobile = useIsMobile();

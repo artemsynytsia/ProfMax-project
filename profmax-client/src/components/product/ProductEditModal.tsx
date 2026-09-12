@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useScrollLock } from "../../hooks/useScrollLock";
 import styles from "./ProductEditModal.module.css";
 import { editProduct, editProductPhoto, removeProductPhoto } from "../../lib/catalog.api";
 import type { ProductGroupKey } from "../../lib/catalog.api";
@@ -41,6 +42,9 @@ interface Props {
 export default function ProductEditModal({ group, field, current, onClose, onSaved }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
+
+  // Сторінка під вікном не їде: гортається лише саме вікно.
+  useScrollLock(true);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

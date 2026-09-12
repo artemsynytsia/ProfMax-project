@@ -118,6 +118,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* Прокрутка лишається у вмісті вікна. */
+  overscroll-behavior: contain;
 }
 
 /* ── Фото ── */
@@ -128,7 +130,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--border);
+  /* Суцільна рамка, як усі рамки в застосунку. Пунктир тут читався не
+     як «сюди можна покласти фото», а як недомальована межа — власник
+     так і сприйняв. */
+  border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface-muted);
   color: var(--muted);
@@ -278,7 +283,7 @@
   font-size: 14px;
   font-family: inherit;
   color: var(--text);
-  border: 1px dashed var(--border);
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
@@ -417,7 +422,7 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border: 1px dashed var(--border);
+  border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-muted);
   color: var(--muted);

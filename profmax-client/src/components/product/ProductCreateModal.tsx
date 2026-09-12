@@ -6,6 +6,7 @@ import { ApiError } from "../../lib/api";
 import ImageIcon from "../../assets/icons/noimage.svg?react";
 import CloseIcon from "../../assets/icons/cancel.svg?react";
 import AddIcon from "../../assets/icons/add.svg?react";
+import PaletteIcon from "../../assets/icons/color-palette.svg?react";
 // check.svg, а не approved.svg: в approved значок намальований як
 // кружечок із галочкою всередині, де і кружечок, і галочка беруть
 // currentColor. На темно-зеленій кнопці обидва ставали світлими, і
@@ -14,6 +15,7 @@ import CheckIcon from "../../assets/icons/check.svg?react";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useDismissAnimation } from "../../hooks/useDismissAnimation";
+import { useScrollLock } from "../../hooks/useScrollLock";
 import { CATEGORIES } from "../pages/customer/catalog/catalog.taxonomy";
 import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
 
@@ -126,6 +128,9 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
   // Закриття чекає на анімацію — вікно заїжджає назад, а не зникає.
   // Протягування пальцем закриває напряму: аркуш уже й так унизу.
   const { closing, requestClose } = useDismissAnimation(onClose);
+
+  // Сторінка під формою не прокручується: гортається лише сама форма.
+  useScrollLock(true);
 
   const isPhone = useIsMobile();
   const swipe = useSheetSwipe({ onClose, enabled: isPhone && !saving });
@@ -487,7 +492,10 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
               ))}
 
               <button type="button" className={styles.specAdd} onClick={addColor}>
-                <AddIcon className={styles.specAddIcon} aria-hidden="true" />
+                {/* Палітра, а не плюс: плюс однаковий на всіх «додати», і
+                    кнопка кольорів не відрізнялася від кнопки
+                    характеристик нічим, крім підпису. */}
+                <PaletteIcon className={styles.specAddIcon} aria-hidden="true" />
                 Додати колір
               </button>
             </div>

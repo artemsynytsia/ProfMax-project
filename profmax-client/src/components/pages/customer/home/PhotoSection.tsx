@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useScrollLock } from '../../../../hooks/useScrollLock';
 import { createPortal } from 'react-dom';
 
 import styles from './PhotoSection.module.css';
@@ -52,15 +53,14 @@ export default function PhotoSection() {
       if (event.key === 'Escape') close();
     };
 
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener('keydown', onKeyDown);
-    };
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [openIndex, close]);
+
+  // Блокування прокрутки — спільним хуком: він тримає html і body
+  // (на самому body воно не діє: прокруткою керує html) і рахує
+  // вкладені вікна, щоб верхнє не розблоковувало сторінку за нижнє.
+  useScrollLock(openIndex !== null);
 
   // Тека порожня — секції немає взагалі. Порожній ряд із полями згори
   // й знизу виглядав би як прогалина у верстці.

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useScrollLock } from '../../../hooks/useScrollLock';
 import styles from './Profile.module.css';
 import { apiFetch, ApiError } from '../../../lib/api';
 // Значок МАЙСТРА, а не «додати когось»: розділ саме про майстрів, і
@@ -111,12 +112,9 @@ export default function StaffSection({ copy, selfId, onNotify }: Props) {
   // Поки відкрито вікно, сторінка під ним не прокручується — той самий
   // прийом, що у вікні входу поруч.
   const anyModalOpen = addOpen || confirmRemove !== null;
-  useEffect(() => {
-    if (!anyModalOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previous; };
-  }, [anyModalOpen]);
+  // Спільний хук: він тримає html і body (на самому body блокування не
+  // діє — прокруткою керує html) і рахує вкладені вікна.
+  useScrollLock(anyModalOpen);
 
   const resetForm = () => {
     setFullName('');
