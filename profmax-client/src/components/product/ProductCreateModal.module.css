@@ -20,6 +20,12 @@
   --surface: #ffffff;
   --surface-muted: #ede8e0;
   --danger: #8a2020;
+  /* Ті самі три токени, що в полі пошуку (SearchBox.module.css): рамка,
+     кільце на фокусі й м'яка тінь. Поле, у яке людина щось вписує, в
+     застосунку одне на вигляд — і в шапці, і в профілі, і тут. */
+  --accent-secondary: #c8a96e;
+  --focus-accent: rgba(200, 169, 110, 0.18);
+  --field-shadow: 0 6px 18px rgba(26, 18, 8, 0.07);
 
   position: fixed;
   inset: 0;
@@ -44,6 +50,9 @@
   --surface: #242526;
   --surface-muted: #242526;
   --danger: #e08a8a;
+  --accent-secondary: #d4b07a;
+  --focus-accent: rgba(212, 176, 122, 0.22);
+  --field-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 @keyframes fade {
@@ -184,22 +193,33 @@
   font-size: 16px;
   font-family: inherit;
   color: var(--text);
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  /* Висота й рамка — як у поля пошуку: 44px, золотиста рамка 1.5px і
+     пігулка. Сірий прямокутник на 12px тут виглядав полем із чужого
+     застосунку. */
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1.5px solid var(--accent-secondary);
+  border-radius: 999px;
   background: var(--surface);
+  box-shadow: var(--field-shadow);
   width: 100%;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 
+/* Кільце на фокусі замість outline: outline малюється поверх і рве
+   пігулку по краях, а тінь лягає навколо неї. */
 .input:focus {
-  outline: 2px solid #c8a96e;
-  outline-offset: 1px;
-  border-color: transparent;
+  outline: none;
+  border-color: var(--accent-secondary);
+  box-shadow: var(--field-shadow), 0 0 0 4px var(--focus-accent);
 }
 
 .textarea {
   resize: vertical;
-  min-height: 44px;
+  min-height: 76px;
+  /* Пігулка гарна для одного рядка; на кількох рядках заокруглення
+     з'їдало б перші й останні літери. */
+  border-radius: 18px;
 }
 
 .pair {
@@ -432,5 +452,80 @@
   .colorPhoto {
     width: 36px;
     height: 36px;
+  }
+}
+
+/* ── Значок на «Зберегти» ──
+   Кнопка стала рядком «галочка + підпис», тож їй потрібен flex: без
+   нього значок ліг би окремим рядком над текстом. Колір заливки
+   (--accent) тут той самий, що в кнопки «Заявка на замір» на головній:
+   #3b4a3f у світлій темі й #5a7a5f у темній. */
+.save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.saveIcon {
+  width: 17px;
+  height: 17px;
+  /* currentColor: галочка бере колір самої кнопки — так само зроблено
+     в заявках менеджера і в картці товару. */
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+/* Координати для пігулки протягування вгорі аркуша. */
+.panel {
+  position: relative;
+}
+
+/* ── Пігулка протягування ──
+   Сам елемент ловить жест, смужка всередині — його ::before. На
+   комп'ютері форма стоїть вікном посеред екрана, тягнути її нікуди. */
+.sheetGrab {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .sheetGrab {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 26px;
+    /* Інакше браузер забирає вертикальний жест собі ще до першого
+       pointermove і гортає сторінку під аркушем. */
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: grab;
+    z-index: 3;
+  }
+
+  .sheetGrab:active {
+    cursor: grabbing;
+  }
+
+  .sheetGrab::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--border);
+  }
+
+  .panel {
+    /* Місце під пігулку, інакше заголовок налазить на смужку. */
+    padding-top: 30px;
+    /* Повертає аркуш після недотягнутого жесту; на час протягування
+       хук вимикає перехід інлайном, щоб аркуш не відставав від пальця. */
+    transition: transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 }

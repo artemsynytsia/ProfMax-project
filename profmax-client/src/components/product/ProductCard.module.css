@@ -160,6 +160,8 @@
 }
 
 .specsBody {
+  /* Координати для пігулки протягування вгорі аркуша. */
+  position: relative;
   width: min(100%, 420px);
   max-height: 100%;
   display: flex;
@@ -215,9 +217,24 @@
 
   .specsBody {
     width: 100%;
+    /* Виїжджає знизу, а не проявляється на місці: аркуш приходить із
+       краю екрана, і поява без руху читалася б як стрибок. Цей же
+       перехід повертає аркуш після недотягнутого жесту — хук на час
+       протягування вимикає його інлайном. */
+    animation: specsRise 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
     max-height: 88dvh;
     border-radius: 20px 20px 0 0;
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes specsRise {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
   }
 }
 
@@ -897,70 +914,76 @@
   height: 16px;
 }
 
-/* ── Кольори товару ──
+/* Кружечків кольорів у картці більше немає: вибір переїхав у вікно
+   характеристик, де під нього є велике фото. Разом із розміткою пішли
+   й стилі .colors / .colorDot / .colorName. */
 
-   Ряд кружечків над «Всі характеристики». Це не довідка, а ВИБІР: клік
-   міняє фото на картці просто зараз, тож ховати його всередину вікна
-   характеристик означало б сховати саму можливість.
+/* ── Вміст вікна «Всі характеристики» ──
 
-   Ряд переноситься: у дверей буває десяток декорів, і горизонтальна
-   прокрутка в картці шириною 300px читалася б як поламана верстка. */
-.colors {
+   Одне фото зверху, під ним ціна з одиницею, далі кнопки кольорів і
+   текстові поля. Було навпаки: сітка плиток «фото + назва» на кожен
+   колір давала десяток дрібних знімків, між якими око бігало, замість
+   одного великого, на якому виріб справді видно.
+
+   Вікно ширше звичайних 420px, але не 640: під один знімок і ряд
+   кнопок вистачає 520. */
+.specsBody:has(.specsHero) {
+  width: min(100%, 520px);
+}
+
+/* 4:3, а не квадрат: у квадраті на телефоні знімок з'їдав пів екрана,
+   і кнопки кольорів ховалися нижче згину — тобто саме те, чим
+   перемикають фото, доводилося шукати прокруткою. */
+.specsHero {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 10px 0 2px;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  background: #f4f1ec;
+  overflow: hidden;
 }
 
-.colorDot {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: 50%;
-  /* Тонка рамка обов'язкова: білий і кремовий кружечки на світлому тлі
-     картки інакше не видно зовсім. */
-  border: 1px solid rgba(44, 42, 38, 0.18);
-  background: #ede8e0;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+.specsHeroImg {
+  width: 100%;
+  height: 100%;
+  /* contain, а не cover: колір виробу важливіший за щільне заповнення
+     рамки, а cover обрізає саме краї, де відтінок найкраще видно. */
+  object-fit: contain;
 }
 
-/* Обраний виділяємо КІЛЬЦЕМ навколо, а не зміною самого кружечка:
-   будь-яка правка кольору чи розміру спотворила б те, що він показує. */
-.colorDotActive {
-  box-shadow: 0 0 0 2px #f9f7f4, 0 0 0 3.5px #3b4a3f;
+.specsHeroEmpty {
+  width: 40px;
+  height: 40px;
+  opacity: 0.45;
 }
 
-:global(:root[data-theme='dark']) .colorDotActive {
-  box-shadow: 0 0 0 2px #242526, 0 0 0 3.5px #9ec3a5;
+/* ── Ціна з одиницею ── */
+.specsPrice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
 }
 
-/* Назва обраного кольору: сам кружечок каже про відтінок, але не про
-   те, як цей колір зветься в прайсі. */
-.colorName {
-  font-size: 12px;
-  color: #6b6760;
-  margin-left: 2px;
+.specsPriceValue {
+  font-family: "Playfair Display", serif;
+  font-size: 24px;
+  font-weight: 500;
+  color: #1a1208;
+  line-height: 1.1;
 }
 
-:global(:root[data-theme='dark']) .colorName {
-  color: #9a9790;
+/* Одиниця поруч, а не під ціною: «4 200 ₴ за м²» читається як одна
+   фраза, і саме нею ця ціна відрізняється від такої самої за штуку. */
+.specsPriceUnit {
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: #8a7a60;
 }
 
-/* ── Кольори у вікні «Всі характеристики» ──
-
-   Плитками з ВЛАСНИМ фото кожного кольору. У картці кружечки міняють
-   одне фото по черзі, і відповідність «колір ↔ знімок» доводиться
-   збирати в голові, перемикаючи. Тут вона видна одразу, вся.
-
-   Вікно ширшає під плитки: 420px, як для текстових пігулок, давали б
-   лише дві плитки в ряд із дрібними фото. */
-.specsBody:has(.specsColors) {
-  width: min(100%, 640px);
-}
-
+/* ── Кнопки кольорів ── */
 .specsColors {
   display: flex;
   flex-direction: column;
@@ -973,127 +996,144 @@
   color: #8a7a60;
 }
 
-/* auto-fill з мінімумом, а не фіксована кількість колонок: у дверей
-   буває два кольори, а буває дванадцять, і сітка має лягати сама. */
-.specsColorGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 10px;
+/* Ряд із переносом, а не сітка: кнопка завширшки під свою назву, і
+   два кольори не розтягуються на всю ширину вікна. */
+.specsColorRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.specsColorTile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px;
-  border: 1px solid #ede8e0;
-  border-radius: 14px;
+.specsColorChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 8px;
+  border: 1.5px solid #ede8e0;
+  border-radius: 999px;
   background: #ffffff;
   cursor: pointer;
-  text-align: left;
   font-family: inherit;
   color: inherit;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .specsColorTile:hover {
+  .specsColorChip:hover {
     border-color: #d8cdb8;
   }
 }
 
-/* Обраний — кільцем того ж акценту, що й кружечок у картці: це той
-   самий вибір, і виглядати він має однаково в обох місцях. */
-.specsColorTileActive {
-  border-color: #3b4a3f;
-  box-shadow: 0 0 0 1px #3b4a3f;
-}
-
-/* Квадрат, а не смуга: двері й ручки на фото вертикальні, і в широкій
-   смузі від них лишалася б середина. contain замість cover — щоб колір
-   не обрізало разом із краями виробу. */
-.specsColorPhoto {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1 / 1;
-  border-radius: 10px;
-  background: #f4f1ec;
-  overflow: hidden;
-}
-
-.specsColorPhotoImg {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.specsColorPhotoEmpty {
-  width: 28px;
-  height: 28px;
-  opacity: 0.45;
-}
-
-.specsColorMeta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+/* Обраний обводиться ВЛАСНИМ кольором зразка — сам колір приходить із
+   даних і задається інлайном у розмітці. Тут лишається запасний
+   варіант для кольору без зразка: у нього обводити нема чим. */
+.specsColorChipActive {
+  /* Обводка кольором самого зразка: змінну --ring ставить розмітка з
+     даних. Друге кільце — тонке й нейтральне: білий чи кремовий зразок
+     на білій кнопці інакше не було б видно зовсім. Запасне значення —
+     для кольору без зразка, у якого обводити нема чим. */
+  border-color: var(--ring, #3b4a3f);
+  box-shadow: 0 0 0 2px var(--ring, #3b4a3f), 0 0 0 3px rgba(44, 42, 38, 0.18);
 }
 
 .specsColorDot {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
+  /* Тонка рамка обов'язкова: білий зразок на білій кнопці інакше не
+     видно зовсім. */
   border: 1px solid rgba(44, 42, 38, 0.18);
   background: #ede8e0;
   flex-shrink: 0;
 }
 
-/* Одним рядком із трьома крапками: довга назва кольору не має розсувати
-   плитку й ламати сітку. Повну назву видно в кружечку картки. */
 .specsColorName {
-  font-size: 12px;
+  font-size: 13px;
   font-family: "DM Sans", sans-serif;
   color: #2a1e08;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-/* Коли над текстовими пігулками стоять кольори — відділяємо їх
-   повітрям, інакше пігулки прилипають до сітки плиток. */
-.specsColors + .specsList {
-  margin-top: 6px;
+/* ── Пігулка протягування ──
+
+   Смуга-хапалка вгорі аркуша: за неї аркуш тягнуть униз, і він
+   закривається (useSheetSwipe). На комп'ютері вікно стоїть посеред
+   екрана, тягнути його нікуди — там пігулки немає зовсім. */
+.sheetGrab {
+  display: none;
 }
 
+:global(:root[data-theme='dark']) .specsHero {
+  background: #1e1f20;
+}
+
+:global(:root[data-theme='dark']) .specsPriceValue {
+  color: #f5f3ef;
+}
+
+:global(:root[data-theme='dark']) .specsPriceUnit,
 :global(:root[data-theme='dark']) .specsColorsTitle {
   color: #9a9790;
 }
 
-:global(:root[data-theme='dark']) .specsColorTile {
+:global(:root[data-theme='dark']) .specsColorChip {
   background: #2a2b2c;
   border-color: #3a3b3c;
 }
 
-:global(:root[data-theme='dark']) .specsColorTileActive {
-  border-color: #9ec3a5;
-  box-shadow: 0 0 0 1px #9ec3a5;
-}
-
-:global(:root[data-theme='dark']) .specsColorPhoto {
-  background: #1e1f20;
+:global(:root[data-theme='dark']) .specsColorChipActive {
+  border-color: var(--ring, #9ec3a5);
+  /* На темному тлі контрастне кільце світле — темне зникло б у фоні. */
+  box-shadow: 0 0 0 2px var(--ring, #9ec3a5), 0 0 0 3px rgba(255, 255, 255, 0.22);
 }
 
 :global(:root[data-theme='dark']) .specsColorName {
   color: #e8e6e1;
 }
 
-/* Телефон: дві плитки в ряд — на аркуші шириною ~375px мінімум 128px
-   давав би дві нерівні колонки з порожнім хвостом. */
 @media (max-width: 640px) {
-  .specsColorGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Сам елемент, а не псевдо: за псевдоелемент не вхопишся — подій він
+     не отримує. Смужка всередині — уже ::before на ньому. Так само
+     зроблено в профілі. */
+  .sheetGrab {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 26px;
+    /* Палець тягне аркуш, а не гортає сторінку під ним: без цього
+       браузер забирає жест собі ще до першого pointermove. */
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: grab;
+    z-index: 2;
+  }
+
+  .sheetGrab:active {
+    cursor: grabbing;
+  }
+
+  .sheetGrab::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: #ede8e0;
+  }
+
+  :global(:root[data-theme='dark']) .sheetGrab::before {
+    background: #3a3b3c;
+  }
+
+  /* Під пігулкою потрібне місце, інакше заголовок налазить на смужку. */
+  .specsBody .specsHead {
+    margin-top: 12px;
   }
 }
 
@@ -1132,6 +1172,9 @@
   z-index: 1;
   height: 100%;
   box-shadow: none;
+  /* Підказка браузеру: картку рухатимуть — хай тримає її окремим шаром
+     і не перемальовує сусідів на кожному кадрі жесту. */
+  will-change: transform;
 }
 
 /* Телефон: радіус картки там 16px — обгортка мусить обрізати рівно по
@@ -1172,6 +1215,22 @@
   font-family: "DM Sans", sans-serif;
   font-size: 12px;
   cursor: pointer;
+  /* Ті самі заокруглення, що в обгортки: без них червоний прямокутник
+     і заокруглена картка розходилися на пів пікселя по правому краю, і
+     на телефоні вздовж нього тягнулася червона нитка. */
+  border-radius: 0 20px 20px 0;
+  /* Поки картку не чіпають — червоного немає зовсім. Обгортка бачить
+     інлайновий transform, який хук пише картці на час жесту: щойно
+     палець рушив, шар проявляється, а в спокої його не існує, і
+     жодного пікселя з-під кутів визирнути не може. */
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+
+.swipeWrap:has(> .card[style*="translate"]) .swipeDelete {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .swipeDeleteIcon {

@@ -7,6 +7,8 @@ import { useNotifications } from "../../../context/NotificationContext";
 import { MANAGER_COPY } from "./Manager.copy";
 import type { ManagerRequest } from "../../../hooks/useManagerRequests";
 import type { Product } from "../../../type/product";
+import { useSheetSwipe } from "../../../hooks/useSheetSwipe";
+import { useIsMobile } from "../../../hooks/useIsMobile";
 
 import SearchIcon from "../../../assets/icons/search.svg?react";
 import AddIcon from "../../../assets/icons/add.svg?react";
@@ -134,6 +136,11 @@ export default function OrderPickerModal({ product, onClose }: Props) {
     }
   };
 
+  // Аркуш закривається протягуванням за пігулку — той самий хук, що в
+  // решти нижніх аркушів застосунку.
+  const isPhone = useIsMobile();
+  const swipe = useSheetSwipe({ onClose, enabled: isPhone });
+
   return createPortal(
     <div
       className={styles.overlay}
@@ -143,10 +150,13 @@ export default function OrderPickerModal({ product, onClose }: Props) {
     >
       <div
         className={styles.card}
+        {...swipe.sheetProps}
         role="dialog"
         aria-modal="true"
         aria-label={copy.pickOrderTitle}
       >
+        {/* Пігулка протягування — лише на телефоні (CSS). */}
+        <div className={styles.sheetGrab} {...swipe.handleProps} aria-hidden="true" />
         <header className={styles.head}>
           <h2 className={styles.title}>
             <AddIcon className={styles.titleIcon} aria-hidden="true" />

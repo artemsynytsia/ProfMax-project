@@ -254,6 +254,13 @@
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
+  /* Відгук під пальцем: іконка присідає, і відкриття починається вже
+     в момент натискання, а не тоді, коли з'явиться вікно. */
+  transition: transform 140ms ease;
+}
+
+.phoneTrigger:active {
+  transform: scale(0.9);
 }
 
 .phoneTriggerIcon {
@@ -276,6 +283,55 @@
   display: flex;
   flex-direction: column;
   background: var(--page);
+  /* Розгортається від іконки в шапці, а не спалахує на весь екран.
+
+     Початок руху — правий верхній кут: саме там стоїть лупа, по якій
+     щойно натиснули, і вікно виростає з неї. Без цього перехід від
+     сторінки до пошуку читався як підміна екрана — око щоразу наново
+     шукало, куди подівся каталог. */
+  transform-origin: top right;
+  animation: searchOpen 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@keyframes searchOpen {
+  from {
+    opacity: 0;
+    /* 0.94, а не 0.5: вікно має розгорнутися, а не вилетіти — сильніший
+       масштаб на весь екран виглядає як стрибок. */
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Вміст наздоганяє вікно: поле й персонаж проявляються трохи пізніше,
+   тож око встигає за рухом, а не отримує все одразу. */
+.sheetHead,
+.sheetIdle {
+  animation: searchOpenInner 0.28s ease both;
+  animation-delay: 0.06s;
+}
+
+@keyframes searchOpenInner {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Кому рух заважає — тому його немає. */
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheetHead,
+  .sheetIdle {
+    animation: none;
+  }
 }
 
 .sheetHead {

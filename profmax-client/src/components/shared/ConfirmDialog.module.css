@@ -39,6 +39,8 @@
 }
 
 .panel {
+  /* Координати для пігулки протягування вгорі аркуша. */
+  position: relative;
   width: min(100%, 420px);
   display: flex;
   flex-direction: column;
@@ -85,6 +87,12 @@
 
 .cancel,
 .confirm {
+  /* inline-flex: на руйнівній кнопці стоїть ще й значок кошика, і без
+     цього він ліг би окремим рядком над підписом. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 11px 20px;
   font-size: 15px;
   font-family: inherit;
@@ -155,5 +163,62 @@
   .overlay,
   .panel {
     animation: none;
+  }
+}
+
+.confirmIcon {
+  width: 17px;
+  height: 17px;
+  /* Значок бере колір кнопки: на червоній він білий, і окремого
+     «білого» значка для цього тримати не треба. */
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+/* ── Пігулка протягування ──
+   Та сама, що в профілі й у вікні характеристик: сам елемент ловить
+   жест, смужка всередині — його ::before. На комп'ютері вікно стоїть
+   посеред екрана, тягнути його нікуди, тож пігулки там немає. */
+.sheetGrab {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .sheetGrab {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 26px;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: grab;
+    z-index: 2;
+  }
+
+  .sheetGrab:active {
+    cursor: grabbing;
+  }
+
+  .sheetGrab::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--border);
+  }
+
+  /* Місце під пігулку, інакше заголовок налазить на смужку. */
+  .panel {
+    padding-top: 30px;
+    /* Повернення аркуша після недотягнутого жесту анімує цей перехід:
+       хук на час протягування вимикає його інлайном. */
+    transition: transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 }

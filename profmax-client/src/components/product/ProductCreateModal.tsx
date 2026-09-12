@@ -6,6 +6,9 @@ import { ApiError } from "../../lib/api";
 import ImageIcon from "../../assets/icons/noimage.svg?react";
 import CloseIcon from "../../assets/icons/cancel.svg?react";
 import AddIcon from "../../assets/icons/add.svg?react";
+import ApprovedIcon from "../../assets/icons/approved.svg?react";
+import { useSheetSwipe } from "../../hooks/useSheetSwipe";
+import { useIsMobile } from "../../hooks/useIsMobile";
 import { CATEGORIES } from "../pages/customer/catalog/catalog.taxonomy";
 import { CATALOG_COPY } from "../pages/customer/catalog/Catalog.copy";
 
@@ -111,6 +114,12 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Аркуш закривається протягуванням за пігулку — той самий хук, що в
+  // заміру, у списку клієнтів і у вікні характеристик. Поки йде
+  // збереження, жест вимкнено: форма поїхала б униз, а запит лишився б.
+  const isPhone = useIsMobile();
+  const swipe = useSheetSwipe({ onClose, enabled: isPhone && !saving });
   const [error, setError] = useState<string | null>(null);
 
   const subOptions =
@@ -246,7 +255,9 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <form className={styles.panel} onSubmit={handleSubmit}>
+      <form className={styles.panel} onSubmit={handleSubmit} {...swipe.sheetProps}>
+        {/* Пігулка протягування — лише на телефоні (CSS). */}
+        <div className={styles.sheetGrab} {...swipe.handleProps} aria-hidden="true" />
         <header className={styles.head}>
           <h2 className={styles.title}>Новий товар</h2>
           <button
@@ -481,6 +492,11 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
             Скасувати
           </button>
           <button type="submit" className={styles.save} disabled={saving}>
+            {/* Галочка на currentColor — той самий значок, що на
+                «Прийняти» в заявках і на «Додано!» в картці. Поки триває
+                запит, її немає: підпис «Зберігаю…» говорить про те, що
+                ще НЕ сталося, а галочка поруч казала б протилежне. */}
+            {!saving && <ApprovedIcon className={styles.saveIcon} aria-hidden="true" />}
             {saving ? "Зберігаю…" : "Зберегти"}
           </button>
         </footer>

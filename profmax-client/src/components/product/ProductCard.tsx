@@ -12,6 +12,8 @@ import NoImageIcon from "../../assets/icons/noimage.svg?react";
 import CancelIcon from "../../assets/icons/cancel.svg?react";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
 import { useSwipeReveal } from "../../hooks/useSwipeReveal";
+import { useSheetSwipe } from "../../hooks/useSheetSwipe";
+import { useIsMobile } from "../../hooks/useIsMobile";
 import EditablePart from "./EditablePart";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 
@@ -116,6 +118,12 @@ export default function ProductCard({
   //
   // Жест є лише в менеджера: onDelete передають тільки йому.
   const swipe = useSwipeReveal({ enabled: !!onDelete });
+
+  // Аркуш характеристик закривається протягуванням за пігулку — тим
+  // самим хуком, що й решта нижніх аркушів застосунку. На комп'ютері
+  // це вікно по центру, тягнути його нікуди, тому жест вимкнено.
+  const isPhone = useIsMobile();
+  const specsSwipe = useSheetSwipe({ onClose: () => setSpecsOpen(false), enabled: isPhone });
 
   /**
    * Права кнопка на картці — видалення на комп'ютері.
@@ -317,36 +325,24 @@ export default function ProductCard({
         )}
 
         {/* Характеристики — розгортка */}
-        {/* ── Кольори ──
+        {/* Кружечків кольорів тут БІЛЬШЕ НЕМАЄ.
 
-            Кружечки над «Всі характеристики», а не всередині вікна: це
-            не довідка про товар, а ВИБІР, який міняє те, що видно на
-            картці просто зараз. Ховати його за кнопкою означало б
-            сховати саму можливість. */}
-        {colors.length > 0 && (
-          <div className={styles.colors} role="group" aria-label="Кольори">
-            {colors.map((c, i) => (
-              <button
-                key={c.name}
-                type="button"
-                className={`${styles.colorDot} ${i === activeColor ? styles.colorDotActive : ""}`}
-                style={c.hex ? { background: c.hex } : undefined}
-                onClick={() => setActiveColor(i)}
-                title={c.name}
-                aria-label={c.name}
-                aria-pressed={i === activeColor}
-              />
-            ))}
-            {/* Назва обраного поруч: сам кружечок каже про відтінок, але
-                не про те, як цей колір зветься в прайсі. */}
-            <span className={styles.colorName}>{colors[activeColor]?.name}</span>
-          </div>
-        )}
+            Вони показували відтінок, але не показували головного — як
+            цей колір виглядає на самому виробі, — і ряд із десятка
+            кружечків з'їдав місце в картці. Вибір кольору переїхав у
+            вікно характеристик: там під нього є одне велике фото, яке
+            кнопки й перемикають. */}
 
         <div className={styles.specsWrapper}>
           <button
             className={styles.specsToggle}
-            onClick={() => setSpecsOpen((v) => !v)}
+            onClick={() => {
+              // Скидаємо зсув ТУТ, а не ефектом на відкриття: виклик
+              // setState всередині ефекту дає зайвий кадр з аркушем,
+              // що вже поїхав униз із минулого разу.
+              specsSwipe.reset();
+              setSpecsOpen((v) => !v);
+            }}
             type="button"
             aria-expanded={specsOpen}
           >
@@ -367,7 +363,15 @@ export default function ProductCard({
                   if (e.target === e.currentTarget) setSpecsOpen(false);
                 }}
               >
-              <div className={styles.specsBody}>
+              <div className={styles.specsBody} {...specsSwipe.sheetProps}>
+                {/* Пігулка для протягування. Видима лише на телефоні
+                    (CSS): на комп'ютері аркуша немає, і смуга під
+                    заголовком була б незрозумілою рискою. */}
+                <div
+                  className={styles.sheetGrab}
+                  {...specsSwipe.handleProps}
+                  aria-hidden="true"
+                />
                 <header className={styles.specsHead}>
                   <span className={styles.specsTitle}>Характеристики</span>
                   <button
@@ -380,55 +384,74 @@ export default function ProductCard({
                   </button>
                 </header>
 
-                {/* ── Кольори з фото ──
+                {/* ── Одне фото зверху ──
 
-                    Першими, над текстовими характеристиками: колір — це
-                    вибір, а решта полів лише описує вже вибране. У
-                    кожного кольору своя плитка з ВЛАСНИМ фото, тож
-                    відповідність «колір ↔ знімок» видно одразу, без
-                    перемикання по одному.
+                    Плиток із фото на кожен колір тут було стільки ж,
+                    скільки кольорів, і всі дрібні. Тепер знімок один і
+                    великий, а перемикають його кнопки кольорів під ним:
+                    дивишся на виріб, а не на сітку мініатюр. */}
+                <div className={styles.specsHero}>
+                  {shownImage ? (
+                    <img
+                      src={shownImage}
+                      alt={colors[activeColor]?.name ?? name}
+                      className={styles.specsHeroImg}
+                    />
+                  ) : (
+                    <NoImageIcon className={styles.specsHeroEmpty} aria-hidden="true" />
+                  )}
+                </div>
 
-                    Клік по плитці робить колір активним і в самій
-                    картці: людина обрала «горіх» тут — і, закривши
-                    вікно, бачить на картці горіх, а не той колір, з
-                    якого почала. */}
+                {/* ── Ціна з одиницею ──
+
+                    За що саме ціна — за штуку, за м² чи за погонний
+                    метр — вирішує менеджер у своїй формі, а покупець
+                    досі цього не бачив: у картці підпис був лише в
+                    площі й погонних метрів, а поштучна ціна лишалася
+                    просто числом. */}
+                <p className={styles.specsPrice}>
+                  <span className={styles.specsPriceValue}>
+                    {product.priceFrom && "від "}
+                    {product.price.toLocaleString("uk-UA")} ₴
+                  </span>
+                  <span className={styles.specsPriceUnit}>{priceNote || "за одиницю"}</span>
+                </p>
+
+                {/* ── Кнопки кольорів ──
+
+                    Обраний обводиться ВЛАСНИМ кольором: обводка того ж
+                    відтінку, що й сам зразок, читається як «ось цей», а
+                    не як службова підсвітка збоку. Колір приходить з
+                    даних, тож задається інлайном; у кольору без зразка
+                    лишається акцент зі стилів. */}
                 {colors.length > 0 && (
                   <section className={styles.specsColors} aria-label="Кольори">
                     <span className={styles.specsColorsTitle}>Кольори</span>
-                    <div className={styles.specsColorGrid}>
+                    <div className={styles.specsColorRow}>
                       {colors.map((c, i) => (
                         <button
                           key={c.name}
                           type="button"
-                          className={`${styles.specsColorTile} ${
-                            i === activeColor ? styles.specsColorTileActive : ""
+                          className={`${styles.specsColorChip} ${
+                            i === activeColor ? styles.specsColorChipActive : ""
                           }`}
+                          style={
+                            // Колір зразка їде в CSS-змінну, а не готовою
+                            // тінню: із неї стилі збирають і обводку, і
+                            // тонке контрастне кільце навколо неї. Інакше
+                            // білий зразок обводився б білим по білому —
+                            // тобто не обводився б ніяк.
+                            c.hex ? ({ "--ring": c.hex } as React.CSSProperties) : undefined
+                          }
                           onClick={() => setActiveColor(i)}
                           aria-pressed={i === activeColor}
                         >
-                          <span className={styles.specsColorPhoto}>
-                            {c.imageUrl ? (
-                              <img
-                                src={c.imageUrl}
-                                alt=""
-                                loading="lazy"
-                                className={styles.specsColorPhotoImg}
-                              />
-                            ) : (
-                              // Заглушка, а не фото товару: підставити чуже
-                              // фото означало б показати колір, якого на ньому
-                              // немає, — рівно та плутанина, яку тут лікуємо.
-                              <NoImageIcon className={styles.specsColorPhotoEmpty} aria-hidden="true" />
-                            )}
-                          </span>
-                          <span className={styles.specsColorMeta}>
-                            <span
-                              className={styles.specsColorDot}
-                              style={c.hex ? { background: c.hex } : undefined}
-                              aria-hidden="true"
-                            />
-                            <span className={styles.specsColorName}>{c.name}</span>
-                          </span>
+                          <span
+                            className={styles.specsColorDot}
+                            style={c.hex ? { background: c.hex } : undefined}
+                            aria-hidden="true"
+                          />
+                          <span className={styles.specsColorName}>{c.name}</span>
                         </button>
                       ))}
                     </div>

@@ -8,6 +8,9 @@ interface Options {
   revealWidth?: number;
 }
 
+/** Як їде картка, коли її відпустили. М'яко гальмує в кінці. */
+const SETTLE = 'transform 260ms cubic-bezier(0.22, 0.61, 0.36, 1)';
+
 /**
  * Свайп уліво, що відкриває дію під елементом.
  *
@@ -16,6 +19,15 @@ interface Options {
  * жест не треба пояснювати.
  *
  * Що тут важливо і чому саме так:
+ *
+ * — зсув пишеться ПРЯМО в style картки, а не в стан React. Спершу тут
+ *   був setState на кожному pointermove: картку з фото, кольорами й
+ *   кнопками перемальовувало шістдесят разів на секунду, і палець
+ *   помітно обганяв її. Тепер React про рух не знає зовсім, а стан
+ *   зберігає лише те, відкрита дія чи ні;
+ *
+ * — запис іде одним кадром через requestAnimationFrame: на дотику
+ *   pointermove приходить частіше, ніж екран устигає малювати;
  *
  * — працює лише на дотику й пері, миша ігнорується. На комп'ютері та
  *   сама дія живе на правій кнопці, а тягнути картку мишею ніхто не
@@ -28,62 +40,99 @@ interface Options {
  *   відпускає палець браузеру;
  *
  * — `touch-action: pan-y pinch-zoom` на самій картці. Він віддає
- *   браузеру вертикальну прокрутку й масштаб, а горизонталь лишає нам.
- *   Без нього браузер забирав би горизонтальний рух собі ще до того,
- *   як ми вирішимо вісь;
+ *   браузеру вертикальну прокрутку й масштаб, а горизонталь лишає нам;
  *
  * — після горизонтального жесту ковтаємо click. Інакше палець, що
  *   відпустили над кнопкою «Додати», натиснув би її;
  *
  * — поки дію відкрито, тап по самій картці її ЗАКРИВАЄ, а не натискає
- *   те, що під пальцем. Відкрита дія — окремий стан, і перший дотик
- *   мусить із нього вивести, а не діяти в ньому наосліп.
+ *   те, що під пальцем.
  */
-export function useSwipeReveal({ enabled, revealWidth = 88 }: Options) {
-  const [offset, setOffset] = useState(0);
-  const [dragging, setDragging] = useState(false);
+export function useSwipeReveal<T extends HTMLElement = HTMLDivElement>({
+  enabled,
+  revealWidth = 88,
+}: Options) {
+  /** Лише «відкрито чи ні» — саме положення живе в DOM. */
+  const [open, setOpen] = useState(false);
 
-  // Зсув дублюється в ref: обробники руху живуть на window і бачать
-  // значення з моменту натискання, а не свіже зі стану.
   const offsetRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const suppressClickRef = useRef(false);
-  // Обгортка картки — щоб дотик по кнопці «Видалити» не вважався
-  // «дотиком ззовні» й не закривав дію.
-  const wrapRef = useRef<HTMLElement | null>(null);
+  /** Сама картка: її ж style і рухаємо. */
+  const cardRef = useRef<T | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const pendingRef = useRef(0);
 
-  const apply = (value: number) => {
+  /**
+   * Поставити картку в положення.
+   *
+   * `animate: false` — під пальцем: перехід вимкнено, інакше картка
+   * відставала б від нього рівно на його тривалість.
+   * Нуль повертає `transform` у порожнечу: навіть translateX(0) робить
+   * картку контейнером для position: fixed усередині неї.
+   */
+  const place = useCallback((value: number, animate: boolean) => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.transition = animate ? SETTLE : 'none';
+    el.style.transform = value ? 'translateX(' + value + 'px)' : '';
+  }, []);
+
+  /** Рух під пальцем — не частіше за кадр екрана. */
+  const drag = useCallback((value: number) => {
     offsetRef.current = value;
-    setOffset(value);
-  };
+    pendingRef.current = value;
+    if (frameRef.current !== null) return;
+    frameRef.current = window.requestAnimationFrame(() => {
+      frameRef.current = null;
+      place(pendingRef.current, false);
+    });
+  }, [place]);
 
-  const close = useCallback(() => apply(0), []);
+  const settle = useCallback((value: number) => {
+    if (frameRef.current !== null) {
+      window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+    offsetRef.current = value;
+    place(value, true);
+    setOpen(value !== 0);
+  }, [place]);
 
-  // Жест вимкнули (скажімо, змінилась роль) — картка стає на місце.
-  // Виводимо зі стану, а не скидаємо його ефектом: скидання в ефекті —
-  // це зайвий рендер із карткою, ще зсунутою вбік.
-  const shown = enabled ? offset : 0;
+  const close = useCallback(() => settle(0), [settle]);
+
+  // Жест вимкнули (скажімо, змінилася роль) — картка стає на місце.
+  useEffect(() => {
+    if (!enabled && offsetRef.current !== 0) settle(0);
+  }, [enabled, settle]);
 
   // Слухачі одного жесту не мають пережити розмонтування картки.
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
+    },
+    [],
+  );
 
   // Відкриту дію закриває дотик будь-де поза цією карткою.
   useEffect(() => {
-    if (shown === 0) return;
+    if (!open) return;
     const onOutside = (event: PointerEvent) => {
-      const wrap = wrapRef.current;
+      // Обгортка, а не сама картка: кнопка «Видалити» лежить поруч із
+      // карткою, і дотик по ній не є дотиком «ззовні».
+      const wrap = cardRef.current?.parentElement;
       if (wrap && wrap.contains(event.target as Node)) return;
       close();
     };
     document.addEventListener('pointerdown', onOutside, true);
     return () => document.removeEventListener('pointerdown', onOutside, true);
-  }, [shown, close]);
+  }, [open, close]);
 
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       if (!enabled || event.pointerType === 'mouse') return;
 
-      wrapRef.current = event.currentTarget.parentElement;
       suppressClickRef.current = false;
 
       const startX = event.clientX;
@@ -109,24 +158,22 @@ export function useSwipeReveal({ enabled, revealWidth = 88 }: Options) {
             controller.abort();
             return;
           }
-          setDragging(true);
           suppressClickRef.current = true;
         }
 
         // Лише вліво й не далі за ширину дії: тягнути картку вправо за
         // її місце або відкривати порожнечу за кнопкою нема сенсу.
-        apply(Math.max(-revealWidth, Math.min(0, base + dx)));
+        drag(Math.max(-revealWidth, Math.min(0, base + dx)));
       };
 
       const finish = (ended: PointerEvent) => {
         if (ended.pointerId !== pointerId) return;
         controller.abort();
         if (axis !== 'x') return;
-        setDragging(false);
         // Відпустили далі за половину — дія лишається відкритою.
-        apply(offsetRef.current < -revealWidth / 2 ? -revealWidth : 0);
-        // click приходить одразу за pointerup; якщо не прийшов — прапорець
-        // не має проковтнути наступний звичайний тап.
+        settle(offsetRef.current < -revealWidth / 2 ? -revealWidth : 0);
+        // click приходить одразу за pointerup; якщо не прийшов —
+        // прапорець не має проковтнути наступний звичайний тап.
         window.setTimeout(() => {
           suppressClickRef.current = false;
         }, 400);
@@ -136,7 +183,7 @@ export function useSwipeReveal({ enabled, revealWidth = 88 }: Options) {
       window.addEventListener('pointerup', finish, { signal });
       window.addEventListener('pointercancel', finish, { signal });
     },
-    [enabled, revealWidth],
+    [enabled, revealWidth, drag, settle],
   );
 
   const onClickCapture = useCallback(
@@ -151,20 +198,15 @@ export function useSwipeReveal({ enabled, revealWidth = 88 }: Options) {
     [close],
   );
 
+  // У стилі лишився тільки touch-action: положення картки задає DOM.
   const style: CSSProperties | undefined = enabled
-    ? {
-        // Без transform у спокої: навіть translateX(0) робить картку
-        // контейнером для position: fixed усередині неї.
-        transform: shown ? `translateX(${shown}px)` : undefined,
-        transition: dragging ? 'none' : 'transform 0.2s ease',
-        touchAction: 'pan-y pinch-zoom',
-      }
+    ? { touchAction: 'pan-y pinch-zoom' }
     : undefined;
 
   return {
-    open: shown !== 0,
+    open,
     close,
-    bind: enabled ? { onPointerDown, onClickCapture } : {},
+    bind: enabled ? { ref: cardRef, onPointerDown, onClickCapture } : {},
     style,
   };
 }

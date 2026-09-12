@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import styles from "./ConfirmDialog.module.css";
+import DeleteIcon from "../../assets/icons/delete.svg?react";
+import { useSheetSwipe } from "../../hooks/useSheetSwipe";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 // ============================================================
 //  ConfirmDialog — підтвердження дії, яку не скасуєш
@@ -46,6 +49,13 @@ export default function ConfirmDialog({
 }: Props) {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
+  // На телефоні вікно — аркуш знизу, і закривати його можна
+  // протягуванням за пігулку, як решту аркушів застосунку. Поки триває
+  // запит, жест вимкнено разом із кнопками: аркуш поїхав би вниз, а
+  // видалення однаково сталося б.
+  const isPhone = useIsMobile();
+  const swipe = useSheetSwipe({ onClose: onCancel, enabled: isPhone && !busy });
+
   useEffect(() => {
     cancelRef.current?.focus();
   }, []);
@@ -69,10 +79,13 @@ export default function ConfirmDialog({
     >
       <div
         className={styles.panel}
+        {...swipe.sheetProps}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
       >
+        {/* Пігулка протягування — лише на телефоні (CSS). */}
+        <div className={styles.sheetGrab} {...swipe.handleProps} aria-hidden="true" />
         <h2 id="confirm-dialog-title" className={styles.title}>{title}</h2>
         <div className={styles.message}>{message}</div>
 
@@ -94,6 +107,11 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             disabled={busy}
           >
+            {/* Значок кошика на руйнівній дії: підпис «Видалити» читають
+                не завжди, а червона кнопка зі значком не лишає сумнівів,
+                що саме зараз станеться. На звичайному підтвердженні
+                значка немає — там і видаляти нічого. */}
+            {danger && !busy && <DeleteIcon className={styles.confirmIcon} aria-hidden="true" />}
             {busy ? "Зачекайте…" : confirmLabel}
           </button>
         </div>

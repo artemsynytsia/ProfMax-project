@@ -21,6 +21,8 @@
 }
 
 .card {
+  /* Координати для пігулки протягування вгорі аркуша. */
+  position: relative;
   --surface: #ffffff;
   --text: #2c2a26;
   --muted: #6b6760;
@@ -294,5 +296,49 @@
 @media (prefers-reduced-motion: reduce) {
   .card {
     animation: none;
+  }
+}
+
+/* ── Пігулка протягування ──
+   Та сама, що в заміру, у формі товару й у вікні характеристик. На
+   комп'ютері вікно стоїть посеред екрана — там пігулки немає. */
+.sheetGrab {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .sheetGrab {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 26px;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: grab;
+    z-index: 3;
+  }
+
+  .sheetGrab:active {
+    cursor: grabbing;
+  }
+
+  .sheetGrab::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--border);
+  }
+
+  .card {
+    padding-top: 30px;
+    transition: transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 }
