@@ -149,8 +149,8 @@
   justify-content: center;
   padding: 24px;
   background: var(--overlay-bg);
-  backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
   animation: specsFade 0.18s ease;
 }
 
@@ -1195,18 +1195,16 @@
 
 .swipeDelete {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  /* Уся площа під карткою, а не смуга 88px праворуч. Смуга мала власні
+     заокруглені кути, і на телефоні вони не збігалися з обрізанням
+     обгортки: згори й знизу червоного лишалися світлі зазори. Тепер
+     форму задає лише обгортка — збігатися нема з чим. */
+  inset: 0;
   z-index: 0;
-  /* Ширина збігається з revealWidth у useSwipeReveal: картка
-     від'їжджає рівно на стільки, скільки займає кнопка. */
-  width: 88px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
+  /* Зміст притиснутий праворуч: саме там картка й відкриває червоне. */
+  justify-content: flex-end;
   padding: 0;
   border: none;
   background: #8a2020;
@@ -1214,17 +1212,23 @@
   font-family: "DM Sans", sans-serif;
   font-size: 12px;
   cursor: pointer;
-  /* Ті самі заокруглення, що в обгортки: без них червоний прямокутник
-     і заокруглена картка розходилися на пів пікселя по правому краю, і
-     на телефоні вздовж нього тягнулася червона нитка. */
-  border-radius: 0 20px 20px 0;
   /* Поки картку не чіпають — червоного немає зовсім. Обгортка бачить
-     інлайновий transform, який хук пише картці на час жесту: щойно
-     палець рушив, шар проявляється, а в спокої його не існує, і
-     жодного пікселя з-під кутів визирнути не може. */
+     інлайновий transform, який хук пише картці на час жесту. */
   opacity: 0;
   transition: opacity 0.12s ease;
   pointer-events: none;
+}
+
+/* Ширина смуги збігається з revealWidth у useSwipeReveal: картка
+   від'їжджає рівно на стільки, скільки займає підпис зі значком. */
+.swipeDeleteInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 88px;
+  flex-shrink: 0;
 }
 
 .swipeWrap:has(> .card[style*="translate"]) .swipeDelete {
@@ -1334,4 +1338,240 @@
 
 :global(:root[data-theme='dark']) .specsColorsEdit:hover {
   color: #e8e6e1;
+}
+
+/* ── Правка кольорів у самому вікні характеристик ──
+
+   Кнопка стоїть у рядку з ціною і притиснута до правого краю: ціна —
+   головне про товар, а правка кольорів — дія над ним, і обидва
+   стосуються того самого. Окремий рядок під ціною читався б як ще одна
+   характеристика. */
+.specsPrice {
+  width: 100%;
+}
+
+.specsColorsEdit {
+  margin-left: auto;
+}
+
+.colorsEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Рядок: зразок, назва, фото, прибрати. Назва забирає весь залишок —
+   саме її й читають, коли шукають потрібний колір у списку. */
+.colorsEditorRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.colorsEditorSwatch {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  /* Тонка рамка обов'язкова: білий зразок на білому тлі інакше не видно. */
+  border: 1px solid rgba(44, 42, 38, 0.18);
+  cursor: pointer;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* Саме поле розтягнуте на весь кружечок і прозоре: клік по зразку
+   відкриває палітру, а власного вигляду <input type="color"> ми не
+   показуємо — у кожного браузера він свій. */
+.colorsEditorSwatchInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.colorsEditorName {
+  flex: 1;
+  min-width: 0;
+  /* 16px рівно: менший розмір змушує iOS наближати сторінку при фокусі,
+     і вікно стрибає під пальцем. */
+  font-size: 16px;
+  font-family: "DM Sans", sans-serif;
+  color: #2c2a26;
+  padding: 8px 14px;
+  border: 1.5px solid #c8a96e;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: box-shadow 160ms ease;
+}
+
+.colorsEditorName:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(200, 169, 110, 0.18);
+}
+
+.colorsEditorPhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px dashed #d8cdb8;
+  background: #f4f1ec;
+  cursor: pointer;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.colorsEditorPhotoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.colorsEditorPhotoIcon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.5;
+}
+
+/* Поле файлу ховаємо: його роль грає сам квадратик із фото. */
+.colorsEditorFile {
+  display: none;
+}
+
+.colorsEditorRemove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #6b6760;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.colorsEditorRemoveIcon {
+  width: 11px;
+  height: 11px;
+}
+
+.colorsEditorAdd {
+  align-self: flex-start;
+  padding: 7px 14px;
+  border: 1px dashed #d8cdb8;
+  border-radius: 999px;
+  background: transparent;
+  color: #6b6760;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.colorsEditorError {
+  margin: 0;
+  font-size: 13px;
+  color: #8a2020;
+}
+
+.colorsEditorActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.colorsEditorCancel,
+.colorsEditorSave {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.colorsEditorCancel {
+  background: transparent;
+  color: #6b6760;
+}
+
+/* Той самий зелений, що в «Заявка на замір» і в «Зберегти» форми товару. */
+.colorsEditorSave {
+  background: #3b4a3f;
+  color: #f9f7f4;
+  font-weight: 600;
+}
+
+.colorsEditorSave:disabled,
+.colorsEditorCancel:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.colorsEditorSaveIcon {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+:global(:root[data-theme='dark']) .colorsEditorName {
+  background: #2a2b2c;
+  border-color: #d4b07a;
+  color: #e8e6e1;
+}
+
+:global(:root[data-theme='dark']) .colorsEditorName:focus {
+  box-shadow: 0 0 0 4px rgba(212, 176, 122, 0.22);
+}
+
+:global(:root[data-theme='dark']) .colorsEditorPhoto {
+  background: #1e1f20;
+  border-color: #3a3b3c;
+}
+
+:global(:root[data-theme='dark']) .colorsEditorAdd,
+:global(:root[data-theme='dark']) .colorsEditorRemove,
+:global(:root[data-theme='dark']) .colorsEditorCancel {
+  color: #9a9790;
+  border-color: #3a3b3c;
+}
+
+:global(:root[data-theme='dark']) .colorsEditorSave {
+  background: #5a7a5f;
+}
+
+:global(:root[data-theme='dark']) .colorsEditorError {
+  color: #e08a8a;
+}
+
+/* Телефон: назва кольору лишається головною, решта стискається. */
+@media (max-width: 640px) {
+  .colorsEditorPhoto {
+    width: 34px;
+    height: 34px;
+  }
+
+  .colorsEditorActions {
+    flex-direction: column-reverse;
+  }
+
+  .colorsEditorCancel,
+  .colorsEditorSave {
+    width: 100%;
+    padding: 12px 18px;
+  }
 }

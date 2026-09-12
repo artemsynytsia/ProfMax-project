@@ -7,6 +7,7 @@ import { CATALOG_COPY } from './Catalog.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { PAGE_SIZE } from '../../../../type/catalog';
 import type { Product } from '../../../../type/product';
+import type { ColorEdit } from '../../../../lib/catalog.api';
 import type { EditField } from '../../../../type/product';
 
 // ============================================================
@@ -38,8 +39,8 @@ interface Props {
   editing?: { product: Product; field: EditField } | null;
   /** Видалення товару — передається лише в каталозі менеджера. */
   onDelete?: (product: Product) => void;
-  /** Правка кольорів — теж лише в каталозі менеджера. */
-  onEditColors?: (product: Product) => void;
+  /** Збереження кольорів — теж лише в каталозі менеджера. */
+  onSaveColors?: (product: Product, colors: ColorEdit[]) => Promise<void>;
 }
 
 export default function ProductGrid({
@@ -57,7 +58,7 @@ export default function ProductGrid({
   onEdit,
   editing = null,
   onDelete,
-  onEditColors,
+  onSaveColors,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -119,7 +120,7 @@ export default function ProductGrid({
             onEdit={onEdit}
             editingField={editing?.product.id === product.id ? editing.field : null}
             onDelete={onDelete}
-            onEditColors={onEditColors}
+            onSaveColors={onSaveColors}
           />
         ))}
       </div>

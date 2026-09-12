@@ -16,8 +16,8 @@
   overscroll-behavior: contain;
   /* Спільний рецепт підложки — див. :root в index.css. */
   background: var(--overlay-bg);
-  backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
 }
 
 .sheet {
@@ -524,8 +524,8 @@
   display: flex;
   align-items: flex-end;
   background: var(--overlay-bg);
-  backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
 }
 
 :global(:root[data-theme='dark']) .screen {

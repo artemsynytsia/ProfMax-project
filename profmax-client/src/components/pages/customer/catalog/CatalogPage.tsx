@@ -4,9 +4,9 @@ import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
 import ProductEditModal from '../../../product/ProductEditModal';
 import ProductCreateModal from '../../../product/ProductCreateModal';
-import ProductColorsModal from '../../../product/ProductColorsModal';
 import ConfirmDialog from '../../../shared/ConfirmDialog';
-import { deleteProduct } from '../../../../lib/catalog.api';
+import { deleteProduct, editProductColors } from '../../../../lib/catalog.api';
+import type { ColorEdit } from '../../../../lib/catalog.api';
 import AddIcon from '../../../../assets/icons/add.svg?react';
 import CategoryTabs from './CategoryTabs';
 import SubcategoryTabs from './SubcategoryTabs';
@@ -64,9 +64,6 @@ export default function CatalogPage() {
 
   /** Чи відкрита форма нового товару. */
   const [creating, setCreating] = useState(false);
-
-  /** Товар, якому зараз правлять кольори; null — вікно закрите. */
-  const [colorsFor, setColorsFor] = useState<Product | null>(null);
 
   /** Товар, для якого відкрите вікно видалення; null — вікно закрите. */
   const [deleting, setDeleting] = useState<Product | null>(null);
@@ -198,6 +195,24 @@ export default function CatalogPage() {
    * показало б ані відмови, ані того, що товар лише сховано, бо він є в
    * замовленнях.
    */
+  /**
+   * Зберегти кольори, які менеджер щойно набрав у вікні характеристик.
+   *
+   * Помилку НЕ ковтаємо: картка показує її поруч із рядками, які саме й
+   * не збереглися. Тут лишається те, що знає тільки сторінка, — тост і
+   * оновлення списку.
+   */
+  const saveColors = async (product: Product, colors: ColorEdit[]) => {
+    const result = await editProductColors(
+      { name: product.name, imageUrl: product.imagePath },
+      colors,
+    );
+    notify(`Кольори збережено: ${result.updated}`);
+    // refresh(), а не retry(): нові кольори приходять лише з новим
+    // запитом до сервера.
+    refresh();
+  };
+
   const confirmDelete = async () => {
     if (!deleting) return;
     setDeleteBusy(true);
@@ -276,7 +291,7 @@ export default function CatalogPage() {
             : undefined
         }
         editing={editing}
-        onEditColors={isManager ? (product) => setColorsFor(product) : undefined}
+        onSaveColors={isManager ? saveColors : undefined}
         onDelete={
           isManager
             ? (product) => {
@@ -317,20 +332,6 @@ export default function CatalogPage() {
             // refresh(), а не retry(): щойно створений товар з'явиться
             // лише в новому запиті до сервера, і без цього менеджер
             // побачив би його аж після перезавантаження сторінки.
-            refresh();
-          }}
-        />
-      )}
-
-      {/* Кольори наявного товару. Після збереження — refresh(), а не
-          retry(): нові кольори приходять лише з новим запитом, і без
-          нього менеджер побачив би їх аж після перезавантаження. */}
-      {colorsFor && (
-        <ProductColorsModal
-          product={colorsFor}
-          onClose={() => setColorsFor(null)}
-          onSaved={(updated) => {
-            notify(`Кольори збережено: ${updated}`);
             refresh();
           }}
         />

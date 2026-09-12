@@ -11,13 +11,15 @@ import ChevronIcon from "../../assets/icons/chevron.svg?react";
 import NoImageIcon from "../../assets/icons/noimage.svg?react";
 import CancelIcon from "../../assets/icons/cancel.svg?react";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
-import EditIcon from "../../assets/icons/edit.svg?react";
+import PaletteIcon from "../../assets/icons/color-palette.svg?react";
+import CheckIcon from "../../assets/icons/check.svg?react";
 import { useSwipeReveal } from "../../hooks/useSwipeReveal";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useDismissAnimation } from "../../hooks/useDismissAnimation";
 import EditablePart from "./EditablePart";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
+import type { ColorEdit } from "../../lib/catalog.api";
 
 interface Props {
   product: Product;
@@ -66,12 +68,29 @@ interface Props {
    */
   onDelete?: (product: Product) => void;
   /**
-   * Відкрити правку кольорів. Теж лише в менеджера.
+   * Зберегти кольори товару. Передається лише менеджеру.
    *
-   * Кольори доти можна було задати тільки при створенні товару
-   * руками, тобто товар із прайсу лишався без них назавжди.
+   * Правка живе В ЦЬОМУ Ж вікні характеристик, а не в окремому: друге
+   * вікно поверх першого показувало ту саму інформацію двічі й забирало
+   * з-перед очей те, що саме правлять. Сам запит робить сторінка — вона
+   * ж і оновлює список після нього.
    */
-  onEditColors?: (product: Product) => void;
+  onSaveColors?: (product: Product, colors: ColorEdit[]) => Promise<void>;
+}
+
+/** Рядок правки кольору: або вже збережений (path), або новий файл. */
+interface ColorDraft {
+  id: number;
+  name: string;
+  hex: string;
+  /** Шлях уже збереженого фото — повертаємо його серверу як є. */
+  path: string | null;
+  photo: File | null;
+  /** Знімок, який уже лежить на сервері: до нього вертаємось, якщо
+   *  новий файл прибрали. */
+  savedPreview: string | null;
+  /** Що показувати в рядку просто зараз. */
+  preview: string | null;
 }
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -99,7 +118,7 @@ export default function ProductCard({
   onEdit,
   editingField = null,
   onDelete,
-  onEditColors,
+  onSaveColors,
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
@@ -139,6 +158,93 @@ export default function ProductCard({
   // його вниз, а не гасить миттєво. Протягування пальцем закриває
   // напряму — аркуш уже й так їде за пальцем.
   const specsDismiss = useDismissAnimation(() => setSpecsOpen(false));
+
+  /**
+   * Чернетка кольорів; null — правки зараз немає.
+   *
+   * Саме чернетка, а не правка «по місцю»: поки менеджер набирає назви й
+   * чіпляє фото, картка позаду має лишатися такою, як була, — інакше
+   * «Скасувати» не мало б чого повертати.
+   */
+  const [colorDraft, setColorDraft] = useState<ColorDraft[] | null>(null);
+  const [colorSaving, setColorSaving] = useState(false);
+  const [colorError, setColorError] = useState<string | null>(null);
+
+  const startColorEdit = () => {
+    setColorError(null);
+    setColorDraft(
+      colors.map((c, i) => ({
+        id: i + 1,
+        name: c.name,
+        // Зразок без кольору беремо світло-сірим: чорний кружечок
+        // читався б як уже зроблений вибір.
+        hex: c.hex ?? "#cccccc",
+        path: c.path,
+        photo: null,
+        savedPreview: c.imageUrl,
+        preview: c.imageUrl,
+      })),
+    );
+  };
+
+  const changeDraft = (id: number, patch: Partial<ColorDraft>) =>
+    setColorDraft((prev) => prev && prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+
+  /**
+   * Фото рядка.
+   *
+   * Свою blob-адресу звільняємо тут же, а не ефектом: рядків буває
+   * двадцять, і ефект на кожен — це двадцять підписок заради однієї
+   * заміни файлу. Чужий шлях із сервера не чіпаємо: він не наш.
+   */
+  const setDraftPhoto = (id: number, file: File | null) =>
+    setColorDraft(
+      (prev) =>
+        prev &&
+        prev.map((r) => {
+          if (r.id !== id) return r;
+          if (r.photo && r.preview) URL.revokeObjectURL(r.preview);
+          return { ...r, photo: file, preview: file ? URL.createObjectURL(file) : r.savedPreview };
+        }),
+    );
+
+  const removeDraft = (id: number) =>
+    setColorDraft(
+      (prev) =>
+        prev &&
+        prev.filter((r) => {
+          if (r.id === id && r.photo && r.preview) URL.revokeObjectURL(r.preview);
+          return r.id !== id;
+        }),
+    );
+
+  const saveColors = async () => {
+    if (!onSaveColors || !colorDraft || colorSaving) return;
+    setColorSaving(true);
+    setColorError(null);
+    try {
+      await onSaveColors(
+        product,
+        // Порожні рядки не шлемо: людина додала колір і передумала.
+        colorDraft
+          .filter((r) => r.name.trim())
+          .map((r) => ({
+            name: r.name.trim(),
+            hex: r.hex,
+            // Новий файл заміщає старий шлях — так само вирішує сервер.
+            path: r.photo ? null : r.path,
+            photo: r.photo,
+          })),
+      );
+      setColorDraft(null);
+    } catch (err) {
+      // Текст від сервера: правила (скільки кольорів, чиї фото) живуть
+      // саме там, і друга їх копія тут розійшлася б із першою.
+      setColorError(err instanceof Error ? err.message : "Не вдалося зберегти кольори");
+    } finally {
+      setColorSaving(false);
+    }
+  };
 
   /**
    * Права кнопка на картці — видалення на комп'ютері.
@@ -408,17 +514,28 @@ export default function ProductCard({
                     скільки кольорів, і всі дрібні. Тепер знімок один і
                     великий, а перемикають його кнопки кольорів під ним:
                     дивишся на виріб, а не на сітку мініатюр. */}
-                <div className={styles.specsHero}>
-                  {shownImage ? (
+{/* Кнопка, а не просто img: знімок у вікні розгортається на весь
+                    екран так само, як у картці. Раніше це вміла лише картка, і
+                    відкритий список характеристик забирав саму можливість
+                    роздивитися товар. */}
+                {shownImage ? (
+                  <button
+                    type="button"
+                    className={styles.specsHero}
+                    onClick={() => setPhotoOpen(true)}
+                    aria-label={copy.photoOpen}
+                  >
                     <img
                       src={shownImage}
                       alt={colors[activeColor]?.name ?? name}
                       className={styles.specsHeroImg}
                     />
-                  ) : (
+                  </button>
+                ) : (
+                  <div className={styles.specsHero}>
                     <NoImageIcon className={styles.specsHeroEmpty} aria-hidden="true" />
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {/* ── Ціна з одиницею ──
 
@@ -433,6 +550,21 @@ export default function ProductCard({
                     {product.price.toLocaleString("uk-UA")} ₴
                   </span>
                   <span className={styles.specsPriceUnit}>{priceNote || "за одиницю"}</span>
+
+                  {/* Правка кольорів стоїть ТУТ, в одному рядку з ціною, а
+                      не окремим блоком під ним: це дія над товаром, і
+                      місце їй поруч із головним про товар, а не в кінці
+                      списку характеристик. */}
+                  {onSaveColors && !colorDraft && (
+                    <button
+                      type="button"
+                      className={styles.specsColorsEdit}
+                      onClick={startColorEdit}
+                    >
+                      <PaletteIcon className={styles.specsColorsEditIcon} aria-hidden="true" />
+                      {colors.length ? "Змінити кольори" : "Додати кольори"}
+                    </button>
+                  )}
                 </p>
 
                 {/* ── Кнопки кольорів ──
@@ -442,7 +574,7 @@ export default function ProductCard({
                     не як службова підсвітка збоку. Колір приходить з
                     даних, тож задається інлайном; у кольору без зразка
                     лишається акцент зі стилів. */}
-                {colors.length > 0 && (
+                {colors.length > 0 && !colorDraft && (
                   <section className={styles.specsColors} aria-label="Кольори">
                     <span className={styles.specsColorsTitle}>Кольори</span>
                     <div className={styles.specsColorRow}>
@@ -476,23 +608,111 @@ export default function ProductCard({
                   </section>
                 )}
 
-                {/* Кнопка стоїть ПОЗА списком кольорів: коли кольорів
-                    немає, саме її й треба показати — інакше додати
-                    перший колір просто нема звідки. */}
-                {onEditColors && (
-                  <button
-                    type="button"
-                    className={styles.specsColorsEdit}
-                    onClick={() => {
-                      // Спершу закриваємо це вікно: два накладені
-                      // одне на одне читалися б як помилка.
-                      setSpecsOpen(false);
-                      onEditColors(product);
-                    }}
-                  >
-                    <EditIcon className={styles.specsColorsEditIcon} aria-hidden="true" />
-                    {colors.length ? "Змінити кольори" : "Додати кольори"}
-                  </button>
+                {/* ── Правка кольорів просто тут ──
+
+                    Рядки стають на місце кружечків, а не поверх них:
+                    правлять саме те, що щойно бачили, і фото товару
+                    лишається над ними на екрані. Окреме вікно поверх
+                    цього показувало б ту саму інформацію двічі. */}
+                {colorDraft && (
+                  <section className={styles.colorsEditor} aria-label="Правка кольорів">
+                    {colorDraft.map((r) => (
+                      <div key={r.id} className={styles.colorsEditorRow}>
+                        {/* Кружечок і є полем вибору: окрема кнопка поруч
+                            зі зразком дублювала б саму себе. */}
+                        <label className={styles.colorsEditorSwatch} style={{ background: r.hex }}>
+                          <input
+                            type="color"
+                            className={styles.colorsEditorSwatchInput}
+                            value={r.hex}
+                            onChange={(e) => changeDraft(r.id, { hex: e.target.value })}
+                            aria-label="Зразок кольору"
+                          />
+                        </label>
+
+                        <input
+                          className={styles.colorsEditorName}
+                          value={r.name}
+                          onChange={(e) => changeDraft(r.id, { name: e.target.value })}
+                          placeholder="Назва кольору"
+                          aria-label="Назва кольору"
+                        />
+
+                        <label className={styles.colorsEditorPhoto}>
+                          {r.preview ? (
+                            <img src={r.preview} alt="" className={styles.colorsEditorPhotoImg} />
+                          ) : (
+                            <NoImageIcon className={styles.colorsEditorPhotoIcon} aria-hidden="true" />
+                          )}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className={styles.colorsEditorFile}
+                            onChange={(e) => setDraftPhoto(r.id, e.target.files?.[0] ?? null)}
+                          />
+                        </label>
+
+                        <button
+                          type="button"
+                          className={styles.colorsEditorRemove}
+                          onClick={() => removeDraft(r.id)}
+                          aria-label="Прибрати колір"
+                        >
+                          <CancelIcon className={styles.colorsEditorRemoveIcon} aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+
+                    <button
+                      type="button"
+                      className={styles.colorsEditorAdd}
+                      onClick={() =>
+                        setColorDraft((prev) => [
+                          ...(prev ?? []),
+                          {
+                            id: (prev ?? []).reduce((max, r) => Math.max(max, r.id), 0) + 1,
+                            name: "",
+                            hex: "#cccccc",
+                            path: null,
+                            photo: null,
+                            savedPreview: null,
+                            preview: null,
+                          },
+                        ])
+                      }
+                    >
+                      + Додати колір
+                    </button>
+
+                    {colorError && (
+                      <p className={styles.colorsEditorError} role="alert">{colorError}</p>
+                    )}
+
+                    <div className={styles.colorsEditorActions}>
+                      <button
+                        type="button"
+                        className={styles.colorsEditorCancel}
+                        onClick={() => {
+                          setColorDraft(null);
+                          setColorError(null);
+                        }}
+                        disabled={colorSaving}
+                      >
+                        Скасувати
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.colorsEditorSave}
+                        onClick={saveColors}
+                        disabled={colorSaving}
+                      >
+                        {!colorSaving && (
+                          <CheckIcon className={styles.colorsEditorSaveIcon} aria-hidden="true" />
+                        )}
+                        {colorSaving ? "Зберігаю…" : "Зберегти"}
+                      </button>
+                    </div>
+                  </section>
                 )}
 
                 {/* Список лише коли в ньому є що показати: у товару, заведеного
@@ -600,8 +820,15 @@ export default function ProductCard({
         aria-hidden={!swipe.open}
         aria-label="Видалити товар"
       >
-        <DeleteIcon className={styles.swipeDeleteIcon} aria-hidden="true" />
-        <span>Видалити</span>
+        {/* Значок із підписом живуть у СМУЗІ праворуч, а сама кнопка
+            розтягнута на всю обгортку. Доти кнопка була завширшки 88px зі
+            своїми заокругленнями — і ті заокруглення не збігалися з
+            обрізанням обгортки, через що згори й знизу червоного
+            з'являлися світлі кутики, ніби смугу підрізали. */}
+        <span className={styles.swipeDeleteInner}>
+          <DeleteIcon className={styles.swipeDeleteIcon} aria-hidden="true" />
+          <span>Видалити</span>
+        </span>
       </button>
       {cardEl}
     </div>

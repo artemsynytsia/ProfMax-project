@@ -176,8 +176,8 @@
      він майже прозорий, а текст під ним лишається читабельним завдяки
      самому розмиттю, а не заливці. */
   background: rgba(249, 247, 244, 0.38);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 :global(:root[data-theme='dark']) .tabs {
@@ -444,8 +444,8 @@
   padding: 8px 16px;
   border-radius: 999px;
   background: rgba(249, 247, 244, 0.38);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   font-family: "DM Sans", sans-serif;
   font-size: 14px;
   font-weight: 500;
@@ -533,8 +533,8 @@
   border: 1.5px solid var(--border);
   border-radius: 999px;
   background: rgba(249, 247, 244, 0.38);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   color: var(--muted);
   font-family: "DM Sans", sans-serif;
   font-size: 14px;
@@ -708,8 +708,8 @@
   overscroll-behavior: contain;
   /* Спільний рецепт підложки — див. :root в index.css. */
   background: var(--overlay-bg);
-  backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
 }
 
 .mediaSheet {

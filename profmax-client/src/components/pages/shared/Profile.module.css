@@ -809,8 +809,8 @@
   padding: 24px;
   /* Спільний рецепт підложки — див. :root в index.css. */
   background: var(--overlay-bg);
-  backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
 }
 
 /* Питання «вийти?» — це два рядки й дві кнопки, а вікно під нього

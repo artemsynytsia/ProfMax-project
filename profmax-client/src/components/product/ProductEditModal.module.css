@@ -7,7 +7,12 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(26, 18, 8, 0.45);
+  /* Спільний рецепт підложки — див. :root в index.css. Тут стояло
+     власне rgba(26, 18, 8, 0.45) без розмиття: єдине вікно застосунку,
+     яке гасило сторінку по-своєму, та ще й удвічі темніше за решту. */
+  background: var(--overlay-bg);
+  -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
 }
 
 .sheet {
