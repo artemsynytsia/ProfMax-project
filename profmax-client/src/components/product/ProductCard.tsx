@@ -13,6 +13,7 @@ import CancelIcon from "../../assets/icons/cancel.svg?react";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
 import PaletteIcon from "../../assets/icons/color-palette.svg?react";
 import CheckIcon from "../../assets/icons/check.svg?react";
+import AddIcon from "../../assets/icons/add.svg?react";
 import { useSwipeReveal } from "../../hooks/useSwipeReveal";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../hooks/useIsMobile";
@@ -353,6 +354,46 @@ export default function ProductCard({
       setEditError(err instanceof Error ? err.message : "Не вдалося зберегти");
     } finally {
       setEditBusy(false);
+    }
+  };
+
+  /**
+   * Нова характеристика, яку менеджер саме набирає; null — жодної.
+   *
+   * Досі дописати характеристику можна було тільки в момент створення
+   * товару руками. Товар із прайсу лишався з тим набором полів, який
+   * дав постачальник, назавжди — а таких у каталозі майже всі.
+   *
+   * Окремого запиту під це не треба: сервер приймає будь-який ключ
+   * extra, і новий ключ він просто дописує. Тобто «додати» і
+   * «змінити» — та сама правка, різниця лише в тому, що ключ теж
+   * доводиться ввести.
+   */
+  const [specDraft, setSpecDraft] = useState<{ key: string; value: string } | null>(null);
+  const [specBusy, setSpecBusy] = useState(false);
+  const [specError, setSpecError] = useState<string | null>(null);
+
+  const saveNewSpec = async () => {
+    if (!onSaveField || !specDraft) return;
+    const key = specDraft.key.trim();
+    const value = specDraft.value.trim();
+    // Обидва поля обовʼязкові: порожнє значення сервер розуміє як
+    // «прибрати характеристику», тобто додавання нічого б не додало.
+    if (!key || !value) {
+      setSpecError("Впишіть і назву, і значення");
+      return;
+    }
+    setSpecBusy(true);
+    setSpecError(null);
+    try {
+      await onSaveField(product, { kind: "extra", key }, value);
+      setSpecDraft(null);
+    } catch (err) {
+      // Текст від сервера: заборонені ключі (підкатегорія, кольори)
+      // перелічені саме там, і друга їх копія тут розійшлася б.
+      setSpecError(err instanceof Error ? err.message : "Не вдалося зберегти");
+    } finally {
+      setSpecBusy(false);
     }
   };
 
@@ -832,6 +873,41 @@ export default function ProductCard({
                   </section>
                 )}
 
+                {/* ── Опис товару ──
+
+                    Вільний текст: те, що не розкладається на пари
+                    «ключ: значення». Стоїть НАД списком, бо стосується
+                    товару цілком, а не окремого параметра. Порожній опис
+                    не лишає по собі порожньої рамки — замість неї внизу
+                    зʼявляється кнопка «Додати опис». */}
+                {isEditing({ kind: "description" }) ? (
+                  <div className={styles.specsDescEditing}>
+                    <InlineField
+                      value={product.description ?? ""}
+                      kind="text"
+                      busy={editBusy}
+                      error={editError}
+                      label="Опис товару"
+                      onSave={saveField}
+                      onCancel={cancelEdit}
+                    />
+                  </div>
+                ) : product.description ? (
+                  canEdit ? (
+                    <EditablePart
+                      as="p"
+                      active={false}
+                      label="Змінити опис"
+                      className={styles.specsDesc}
+                      onEdit={() => startEdit({ kind: "description" })}
+                    >
+                      {product.description}
+                    </EditablePart>
+                  ) : (
+                    <p className={styles.specsDesc}>{product.description}</p>
+                  )
+                ) : null}
+
                 {/* Список лише коли в ньому є що показати: у товару, заведеного
                     руками, можуть бути самі кольори без жодного текстового
                     поля, і порожній <ul> лишав би під ними зайвий проміжок. */}
@@ -873,6 +949,94 @@ export default function ProductCard({
                     ),
                   )}
                 </ul>
+                )}
+
+                {/* ── Дописати те, чого товару бракує ──
+
+                    Обидві кнопки в одному ряду: «характеристика» і «опис»
+                    — дві половини одного наміру. Ховаються, поки правлять
+                    кольори, опис або саму характеристику: інакше з
+                    відкритого поля можна було б відкрити ще одне, і
+                    незбережене зникло б без сліду.
+
+                    «Додати опис» показуємо лише поки опису немає — коли він
+                    є, його правлять олівцем на ньому самому. */}
+                {canEdit && !colorDraft && !specDraft && !isEditing({ kind: "description" }) && (
+                  <div className={styles.specsAddRow}>
+                    <button
+                      type="button"
+                      className={styles.specsAddBtn}
+                      onClick={() => {
+                        setSpecError(null);
+                        setSpecDraft({ key: "", value: "" });
+                      }}
+                    >
+                      <AddIcon className={styles.specsAddIcon} aria-hidden="true" />
+                      Додати характеристику
+                    </button>
+
+                    {!product.description && (
+                      <button
+                        type="button"
+                        className={styles.specsAddBtn}
+                        onClick={() => startEdit({ kind: "description" })}
+                      >
+                        <AddIcon className={styles.specsAddIcon} aria-hidden="true" />
+                        Додати опис
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Поля нової характеристики стають туди ж, де стоїть
+                    список: дописують у той самий перелік, на який щойно
+                    дивилися. */}
+                {specDraft && (
+                  <section className={styles.specAdd} aria-label="Нова характеристика">
+                    <input
+                      className={styles.specAddInput}
+                      value={specDraft.key}
+                      onChange={(e) => setSpecDraft({ ...specDraft, key: e.target.value })}
+                      placeholder="Назва — напр. Клас шумоізоляції"
+                      aria-label="Назва характеристики"
+                    />
+                    <input
+                      className={styles.specAddInput}
+                      value={specDraft.value}
+                      onChange={(e) => setSpecDraft({ ...specDraft, value: e.target.value })}
+                      placeholder="Значення — напр. Rw 32 дБ"
+                      aria-label="Значення характеристики"
+                    />
+
+                    {specError && (
+                      <p className={styles.specAddError} role="alert">{specError}</p>
+                    )}
+
+                    <div className={styles.specAddActions}>
+                      <button
+                        type="button"
+                        className={styles.specAddCancel}
+                        onClick={() => {
+                          setSpecDraft(null);
+                          setSpecError(null);
+                        }}
+                        disabled={specBusy}
+                      >
+                        Скасувати
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.specAddSave}
+                        onClick={saveNewSpec}
+                        disabled={specBusy}
+                      >
+                        {!specBusy && (
+                          <CheckIcon className={styles.colorsEditorSaveIcon} aria-hidden="true" />
+                        )}
+                        {specBusy ? "Зберігаю…" : "Зберегти"}
+                      </button>
+                    </div>
+                  </section>
                 )}
               </div>
               </div>,

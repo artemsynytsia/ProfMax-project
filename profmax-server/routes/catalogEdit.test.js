@@ -86,6 +86,30 @@ test('підкатегорію правити не можна — за нею п
   assert.ok(out.error);
 });
 
+test('кольори через загальний шлях extra не проходять — у них своє поле', () => {
+  const out = normalizeEdit({ field: 'extra', key: 'Кольори', value: 'білий', group: { name: 'ПК-01' } });
+  assert.ok(out.error);
+});
+
+test('опис обрізається по краях і приймається', () => {
+  const out = normalizeEdit({ field: 'description', value: '  Двері з масиву  ', group: { name: 'ПК-01' } });
+  assert.equal(out.field, 'description');
+  assert.equal(out.value, 'Двері з масиву');
+});
+
+test('порожній опис означає «опису немає», а не помилку', () => {
+  for (const value of ['', '   ', null, undefined]) {
+    const out = normalizeEdit({ field: 'description', value, group: { name: 'ПК-01' } });
+    assert.equal(out.error, undefined, `${JSON.stringify(value)} відхилено`);
+    assert.equal(out.value, null);
+  }
+});
+
+test('опис довший за 2000 символів відхиляється', () => {
+  const out = normalizeEdit({ field: 'description', value: 'я'.repeat(2001), group: { name: 'ПК-01' } });
+  assert.ok(out.error);
+});
+
 test('видалення фото — це поле photo з ознакою remove', () => {
   const out = normalizeEdit({ field: 'photo', remove: true, group: { name: 'ПК-01' } });
   assert.equal(out.error, undefined);

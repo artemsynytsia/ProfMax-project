@@ -23,7 +23,7 @@
  */
 const MAX_MARKUP = 999.99;
 
-const FIELDS = new Set(['name', 'price', 'photo', 'extra', 'colors']);
+const FIELDS = new Set(['name', 'price', 'photo', 'extra', 'colors', 'description']);
 
 /**
  * Ключі extra, які правити не можна.
@@ -32,8 +32,22 @@ const FIELDS = new Set(['name', 'price', 'photo', 'extra', 'colors']);
  * ним фільтрує `pc.extra->>'subcategory' ILIKE $n`. Прибрати його
  * означає прибрати товар із підкатегорії, тобто зробити його
  * недосяжним, не чіпаючи жодного видимого поля.
+ *
+ * «Кольори» — список обʼєктів, а не рядок, і має власне поле правки
+ * (field: colors). Через загальний шлях extra його значенням став би
+ * текст, тобто всі кольори з їхніми фото зникли б одним записом.
  */
-const PROTECTED_EXTRA_KEYS = new Set(['subcategory']);
+/**
+ * Заборонені ключі — з поясненням для кожного.
+ *
+ * Спільний текст на всіх не годиться: менеджер, який спробував
+ * дописати характеристику «Кольори», отримував би пораду про
+ * навігацію каталогу й не розумів би, до чого вона.
+ */
+const PROTECTED_EXTRA_KEYS = new Map([
+  ['subcategory', 'Підкатегорію змінити не можна: за нею працює навігація каталогу'],
+  ['Кольори', 'Кольори мають власне поле правки — додайте їх кнопкою «Додати кольори»'],
+]);
 
 /** Найдорожча ціна, яку ще можна виразити націнкою від цієї собівартості. */
 function maxPriceFor(cost) {
@@ -86,6 +100,14 @@ function normalizeEdit(body) {
     return { group, field, value };
   }
 
+  if (field === 'description') {
+    // Порожній опис — це «опису немає», а не помилка: саме так його й
+    // прибирають, окремої кнопки видалення для цього не треба.
+    const value = String(body?.value ?? '').trim();
+    if (value.length > 2000) return { error: 'Опис задовгий — максимум 2000 символів' };
+    return { group, field, value: value || null };
+  }
+
   if (field === 'price') {
     const value = Number(body?.value);
     if (!Number.isFinite(value) || value <= 0) {
@@ -98,7 +120,7 @@ function normalizeEdit(body) {
     const key = String(body?.key ?? '').trim();
     if (!key) return { error: 'Не вказано, яку характеристику правимо' };
     if (PROTECTED_EXTRA_KEYS.has(key)) {
-      return { error: 'Підкатегорію змінити не можна: за нею працює навігація каталогу' };
+      return { error: PROTECTED_EXTRA_KEYS.get(key) };
     }
     const value = body?.value === null || body?.value === undefined ? null : String(body.value).trim();
     return { group, field, key, value };

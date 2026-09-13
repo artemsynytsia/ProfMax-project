@@ -82,7 +82,7 @@ router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
     // FOR UPDATE: між читанням групи й записом сюди може прийти імпорт,
     // і половина рядків поїхала б за прайсом, а половина за правкою.
     const { rows: group } = await client.query(
-      `SELECT p.id, p.sale_price,
+      `SELECT p.id, p.sale_price, p.description,
               (SELECT MIN(sp.cost_price) FROM supplier_product sp
                 WHERE sp.product_id = p.id AND sp.is_available) AS cost
          FROM product p
@@ -105,6 +105,14 @@ router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
     if (edit.field === 'name') {
       journal.push(['name', edit.group.name, edit.value]);
       await client.query('UPDATE product SET name = $1, updated_at = NOW() WHERE id = ANY($2::int[])',
+        [edit.value, ids]);
+
+    } else if (edit.field === 'description') {
+      // Опис лежить у самій product, тож пишеться однією командою на
+      // всю групу — на відміну від характеристик, у кожного рядка яких
+      // свій набір.
+      journal.push(['description', group[0].description ?? null, edit.value]);
+      await client.query('UPDATE product SET description = $1, updated_at = NOW() WHERE id = ANY($2::int[])',
         [edit.value, ids]);
 
     } else if (edit.field === 'price') {

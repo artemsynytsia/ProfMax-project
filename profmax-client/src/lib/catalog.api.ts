@@ -134,6 +134,7 @@ function toProduct(row: ServerProductRow): Product {
     imageUrl: row.image_url ? `${API_BASE}${row.image_url}` : '',
     imagePath: row.image_url ?? '',
     specs: toSpecs(row),
+    description: row.description ?? undefined,
     price: Number(row.sale_price) || 0,
     priceNote: priceNoteFor(row.price_unit),
     // Наявність і бейджі бекенд поки не віддає — колонок під них немає.
@@ -190,7 +191,7 @@ export interface EditResult {
 /** Правка текстового поля або ціни. Фото йде окремою функцією — там multipart. */
 export async function editProduct(
   group: ProductGroupKey,
-  field: 'name' | 'price' | 'extra',
+  field: 'name' | 'price' | 'extra' | 'description',
   value: string | number,
   key?: string,
 ): Promise<EditResult> {

@@ -261,14 +261,18 @@
   gap: 8px;
 }
 
-/* Підпис і значення стоять поруч, а не по краях рядка. Зі space-between
-   вони розліталися в різні кінці, щойно попап ставав ширшим за текст —
-   і рядок читався як «Матеріал ............ МДФ». */
+/* Підпис тримається лівого краю пігулки, значення — правого.
+
+   Доти обидва стояли зліва, впритул один до одного: у вузькій колонці
+   це ще читалось, а в широкому вікні на ПК рядок ставав грудкою тексту
+   біля лівого краю з порожнечею на решту ширини. По краях значення
+   всіх рядків шикуються в одну колонку, і список читається згори вниз,
+   а не по кожному рядку окремо. */
 .specItem {
   display: flex;
-  justify-content: flex-start;
+  justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-size: 12px;
   font-family: "DM Sans", sans-serif;
   color: #5a4a30;
@@ -284,6 +288,15 @@
 .specValue {
   font-weight: 500;
   color: #2a1e08;
+  /* Довге значення переноситься по своєму правому краю, а не тікає
+     з пігулки. */
+  text-align: right;
+}
+
+/* Олівець лежить абсолютно в правому куті пігулки, а значення тепер
+   стоїть там само — без цього поля воно опинялося просто під ним. */
+.specItem.editable {
+  padding-right: 34px;
 }
 
 /* Ціна — головне число картки, тому вона набрана тим же шрифтом, що й
@@ -1634,4 +1647,133 @@
   inset: 0;
   display: flex;
   align-items: center;
+}
+
+/* ── Опис товару ──
+   Вільний текст про товар: те, що не влазить у пару «ключ: значення».
+   Стоїть над списком характеристик, бо стосується товару цілком, а не
+   окремого його параметра. */
+.specsDesc {
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #5a4a30;
+  /* Ті самі поля, що в пігулки характеристики, тільки кут прямокутний:
+     це абзац, а не значення. */
+  padding: 10px 14px;
+  border: 1px solid #e5c992;
+  border-radius: 14px;
+}
+
+.specsDesc.editable {
+  padding-right: 34px;
+}
+
+:global(:root[data-theme='dark']) .specsDesc {
+  color: #c9beac;
+  border-color: #4a3f2a;
+}
+
+/* ── Додати характеристику / опис ──
+   Обидві кнопки в один ряд і однакові на вигляд: це дві половини
+   одного наміру — дописати те, чого товару бракує. */
+.specsAddRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.specsAddBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  /* Пунктир — та сама ознака «тут поки порожньо», що на кнопці
+     «Додати товар» у сітці каталогу. */
+  border: 1px dashed #cfc6b6;
+  border-radius: 999px;
+  background: transparent;
+  color: #6b6760;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.specsAddIcon {
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+:global(:root[data-theme='dark']) .specsAddBtn {
+  color: #9a9790;
+  border-color: #3a3b3c;
+}
+
+/* ── Нова характеристика просто тут ──
+   Два поля в стовпчик і ті самі кнопки, що в правці кольорів: друге
+   вікно поверх цього показувало б той самий товар удруге. */
+.specAdd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.specAddInput {
+  /* 16px рівно: менший розмір змушує iOS наближати сторінку при фокусі. */
+  font-size: 16px;
+  font-family: "DM Sans", sans-serif;
+  color: #2c2a26;
+  padding: 8px 14px;
+  border: 1.5px solid #c8a96e;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: box-shadow 160ms ease;
+}
+
+.specAddInput:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(200, 169, 110, 0.18);
+}
+
+:global(:root[data-theme='dark']) .specAddInput {
+  background: #2a2b2c;
+  border-color: #d4b07a;
+  color: #e8e6e1;
+}
+
+:global(:root[data-theme='dark']) .specAddInput:focus {
+  box-shadow: 0 0 0 4px rgba(212, 176, 122, 0.22);
+}
+
+.specAddError {
+  margin: 0;
+  font-size: 13px;
+  color: #8a2020;
+}
+
+:global(:root[data-theme='dark']) .specAddError {
+  color: #e08a8a;
+}
+
+/* Кнопки ті самі, що в правці кольорів, — composes, а не друга копія
+   тих самих оголошень: розійтися вони не мають. */
+.specAddActions {
+  composes: colorsEditorActions;
+}
+
+.specAddCancel {
+  composes: colorsEditorCancel;
+}
+
+.specAddSave {
+  composes: colorsEditorSave;
+}
+
+/* Поле правки опису стає рівно на місце самого абзацу — і за розміром,
+   і за місцем у стовпчику. */
+.specsDescEditing {
+  display: block;
 }

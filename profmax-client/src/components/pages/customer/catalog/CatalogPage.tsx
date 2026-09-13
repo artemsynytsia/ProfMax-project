@@ -187,7 +187,9 @@ export default function CatalogPage() {
         ? await editProduct(group, 'extra', value, field.key)
         : field.kind === 'price'
           ? await editProduct(group, 'price', Number(value))
-          : await editProduct(group, 'name', value);
+          : field.kind === 'description'
+            ? await editProduct(group, 'description', value)
+            : await editProduct(group, 'name', value);
     notify(`${copy.editDone} ${result.updated}`);
     refresh();
   };

@@ -49,6 +49,15 @@ export interface Product {
    *  коли API_BASE зміниться. */
   imagePath: string;
   specs: ProductSpec[];          // список характеристик
+  /**
+   * Вільний опис товару — те, що не влазить у пару «ключ: значення».
+   *
+   * Досі його заповнювала лише форма створення товару руками, а в
+   * каталог він не доходив зовсім: запит його віддавав, а картка про
+   * нього не знала. Тепер його видно у вікні характеристик і менеджер
+   * може дописати його будь-якому товару, зокрема з прайсу.
+   */
+  description?: string;
   price: number;                 // базова ціна, грн
   priceNote?: string;            // "від 4 200 грн / м²"
   inStock: boolean;
@@ -89,5 +98,5 @@ export interface Product {
  * імпортувати з сусіднього компонента модалку, якої вона не малює.
  */
 export type EditField =
-  | { kind: 'name' | 'price' | 'photo' }
+  | { kind: 'name' | 'price' | 'photo' | 'description' }
   | { kind: 'extra'; key: string };
