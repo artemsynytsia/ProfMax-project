@@ -9,6 +9,7 @@ import { NAV_COPY } from './customerLayout.copy';
 import { useSearchSuggestions } from '../../../hooks/useSearchSuggestions';
 import { useDismissAnimation } from '../../../hooks/useDismissAnimation';
 import { useScrollLock } from '../../../hooks/useScrollLock';
+import { useVisualViewport } from '../../../hooks/useVisualViewport';
 import HandymanCharacter from '../../animations/Handymancharacter';
 
 // ============================================================
@@ -80,6 +81,30 @@ export default function SearchBox() {
 
   // Поки вікно пошуку відкрите, каталог під ним не гортається.
   useScrollLock(phoneOpen);
+
+  /*
+   * Видима частина екрана, поки відкрита клавіатура.
+   *
+   * Вікно розтягнуте на весь екран через position: fixed, а fixed
+   * рахується від layout-в'юпорта — того, що клавіатура НЕ зменшує.
+   * Через це все, що нижче поля (персонаж, підказка, перші результати),
+   * опинялося під клавіатурою: людина бачила порожній рядок вводу й не
+   * здогадувалася, що там щось написано. Тому висоту беремо від
+   * visualViewport — тобто від того, що справді видно.
+   */
+  const viewport = useVisualViewport(phoneOpen);
+  /*
+   * Мало місця — менший персонаж.
+   *
+   * З відкритою клавіатурою видимої частини лишається ледь за 300px, і
+   * персонаж 260x214 виштовхував підказку вниз, за межу екрана. Поріг у
+   * JS, а не медіазапитом: @media (max-height) дивиться на layout-в'юпорт,
+   * а він від клавіатури не меншає — правило просто не спрацювало б.
+   */
+  const tightIdle = viewport ? viewport.height < 560 : false;
+  const sheetStyle = viewport
+    ? { height: `${Math.round(viewport.height)}px`, top: `${Math.round(viewport.offsetTop)}px`, bottom: 'auto' as const }
+    : undefined;
 
   // Дальші зміни адреси підхоплюються під час рендеру, а не в ефекті:
   // ефект спрацював би вже після того, як старий текст намалювався.
@@ -305,7 +330,13 @@ export default function SearchBox() {
            * його з-під шапки, і fixed знову означає екран.
            */
           createPortal(
-          <div className={`${styles.sheet} ${closing ? styles.closing : ''}`} role="dialog" aria-modal="true" aria-label={nav.searchTitle}>
+          <div
+            className={`${styles.sheet} ${closing ? styles.closing : ''}`}
+            style={sheetStyle}
+            role="dialog"
+            aria-modal="true"
+            aria-label={nav.searchTitle}
+          >
             <div className={styles.sheetHead}>
               {field}
               <button type="button" className={styles.sheetClose} onClick={requestClose}>
@@ -317,7 +348,10 @@ export default function SearchBox() {
               // відкрила пошук і не бачить ані підказки, ані ознаки, що
               // все працює. Персонаж займає її й пояснює, чого чекати.
               <div className={styles.sheetIdle}>
-                <HandymanCharacter width={260} height={214} />
+                <HandymanCharacter
+                  width={tightIdle ? 168 : 260}
+                  height={tightIdle ? 138 : 214}
+                />
                 <p className={styles.sheetIdleText}>{nav.searchIdle}</p>
               </div>
             )}

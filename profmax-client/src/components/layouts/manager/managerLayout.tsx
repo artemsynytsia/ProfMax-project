@@ -11,6 +11,7 @@ import CatalogMenu from "../customer/CatalogMenu";
 import SearchBox from "../customer/SearchBox";
 import { useLongPress } from "../../../hooks/useLongPress";
 import { useNavPill } from "../../../hooks/useNavPill";
+import { useShrinkOnScroll } from '../../../hooks/useShrinkOnScroll';
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
 
 // Іконки
@@ -55,6 +56,10 @@ function ManagerLayout() {
   // ділить flex, і в CSS її не дістати.
   const bottomNavRef = useRef<HTMLElement>(null);
   useNavPill(bottomNavRef);
+
+  // Гортають далі — острівець стискається до значків; повертаються
+  // вгору — знову повний. Обидва стани однаково натискаються.
+  const navCompact = useShrinkOnScroll();
 
   return (
     <div className={styles.layout}>
@@ -173,7 +178,9 @@ function ManagerLayout() {
       {/* Нижня навігація — тільки мобільні, дублює праву секцію шапки.
           Той самий приклад, що й у клієнта; різниця лише в тому, що
           замість кошика тут сповіщення. */}
-      <nav ref={bottomNavRef} className={shared.bottomNav} aria-label={copy.navigation}>
+      <nav
+        ref={bottomNavRef}
+        className={`${shared.bottomNav} ${navCompact ? shared.bottomNavCompact : ''}`} aria-label={copy.navigation}>
         <NotificationsMenu
           copy={{
             title: copy.notifications,

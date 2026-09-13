@@ -83,9 +83,24 @@
   padding: 18px 20px 12px;
   /* Заголовок відділений від форми рамкою. Раніше цю роль грав блок
      «Додати фото» під ним — тепер його немає, і без лінії заголовок
-     висів би просто над першим полем. */
-  border-bottom: 1px solid var(--border);
+     висів би просто над першим полем.
+
+     Лінія малюється псевдоелементом, а не border: рамка тягнеться в
+     упор до країв вікна, а має збігатися з полями форми — вони
+     починаються за 20px від краю. Той самий прийом, що в шапці
+     застосунку (.headerContainer::after). */
+  position: relative;
   margin-bottom: 4px;
+}
+
+.head::after {
+  content: "";
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
 }
 
 .title {

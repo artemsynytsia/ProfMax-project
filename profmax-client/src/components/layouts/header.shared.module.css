@@ -52,12 +52,15 @@
 
    z-index нижчий за модальні вікна: шапка накриває сторінку, але не
    спливаючі вікна, підказки й нижні аркуші. */
-@media (min-width: 641px) {
-  .header {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-  }
+/* Тепер і на телефоні теж. Доти шапка лишалася вгорі лише на
+   комп'ютері: вважалося, що на телефоні до всього веде нижній
+   острівець. Але пошук і «Каталог» живуть саме в шапці, і щоб дістатися
+   до них із середини довгого каталогу, доводилося гортати вгору весь
+   список. Фон у шапки скляний, тож вміст під нею не просвічує. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
 }
 
 /* Місце під «чубчик» і статусний рядок — ЛИШЕ у встановленому
@@ -87,7 +90,8 @@
   position: relative;
   /* Було 8px 0 — вміст шапки лягав упритул до країв вікна, тоді як
      сторінка під ним відступає на 48px. Тепер обидва краї збігаються. */
-  padding: 8px 48px;
+  /* Нижча шапка: вона тепер лишається на екрані постійно. */
+  padding: 4px 48px;
   /* Проміжок між лівою частиною й розділами праворуч: без нього поле
      пошуку, що росте на весь залишок, торкалося б сусіднього розділу. */
   gap: 32px;
@@ -349,7 +353,7 @@
 @media (max-width: 640px) {
   .headerContainer {
     position: relative;
-    padding: 8px 18px;
+    padding: 4px 16px;
     border-bottom: none;
   }
 
@@ -406,8 +410,15 @@
     position: fixed;
     /* 18px — рівно як горизонтальний padding шапки, щоб нижній навбар був
        однакової ширини з її контентом */
-    left: 18px;
-    right: 18px;
+    /* Центр тримає translateX, а не пара left/right: так ширину можна
+       анімувати (див. .bottomNavCompact нижче). */
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: calc(100% - 36px);
+    max-width: 520px;
+    transition: max-width 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
+                padding 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
     /* Рівно 16px від краю, без безпечної зони.
        Пробували додати env(safe-area-inset-bottom) — навбар піднявся
        на телефоні майже на сантиметр і став стояти не там, де його
@@ -470,6 +481,45 @@
 
   /* Кожна іконка має власну рівну «клітинку» на всю висоту бару —
      активний фон заповнює її повністю, а не крапкою навколо іконки */
+
+  /* ── Стислий острівець ──
+
+     Ширину анімуємо через max-width, а не через left/right: перехід
+     працює лише між двома визначеними значеннями, а «від 18px до auto»
+     браузер не анімує зовсім — бар стрибав би. Тому центруємо через
+     left: 50% + translateX(-50%), а міняємо саму межу ширини.
+
+     Підписи не прибираються з розмітки: вони згортаються по висоті й
+     гаснуть. Прибрати їх означало б перемалювати ряд миттєво, без
+     жодного руху. */
+  .bottomNavCompact {
+    max-width: 232px;
+  }
+
+  .bottomNavCompact .bottomNavItem {
+    min-height: 44px;
+    gap: 0;
+  }
+
+  .bottomNavCompact .bottomNavLabel {
+    opacity: 0;
+    max-height: 0;
+  }
+
+  .bottomNavLabel {
+    max-height: 16px;
+    overflow: hidden;
+    transition: opacity 0.18s ease, max-height 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bottomNav,
+    .bottomNavItem,
+    .bottomNavLabel {
+      transition: none;
+    }
+  }
+
   .bottomNavItem {
     /* Над підкладкою, а не під нею. */
     position: relative;
@@ -486,7 +536,8 @@
     border-radius: 26px;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color 0.2s ease;
+    transition: background-color 0.2s ease, min-height 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
+                gap 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
     /* Жест утримання живе й тут — див. .navItem вище. На телефоні це
        взагалі його головне місце: шапки з пунктами тут немає. */
     -webkit-touch-callout: none;

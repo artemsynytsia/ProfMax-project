@@ -4,6 +4,7 @@ import styles from "./customerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
 import { useLongPress } from "../../../hooks/useLongPress";
 import { useNavPill } from "../../../hooks/useNavPill";
+import { useShrinkOnScroll } from '../../../hooks/useShrinkOnScroll';
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
 import { useCart } from "../../../context/CartContext";
 import { useUser } from "../../../hooks/useUser";
@@ -46,6 +47,10 @@ function CustomerLayout() {
   // ділить flex, і в CSS її не дістати.
   const bottomNavRef = useRef<HTMLElement>(null);
   useNavPill(bottomNavRef);
+
+  // Гортають далі — острівець стискається до самих значків; повертаються
+  // вгору — знову повний. Обидва стани однаково натискаються.
+  const navCompact = useShrinkOnScroll();
 
   // Для менеджера «додому» — це його панель, а не вітрина для покупців.
   // Раніше кнопка вела всіх на /, і менеджер потрапляв на клієнтську
@@ -206,7 +211,9 @@ function CustomerLayout() {
       )}
 
       {/* Нижня навігація — тільки на мобільних, дублює праву секцію хедера */}
-      <nav ref={bottomNavRef} className={styles.bottomNav} aria-label={nav.navigation}>
+      <nav
+        ref={bottomNavRef}
+        className={`${styles.bottomNav} ${navCompact ? styles.bottomNavCompact : ''}`} aria-label={nav.navigation}>
         {/* aria-label на посиланнях не потрібен: підпис видно текстом
             усередині, і атрибут лише перекривав би його для читача
             екрана — до того ж українською навіть в англійській версії. */}

@@ -91,7 +91,7 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     searchShowAll: 'Показати всі результати',
     searchFailed: 'Пошук не вдався. Спробуйте ще раз',
     searchTitle: 'Пошук',
-    searchClose: 'Закрити пошук',
+    searchClose: 'Скасувати',
     searchIdle: 'Почніть вводити назву — покажемо, що знайдеться',
   },
   en: {
@@ -125,7 +125,7 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     searchShowAll: 'Show all results',
     searchFailed: 'Search failed. Please try again',
     searchTitle: 'Search',
-    searchClose: 'Close search',
+    searchClose: 'Cancel',
     searchIdle: 'Start typing — we will show what we find',
   },
 };

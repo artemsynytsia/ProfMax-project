@@ -11,6 +11,7 @@ import SearchBox from "../customer/SearchBox";
 import NotificationsMenu from "../../shared/NotificationsMenu";
 import { useLongPress } from "../../../hooks/useLongPress";
 import { useNavPill } from "../../../hooks/useNavPill";
+import { useShrinkOnScroll } from '../../../hooks/useShrinkOnScroll';
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
 
 import BackIcon from "../../../assets/icons/back.svg?react";
@@ -57,6 +58,10 @@ export default function WorkerLayout() {
   // ділить flex, і в CSS її не дістати.
   const bottomNavRef = useRef<HTMLElement>(null);
   useNavPill(bottomNavRef);
+
+  // Гортають далі — острівець стискається до значків; повертаються
+  // вгору — знову повний. Обидва стани однаково натискаються.
+  const navCompact = useShrinkOnScroll();
 
   const notifications = {
     title: copy.notifications,
@@ -144,7 +149,9 @@ export default function WorkerLayout() {
         </div>
       </footer>
 
-      <nav ref={bottomNavRef} className={shared.bottomNav} aria-label={copy.navigation}>
+      <nav
+        ref={bottomNavRef}
+        className={`${shared.bottomNav} ${navCompact ? shared.bottomNavCompact : ''}`} aria-label={copy.navigation}>
         <NotificationsMenu
           copy={notifications}
           triggerClassName={shared.bottomNavItem}
