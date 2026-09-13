@@ -297,7 +297,11 @@
   align-items: center;
   gap: 2px;
   min-height: 52px;
-  padding: 0 8px 0 24px;
+  /* 12px праворуч плюс 12px власних полів кнопки дають ті самі 24px до
+     тексту, що й ліворуч. Було 8px — і підпис кнопки стояв ближче до
+     краю, ніж текст у полі, через що права половина пігулки читалася
+     іншою, хоч рамка й тло в них спільні. */
+  padding: 0 12px 0 24px;
   border: 1.5px solid var(--accent-secondary);
   border-radius: 999px;
   background: var(--surface);
@@ -590,15 +594,27 @@
 
 
 /* ── Пошук товару ── */
+/* Розміри тут НЕ свої, а ті самі, що в .input: 52px висоти й 24px
+   з боків. Було 48px і 16px — на око різниця невелика, але поля
+   заявки йдуть одне під одним, і поле пошуку на кроці 3 сиділо
+   помітно вужчим і нижчим за сусідні. Одна форма — одне поле. */
 .search {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
-  padding: 0 16px;
+  min-height: 52px;
+  padding: 0 24px;
   border: 1.5px solid var(--accent-secondary);
   border-radius: 999px;
   background: var(--surface);
+  transition: box-shadow 160ms ease;
+}
+
+/* Та сама підсвітка фокуса, що в решти полів: рамка на обгортці, тож
+   і кільце теж — інакше воно малювалося б усередині пігулки навколо
+   невидимого поля. */
+.search:focus-within {
+  box-shadow: 0 0 0 4px var(--focus-accent);
 }
 
 .searchIcon {

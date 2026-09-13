@@ -67,6 +67,50 @@ declare global {
 }
 
 
+/**
+ * Яку з відповідей геокодера показувати людині.
+ *
+ * Google віддає ДЕСЯТКИ результатів на один клік — від будинку до
+ * країни, — і найперший далеко не завжди найкращий. Ткнувши в точку,
+ * де немає будинку (двір, сквер, поле), першим отримуєш plus-code:
+ * «7W92+CW Чернівці, Чернівецька область, Україна». Це справжня
+ * відповідь Google і формально правильна адреса — але майстер, який
+ * поїде за нею на замір, не зрозуміє з неї нічого.
+ *
+ * Саме через це «карта не працювала»: вона працювала, просто
+ * підставляла в поле шифр замість вулиці.
+ *
+ * Тому беремо найточніше з ЗРОЗУМІЛИХ: спершу будинок, далі вулиця,
+ * і лише потім ширші межі. Plus-code відкидаємо на будь-якому рівні.
+ */
+const ADDRESS_TYPES = [
+  'street_address',
+  'premise',
+  'subpremise',
+  'route',
+  'intersection',
+  'neighborhood',
+  'sublocality',
+  'locality',
+];
+
+function readableAddress(results: google.maps.GeocoderResult[] | null): string | null {
+  if (!results?.length) return null;
+
+  const usable = results.filter((r) => !r.types.includes('plus_code'));
+
+  for (const type of ADDRESS_TYPES) {
+    const hit = usable.find((r) => r.types.includes(type));
+    if (hit) return hit.formatted_address;
+  }
+
+  // Жоден тип не збігся — беремо перше, що не шифр. І лише якщо
+  // читабельного немає ЗОВСІМ, віддаємо те, що є: краще шифр, ніж
+  // порожнє поле, яке людина не зможе виправити, бо не знатиме, що
+  // саме не вийшло.
+  return usable[0]?.formatted_address ?? results[0].formatted_address;
+}
+
 const MapContent: React.FC<OrderMapProps> = ({
   mapId = '',
   role = 'CUSTOMER',
@@ -108,10 +152,8 @@ const MapContent: React.FC<OrderMapProps> = ({
     setIsGeocoding(true);
     geocoder.geocode({ location: coords }, (results, status) => {
       setIsGeocoding(false);
-      const address =
-        status === 'OK' && results && results[0]
-          ? results[0].formatted_address
-          : 'Адресу не визначено';
+      const found = status === 'OK' ? readableAddress(results) : null;
+      const address = found ?? 'Адресу не визначено';
 
       setPickedAddress(address);
       if (onLocationPick) {
