@@ -191,6 +191,24 @@ router.get('/:id', auth, async (req, res, next) => {
 // ─── ЗАЯВКА НА ЗАМІР (УНІВЕРСАЛЬНА: ДЛЯ ГОСТЕЙ ТА КЛІЄНТІВ) ───
 // Тіло: { first_name, phone, address, scheduled_at, notes }
 // Мідлвар `auth` ТУТ НЕ СТАВИМО, перевіряємо токен вручну всередині!
+/**
+ * Координати з карти: або пара чисел у межах глобуса, або нічого.
+ *
+ * Числа приходять із браузера, тобто їх може підставити будь-хто.
+ * Межі тут не для точності, а щоб у базу не лягло 1e300 чи текст:
+ * карта менеджера на такій «точці» просто зламалася б.
+ */
+function normalizePoint(body) {
+  const lat = Number(body?.lat);
+  const lng = Number(body?.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  // Рівно (0, 0) — точка в Атлантичному океані, і ставить її не
+  // людина, а порожнє поле, яке десь по дорозі стало нулем.
+  if (lat === 0 && lng === 0) return null;
+  return { lat, lng };
+}
+
 router.post('/measurement', async (req, res, next) => {
   const client = await pool.connect();
   try {
@@ -202,6 +220,20 @@ router.post('/measurement', async (req, res, next) => {
     // це людський текст, а не поле форми. Обрізаємо лише довжину —
     // щоб ніхто не поклав у заявку роман.
     const extraNotes = String(req.body.extra_notes ?? '').trim().slice(0, 2000) || null;
+
+    /**
+     * Точка, яку клієнт ткнув на карті.
+     *
+     * Досі ці координати пропадали: форма слала лише текст адреси, а
+     * сервер розбирав його геокодером наново. Тобто ми викидали точне
+     * місце, показане на екрані, і просили Google вгадати його за
+     * рядком — з усіма наслідками, коли ключ відхилено або в адресі
+     * є під'їзд і поверх, яких геокодер не знає.
+     *
+     * Тепер, якщо точка є, вона й лягає в базу. Геокодер лишається для
+     * адрес, набраних руками.
+     */
+    const picked = normalizePoint(req.body);
 
     // Розміри з кроку «Знаєте розміри?». Обидва або жодного: одна
     // сторона — це не розмір, а недописане поле, і монтажник за ним
@@ -382,9 +414,10 @@ router.post('/measurement', async (req, res, next) => {
       return res.status(403).json({ error: BLOCKED_MESSAGE });
     }
 
-    // 3. ГЕОКОДУВАННЯ (Твій код без змін)
-    let lat = null, lng = null;
-    if (process.env.GOOGLE_MAPS_API_KEY) {
+    // 3. ГЕОКОДУВАННЯ — лише якщо точки з карти немає
+    let lat = picked ? picked.lat : null;
+    let lng = picked ? picked.lng : null;
+    if (!picked && process.env.GOOGLE_MAPS_API_KEY) {
       try {
         const axios = require('axios');
         const { data } = await axios.get(

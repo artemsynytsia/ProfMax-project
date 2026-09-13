@@ -142,6 +142,17 @@ export default function MeasurementModal({ open, onClose }: Props) {
   // приймають обидва ref-и, у React немає, тож об'єднання.
   const firstFieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
 
+  /**
+   * Точка, яку людина ткнула на карті; null — адресу набрали руками.
+   *
+   * Досі ці координати нікуди не йшли: форма слала лише текст, а
+   * сервер розбирав його геокодером наново — тобто ми викидали точне
+   * місце, показане на екрані, і просили Google вгадати його за
+   * рядком. Коли серверний ключ відхилено, заявка лягала зовсім без
+   * координат, і на карті менеджера її не було видно.
+   */
+  const [pickedPoint, setPickedPoint] = useState<{ lat: number; lng: number } | null>(null);
+
   const suggestions = useSearchSuggestions(query);
 
   /**
@@ -297,6 +308,10 @@ export default function MeasurementModal({ open, onClose }: Props) {
           first_name: name.trim(),
           phone: phone.trim(),
           address: address.trim(),
+          // Координати — лише коли їх справді взяли з карти. Сервер
+          // без них робить те саме, що й раніше: розбирає адресу
+          // геокодером.
+          ...(pickedPoint ? { lat: pickedPoint.lat, lng: pickedPoint.lng } : {}),
           // Ціни не шлемо: сервер бере їх із бази за id.
           items: chosen.map((item) => ({
             product_id: item.product.id,
@@ -533,7 +548,13 @@ export default function MeasurementModal({ open, onClose }: Props) {
       value={address}
       placeholder={copy.addressPlaceholder}
       autoComplete="street-address"
-      onChange={(e) => setAddress(e.target.value)}
+      onChange={(e) => {
+        setAddress(e.target.value);
+        // Текст правлять руками — отже, точка з карти вже не про цю
+        // адресу. Лишити її означало б послати майстра за тим місцем,
+        // яке людина щойно переписала.
+        setPickedPoint(null);
+      }}
     />
     <span className={`${styles.fieldActions} ${styles.addressActions}`}>
       {address && (
@@ -599,6 +620,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
                             // під'їзд і поверх однаково доведеться
                             // руками — геокодер їх не знає.
                             setAddress(picked.address);
+                            setPickedPoint({ lat: picked.lat, lng: picked.lng });
                           }}
                         />
                       </ErrorBoundary>
