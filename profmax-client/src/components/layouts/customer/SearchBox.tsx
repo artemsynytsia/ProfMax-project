@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import styles from './SearchBox.module.css';
 import SearchIcon from '../../../assets/icons/search.svg?react';
 import ClearIcon from '../../../assets/icons/clear.svg?react';
-import ClockIcon from '../../../assets/icons/clock.svg?react';
 import RepeatIcon from '../../../assets/icons/return.svg?react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { NAV_COPY } from './customerLayout.copy';
@@ -302,7 +301,10 @@ export default function SearchBox() {
               }}
               title={nav.searchRepeat}
             >
-              <ClockIcon className={styles.recentIcon} aria-hidden="true" />
+              {/* Лупа, а не годинник: тонкий контур годинника на світлому тлі
+                  читався як біла пляма, та й рядок тут — це не «час», а
+                  колишній пошук. */}
+              <SearchIcon className={styles.recentIcon} aria-hidden="true" />
               <span className={styles.recentText}>{item}</span>
               <RepeatIcon className={styles.recentRepeat} aria-hidden="true" />
             </button>

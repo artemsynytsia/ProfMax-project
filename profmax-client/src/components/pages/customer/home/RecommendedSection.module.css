@@ -15,7 +15,9 @@
   width: 100%;
   max-width: 1450px;
   margin: 0 auto;
-  padding: 8px 48px 24px;
+  /* Знизу рівно стільки, щоб ряд не злипався з наступною секцією:
+     24px під горизонтальним рядом карток читалися як порожня смуга. */
+  padding: 8px 48px 8px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -29,27 +31,15 @@
   --accent-secondary: #d4b07a;
 }
 
-.head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
+/* Заголовок навмисно тихий: тим самим шрифтом і розміром, що й
+   службові підписи поруч. Це не розділ сторінки, а підказка «ось те,
+   що ви шукали», і великий серіф робив із неї головне на екрані. */
 .title {
   margin: 0;
-  font-family: "Playfair Display", serif;
-  font-size: 28px;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.all {
   font-family: "DM Sans", sans-serif;
   font-size: 14px;
+  font-weight: 400;
   color: var(--muted);
-  text-decoration: none;
-  white-space: nowrap;
 }
 
 /* Ряд, а не сітка: секція стоїть під першим екраном і не має відсувати
@@ -136,12 +126,12 @@
 
 @media (max-width: 640px) {
   .section {
-    padding: 4px 18px 20px;
+    padding: 4px 18px 8px;
     gap: 10px;
   }
 
   .title {
-    font-size: 22px;
+    font-size: 13px;
   }
 
   .card {

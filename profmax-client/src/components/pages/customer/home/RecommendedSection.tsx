@@ -77,16 +77,12 @@ export default function RecommendedSection() {
   if (!queries.length || !products.length) return null;
 
   const title = language === 'en' ? 'Based on your searches' : 'За вашими пошуками';
-  const hint = language === 'en' ? 'Open in catalogue' : 'Відкрити в каталозі';
 
   return (
     <section className={styles.section} aria-label={title}>
-      <div className={styles.head}>
-        <h2 className={styles.title}>{title}</h2>
-        <Link className={styles.all} to={`/catalog?q=${encodeURIComponent(queries[0])}`}>
-          {hint}
-        </Link>
-      </div>
+      {/* Сам заголовок і є всім, що тут треба: кнопка «Відкрити в
+          каталозі» вела туди ж, куди й будь-яка картка поруч. */}
+      <h2 className={styles.title}>{title}</h2>
 
       {/* Ряд із горизонтальною прокруткою, а не сітка: секція під
           першим екраном не має відсувати решту сторінки вниз. */}

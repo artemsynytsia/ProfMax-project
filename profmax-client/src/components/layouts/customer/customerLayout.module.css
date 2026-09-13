@@ -492,9 +492,15 @@
     right: auto;
     transform: translateX(-50%);
     width: calc(100% - 36px);
-    max-width: 520px;
-    transition: max-width 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
-                padding 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+    /* Без підписів острівцю вистачає ширини самих значків. Був
+       520px під три підписи — і половину екрана займала порожнеча. */
+    max-width: 248px;
+    padding: 5px;
+    /* Один перехід на всі розміри й однакове пом'якшення: коли ширину
+       вела одна крива, а висоту інша, рух виглядав смиканим. */
+    transition: max-width 0.32s cubic-bezier(0.33, 1, 0.68, 1),
+                padding 0.32s cubic-bezier(0.33, 1, 0.68, 1);
+    will-change: max-width;
     /* Рівно 16px від краю, без безпечної зони.
        Пробували додати env(safe-area-inset-bottom) — навбар піднявся
        на телефоні майже на сантиметр і став стояти не там, де його
@@ -561,24 +567,29 @@
      Підписи не прибираються з розмітки: вони згортаються по висоті й
      гаснуть. Прибрати їх означало б перемалювати ряд миттєво, без
      жодного руху. */
+  /* Стислий стан тепер відрізняється небагато: підписів немає в обох,
+     і різкий стрибок був би помітнішим за саму користь. */
   .bottomNavCompact {
-    max-width: 232px;
+    max-width: 208px;
+    padding: 3px;
   }
 
   .bottomNavCompact .bottomNavItem {
-    min-height: 44px;
-    gap: 0;
+    min-height: 40px;
   }
 
-  .bottomNavCompact .bottomNavLabel {
-    opacity: 0;
-    max-height: 0;
-  }
-
+  /* Підпис лишається в розмітці для читалки екрана, але його не видно:
+     значки й так упізнавані, а текст забирав висоту й ширину, яких на
+     телефоні бракує. */
   .bottomNavLabel {
-    max-height: 16px;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
     overflow: hidden;
-    transition: opacity 0.18s ease, max-height 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -598,11 +609,11 @@
     justify-content: center;
     gap: 3px;
     flex: 1;
-    min-height: 52px;
+    min-height: 48px;
     border-radius: 26px;
     text-decoration: none;
-    transition: background-color 0.2s ease, min-height 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
-                gap 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: background-color 0.2s ease,
+                min-height 0.32s cubic-bezier(0.33, 1, 0.68, 1);
     /* Жест утримання живе й тут — див. .navItem вище. На телефоні це
        взагалі його головне місце: шапки з пунктами тут немає. */
     -webkit-touch-callout: none;
