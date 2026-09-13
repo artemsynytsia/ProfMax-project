@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import styles from './SearchBox.module.css';
 import SearchIcon from '../../../assets/icons/search.svg?react';
@@ -291,7 +292,19 @@ export default function SearchBox() {
           <SearchIcon className={styles.phoneTriggerIcon} />
         </button>
 
-        {phoneOpen && (
+        {phoneOpen &&
+          /*
+           * У BODY, а не всередині шапки.
+           *
+           * Вікно розтягується на весь екран через position: fixed із
+           * inset: 0 — але «весь екран» для fixed рахується від
+           * найближчого предка з transform, filter або backdrop-filter.
+           * Відколи шапка стала скляною (backdrop-filter), таким предком
+           * зробилася саме вона: вікно пошуку мало висоту шапки — 56px, —
+           * і крізь нього було видно сторінку під ним. Портал виносить
+           * його з-під шапки, і fixed знову означає екран.
+           */
+          createPortal(
           <div className={`${styles.sheet} ${closing ? styles.closing : ''}`} role="dialog" aria-modal="true" aria-label={nav.searchTitle}>
             <div className={styles.sheetHead}>
               {field}
@@ -308,7 +321,8 @@ export default function SearchBox() {
                 <p className={styles.sheetIdleText}>{nav.searchIdle}</p>
               </div>
             )}
-          </div>
+          </div>,
+          document.body,
         )}
       </>
     );

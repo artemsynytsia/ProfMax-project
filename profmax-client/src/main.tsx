@@ -88,12 +88,46 @@ createRoot(document.getElementById("root")!).render(
 //
 // Прибираємо з дерева після переходу, а не одразу: інакше зникне
 // разом із власним заниканням.
+
+/**
+ * Скільки заставка живе щонайменше.
+ *
+ * На швидкому з'єднанні застосунок готовий за якісь 200 мс, і заставка
+ * встигала лише блимнути — це читалося не як завантаження, а як збій
+ * відмальовки. Секунда з чвертю — саме та пауза, яку око встигає
+ * прочитати як «застосунок відкривається», і яка ще не дратує.
+ *
+ * Відлік від ПОЧАТКУ завантаження сторінки, а не від цього рядка:
+ * performance.now() рахує від переходу на сторінку, тож на повільному
+ * з'єднанні, де бандл їхав довше, ніякої додаткової затримки не буде —
+ * заставка зникне одразу, щойно застосунок намальовано.
+ */
+const MIN_BOOT_MS = 1200;
+
 const boot = document.getElementById("boot");
 if (boot) {
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      boot.classList.add("is-done");
-      window.setTimeout(() => boot.remove(), 400);
-    });
-  });
+  let hidden = false;
+  const hideBoot = () => {
+    if (hidden) return;
+    hidden = true;
+    boot.classList.add("is-done");
+    window.setTimeout(() => boot.remove(), 400);
+  };
+  const scheduleHide = () => {
+    if (hidden) return;
+    window.setTimeout(hideBoot, Math.max(0, MIN_BOOT_MS - performance.now()));
+  };
+
+  requestAnimationFrame(() => requestAnimationFrame(scheduleHide));
+
+  /*
+   * Страхувальний таймер.
+   *
+   * requestAnimationFrame у ФОНОВІЙ вкладці не виконується взагалі:
+   * відкрив застосунок у сусідній вкладці й пішов — кадру немає, і
+   * заставка лишається висіти, доки не повернешся. Таймери у фоні теж
+   * пригальмовують, але виконуються, тож цей рубіж спрацює в будь-якому
+   * разі. hideBoot ідемпотентний: хто прийде першим, той і сховає.
+   */
+  window.setTimeout(hideBoot, MIN_BOOT_MS + 900);
 }
