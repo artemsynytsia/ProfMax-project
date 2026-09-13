@@ -172,6 +172,17 @@
                 : 'light';
           document.documentElement.dataset.theme = mode;
           document.documentElement.style.colorScheme = mode;
+
+          // Колір смуги над сторінкою — одразу, а не після завантаження
+          // коду: інакше в темній темі верх екрана перші секунди
+          // світиться світлим.
+          var bar = mode === 'dark' ? '#18191A' : '#F9F7F4';
+          var tags = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < tags.length; i += 1) tags[i].remove();
+          var meta = document.createElement('meta');
+          meta.name = 'theme-color';
+          meta.content = bar;
+          document.head.appendChild(meta);
         } catch (e) {
           /* Приватний режим забороняє localStorage — лишаємо світлу. */
         }

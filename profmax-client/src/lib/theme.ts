@@ -59,15 +59,26 @@ export function applyTheme(mode: ThemeMode) {
   root.dataset.theme = mode;
   root.style.colorScheme = mode;
 
-  // Тег може ще не існувати: index.html його має, але сторінку могли
-  // відкрити з кешу старої версії.
-  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (!meta) {
-    meta = document.createElement('meta');
-    meta.name = 'theme-color';
-    document.head.appendChild(meta);
-  }
-  meta.content = BAR_COLOR[mode];
+  /*
+   * Тег СТВОРЮЄМО ЗАНОВО, а не правимо content на місці.
+   *
+   * Заміна самого значення — те, що тут було, — доходить не до всіх
+   * браузерів: Safari перечитує theme-color, коли тег з'являється в
+   * <head>, а не коли в ньому змінився атрибут. Через це смуга над
+   * сторінкою лишалася кольором старої теми, доки сторінку не
+   * перезавантажать — саме те, на що скаржився власник.
+   *
+   * Тег може й не існувати зовсім: index.html його має, але сторінку
+   * могли відкрити з кешу старої версії.
+   */
+  const colour = BAR_COLOR[mode];
+  const meta = document.createElement('meta');
+  meta.name = 'theme-color';
+  meta.content = colour;
+
+  const previous = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+  previous.forEach((tag) => tag.remove());
+  document.head.appendChild(meta);
 }
 
 /**

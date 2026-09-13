@@ -59,6 +59,8 @@ import { useTheme } from '../../../hooks/useTheme';
 // темах і на темному тлі майже зникала. Переведено на currentColor,
 // тож колір тепер бере від того, у що її вставили.
 import SettingsIcon from '../../../assets/icons/settings.svg?react';
+import DesktopIcon from '../../../assets/icons/desktop.svg?react';
+import PhoneIcon from '../../../assets/icons/telephone.svg?react';
 
 /** Наступний стан перемикача: система → світла → темна → система. */
 const nextPreference = (current: ThemePreference): ThemePreference =>
@@ -714,8 +716,16 @@ export const ProfilePage = ({
                       title={text.theme}
                     >
                       <span className={styles.themeMode}>
+                        {/* «Як у системі» показуємо значком самого
+                            пристрою: шестірня тут читалася як «налаштування
+                            теми», хоч насправді це вибір «бери з телефона».
+                            На комп'ютері значок відповідно інший. */}
                         {themePreference === 'system' ? (
-                          <SettingsIcon />
+                          isMobile ? (
+                            <PhoneIcon />
+                          ) : (
+                            <DesktopIcon />
+                          )
                         ) : themePreference === 'light' ? (
                           <LightMode />
                         ) : (

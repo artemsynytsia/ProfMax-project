@@ -418,8 +418,13 @@
     width: calc(100% - 36px);
     /* Без підписів острівцю вистачає ширини самих значків. Був
        520px під три підписи — і половину екрана займала порожнеча. */
-    max-width: 248px;
-    padding: 5px;
+    /* Одне число на все: поле самого бару, відступ пігулки згори й
+       знизу, і, як наслідок, його висота. Доти поле було 5px, а
+       пігулка відступала на зашиті 6px — вона не збігалася з баром, і
+       в стислому стані це особливо різало око. */
+    --nav-pad: 8px;
+    max-width: 304px;
+    padding: var(--nav-pad);
     /* Один перехід на всі розміри й однакове пом'якшення: коли ширину
        вела одна крива, а висоту інша, рух виглядав смиканим. */
     transition: max-width 0.32s cubic-bezier(0.33, 1, 0.68, 1),
@@ -436,7 +441,6 @@
     justify-content: space-between;
     align-items: center;
     gap: 4px;
-    padding: 6px;
     /* Те саме скло, що в шапці: острівець лежить ПОВЕРХ сторінки, і
        крізь нього видно, що під ним проїжджає. */
     background-color: rgba(255, 255, 255, 0.72);
@@ -461,17 +465,23 @@
   .bottomNav::before {
     content: "";
     position: absolute;
-    top: 6px;
-    bottom: 6px;
+    top: var(--nav-pad);
+    bottom: var(--nav-pad);
+    /* Форма повністю кругла, як і сам острівець: 26px на висоті 44px
+       давали майже-овал, який не збігався з формою бару. */
     left: 0;
     width: var(--pill-w, 0px);
     transform: translateX(var(--pill-x, 0px));
-    border-radius: 26px;
+    border-radius: 999px;
     background-color: rgba(59, 74, 63, 0.16);
     opacity: var(--pill-o, 0);
     pointer-events: none;
     transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
                 width 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+                /* Відступи згори й знизу теж їдуть плавно: вони залежать
+                   від --nav-pad, який міняється разом зі стисканням. */
+                top 0.32s cubic-bezier(0.33, 1, 0.68, 1),
+                bottom 0.32s cubic-bezier(0.33, 1, 0.68, 1),
                 opacity 0.2s ease;
   }
 
@@ -501,12 +511,12 @@
   /* Стислий стан тепер відрізняється небагато: підписів немає в обох,
      і різкий стрибок був би помітнішим за саму користь. */
   .bottomNavCompact {
-    max-width: 208px;
-    padding: 3px;
+    --nav-pad: 5px;
+    max-width: 240px;
   }
 
   .bottomNavCompact .bottomNavItem {
-    min-height: 40px;
+    min-height: 46px;
   }
 
   /* Підпис лишається в розмітці для читалки екрана, але його не видно:
@@ -541,10 +551,10 @@
     justify-content: center;
     gap: 3px;
     flex: 1;
-    min-height: 48px;
+    min-height: 54px;
     border: none;
     background: transparent;
-    border-radius: 26px;
+    border-radius: 999px;
     text-decoration: none;
     cursor: pointer;
     transition: background-color 0.2s ease,
