@@ -3,6 +3,8 @@ import styles from './MeasurementModal.module.css';
 import { MEASUREMENT_COPY } from './Measurement.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
+import PhotoViewer from '../../../shared/PhotoViewer';
+import NoImageIcon from '../../../../assets/icons/noimage.svg?react';
 import { useCart } from '../../../../context/CartContext';
 import { useChatSocket } from '../../../../context/ChatSocketContext';
 import { useTheme } from '../../../../hooks/useTheme';
@@ -141,6 +143,27 @@ export default function MeasurementModal({ open, onClose }: Props) {
   const firstFieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
 
   const suggestions = useSearchSuggestions(query);
+
+  /**
+   * Фото товару, відкрите на весь екран; null — жодного.
+   *
+   * Вибирають тут за назвою, і назва у прайсі каже мало: «ПК-01»
+   * нічого не показує людині, яка бачить двері, а не артикул. Тепер у
+   * рядку є мініатюра, а клік по ній відкриває знімок цілком — разом
+   * з усіма кольорами цього товару.
+   */
+  const [photos, setPhotos] = useState<{ items: { url: string; alt: string }[]; index: number } | null>(
+    null,
+  );
+
+  /** Усе, що є показати про товар: фото кольорів, інакше саме фото. */
+  const photosOf = (product: Product) => {
+    const byColor = (product.colors ?? [])
+      .filter((c) => c.imageUrl)
+      .map((c) => ({ url: c.imageUrl as string, alt: `${product.name} — ${c.name}` }));
+    if (byColor.length) return byColor;
+    return product.imageUrl ? [{ url: product.imageUrl, alt: product.name }] : [];
+  };
 
   // Кожне відкриття починається з чистого аркуша: заявка, що памʼятає
   // недописане з минулого разу, найчастіше памʼятає чужі дані —
@@ -620,12 +643,48 @@ export default function MeasurementModal({ open, onClose }: Props) {
                         <p className={styles.hint}>{copy.productsEmpty}</p>
                       )}
                       {suggestions.products.map((product) => (
+                        // Рядок лишається однією кнопкою «додати», а
+                        // мініатюра всередині — своєю власною: клік по
+                        // ній відкриває фото й НЕ додає товар. Тому вона
+                        // зупиняє подію, а не покладається на порядок
+                        // обробників.
                         <button
                           key={product.id}
                           type="button"
                           className={styles.result}
                           onClick={() => addProduct(product)}
                         >
+                          <span
+                            className={styles.resultThumb}
+                            role={photosOf(product).length ? "button" : undefined}
+                            tabIndex={photosOf(product).length ? 0 : undefined}
+                            aria-label={photosOf(product).length ? `Переглянути фото: ${product.name}` : undefined}
+                            onClick={(event) => {
+                              const items = photosOf(product);
+                              if (!items.length) return;
+                              event.stopPropagation();
+                              setPhotos({ items, index: 0 });
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Enter" && event.key !== " ") return;
+                              const items = photosOf(product);
+                              if (!items.length) return;
+                              event.preventDefault();
+                              event.stopPropagation();
+                              setPhotos({ items, index: 0 });
+                            }}
+                          >
+                            {product.imageUrl ? (
+                              <img
+                                className={styles.resultThumbImg}
+                                src={product.imageUrl}
+                                alt=""
+                                loading="lazy"
+                              />
+                            ) : (
+                              <NoImageIcon className={styles.resultThumbEmpty} aria-hidden="true" />
+                            )}
+                          </span>
                           <span className={styles.resultName}>{product.name}</span>
                           <span className={styles.resultPrice}>
                             {product.price.toLocaleString('uk-UA')} ₴
@@ -734,6 +793,18 @@ export default function MeasurementModal({ open, onClose }: Props) {
           )}
         </footer>
       </div>
+
+      {/* Фото товару на весь екран — спільний перегляд застосунку.
+          Портал у body він робить сам, тож шар лягає ПОВЕРХ вікна
+          заявки, а не всередині нього. */}
+      {photos && (
+        <PhotoViewer
+          items={photos.items}
+          index={photos.index}
+          onIndexChange={(next) => setPhotos({ ...photos, index: next })}
+          onClose={() => setPhotos(null)}
+        />
+      )}
     </div>
   );
 }

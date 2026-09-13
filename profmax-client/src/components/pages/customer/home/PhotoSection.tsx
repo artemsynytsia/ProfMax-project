@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useScrollLock } from '../../../../hooks/useScrollLock';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 
 import styles from './PhotoSection.module.css';
-import CancelIcon from '../../../../assets/icons/cancel.svg?react';
+import PhotoViewer from '../../../shared/PhotoViewer';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { HOME_COPY } from './Home.copy';
 
@@ -40,27 +38,6 @@ export default function PhotoSection() {
   // з ряду зараз дивляться, і стрілки «далі/назад» додаються без зміни
   // самої моделі стану.
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-
-  const close = useCallback(() => setOpenIndex(null), []);
-
-  // Той самий набір, що в перегляді вкладень чату: Esc закриває, а
-  // сторінка під шаром не прокручується — інакше на телефоні палець
-  // гортає головну замість того, що зверху.
-  useEffect(() => {
-    if (openIndex === null) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openIndex, close]);
-
-  // Блокування прокрутки — спільним хуком: він тримає html і body
-  // (на самому body воно не діє: прокруткою керує html) і рахує
-  // вкладені вікна, щоб верхнє не розблоковувало сторінку за нижнє.
-  useScrollLock(openIndex !== null);
 
   // Тека порожня — секції немає взагалі. Порожній ряд із полями згори
   // й знизу виглядав би як прогалина у верстці.
@@ -106,40 +83,19 @@ export default function PhotoSection() {
         </div>
       </section>
 
-      {/* Перегляд на весь екран — портал у body, як і решта шарів
-          застосунку. Усередині сторінки він жив би під її власними
-          шарами: нижня навігація на телефоні має z-index 50 і накрила б
-          знімок знизу. */}
-      {openIndex !== null &&
-        createPortal(
-          <div
-            className={styles.lightbox}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Перегляд фото"
-            onClick={close}
-          >
-            <button
-              type="button"
-              className={styles.lightboxClose}
-              onClick={close}
-              aria-label="Закрити"
-            >
-              <CancelIcon className={styles.lightboxCloseIcon} aria-hidden="true" />
-            </button>
+      {/* Перегляд на весь екран — спільний компонент застосунку.
 
-            <img
-              className={styles.lightboxPhoto}
-              src={photos[openIndex]}
-              alt={`Роботи ProfMax, фото ${openIndex + 1}`}
-              /* Клік по самому знімку не закриває: закривають підложкою
-                 або хрестиком. Інакше спроба роздивитися фото пальцем
-                 щоразу вимикала б перегляд. */
-              onClick={(event) => event.stopPropagation()}
-            />
-          </div>,
-          document.body,
-        )}
+          Він же дає гортання вбік: ряд робіт для того й ряд, щоб
+          дивитися його підряд, а не відкривати кожен знімок окремо. */}
+      {openIndex !== null && (
+        <PhotoViewer
+          items={photos.map((src, i) => ({ url: src, alt: `Роботи ProfMax, фото ${i + 1}` }))}
+          index={openIndex}
+          onIndexChange={setOpenIndex}
+          onClose={() => setOpenIndex(null)}
+          label="Роботи ProfMax"
+        />
+      )}
     </>
   );
 }

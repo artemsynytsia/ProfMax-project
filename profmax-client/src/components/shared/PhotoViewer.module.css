@@ -1,0 +1,198 @@
+/* ============================================================
+   PhotoViewer — перегляд знімків на весь екран
+
+   Шар чорний у будь-якій темі: під знімком має бути тло, яке не
+   сперечається з ним за увагу, і світлого варіанта в такого тла немає.
+   ============================================================ */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.86);
+  /* Поява: шар набігає, а знімок трохи підростає — так видно, що він
+     ПРИЙШОВ звідкись, а не був там завжди. */
+  animation: viewer-in 0.22s cubic-bezier(0.33, 1, 0.68, 1);
+  /* Стрічка виїжджає за краї шару — ховаємо все, що поза ним. */
+  overflow: hidden;
+  /* Браузер не має підхоплювати горизонтальний жест як «назад». */
+  overscroll-behavior: contain;
+}
+
+.closing {
+  animation: viewer-out 0.2s ease forwards;
+}
+
+@keyframes viewer-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes viewer-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Сам знімок приїжджає окремо від тла: тло просто набігає, а знімок
+   ще й підростає — рух іде від місця, де стояла мініатюра. */
+.track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.28s cubic-bezier(0.33, 1, 0.68, 1);
+  will-change: transform;
+  animation: viewer-rise 0.26s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.closing .track {
+  animation: viewer-fall 0.2s ease forwards;
+}
+
+@keyframes viewer-rise {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes viewer-fall {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.slide {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Поля, щоб знімок не торкався країв екрана й кнопок по боках. */
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.media {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 12px;
+  /* Перетягування картинки мишею заважає жесту гортання. */
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top, 0px));
+  right: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.closeIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* Кнопки лише там, де є курсор: на телефоні гортають пальцем. */
+@media (hover: hover) and (pointer: fine) {
+  .arrow {
+    display: inline-flex;
+  }
+}
+
+.arrowPrev {
+  left: 16px;
+}
+
+.arrowNext {
+  right: 16px;
+}
+
+.arrowIcon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Шеврон намальований вістрям униз — повертаємо його вбік. */
+.arrowPrev .arrowIcon {
+  transform: rotate(90deg);
+}
+
+.arrowNext .arrowIcon {
+  transform: rotate(-90deg);
+}
+
+.counter {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Кому рух заважає — шар просто з'являється. */
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .track,
+  .closing,
+  .closing .track {
+    animation: none;
+  }
+
+  .track {
+    transition: none;
+  }
+}

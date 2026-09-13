@@ -22,6 +22,7 @@ import { useScrollLock } from "../../hooks/useScrollLock";
 import EditablePart from "./EditablePart";
 import InlineField from "./InlineField";
 import PhotoField from "./PhotoField";
+import PhotoViewer from "../shared/PhotoViewer";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 import type { ColorEdit } from "../../lib/catalog.api";
 
@@ -136,9 +137,27 @@ export default function ProductCard({
    */
   const [activeColor, setActiveColor] = useState(0);
 
-  // Фото активного кольору заміщає головне. Якщо в кольору свого фото
-  // немає, лишається загальне: краще показати модель, ніж порожнє місце.
   const colors = product.colors ?? [];
+
+  /**
+   * Фото самої картки — НЕ залежить від вибраного кольору.
+   *
+   * Доти воно мінялося разом із кольором, і картка в каталозі
+   * перемальовувалась, поки людина гортала кольори у вікні
+   * характеристик: у списку товар щоразу виглядав іншим, хоча це
+   * той самий товар. Обличчя товару має бути одне й те саме, за яким
+   * його впізнають у списку.
+   *
+   * Перший колір, а не якийсь обраний: порядок задає менеджер, тож
+   * перший у списку — це і є той, який він поставив головним. Кольорів
+   * немає зовсім (товар із прайсу) — лишається фото з імпорту.
+   */
+  const cardImage = colors[0]?.imageUrl ?? product.imageUrl;
+
+  // А ось у вікні характеристик фото ЙДЕ за кольором: саме там кольори
+  // й перемикають, і побачити вибраний — увесь сенс дії. Якщо в кольору
+  // свого фото немає, лишається загальне: краще показати модель, ніж
+  // порожнє місце.
   const shownImage = colors[activeColor]?.imageUrl ?? product.imageUrl;
 
   // ── Видалення ──
@@ -455,16 +474,59 @@ export default function ProductCard({
     </>
   );
 
-  const photoInner = shownImage ? (
+  /**
+   * Що саме показує перегляд на весь екран.
+   *
+   * Не один знімок, а всі фото товару: у кольорів свої знімки, і
+   * дивитися їх по одному, щоразу закриваючи перегляд і тицяючи в
+   * наступний колір, — рівно та робота, якої гортання й позбавляє.
+   *
+   * Кольорів без фото в наборі немає: порожній кадр між двома
+   * знімками читався б як «фото не завантажилось».
+   */
+  const viewerItems = colors.length
+    ? colors
+        .filter((c) => c.imageUrl)
+        .map((c) => ({ url: c.imageUrl as string, alt: `${name} — ${c.name}` }))
+    : shownImage
+      ? [{ url: shownImage, alt: name }]
+      : [];
+
+  // Товар без жодного фото кольору, але з власним знімком: показуємо
+  // хоч його, інакше клік по фото картки відкривав би порожній шар.
+  const viewerFallback = viewerItems.length === 0 && shownImage
+    ? [{ url: shownImage, alt: name }]
+    : viewerItems;
+
+  /** Котрий знімок відкрито зараз. */
+  const [viewerIndex, setViewerIndex] = useState(0);
+
+  /**
+   * Позиція активного кольору вже В НАБОРІ перегляду.
+   *
+   * Не сам activeColor: кольори без фото в набір не потрапляють, тож
+   * номери розходяться щойно в списку трапиться колір без знімка —
+   * і вікно відкривало б чужий.
+   */
+  const heroViewerIndex = colors.length
+    ? Math.max(colors.filter((c) => c.imageUrl).indexOf(colors[activeColor]), 0)
+    : 0;
+
+  const openViewer = (from: number) => {
+    setViewerIndex(Math.min(Math.max(from, 0), Math.max(viewerFallback.length - 1, 0)));
+    setPhotoOpen(true);
+  };
+
+  const photoInner = cardImage ? (
     // Кнопка, а не просто img з onClick: розгортання фото — дія, і
     // до неї має бути доступ із клавіатури, як до будь-якої іншої.
     <button
       type="button"
       className={styles.photoOpen}
-      onClick={() => setPhotoOpen(true)}
+      onClick={() => openViewer(0)}
       aria-label={copy.photoOpen}
     >
-      <img src={shownImage} alt={name} loading="lazy" />
+      <img src={cardImage} alt={name} loading="lazy" />
     </button>
   ) : (
     <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
@@ -473,38 +535,15 @@ export default function ProductCard({
   );
 
   const lightbox =
-    photoOpen && shownImage
-      ? createPortal(
-          <div
-            className={styles.lightbox}
-            role="dialog"
-            aria-modal="true"
-            aria-label={copy.photoOpen}
-            onClick={() => setPhotoOpen(false)}
-          >
-            <button
-              type="button"
-              className={styles.lightboxClose}
-              onClick={() => setPhotoOpen(false)}
-              aria-label={copy.editCancel}
-            >
-              <CancelIcon className={styles.lightboxCloseIcon} aria-hidden="true" />
-            </button>
-
-            <img
-              className={styles.lightboxPhoto}
-              src={shownImage}
-              alt={name}
-              /* Клік по самому знімку не закриває: закривають підложкою
-                 або хрестиком. Інакше спроба роздивитися фото пальцем
-                 щоразу вимикала б перегляд. */
-              onClick={(event) => event.stopPropagation()}
-            />
-          </div>,
-          document.body,
-        )
-      : null;
-
+    photoOpen && viewerFallback.length > 0 ? (
+      <PhotoViewer
+        items={viewerFallback}
+        index={viewerIndex}
+        onIndexChange={setViewerIndex}
+        onClose={() => setPhotoOpen(false)}
+        label={name}
+      />
+    ) : null;
   const cardEl = (
     <div
       className={styles.card}
@@ -679,7 +718,7 @@ export default function ProductCard({
                   <button
                     type="button"
                     className={styles.specsHero}
-                    onClick={() => setPhotoOpen(true)}
+                    onClick={() => openViewer(heroViewerIndex)}
                     aria-label={copy.photoOpen}
                   >
                     <img

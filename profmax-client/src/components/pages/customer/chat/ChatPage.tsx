@@ -6,6 +6,7 @@ import DeleteIcon from "../../../../assets/icons/delete.svg?react";
 import CancelIcon from "../../../../assets/icons/cancel.svg?react";
 import BackIcon from "../../../../assets/icons/back.svg?react";
 import styles from "./ChatPage.module.css";
+import PhotoViewer from "../../../shared/PhotoViewer";
 import ManagerIcon from "../../../../assets/icons/manager.svg?react";
 import ManagerActiveIcon from '../../../../assets/icons/manager-active.svg?react'
 import ManagerCharacter from "../../../animations/ManagerCharacter";
@@ -115,7 +116,14 @@ export default function ChatPage() {
   // Що саме зараз відкрито на весь екран. Доти клік по фото вів на
   // ПОСИЛАННЯ в нову вкладку — тобто людина йшла з застосунку в голий
   // браузер і поверталася кнопкою «назад».
-  const [preview, setPreview] = useState<{ url: string; type: "image" | "video" } | null>(null);
+  /**
+   * Котре вкладення дивляться на весь екран; null — жодне.
+   *
+   * Номер, а не сам знімок: із перегляду тепер гортають сусідні
+   * вкладення тієї ж розмови, а для цього треба знати місце в списку,
+   * а не лише адресу файлу.
+   */
+  const [preview, setPreview] = useState<number | null>(null);
 
   // Мініатюра ще не надісланого вкладення. Локальний blob-URL, а не
   // читання файлу в base64: браузер віддає його миттєво й не тримає
@@ -426,8 +434,11 @@ export default function ChatPage() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (preview) setPreview(null);
-      else setMediaOpen(false);
+      // Поки відкрито знімок, Escape належить йому: PhotoViewer ловить
+      // його сам і встигає програти зникання. Тут ми лише не чіпаємо
+      // перелік під ним, інакше обидва шари закрилися б одним разом.
+      if (preview !== null) return;
+      setMediaOpen(false);
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -928,7 +939,7 @@ if (!list.length) {
                 <button
                   type="button"
                   className={styles.attachmentLink}
-                  onClick={() => setPreview({ url: `${API_BASE}${m.attachment_url}`, type: "image" })}
+                  onClick={() => openPreview(`${API_BASE}${m.attachment_url}`)}
                   aria-label="Відкрити фото"
                 >
                   <img className={styles.attachment} src={`${API_BASE}${m.attachment_url}`} alt="Вкладення" loading="lazy" />
@@ -996,6 +1007,21 @@ if (!list.length) {
       at: m.created_at,
     }))
     .reverse();
+
+  /**
+   * Те з вкладень, що має вигляд: фото й відео. Документи сюди не
+   * входять — їх відкриває не наш перегляд, а програма, яка вміє їх
+   * читати, і в стрічці гортання вони були б порожніми кадрами.
+   */
+  const viewable = threadMedia.filter((item) => item.type !== "file");
+
+  /** Відкрити перегляд на тому вкладенні, у яке тицьнули. */
+  const openPreview = (url: string) => {
+    const at = viewable.findIndex((item) => item.url === url);
+    // -1 не буває: усе, у що можна тицьнути, прийшло з тих самих
+    // повідомлень. Але як опора нуля дешевша за порожній шар.
+    setPreview(at < 0 ? 0 : at);
+  };
 
   return (
     <div className={styles.chatPage}>
@@ -1367,9 +1393,7 @@ if (!list.length) {
                       className={styles.mediaCell}
                       // У цій гілці 'file' уже відсіяно вище, але
                       // звузити тип за тернарником TS не вміє.
-                      onClick={() =>
-                        setPreview({ url: item.url, type: item.type === "video" ? "video" : "image" })
-                      }
+                      onClick={() => openPreview(item.url)}
                     >
                       {item.type === "video" ? (
                         // Відео мініатюрою малює сам браузер за першим
@@ -1390,44 +1414,24 @@ if (!list.length) {
         </div>
       )}
 
-      {/* ── Фото на весь екран ──
-          Окремий шар поверх усього, включно з переліком файлів: у нього
-          заходять саме звідти, і закриття має вертати назад у перелік,
-          а не на сторінку. */}
-      {preview && (
-        <div
-          className={styles.previewOverlay}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Перегляд вкладення"
-          onClick={() => setPreview(null)}
-        >
-          <button
-            type="button"
-            className={styles.previewClose}
-            onClick={() => setPreview(null)}
-            aria-label="Закрити"
-          >
-            <CancelIcon className={styles.previewCloseIcon} aria-hidden="true" />
-          </button>
+      {/* ── Вкладення на весь екран ──
 
-          {preview.type === "video" ? (
-            <video
-              className={styles.previewMedia}
-              src={preview.url}
-              controls
-              autoPlay
-              onClick={(event) => event.stopPropagation()}
-            />
-          ) : (
-            <img
-              className={styles.previewMedia}
-              src={preview.url}
-              alt="Вкладення"
-              onClick={(event) => event.stopPropagation()}
-            />
-          )}
-        </div>
+          Спільний перегляд застосунку: той самий, що для робіт на
+          головній і фото товару. Він же дає гортання вбік — сусідні
+          вкладення тієї ж розмови тепер за один жест, а не за
+          «закрити, знайти, відкрити». */}
+      {preview !== null && viewable[preview] && (
+        <PhotoViewer
+          items={viewable.map((item) => ({
+            url: item.url,
+            type: item.type === "video" ? ("video" as const) : ("image" as const),
+            alt: item.name ?? "Вкладення",
+          }))}
+          index={preview}
+          onIndexChange={setPreview}
+          onClose={() => setPreview(null)}
+          label="Перегляд вкладення"
+        />
       )}
     </div>
   );
