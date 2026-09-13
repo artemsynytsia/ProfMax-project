@@ -62,16 +62,49 @@ export function useNavPill(navRef: RefObject<HTMLElement | null>) {
 
   // Поворот екрана, поява клавіатури, зміна мови — ширина пунктів
   // міняється без зміни маршруту.
+  //
+  // Окремий випадок — коли міняється розмір самого бару (він
+  // стискається при гортанні вниз). Спостерігач видає новий замір
+  // КОЖЕН кадр анімації, а в CSS підкладка має власний перехід на
+  // 0.32s — і кожен кадр той перехід починався заново. Підкладка
+  // через це не встигала за баром і повзла окремо від нього: саме
+  // цей зсув і було видно. Тож на час зміни ширини перехід підкладки
+  // вимикаємо (--pill-t: 0s) — вона стає точно там, де щойно
+  // порахували, тобто росте разом із баром, кадр у кадр. Плавність
+  // дає сама анімація бару, а не другий перехід поверх неї.
+  //
+  // Повертаємо перехід не одразу, а через паузу без змін ширини: вона
+  // має пережити останній кадр анімації, інакше підкладка смикнеться
+  // на фініші. Переїзд між пунктами при цьому лишається плавним —
+  // там ширина бару не міняється зовсім.
   useEffect(() => {
     const nav = navRef.current;
     if (!nav) return;
 
-    const observer = new ResizeObserver(measure);
+    let width = nav.getBoundingClientRect().width;
+    let restore = 0;
+
+    const observer = new ResizeObserver(() => {
+      const next = nav.getBoundingClientRect().width;
+      // Пів пікселя — щоб дробові значення від масштабування сторінки
+      // не читалися як зміна розміру.
+      if (Math.abs(next - width) > 0.5) {
+        nav.style.setProperty('--pill-t', '0s');
+        window.clearTimeout(restore);
+        restore = window.setTimeout(() => nav.style.removeProperty('--pill-t'), 140);
+      }
+      width = next;
+      measure();
+    });
     observer.observe(nav);
     // Самі пункти теж: підпис може стати довшим, а ряд лишитися тієї
     // самої ширини.
     nav.querySelectorAll(':scope > *').forEach((child) => observer.observe(child));
 
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(restore);
+      nav.style.removeProperty('--pill-t');
+      observer.disconnect();
+    };
   }, [measure, navRef]);
 }

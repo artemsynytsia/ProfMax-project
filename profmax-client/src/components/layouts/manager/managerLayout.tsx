@@ -13,6 +13,7 @@ import { useLongPress } from "../../../hooks/useLongPress";
 import { useNavPill } from "../../../hooks/useNavPill";
 import { useShrinkOnScroll } from '../../../hooks/useShrinkOnScroll';
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
+import PullToRefresh from "../../shared/PullToRefresh";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
@@ -63,6 +64,10 @@ function ManagerLayout() {
 
   return (
     <div className={styles.layout}>
+      {/* Знак оновлення. Першим у розмітці, бо він і за змістом
+          перший: тягнуть за верх сторінки. Малюється все одно
+          порталом у body. */}
+      <PullToRefresh />
       <header className={shared.header}>
         <div className={shared.headerContainer}>
           <div className={shared.leftSection}>

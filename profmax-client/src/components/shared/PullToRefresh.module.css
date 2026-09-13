@@ -1,0 +1,115 @@
+/* ── Знак оновлення ──
+   Стоїть над усім, по центру вгорі; їде вниз за пальцем. Позицію
+   задає inline-стиль компонента, тут — тільки вигляд.
+
+   translateX(-50%) живе в тому ж transform, що й зсув: два transform на
+   один елемент не складаються, другий просто стирає перший. */
+.wrap {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  left: 50%;
+  z-index: 120;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  /* Та сама скляна підкладка, що в шапці й острівці: знак їде ПОВЕРХ
+     сторінки, і крізь нього видно, що під ним. */
+  background-color: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 4px 12px rgba(26, 18, 8, 0.18);
+  transition: transform 0.2s ease;
+}
+
+/* Поріг перейдено — знак трохи підростає. Це єдиний сигнал, який видно
+   ще ДО відпускання пальця, тож він має бути помітним без тексту. */
+.ready {
+  transform: scale(1.08);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Дуга починається згори, а не праворуч. */
+  transform: rotate(-90deg);
+}
+
+.track {
+  fill: none;
+  stroke: rgba(59, 74, 63, 0.14);
+  stroke-width: 3;
+}
+
+.arc {
+  fill: none;
+  stroke: #3b4a3f;
+  stroke-width: 3;
+  stroke-linecap: round;
+  /* Без переходу: дуга має йти рівно за пальцем, а не наздоганяти його. */
+}
+
+.house {
+  width: 24px;
+  height: 24px;
+  color: #3b4a3f;
+}
+
+.gold {
+  color: #c8820a;
+}
+
+/* Рішення прийнято: поступ перетворюється на очікування — чверть кола
+   крутиться, доки браузер не почав перезавантаження. */
+.busy .ring {
+  animation: pull-spin 0.9s linear infinite;
+}
+
+@keyframes pull-spin {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+:global(:root[data-theme='dark']) .mark {
+  background-color: rgba(36, 37, 38, 0.82);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+:global(:root[data-theme='dark']) .track {
+  stroke: rgba(168, 208, 176, 0.16);
+}
+
+:global(:root[data-theme='dark']) .arc {
+  stroke: #a8d0b0;
+}
+
+:global(:root[data-theme='dark']) .house {
+  color: #a8d0b0;
+}
+
+:global(:root[data-theme='dark']) .gold {
+  color: #d4b07a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark {
+    transition: none;
+  }
+
+  .busy .ring {
+    animation: none;
+  }
+}

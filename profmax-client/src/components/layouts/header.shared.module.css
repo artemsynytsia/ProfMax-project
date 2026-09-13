@@ -422,8 +422,9 @@
        знизу, і, як наслідок, його висота. Доти поле було 5px, а
        пігулка відступала на зашиті 6px — вона не збігалася з баром, і
        в стислому стані це особливо різало око. */
-    --nav-pad: 8px;
-    max-width: 304px;
+    --nav-pad: 6px;
+    --nav-icon: 26px;
+    max-width: 288px;
     padding: var(--nav-pad);
     /* Один перехід на всі розміри й однакове пом'якшення: коли ширину
        вела одна крива, а висоту інша, рух виглядав смиканим. */
@@ -476,8 +477,8 @@
     background-color: rgba(59, 74, 63, 0.16);
     opacity: var(--pill-o, 0);
     pointer-events: none;
-    transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
-                width 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    transition: transform var(--pill-t, 0.32s) cubic-bezier(0.22, 0.61, 0.36, 1),
+                width var(--pill-t, 0.32s) cubic-bezier(0.22, 0.61, 0.36, 1),
                 /* Відступи згори й знизу теж їдуть плавно: вони залежать
                    від --nav-pad, який міняється разом зі стисканням. */
                 top 0.32s cubic-bezier(0.33, 1, 0.68, 1),
@@ -498,6 +499,25 @@
   /* Кожна іконка має власну рівну «клітинку» на всю висоту бару —
      активний фон заповнює її повністю, а не крапкою навколо іконки */
 
+  /* ── Значки острівця ──
+     У шапці значок стоїть поруч із текстом, і спільні 24px там саме
+     ті. В острівці значок — єдиний вміст кнопки, і ті ж 24px у ньому
+     губилися. Розмір їде разом із баром: інакше стиснення читається
+     як дві окремі дії — бар окремо, значки окремо.
+
+     min/max зняті навмисно: у спільному правилі вони дорівнюють
+     ширині, тож затискали б її намертво й перехід не йшов би зовсім. */
+  .bottomNavItem .svgIcon {
+    width: var(--nav-icon, 26px) !important;
+    height: var(--nav-icon, 26px) !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    transition: width 0.32s cubic-bezier(0.33, 1, 0.68, 1),
+                height 0.32s cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
   /* ── Стислий острівець ──
 
      Ширину анімуємо через max-width, а не через left/right: перехід
@@ -510,8 +530,10 @@
      жодного руху. */
   /* Стислий стан тепер відрізняється небагато: підписів немає в обох,
      і різкий стрибок був би помітнішим за саму користь. */
+
   .bottomNavCompact {
     --nav-pad: 5px;
+    --nav-icon: 22px;
     max-width: 240px;
   }
 
@@ -536,6 +558,7 @@
   @media (prefers-reduced-motion: reduce) {
     .bottomNav,
     .bottomNavItem,
+    .bottomNavItem .svgIcon,
     .bottomNavLabel {
       transition: none;
     }
@@ -551,7 +574,7 @@
     justify-content: center;
     gap: 3px;
     flex: 1;
-    min-height: 54px;
+    min-height: 48px;
     border: none;
     background: transparent;
     border-radius: 999px;

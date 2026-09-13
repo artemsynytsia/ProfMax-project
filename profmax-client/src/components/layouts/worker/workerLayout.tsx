@@ -13,6 +13,7 @@ import { useLongPress } from "../../../hooks/useLongPress";
 import { useNavPill } from "../../../hooks/useNavPill";
 import { useShrinkOnScroll } from '../../../hooks/useShrinkOnScroll';
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
+import PullToRefresh from "../../shared/PullToRefresh";
 
 import BackIcon from "../../../assets/icons/back.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
@@ -72,6 +73,10 @@ export default function WorkerLayout() {
 
   return (
     <div className={styles.layout}>
+      {/* Знак оновлення. Першим у розмітці, бо він і за змістом
+          перший: тягнуть за верх сторінки. Малюється все одно
+          порталом у body. */}
+      <PullToRefresh />
       <header className={shared.header}>
         <div className={shared.headerContainer}>
           <div className={shared.leftSection}>

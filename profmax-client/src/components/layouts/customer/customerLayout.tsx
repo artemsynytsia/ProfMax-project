@@ -14,6 +14,7 @@ import { NAV_COPY } from "./customerLayout.copy";
 import CatalogMenu from "./CatalogMenu";
 import NotificationsMenu from "../../shared/NotificationsMenu";
 import SearchBox from "./SearchBox";
+import PullToRefresh from "../../shared/PullToRefresh";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
@@ -77,6 +78,10 @@ function CustomerLayout() {
 
   return (
     <div className={styles.layout}>
+      {/* Знак оновлення. Першим у розмітці, бо він і за змістом
+          перший: тягнуть за верх сторінки. Малюється все одно
+          порталом у body. */}
+      <PullToRefresh />
       <header className={styles.header}>
         <div className={styles.headerContainer}>
           
