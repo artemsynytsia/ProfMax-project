@@ -167,8 +167,29 @@ export default function ProductCard({
   const [colorSaving, setColorSaving] = useState(false);
   const [colorError, setColorError] = useState<string | null>(null);
 
+  /**
+   * Знімок, який у товару вже є.
+   *
+   * Товар із прайсу приходить з одним спільним фото й без кольорів.
+   * Коли менеджер додає перший колір, це фото має дістатися саме йому:
+   * інакше довелося б шукати той самий файл на диску й завантажувати
+   * його вдруге — а він уже лежить на сервері. Тому новий рядок
+   * створюється з ним, і лишається тільки написати назву кольору.
+   */
+  const inheritedPhoto = () => ({
+    path: product.imagePath || null,
+    photo: null as File | null,
+    savedPreview: product.imageUrl || null,
+    preview: product.imageUrl || null,
+  });
+
   const startColorEdit = () => {
     setColorError(null);
+    // Кольорів ще немає, але фото є — починаємо з рядка під нього.
+    if (!colors.length) {
+      setColorDraft([{ id: 1, name: "", hex: "#cccccc", ...inheritedPhoto() }]);
+      return;
+    }
     setColorDraft(
       colors.map((c, i) => ({
         id: i + 1,
@@ -768,10 +789,10 @@ export default function ProductCard({
                             id: (prev ?? []).reduce((max, r) => Math.max(max, r.id), 0) + 1,
                             name: "",
                             hex: "#cccccc",
-                            path: null,
-                            photo: null,
-                            savedPreview: null,
-                            preview: null,
+                            // Наявне фото товару — як заготовка: його
+                            // все одно найчастіше й призначають першому
+                            // кольору. Замінити можна тут же.
+                            ...inheritedPhoto(),
                           },
                         ])
                       }

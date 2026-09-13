@@ -20,6 +20,7 @@ import MeasurementModal from "../measurement/MeasurementModal";
 import { HOME_COPY, getGreeting } from "./Home.copy";
 import PhotoAreaSkeleton from "./PhotoAreaSkeleton";
 import PhotoSection from "./PhotoSection";
+import RecommendedSection from "./RecommendedSection";
 import { SHOP_POINT } from "../../../../lib/company";
 
 
@@ -135,6 +136,12 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
            показувала випадкові чужі знімки замість вікон і дверей.
            Каталог для перегляду товарів уже є, а цю «вітрину трьох»
            ніхто не наповнював. */}
+       {/* Ряд за попередніми пошуками — рівно на місці колишньої
+           вітрини з трьох зашитих у код товарів. Різниця в тому, що цей
+           ряд збирається з того, що людина шукала сама, і зникає
+           зовсім, якщо історії ще немає. */}
+       <RecommendedSection />
+
        <PhotoSection />
 
       <div className={styles.steps}> 
