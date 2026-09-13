@@ -319,3 +319,41 @@
   width: 100%;
   height: 100%;
 }
+
+/* ── Стислий вигляд зони фото ──
+   Правка просто в картці: зона стає рівно на місце знімка й не змінює
+   ні ширини, ні висоти картки. */
+.photoColumnCompact {
+  height: 100%;
+  gap: 6px;
+}
+
+.dropCompact {
+  /* Висоту дає сама колонка — своя мінімальна тут тільки заважала б. */
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 8px;
+  gap: 4px;
+  border-radius: 14px;
+}
+
+/* Ім'я обраного файлу переноситься по літерах, а не розсуває колонку. */
+.dropCompact .dropTitle {
+  font-size: 11px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* ── Поле на місці назви чи ціни ──
+   Займає рівно ту коробку, яку йому дала картка: висота картки на час
+   правки не змінюється ні на піксель. */
+.rowCompact {
+  height: 100%;
+}
+
+.rowCompact .input {
+  min-height: 0;
+  height: 100%;
+  padding: 6px 16px;
+  font-size: 15px;
+}

@@ -36,9 +36,26 @@ interface Props {
    *  вибір нового файлу, а пряме прибирання старого. */
   onRemove: () => void;
   onCancel: () => void;
+  /**
+   * Стислий вигляд — для правки просто в картці.
+   *
+   * Повний вигляд із підписом і підказкою про формати розрахований на
+   * ширину вікна. У колонці фото картки (180px на комп'ютері, 116px на
+   * телефоні) той підпис переносився на чотири рядки й розсовував
+   * картку — саме те, чого правка робити не має.
+   */
+  compact?: boolean;
 }
 
-export default function PhotoField({ hasPhoto, busy, error, onSave, onRemove, onCancel }: Props) {
+export default function PhotoField({
+  hasPhoto,
+  busy,
+  error,
+  onSave,
+  onRemove,
+  onCancel,
+  compact = false,
+}: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
 
@@ -69,9 +86,9 @@ export default function PhotoField({ hasPhoto, busy, error, onSave, onRemove, on
   };
 
   return (
-    <span className={styles.photoColumn}>
+    <span className={`${styles.photoColumn} ${compact ? styles.photoColumnCompact : ""}`}>
       <div
-        className={`${styles.drop} ${dragging ? styles.dropActive : ""} ${file ? styles.dropFilled : ""}`}
+        className={`${styles.drop} ${compact ? styles.dropCompact : ""} ${dragging ? styles.dropActive : ""} ${file ? styles.dropFilled : ""}`}
         role="button"
         tabIndex={0}
         onClick={() => inputRef.current?.click()}
@@ -111,8 +128,12 @@ export default function PhotoField({ hasPhoto, busy, error, onSave, onRemove, on
           }}
         />
         <UploadIcon className={styles.dropIcon} aria-hidden="true" />
-        <p className={styles.dropTitle}>{file ? file.name : copy.editPhotoDrop}</p>
-        <p className={styles.dropHint}>{copy.editPhotoHint}</p>
+        {/* У стислому вигляді лишається сам значок, а підпис з'являється
+            лише тоді, коли є що сказати, — ім'я обраного файлу. */}
+        {(!compact || file) && (
+          <p className={styles.dropTitle}>{file ? file.name : copy.editPhotoDrop}</p>
+        )}
+        {!compact && <p className={styles.dropHint}>{copy.editPhotoHint}</p>}
       </div>
 
       {/* На відміну від InlineField, тут немає onBlur, що скасовує правку,

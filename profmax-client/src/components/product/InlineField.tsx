@@ -31,9 +31,26 @@ interface Props {
   onCancel: () => void;
   /** Підпис для читалки екрана. */
   label: string;
+  /**
+   * Стислий вигляд — коли поле стає на місце назви чи ціни в картці.
+   *
+   * Звичайне поле має свою висоту 52px, а замінює воно то заголовок, то
+   * рядок ціни — і картка на час правки то підростала, то сідала. У
+   * стислому вигляді поле займає рівно ту коробку, яку йому дали.
+   */
+  compact?: boolean;
 }
 
-export default function InlineField({ value, kind, busy, error, onSave, onCancel, label }: Props) {
+export default function InlineField({
+  value,
+  kind,
+  busy,
+  error,
+  onSave,
+  onCancel,
+  label,
+  compact = false,
+}: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
 
@@ -86,7 +103,7 @@ export default function InlineField({ value, kind, busy, error, onSave, onCancel
   };
 
   return (
-    <span className={styles.row} ref={rowRef}>
+    <span className={`${styles.row} ${compact ? styles.rowCompact : ""}`} ref={rowRef}>
       {/* .fieldControl — точка відліку для хрестика всередині: він лежить
           У ПОЛІ, як і скрізь у застосунку (адреса в MeasurementModal), а
           не окремою кнопкою поруч у ряду. */}

@@ -443,13 +443,9 @@ export default function ProductCard({
         )
       : null;
 
-  // Поки правлять назву або ціну, картка віддає місце текстовій
-  // колонці: поле вводу шириною 123px на телефоні незручне.
-  const editingText = editing?.kind === "name" || editing?.kind === "price";
-
   const cardEl = (
     <div
-      className={`${styles.card} ${editingText ? styles.cardEditingText : ""}`}
+      className={styles.card}
       onContextMenu={handleCardContextMenu}
       {...swipe.bind}
       style={swipe.style}
@@ -469,16 +465,29 @@ export default function ProductCard({
 
         {/* Назва */}
         {isEditing({ kind: "name" }) ? (
-          // Поле стає НА МІСЦЕ назви: правлять те саме, що бачать.
-          <InlineField
-            value={product.name}
-            kind="text"
-            busy={editBusy}
-            error={editError}
-            label={copy.editName}
-            onSave={saveField}
-            onCancel={cancelEdit}
-          />
+          /* Поле стає НА МІСЦЕ назви — і рівно в її коробку.
+
+             Сама назва лишається в розмітці невидимою: вона й тримає
+             розмір. Без цього картка на час правки то підростала, то
+             сідала на кілька пікселів — заголовок у два рядки й поле
+             вводу різної висоти. */
+          <span className={styles.inlineSlot}>
+            <h3 className={`${styles.name} ${styles.inlineGhost}`} aria-hidden="true">
+              {name}
+            </h3>
+            <span className={styles.inlineOverlay}>
+              <InlineField
+                compact
+                value={product.name}
+                kind="text"
+                busy={editBusy}
+                error={editError}
+                label={copy.editName}
+                onSave={saveField}
+                onCancel={cancelEdit}
+              />
+            </span>
+          </span>
         ) : canEdit ? (
           <EditablePart
             as="h3"
@@ -500,15 +509,23 @@ export default function ProductCard({
             серед них є дорожчі. Якщо всі коштують однаково, приставка
             була б неправдою, тому вона не безумовна. */}
         {isEditing({ kind: "price" }) ? (
-          <InlineField
-            value={String(product.price)}
-            kind="price"
-            busy={editBusy}
-            error={editError}
-            label={copy.editPrice}
-            onSave={saveField}
-            onCancel={cancelEdit}
-          />
+          <span className={styles.inlineSlot}>
+            <p className={`${styles.price} ${styles.inlineGhost}`} aria-hidden="true">
+              {priceInner}
+            </p>
+            <span className={styles.inlineOverlay}>
+              <InlineField
+                compact
+                value={String(product.price)}
+                kind="price"
+                busy={editBusy}
+                error={editError}
+                label={copy.editPrice}
+                onSave={saveField}
+                onCancel={cancelEdit}
+              />
+            </span>
+          </span>
         ) : canEdit ? (
           <EditablePart
             as="p"
@@ -885,8 +902,12 @@ export default function ProductCard({
       {isEditing({ kind: "photo" }) ? (
         // Зона вибору файлу стає на місце самого фото — там, де його й
         // міняють.
-        <div className={`${styles.cardImage} ${styles.cardImageEditing}`}>
+        <div className={styles.cardImage}>
+          {/* compact: зона стає рівно на місце знімка й не розсуває
+              картку. Повний вигляд із підписами й підказкою про формати
+              жив у вікні правки, де місця було скільки завгодно. */}
           <PhotoField
+            compact
             hasPhoto={!!product.imageUrl}
             busy={editBusy}
             error={editError}
