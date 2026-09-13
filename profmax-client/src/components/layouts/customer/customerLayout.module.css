@@ -12,7 +12,28 @@
   width: 100%;
   display: flex;
   justify-content: center;
-  background-color: #F9F7F4;
+  /* ── Скло ──
+
+     Напівпрозоре тло з розмиттям: сторінка під шапкою не зникає, а
+     розмивається — той самий прийом, що в iOS. Працює саме тут, бо під
+     шапкою справді щось проїжджає: на комп'ютері вона прибита до верху
+     (правило нижче), і каталог іде під нею.
+
+     Порядок властивостей важливий: -webkit- ПЕРЕД стандартною. Мініфікатор
+     збірки лишає з пари-псевдоніма лише останню, і при зворотному порядку
+     в dist потрапляла сама -webkit-версія — розмиття бачив тільки Safari.
+
+     Запасний варіант для браузерів без backdrop-filter — нижче, у
+     @supports: там тло лишається суцільним, як було. */
+  background-color: rgba(249, 247, 244, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .header {
+    background-color: #F9F7F4;
+  }
 }
 
 /* ── Шапка лишається на екрані ──
@@ -473,7 +494,11 @@
     align-items: center;
     gap: 4px;
     padding: 6px;
-    background-color: #ffff;
+    /* Те саме скло, що в шапці: острівець лежить ПОВЕРХ сторінки, і
+       крізь нього видно, що під ним проїжджає. */
+    background-color: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
     border-radius: 999px;
     box-shadow: 0 4px 12px rgba(26, 18, 8, 0.2);
   }
@@ -553,7 +578,27 @@
 }
 
 :global(:root[data-theme='dark']) .bottomNav {
-  background-color: #242526;
+  background-color: rgba(36, 37, 38, 0.72);
+}
+
+/* Темна шапка теж скляна. Окремим правилом, а не в спільному з .layout
+   і .footer: ті мають лишатися суцільними — під ними нічого не їде. */
+:global(:root[data-theme='dark']) .header {
+  background-color: rgba(24, 25, 26, 0.68);
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :global(:root[data-theme='dark']) .header {
+    background-color: #18191A;
+  }
+
+  :global(:root[data-theme='dark']) .bottomNav {
+    background-color: #242526;
+  }
+
+  .bottomNav {
+    background-color: #ffffff;
+  }
 }
 
 /* Колір у темній темі задає .bottomNav::before — правило поруч із ним,
