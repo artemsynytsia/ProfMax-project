@@ -29,8 +29,175 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <title>profmax-client</title>
+    <style>
+      /* ── Заставка завантаження ──
+
+         Живе в HTML, а не в React: її видно з ПЕРШОГО кадру, ще доки
+         браузер тягне бандл. Якби вона була компонентом, людина
+         спочатку бачила б порожній білий екран — саме той проміжок, який
+         вона й має закрити.
+
+         Прибирає її main.tsx, коли застосунок уже намальовано. */
+      .boot {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #f9f7f4;
+        opacity: 1;
+        transition: opacity 0.32s ease;
+      }
+
+      :root[data-theme='dark'] .boot {
+        background: #18191a;
+      }
+
+      /* Застосунок намальовано: заставка гасне, а знак трохи підростає —
+         ніби передає екран далі, а не зникає. */
+      .boot.is-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .boot.is-done .boot-mark {
+        transform: scale(1.08);
+      }
+
+      .boot-mark {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 108px;
+        height: 108px;
+        transition: transform 0.32s ease;
+      }
+
+      .boot-ring {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        animation: boot-spin 1.1s linear infinite;
+      }
+
+      .boot-ring-track {
+        fill: none;
+        stroke: rgba(59, 74, 63, 0.14);
+        stroke-width: 4;
+      }
+
+      .boot-ring-arc {
+        fill: none;
+        stroke: #3b4a3f;
+        stroke-width: 4;
+        stroke-linecap: round;
+        /* Дуга приблизно на чверть кола: 70 з 276 довжини. */
+        stroke-dasharray: 70 206;
+      }
+
+      :root[data-theme='dark'] .boot-ring-track {
+        stroke: rgba(168, 208, 176, 0.16);
+      }
+
+      :root[data-theme='dark'] .boot-ring-arc {
+        stroke: #a8d0b0;
+      }
+
+      /* Та сама хатинка, що в логотипі: заставка й логотип — одне й те
+         саме, просто в різних місцях. */
+      .boot-house {
+        width: 58px;
+        height: 58px;
+        color: #3b4a3f;
+        animation: boot-breathe 1.8s ease-in-out infinite;
+      }
+
+      :root[data-theme='dark'] .boot-house {
+        color: #a8d0b0;
+      }
+
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes boot-breathe {
+        0%,
+        100% {
+          opacity: 0.85;
+          transform: translateY(0);
+        }
+        50% {
+          opacity: 1;
+          transform: translateY(-2px);
+        }
+      }
+
+      /* Кому рух заважає — лишається сам знак без обертання. */
+      @media (prefers-reduced-motion: reduce) {
+        .boot-ring,
+        .boot-house {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <!-- Тема — ДО першого кадру.
+
+         Заставка нижче має бути того ж кольору, що й застосунок, а
+         applyTheme() з main.tsx спрацює лише коли завантажиться бандл —
+         тобто вже після неї. Тому та сама логіка повторена тут двома
+         рядками: збережений вибір, а якщо його немає — системна тема.
+         Ключ той самий, що в lib/theme.ts. -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('profmax-theme');
+          var mode =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.dataset.theme = mode;
+          document.documentElement.style.colorScheme = mode;
+        } catch (e) {
+          /* Приватний режим забороняє localStorage — лишаємо світлу. */
+        }
+      })();
+    </script>
+    <!-- Заставка завантаження. Прибирає її main.tsx, коли застосунок
+         намальовано; стилі — у <style> вище. -->
+    <div id="boot" class="boot" role="status" aria-label="Завантаження">
+      <div class="boot-mark">
+        <svg class="boot-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="boot-ring-track" cx="50" cy="50" r="44" />
+          <circle class="boot-ring-arc" cx="50" cy="50" r="44" />
+        </svg>
+        <svg class="boot-house" viewBox="20 37 58 48" fill="none" aria-hidden="true">
+          <path
+            d="M49 42L25 58V60H29V80H69V60H73V58L49 42Z"
+            fill="currentColor"
+            fill-opacity="0.2"
+            stroke="currentColor"
+            stroke-opacity="0.95"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M49 42L25 58H73L49 42Z"
+            fill="currentColor"
+            fill-opacity="0.34"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

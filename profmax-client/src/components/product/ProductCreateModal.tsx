@@ -118,8 +118,6 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
   const [description, setDescription] = useState("");
   const [specs, setSpecs] = useState<SpecRow[]>([]);
   const [colors, setColors] = useState<ColorRow[]>([]);
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Аркуш закривається протягуванням за пігулку — той самий хук, що в
@@ -139,7 +137,6 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
   const subOptions =
     CATEGORIES.find((c) => c.slug === section)?.subcategories ?? [];
 
-  const fileRef = useRef<HTMLInputElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
 
   // Фокус у першому полі одразу: інакше людина, яка щойно натиснула
@@ -157,19 +154,6 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [requestClose]);
-
-  // Адресу попереднього перегляду обов'язково відкликаємо: інакше файл
-  // лишається в пам'яті вкладки до її закриття, а менеджер за день
-  // перебирає десятки фотографій.
-  useEffect(() => {
-    if (!photo) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
 
   const addSpec = () =>
     setSpecs((prev) => [...prev, { id: nextSpecId++, key: "", value: "" }]);
@@ -240,7 +224,6 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
         description,
         priceUnit: unit,
         extra,
-        photo,
         // Порожні рядки не шлемо: людина додала колір і передумала.
         colors: colors
           .filter((c) => c.name.trim())
@@ -285,31 +268,14 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
         </header>
 
         <div className={styles.body}>
-          {/* ── Фото ── */}
-          <button
-            type="button"
-            className={styles.photo}
-            onClick={() => fileRef.current?.click()}
-          >
-            {preview ? (
-              <img src={preview} alt="" className={styles.photoPreview} />
-            ) : (
-              // Заглушка, а не порожній прямокутник: без неї незрозуміло,
-              // що сюди взагалі можна щось покласти.
-              <span className={styles.photoEmpty}>
-                <ImageIcon className={styles.photoIcon} aria-hidden="true" />
-                <span>Додати фото</span>
-              </span>
-            )}
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className={styles.file}
-            onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-          />
+          {/* Головного фото тут БІЛЬШЕ НЕМАЄ.
 
+              Вибір загального знімка збивав вибір фото для кольору: два
+              різні поля вибору файлу в одній формі, і менеджер, обираючи
+              знімок кольору, раз у раз міняв головне фото. Тепер знімки
+              задаються тільки в кольорах, а головним стає перший із них
+              (це робить сервер, див. POST /product). Заголовок від решти
+              форми відділяє рамка, а не блок фото. */}
           <div className={styles.fields}>
             <label className={styles.label}>
               Назва

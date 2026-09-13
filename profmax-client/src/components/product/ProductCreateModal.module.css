@@ -81,6 +81,11 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px 20px 12px;
+  /* Заголовок відділений від форми рамкою. Раніше цю роль грав блок
+     «Додати фото» під ним — тепер його немає, і без лінії заголовок
+     висів би просто над першим полем. */
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
 }
 
 .title {

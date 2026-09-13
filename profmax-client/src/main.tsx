@@ -79,3 +79,21 @@ createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+// ── Прибрати заставку ──
+//
+// Два requestAnimationFrame поспіль, а не таймер: перший кадр лише
+// ставить у чергу роботу React, і на ньому екран ще порожній. Гасити
+// заставку треба після ДРУГОГО — коли застосунок уже намальовано.
+//
+// Прибираємо з дерева після переходу, а не одразу: інакше зникне
+// разом із власним заниканням.
+const boot = document.getElementById("boot");
+if (boot) {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      boot.classList.add("is-done");
+      window.setTimeout(() => boot.remove(), 400);
+    });
+  });
+}
