@@ -104,8 +104,30 @@ function buildSearchQuery(body = {}) {
   // Postgres є символом екранування за замовчуванням.
   const text = typeof q === 'string' ? q.trim() : '';
   if (text) {
-    params.push(`%${text.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
-    conditions.push(`p.name ILIKE $${params.length}`);
+    /*
+     * Кожне слово окремо, і кожне має знайтися.
+     *
+     * Доти запит шукався одним шматком — підрядком у назві. Тобто
+     * знайти можна було лише той товар, у назві якого фраза стоїть
+     * точно так, як її набрали: «двері білі» не знаходило «Двері
+     * LITE білі», бо між словами є ще одне. Тепер слова
+     * перевіряються поодинці, у будь-якому порядку, і не лише в
+     * назві — ще в описі, матеріалі, кольорі й фурнітурі.
+     *
+     * Шість слів — стеля: випадково вставлений абзац інакше
+     * перетворився б на десятки ILIKE в одному запиті.
+     */
+    // Пробіл, а не регулярка: рядок уже пройшов trim(), а порожні
+    // шматки від подвійних пробілів прибирає filter.
+    const words = text.split(' ').filter(Boolean).slice(0, 6);
+    for (const word of words) {
+      params.push(`%${word.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
+      const n = params.length;
+      conditions.push(
+        `(p.name ILIKE $${n} OR p.description ILIKE $${n} OR pc.material ILIKE $${n}`
+          + ` OR pc.color ILIKE $${n} OR pc.fittings ILIKE $${n})`,
+      );
+    }
   }
 
   const where = conditions.join(' AND ');

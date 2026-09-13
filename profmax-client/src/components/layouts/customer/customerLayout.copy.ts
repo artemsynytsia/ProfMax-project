@@ -59,6 +59,11 @@ export interface NavCopy {
   searchClose: string;
   /** Що написано на порожньому екрані пошуку, поки нічого не введено. */
   searchIdle: string;
+  /** Заголовок списку попередніх запитів. */
+  searchRecent: string;
+  searchRecentClear: string;
+  searchRepeat: string;
+  searchRecentRemove: string;
 }
 
 export const NAV_COPY: Record<Language, NavCopy> = {
@@ -93,6 +98,10 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     searchTitle: 'Пошук',
     searchClose: 'Скасувати',
     searchIdle: 'Почніть вводити назву — покажемо, що знайдеться',
+    searchRecent: 'Ви шукали',
+    searchRecentClear: 'Очистити',
+    searchRepeat: 'Повторити пошук',
+    searchRecentRemove: 'Прибрати із історії',
   },
   en: {
     orders: 'Orders',
@@ -127,5 +136,9 @@ export const NAV_COPY: Record<Language, NavCopy> = {
     searchTitle: 'Search',
     searchClose: 'Cancel',
     searchIdle: 'Start typing — we will show what we find',
+    searchRecent: 'You searched for',
+    searchRecentClear: 'Clear',
+    searchRepeat: 'Search again',
+    searchRecentRemove: 'Remove from history',
   },
 };

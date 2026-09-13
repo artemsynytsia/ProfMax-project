@@ -460,3 +460,115 @@
     background: var(--page);
   }
 }
+
+/* ── Що вже шукали ──
+
+   Список попередніх запитів. Живе там само, де підказки: у випадайці на
+   комп'ютері й у вікні на телефоні — тільки показується тоді, коли в
+   полі порожньо. */
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+}
+
+.recentHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px 6px;
+}
+
+.recentTitle {
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.recentClear {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.recentRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Натискається весь рядок, а не тільки значок: поціляти пальцем у
+   маленьку стрілку — зайва робота. */
+.recentItem {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .recentItem:hover {
+    background: var(--chip);
+  }
+}
+
+.recentIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.recentText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Значок повтору: він і каже, що клік не просто вставить текст у поле,
+   а одразу повторить пошук. */
+.recentRepeat {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--accent-secondary);
+}
+
+.recentRemove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.recentRemoveIcon {
+  width: 12px;
+  height: 12px;
+}

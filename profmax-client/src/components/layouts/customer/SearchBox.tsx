@@ -4,12 +4,15 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import styles from './SearchBox.module.css';
 import SearchIcon from '../../../assets/icons/search.svg?react';
 import ClearIcon from '../../../assets/icons/clear.svg?react';
+import ClockIcon from '../../../assets/icons/clock.svg?react';
+import RepeatIcon from '../../../assets/icons/return.svg?react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { NAV_COPY } from './customerLayout.copy';
 import { useSearchSuggestions } from '../../../hooks/useSearchSuggestions';
 import { useDismissAnimation } from '../../../hooks/useDismissAnimation';
 import { useScrollLock } from '../../../hooks/useScrollLock';
 import { useVisualViewport } from '../../../hooks/useVisualViewport';
+import { useRecentSearches } from '../../../hooks/useRecentSearches';
 import HandymanCharacter from '../../animations/Handymancharacter';
 
 // ============================================================
@@ -139,6 +142,9 @@ export default function SearchBox() {
 
   const { products, total, loading, error, idle } = useSearchSuggestions(value);
 
+  // Історія пошуку цього пристрою: показується, поки в полі порожньо.
+  const recent = useRecentSearches();
+
   const close = useCallback(() => {
     setFocused(false);
     setPhoneOpen(false);
@@ -191,6 +197,9 @@ export default function SearchBox() {
   const submit = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
+    // Запам'ятовуємо ДО переходу: далі компонент закривається, і
+    // додавати буде вже нічому.
+    recent.add(trimmed);
     navigate(`/catalog?q=${encodeURIComponent(trimmed)}`);
     close();
   };
@@ -263,6 +272,53 @@ export default function SearchBox() {
       {!isPhone && <kbd className={styles.hotkey}>{isMac() ? '⌘ K' : 'CTRL + K'}</kbd>}
     </form>
   );
+
+  /*
+   * Що вже шукали.
+   *
+   * Показуємо лише тоді, коли в полі порожньо: щойно людина почала
+   * набирати, головне — свіжі підказки, а не вчорашні запити.
+   * Рядок цілком натискається й повторює пошук; значок повтору
+   * праворуч і каже, що станеться.
+   */
+  const recentList =
+    recent.items.length > 0 ? (
+      <div className={styles.recent}>
+        <div className={styles.recentHead}>
+          <span className={styles.recentTitle}>{nav.searchRecent}</span>
+          <button type="button" className={styles.recentClear} onClick={recent.clear}>
+            {nav.searchRecentClear}
+          </button>
+        </div>
+
+        {recent.items.map((item) => (
+          <div key={item} className={styles.recentRow}>
+            <button
+              type="button"
+              className={styles.recentItem}
+              onClick={() => {
+                setValue(item);
+                submit(item);
+              }}
+              title={nav.searchRepeat}
+            >
+              <ClockIcon className={styles.recentIcon} aria-hidden="true" />
+              <span className={styles.recentText}>{item}</span>
+              <RepeatIcon className={styles.recentRepeat} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              className={styles.recentRemove}
+              onClick={() => recent.remove(item)}
+              aria-label={nav.searchRecentRemove}
+            >
+              <ClearIcon className={styles.recentRemoveIcon} aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+      </div>
+    ) : null;
 
   const results = (
     <div className={styles.results} role="listbox" aria-label={nav.search}>
@@ -343,7 +399,7 @@ export default function SearchBox() {
                 {nav.searchClose}
               </button>
             </div>
-            {showSuggestions ? results : (
+            {showSuggestions ? results : recentList ?? (
               // Порожній екран на весь телефон — це нічия земля: людина
               // відкрила пошук і не бачить ані підказки, ані ознаки, що
               // все працює. Персонаж займає її й пояснює, чого чекати.
@@ -367,6 +423,9 @@ export default function SearchBox() {
     <div className={styles.root} ref={rootRef}>
       {field}
       {showSuggestions && <div className={styles.dropdown}>{results}</div>}
+      {!showSuggestions && focused && recentList && (
+        <div className={styles.dropdown}>{recentList}</div>
+      )}
     </div>
   );
 }
