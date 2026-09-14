@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Карта сайту для пошуковиків.
+
+  Доти на /sitemap.xml відповідав index.html зі статусом 200: для Google
+  це «карта сайту зламана», а не «карти немає». Тут перелічені сторінки,
+  які відкриваються без входу й мають що показати.
+
+  Розділи каталогу — ті самі слаги, що в catalog.taxonomy.ts. Додали
+  розділ там — допишіть його й сюди.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://profmax.in.ua/</loc><lastmod>2026-09-14</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://profmax.in.ua/catalog</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/doors</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/windows</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/shutters</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/nets</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/handles</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/windowsills</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+</urlset>

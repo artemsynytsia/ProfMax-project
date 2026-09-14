@@ -190,3 +190,22 @@
     border-radius: 14px;
   }
 }
+/* Карта шукає адресу заявки або не знайшла її. Займає всю рамку карти,
+   щоб картка не стрибала висотою, коли карта таки з'явиться. */
+.mapPending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  box-sizing: border-box;
+  text-align: center;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  color: #8a857c;
+}
+
+:global(:root[data-theme='dark']) .mapPending {
+  color: #9a9790;
+}

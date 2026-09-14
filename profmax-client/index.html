@@ -1,8 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="uk">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- PNG — для браузерів, які SVG у вкладці не показують (Safari до
+         недавнього часу). apple-touch-icon — окремо: iOS не читає іконки
+         з маніфесту взагалі й без цього рядка ставив на екран «Додому»
+         знімок сторінки. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Колір смуги під годинником у встановленому застосунку. Тут
          світлий як стартове значення; далі його міняє разом із темою
          lib/theme.ts — інакше в темній темі верх екрана лишався б
@@ -28,7 +34,65 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <title>profmax-client</title>
+    <!-- Назва вкладки та заголовок у видачі Google. Доти тут стояло
+         «profmax-client» — ім'я пакета зі збірки, — і саме його показував
+         і браузер, і пошуковик. Та сама назва, що в маніфесті PWA. -->
+    <title>ProfMax — вікна, двері, ролети</title>
+    <meta name="application-name" content="ProfMax" />
+    <meta name="apple-mobile-web-app-title" content="ProfMax" />
+
+    <!-- Опис під заголовком у видачі. Без нього Google складає опис сам
+         із того, що знайде на сторінці, а на старті застосунку там лише
+         заставка завантаження. -->
+    <meta
+      name="description"
+      content="Вікна, двері, ролети, москітні сітки, ручки й підвіконня в Чернівцях: каталог з цінами, заявка на замір онлайн, виготовлення та монтаж."
+    />
+
+    <!-- Прев'ю, коли посилання кидають у Telegram, Viber чи Facebook.
+         og:url навмисно немає: сторінка одна на всі адреси застосунку, і
+         зашита адреса головної підміняла б собою будь-яке поширене
+         посилання на каталог. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ProfMax" />
+    <meta property="og:locale" content="uk_UA" />
+    <meta property="og:title" content="ProfMax — вікна, двері, ролети" />
+    <meta
+      property="og:description"
+      content="Каталог вікон, дверей і ролет з цінами. Заявка на замір онлайн, виготовлення та монтаж у Чернівцях."
+    />
+    <meta property="og:image" content="https://profmax.in.ua/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Структуровані дані: хто це, де магазин. З ними Google може
+         показати компанію в локальній видачі («вікна Чернівці») і на
+         карті, а не лише посилання. Адреса й точка — ті самі, що в
+         src/lib/company.ts. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "HomeAndConstructionBusiness",
+        "name": "ProfMax",
+        "description": "Вікна, двері, ролети, москітні сітки, ручки й підвіконня: замір, виготовлення та монтаж.",
+        "url": "https://profmax.in.ua/",
+        "image": "https://profmax.in.ua/og-image.png",
+        "logo": "https://profmax.in.ua/pwa-icon-512.png",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "проспект Незалежності, 131 (ТЦ Проспект, магазин 140)",
+          "addressLocality": "Чернівці",
+          "addressCountry": "UA"
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": 48.2693,
+          "longitude": 25.9244
+        },
+        "areaServed": "Чернівці"
+      }
+    </script>
     <style>
       /* ── Заставка завантаження ──
 
@@ -227,6 +291,16 @@
         </svg>
       </div>
     </div>
+    <!-- Для роботів, які не виконують JavaScript: без цього блоку вони
+         бачили б порожню сторінку. Людина з увімкненим JS його не бачить. -->
+    <noscript>
+      <h1>ProfMax — вікна, двері, ролети в Чернівцях</h1>
+      <p>
+        Каталог вікон, дверей, ролет, москітних сіток, ручок і підвіконь з
+        цінами. Заявка на замір онлайн, виготовлення та монтаж.
+      </p>
+      <p>Магазин: м. Чернівці, проспект Незалежності, 131 (ТЦ Проспект, магазин 140).</p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

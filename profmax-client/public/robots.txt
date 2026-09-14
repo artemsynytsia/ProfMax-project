@@ -1,0 +1,20 @@
+# ProfMax — правила для пошукових роботів.
+#
+# Доти цього файлу не існувало: на /robots.txt nginx віддавав index.html
+# (так він поводиться з кожним невідомим шляхом), і Cloudflare дописував
+# свої правила ПОВЕРХ HTML-сторінки. Пошуковику діставався файл, де після
+# правил ішов шматок розмітки.
+#
+# Закриті від індексації лише сторінки, які без входу нічого не
+# показують або належать персоналу: у пошуку вони були б порожніми.
+
+User-agent: *
+Allow: /
+Disallow: /manager
+Disallow: /worker
+Disallow: /cart
+Disallow: /chat
+Disallow: /profile
+Disallow: /api/
+
+Sitemap: https://profmax.in.ua/sitemap.xml

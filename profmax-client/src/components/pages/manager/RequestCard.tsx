@@ -451,7 +451,9 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
             вона там міняє вигляд разом із темою, і друга копія правил
             розійшлася б із першою. */}
         <div className={styles.map}>
-          {hasPoint ? (
+          {/* Карта є, щойно є хоч адреса: координат бракує — вона знайде
+              їх сама (див. ResolvedMapContent у mapSection.tsx). */}
+          {hasPoint || request.address ? (
             <ErrorBoundary fallback={<div className={styles.mapEmpty}>{copy.mapUnavailable}</div>}>
               <OrderMap
                 width="100%"
@@ -459,13 +461,14 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                 apiKey={apiKey}
                 mapId={mapId}
                 role="MANAGER"
+                emptyText={copy.mapNoPoint}
                 theme={theme}
-                initialCenter={{ lat: Number(request.lat), lng: Number(request.lng) }}
+                initialCenter={hasPoint ? { lat: Number(request.lat), lng: Number(request.lng) } : undefined}
                 orders={[
                   {
                     id: String(request.id),
-                    lat: Number(request.lat),
-                    lng: Number(request.lng),
+                    lat: hasPoint ? Number(request.lat) : null,
+                    lng: hasPoint ? Number(request.lng) : null,
                     address: request.address ?? "",
                     clientName: name,
                     status: request.status as never,

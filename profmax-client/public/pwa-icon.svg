@@ -1,39 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -5 62 62" width="512" height="512" fill="none">
-  <!-- Той самий малюнок, що й у favicon.svg, лише більший номінальний
-       розмір — щоб вкладка браузера і встановлений застосунок виглядали
-       однаково. Без фону, кольори свої для кожної теми. -->
-  <style>
-    .h { stroke: #3B4A3F; }
-    .hf { fill: #3B4A3F; }
-    .w { stroke: #B57A12; }
-    .wf { fill: #B57A12; }
-    @media (prefers-color-scheme: dark) {
-      .h { stroke: #A8D0B0; }
-      .hf { fill: #A8D0B0; }
-      .w { stroke: #E3BE85; }
-      .wf { fill: #E3BE85; }
-    }
-  </style>
-
-  <!-- Корпус будинку -->
-  <path class="h hf" fill-opacity="0.14"
-    d="M28 2L2 22.2105V24.7368H6.33333V50H49.6667V24.7368H54V22.2105L28 2Z"
-    stroke-width="6" stroke-linejoin="round" />
-  <!-- Дах -->
-  <path class="h hf" fill-opacity="0.24"
-    d="M28 2L2 22.2105H54L28 2Z"
-    stroke-width="6" stroke-linejoin="round" />
-
-  <!-- Вікно -->
-  <path class="w wf" fill-opacity="0.22"
-    d="M24.2083 27.2617H14.4583C13.5608 27.2617 12.8333 28.11 12.8333 29.1565V43.0512C12.8333 44.0976 13.5608 44.9459 14.4583 44.9459H24.2083C25.1057 44.9459 25.8333 44.0976 25.8333 43.0512V29.1565C25.8333 28.11 25.1057 27.2617 24.2083 27.2617Z"
-    stroke-width="5" />
-  <path class="w" d="M19.3333 27.2617V44.9459" stroke-width="4" />
-  <path class="w" d="M12.8333 36.1055H25.8333" stroke-width="4" />
-
-  <!-- Двері -->
-  <path class="w wf" fill-opacity="0.22"
-    d="M41.5416 29.7891H33.9583C33.0608 29.7891 32.3333 30.6374 32.3333 31.6838V48.1049C32.3333 49.1513 33.0608 49.9996 33.9583 49.9996H41.5416C42.439 49.9996 43.1666 49.1513 43.1666 48.1049V31.6838C43.1666 30.6374 42.439 29.7891 41.5416 29.7891Z"
-    stroke-width="5" />
-  <path class="wf" d="M40 42C41.1046 42 42 41.1046 42 40C42 38.8954 41.1046 38 40 38C38.8954 38 38 38.8954 38 40C38 41.1046 38.8954 42 40 42Z" />
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  
+  <defs>
+    <linearGradient id="ibg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5B7563"/>
+      <stop offset="1" stop-color="#2C3830"/>
+    </linearGradient>
+    <radialGradient id="iglow" cx="0.28" cy="0.16" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ibody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF8F2"/>
+      <stop offset="1" stop-color="#E6DBC9"/>
+    </linearGradient>
+    <linearGradient id="iroof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EFE6D8"/>
+    </linearGradient>
+    <linearGradient id="igold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2D08F"/>
+      <stop offset="1" stop-color="#C8820A"/>
+    </linearGradient>
+    <filter id="ishadow" filterUnits="userSpaceOnUse" x="8" y="30" width="82" height="70">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.9"/>
+      <feOffset dx="0" dy="1.7" result="blur"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.38"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#ibg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#iglow)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="110.5"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="3"/>
+  <g transform="translate(256 270) scale(6) translate(-49 -61)">
+    <g filter="url(#ishadow)">
+      <path d="M49 42L25 58V60H29V80H69V60H73V58L49 42Z"
+            fill="url(#ibody)" stroke="url(#ibody)" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M49 42L25 58H73L49 42Z"
+            fill="url(#iroof)" stroke="url(#iroof)" stroke-width="1.8" stroke-linejoin="round"/>
+      <rect x="29" y="59.2" width="40" height="1.6" fill="#3B4A3F" fill-opacity="0.12"/>
+      <rect x="35" y="62" width="12" height="14" rx="1.7"
+            fill="url(#igold)" stroke="#9C6206" stroke-width="0.7"/>
+      <path d="M41 62.4V75.6M35.4 69H46.6" stroke="#9C6206" stroke-width="0.8" stroke-linecap="round"/>
+      <rect x="53" y="64" width="10" height="16" rx="1.7"
+            fill="url(#igold)" stroke="#9C6206" stroke-width="0.7"/>
+      <circle cx="60.6" cy="72.2" r="1.05" fill="#FFF6E6"/>
+    </g>
+  </g>
 </svg>

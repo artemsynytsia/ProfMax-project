@@ -24,6 +24,19 @@ export interface OrderLocation {
   totalPrice?: number;
 }
 
+/**
+ * Заявка, як її передає картка: координат може ще не бути.
+ *
+ * Координати в заявку кладе сервер, геокодуючи адресу своїм ключем. Коли
+ * той ключ відхилено (або заявка давня), у базі лишається null — і доти
+ * карта менеджера й майстра просто не малювалася. Тепер карта сама
+ * знаходить адресу браузерним ключем, який працює.
+ */
+export type OrderInput = Omit<OrderLocation, 'lat' | 'lng'> & {
+  lat?: number | null;
+  lng?: number | null;
+};
+
 interface LocationPickResult {
   lat: number;
   lng: number;
@@ -34,13 +47,15 @@ export interface OrderMapProps {
   apiKey: string;
   mapId?: string;
   role?: UserRole; // Робимо опціональним (за замовчуванням 'CUSTOMER')
-  orders?: OrderLocation[]; // Опціонально (порожній масив за замовчуванням)
+  orders?: OrderInput[]; // Опціонально (порожній масив за замовчуванням)
   theme?: ThemeMode;
   onSelectOrder?: (order: OrderLocation) => void;
   onLocationPick?: (result: LocationPickResult) => void;
   initialCenter?: { lat: number; lng: number };
   height?: string; 
   width?: string;
+  /** Що писати, коли адресу не знайшов ніхто — ні сервер, ні карта. */
+  emptyText?: string;
 }
 
 // Координата, назва й адреса магазину живуть у company.ts для централізації:
@@ -111,7 +126,7 @@ function readableAddress(results: google.maps.GeocoderResult[] | null): string |
   return usable[0]?.formatted_address ?? results[0].formatted_address;
 }
 
-const MapContent: React.FC<OrderMapProps> = ({
+const MapContent: React.FC<Omit<OrderMapProps, 'orders'> & { orders?: OrderLocation[] }> = ({
   mapId = '',
   role = 'CUSTOMER',
   orders = [],
@@ -274,6 +289,120 @@ const MapContent: React.FC<OrderMapProps> = ({
   );
 };
 
+type Point = { lat: number; lng: number };
+
+function hasPoint(order: OrderInput): boolean {
+  return (
+    order.lat != null &&
+    order.lng != null &&
+    Number.isFinite(Number(order.lat)) &&
+    Number.isFinite(Number(order.lng))
+  );
+}
+
+/**
+ * Знайдені адреси — одні на всю сторінку.
+ *
+ * Зберігається сам запит (Promise), а не лише відповідь: у переліку
+ * заявок менеджера кілька карток із тією самою адресою відкриваються
+ * одночасно, і без цього кожна слала б до Google власний запит.
+ */
+const pointCache = new globalThis.Map<string, Promise<Point | null>>();
+
+/** Межі Чернівців — щоб «Головна, 100» знаходилась тут, а не в іншому місті. */
+const CHERNIVTSI_BOUNDS = { south: 48.2, west: 25.8, north: 48.37, east: 26.06 };
+
+/**
+ * Рядок для геокодера.
+ *
+ * Адреса з карти вже містить місто, а набрана руками часто ні. Той самий
+ * прийом, що на сервері, але без безумовного дописування: «Чернівецька
+ * область» у селі за містом не має перетворитися на «..., Чернівці».
+ */
+function geocodeQuery(address: string): string {
+  return /черн/i.test(address) ? address : `${address}, Чернівці`;
+}
+
+/**
+ * Прошарок між ключем і картою: дописує координати, яких бракує.
+ *
+ * Поки шукає — показує, що шукає, а не порожню карту в центрі міста:
+ * карта не в тому місці гірша за відсутню. Не знайшов — пише це прямо.
+ */
+const ResolvedMapContent: React.FC<OrderMapProps> = ({
+  orders = [],
+  initialCenter,
+  emptyText,
+  ...rest
+}) => {
+  const geocodingLib = useMapsLibrary('geocoding');
+
+  // Картки передають масив заявок щоразу новим, тож залежністю ефекту
+  // служить рядок-відбиток, а сам масив читається через ref.
+  const key = orders.map((o) => `${o.id}:${o.lat ?? ''}:${o.lng ?? ''}:${o.address}`).join('|');
+  const ordersRef = React.useRef(orders);
+  useEffect(() => {
+    ordersRef.current = orders;
+  });
+
+  const [found, setFound] = useState<{ key: string; points: Record<string, Point | null> } | null>(null);
+
+  const missing = orders.filter((o) => !hasPoint(o) && o.address.trim());
+
+  useEffect(() => {
+    const lacking = ordersRef.current.filter((o) => !hasPoint(o) && o.address.trim());
+    if (!geocodingLib || lacking.length === 0) return;
+
+    let alive = true;
+    const geocoder = new geocodingLib.Geocoder();
+
+    Promise.all(
+      lacking.map(async (order) => {
+        const query = geocodeQuery(order.address);
+        let pending = pointCache.get(query);
+        if (!pending) {
+          pending = geocoder
+            .geocode({ address: query, region: 'ua', bounds: CHERNIVTSI_BOUNDS })
+            .then(({ results }) => {
+              const location = results[0]?.geometry.location;
+              return location ? { lat: location.lat(), lng: location.lng() } : null;
+            })
+            // Невдача теж відповідь: кешуємо null, щоб не питати знову
+            // про адресу, якої Google не знає.
+            .catch(() => null);
+          pointCache.set(query, pending);
+        }
+        return [order.id, await pending] as const;
+      }),
+    ).then((pairs) => {
+      if (alive) setFound({ key, points: Object.fromEntries(pairs) });
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [geocodingLib, key]);
+
+  const ready = missing.length === 0 || found?.key === key;
+  if (!ready) {
+    return <div className={styles.mapPending}>Шукаю адресу на карті…</div>;
+  }
+
+  const located: OrderLocation[] = orders.flatMap((order) => {
+    if (hasPoint(order)) return [{ ...order, lat: Number(order.lat), lng: Number(order.lng) }];
+    const point = found?.points[order.id];
+    return point ? [{ ...order, lat: point.lat, lng: point.lng }] : [];
+  });
+
+  if (orders.length > 0 && located.length === 0) {
+    return <div className={styles.mapPending}>{emptyText ?? 'Адресу ще не розпізнано на карті'}</div>;
+  }
+
+  const center = initialCenter ?? (located[0] ? { lat: located[0].lat, lng: located[0].lng } : undefined);
+
+  return <MapContent {...rest} orders={located} initialCenter={center} />;
+};
+
 /**
  * Чому карта «злітає» — і як це нарешті побачити.
  *
@@ -335,7 +464,7 @@ export const OrderMap: React.FC<OrderMapProps> = (props) => {
         </div>
       ) : (
         <APIProvider apiKey={props.apiKey}>
-          <MapContent {...props} />
+          <ResolvedMapContent {...props} />
         </APIProvider>
       )}
     </div>

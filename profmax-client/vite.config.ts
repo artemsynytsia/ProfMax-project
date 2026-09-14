@@ -70,6 +70,11 @@ export default defineConfig({
           { src: '/pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           // SVG лишається для екранів, які вміють масштабувати без втрат.
           { src: '/pwa-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          // maskable — окремим файлом: Android вирізає з іконки коло чи
+          // «краплю» на свій смак, і будиночок на заокругленій плашці
+          // обрізало б по краях. Тут фон на весь квадрат, а малюнок
+          // усередині безпечної зони.
+          { src: '/pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),

@@ -1,9 +1,50 @@
-<svg width="50" height="40" viewBox="0 0 50 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M24.75 0.75L0.75 16.75V18.75H4.75V38.75H44.75V18.75H48.75V16.75L24.75 0.75Z" fill="#5A7A5F" fill-opacity="0.1" stroke="#A8D0B0" stroke-opacity="0.4" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M24.75 0.75L0.75 16.75H48.75L24.75 0.75Z" fill="#5A7A5F" fill-opacity="0.2" stroke="#A8D0B0" stroke-opacity="0.5" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M21.25 20.75H12.25C11.4216 20.75 10.75 21.4216 10.75 22.25V33.25C10.75 34.0784 11.4216 34.75 12.25 34.75H21.25C22.0784 34.75 22.75 34.0784 22.75 33.25V22.25C22.75 21.4216 22.0784 20.75 21.25 20.75Z" fill="#D4B07A" fill-opacity="0.2" stroke="#D4B07A" stroke-width="1.4"/>
-<path d="M16.75 20.75V34.75" stroke="#D4B07A"/>
-<path d="M10.75 27.75H22.75" stroke="#D4B07A"/>
-<path d="M37.25 22.75H30.25C29.4216 22.75 28.75 23.4216 28.75 24.25V37.25C28.75 38.0784 29.4216 38.75 30.25 38.75H37.25C38.0784 38.75 38.75 38.0784 38.75 37.25V24.25C38.75 23.4216 38.0784 22.75 37.25 22.75Z" fill="#D4B07A" fill-opacity="0.2" stroke="#D4B07A" stroke-width="1.4"/>
-<path d="M36.7498 31.9508C37.4125 31.9508 37.9498 31.4135 37.9498 30.7508C37.9498 30.088 37.4125 29.5508 36.7498 29.5508C36.0871 29.5508 35.5498 30.088 35.5498 30.7508C35.5498 31.4135 36.0871 31.9508 36.7498 31.9508Z" fill="#D4B07A"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  
+  <defs>
+    <linearGradient id="ibg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5B7563"/>
+      <stop offset="1" stop-color="#2C3830"/>
+    </linearGradient>
+    <radialGradient id="iglow" cx="0.28" cy="0.16" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ibody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF8F2"/>
+      <stop offset="1" stop-color="#E6DBC9"/>
+    </linearGradient>
+    <linearGradient id="iroof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EFE6D8"/>
+    </linearGradient>
+    <linearGradient id="igold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2D08F"/>
+      <stop offset="1" stop-color="#C8820A"/>
+    </linearGradient>
+    <filter id="ishadow" filterUnits="userSpaceOnUse" x="8" y="30" width="82" height="70">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.9"/>
+      <feOffset dx="0" dy="1.7" result="blur"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.38"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#ibg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#iglow)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="110.5"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="3"/>
+  <g transform="translate(256 272) scale(6.5) translate(-49 -61)">
+    <g filter="url(#ishadow)">
+      <path d="M49 42L25 58V60H29V80H69V60H73V58L49 42Z"
+            fill="url(#ibody)" stroke="url(#ibody)" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M49 42L25 58H73L49 42Z"
+            fill="url(#iroof)" stroke="url(#iroof)" stroke-width="1.8" stroke-linejoin="round"/>
+      <rect x="29" y="59.2" width="40" height="1.6" fill="#3B4A3F" fill-opacity="0.12"/>
+      <rect x="35" y="62" width="12" height="14" rx="1.7"
+            fill="url(#igold)" stroke="#9C6206" stroke-width="0.7"/>
+      <path d="M41 62.4V75.6M35.4 69H46.6" stroke="#9C6206" stroke-width="0.8" stroke-linecap="round"/>
+      <rect x="53" y="64" width="10" height="16" rx="1.7"
+            fill="url(#igold)" stroke="#9C6206" stroke-width="0.7"/>
+      <circle cx="60.6" cy="72.2" r="1.05" fill="#FFF6E6"/>
+    </g>
+  </g>
 </svg>

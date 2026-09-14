@@ -203,7 +203,9 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, onSizes, b
           RequestCard.module.css, дублювати його тут не треба. */}
       <div className={card.body}>
         <div className={card.map}>
-          {hasPoint ? (
+          {/* Карта є, щойно є хоч адреса: координат бракує — вона знайде
+              їх сама (див. ResolvedMapContent у mapSection.tsx). */}
+          {hasPoint || request.address ? (
             <ErrorBoundary fallback={<div className={card.mapEmpty}>{copy.mapUnavailable}</div>}>
               <OrderMap
                 width="100%"
@@ -214,13 +216,14 @@ export default function WorkerCard({ request, copy, onEvent, onQuote, onSizes, b
                 // так задати адресу. Майстер адресу не міняє — він на неї
                 // їде, і випадковий дотик по дорозі не має нічого зсувати.
                 role="WORKER"
+                emptyText={copy.mapNoPoint}
                 theme={theme}
-                initialCenter={{ lat: Number(request.lat), lng: Number(request.lng) }}
+                initialCenter={hasPoint ? { lat: Number(request.lat), lng: Number(request.lng) } : undefined}
                 orders={[
                   {
                     id: String(request.id),
-                    lat: Number(request.lat),
-                    lng: Number(request.lng),
+                    lat: hasPoint ? Number(request.lat) : null,
+                    lng: hasPoint ? Number(request.lng) : null,
                     address: request.address ?? "",
                     clientName: name,
                     status: request.status as never,
