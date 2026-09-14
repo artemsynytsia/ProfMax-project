@@ -108,6 +108,10 @@ services:
       - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
       - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
       - VAPID_SUBJECT=${VAPID_SUBJECT}
+      # Сповіщення безпеки в Telegram (див. profmax-server/securityAlerts.js).
+      # Порожні — сповіщень немає, решта працює як і раніше.
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - STORE_LAT=${STORE_LAT}
       - STORE_LNG=${STORE_LNG}
       - STORE_ADDRESS=${STORE_ADDRESS}

@@ -72,6 +72,17 @@ say "Перезбираю:$services"
 # shellcheck disable=SC2086
 docker compose up -d --build $services
 
+# Caddyfile підключений як файл: контейнер від його зміни не
+# перезапускається і нового вмісту сам не помічає. Перечитуємо явно.
+# Хибний конфіг Caddy відхиляє й лишає попередній — сайт не падає.
+if grep -q caddy <<<"$services"; then
+  if docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
+    echo "Caddy перечитав конфіг"
+  else
+    echo "УВАГА: Caddy не прийняв конфіг — перевір: docker compose logs caddy"
+  fi
+fi
+
 # ── Чи піднялося ────────────────────────────────────────────
 say "Перевіряю"
 for i in $(seq 1 30); do

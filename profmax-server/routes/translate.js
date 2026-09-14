@@ -11,6 +11,7 @@
 
 const router = require('express').Router();
 const { translateTexts, isConfigured } = require('../translate');
+const { clientIp } = require('../clientIp');
 
 const SUPPORTED = new Set(['uk', 'en']);
 const MAX_TEXTS = 60;
@@ -24,7 +25,7 @@ const MAX_REQUESTS_PER_WINDOW = 60;
 const hits = new Map();
 
 function rateLimit(req, res, next) {
-  const ip = req.ip || 'unknown';
+  const ip = clientIp(req);
   const now = Date.now();
   const entry = hits.get(ip);
 

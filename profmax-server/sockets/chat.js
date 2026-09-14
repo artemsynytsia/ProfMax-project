@@ -12,6 +12,7 @@
 // ============================================================
 
 const cookie = require('cookie');
+const { staffIsActive } = require('../middleware/auth');
 const jwt    = require('jsonwebtoken');
 const { Server } = require('socket.io');
 const presence = require('./presence');
@@ -32,6 +33,11 @@ function initChatSocket(httpServer, corsOptions) {
       if (!token) return next(new Error('Не авторизований'));
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      // Вимкнений працівник не має й далі отримувати заявки й повідомлення
+      // наживо — та сама перевірка, що в middleware/auth.js.
+      if ((decoded.role === 'manager' || decoded.role === 'worker') && !(await staffIsActive(decoded.id))) {
+        return next(new Error('Обліковий запис вимкнено'));
+      }
 
       // Заблокованого не пускаємо навіть із чинним токеном: вкладка,
       // відкрита ДО блокування, інакше й далі отримувала б живі події

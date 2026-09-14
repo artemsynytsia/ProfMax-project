@@ -15,6 +15,18 @@ const { measurementCreated, installationCreated } = require('../pushPayloads');
 // Порівняння номерів живе окремо: те саме правило потрібне і пошуку
 // клієнта за телефоном, і відповіді на питання «це та сама людина?».
 const { phoneTail, samePhone } = require('../phone');
+const { requireRole } = require('../middleware/roles');
+const { rateLimit } = require('../middleware/rateLimit');
+const { securityAlert } = require('../securityAlerts');
+
+// Заявка на замір відкрита гостям, і кожна будить менеджерів
+// push-сповіщенням. Без ліміту форму можна було засипати тисячами заявок.
+const measurementPerIp = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 8,
+  message: 'Забагато заявок з цієї адреси. Спробуйте пізніше або зателефонуйте нам.',
+  onLimit: (req, ip) => securityAlert(`measurement-flood:${ip}`, `Масові заявки на замір з IP ${ip}`),
+});
 
 // Допоміжна функція для встановлення куки гостю (копіюємо з auth.js)
 const setTokenCookie = (res, payload) => {
@@ -209,7 +221,7 @@ function normalizePoint(body) {
   return { lat, lng };
 }
 
-router.post('/measurement', async (req, res, next) => {
+router.post('/measurement', measurementPerIp, async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -255,6 +267,9 @@ router.post('/measurement', async (req, res, next) => {
     let customerId = null;
     let customerName = first_name || 'Гість';
     let isNewGuest = false;
+    // Хто прийшов із власною сесією — щоб у відповіді віддати дані лише
+    // його самого, а не людини, яку знайшло за номером телефону.
+    let sessionCustomerId = null;
 
     // 1. ПЕРЕВІРКА АВТОРИЗАЦІЇ
     //
@@ -269,6 +284,7 @@ router.post('/measurement', async (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         if (decoded.role === 'customer') {
           customerId = decoded.id;
+          sessionCustomerId = decoded.id;
           customerName = decoded.first_name;
         }
       } catch (e) {
@@ -567,7 +583,15 @@ router.post('/measurement', async (req, res, next) => {
 
     // 6. МАГІЯ: ВИДАЄМО КУКУ ГОСТЮ, ЩОБ ВІН ОДРАЗУ ЗМІГ ЧАТИТИСЯ
     // Видаємо токен, навіть якщо це старий гість або новий (якщо у нього не було активного токена)
-    if (!token) {
+    // Сесію отримує лише щойно створений гість.
+    //
+    // Доти її отримував і клієнт, якого ЗНАЙШЛО за номером телефону. Тобто
+    // будь-хто, знаючи чужий номер, подавав заявку з ним — і заходив в
+    // акаунт тієї людини: її замовлення, адреси, листування. Заявка й
+    // тепер прив'язується до знайденого клієнта, але увійти від його імені
+    // вже не можна.
+    const issueSession = !token && isNewGuest;
+    if (issueSession) {
       setTokenCookie(res, { id: customerId, role: 'customer', first_name: customerName });
     }
 
@@ -587,11 +611,12 @@ router.post('/measurement', async (req, res, next) => {
       // запам'ятати. Без цих полів у браузера немає id, а без id профіль
       // нікуди покласти: у перемикачі його не буде, і повернутися в цей
       // акаунт після виходу не буде чим.
-      customer: {
-        id: customerId,
-        first_name: customerName,
-        phone: (phone || '').trim() || null,
-      },
+      // Дані клієнта — лише якщо це сам відправник: новий гість або той,
+      // хто прийшов із власною сесією. Доти тут віддавались ім'я й id
+      // людини, знайденої за чужим номером.
+      customer: issueSession || (sessionCustomerId !== null && customerId === sessionCustomerId)
+        ? { id: customerId, first_name: customerName, phone: (phone || '').trim() || null }
+        : null,
       suggest_registration: !token // прапорець для фронтенду: якщо true — показуємо форму "Зберегти акаунт"
     });
 
@@ -604,7 +629,12 @@ router.post('/measurement', async (req, res, next) => {
 });
 
 // ─── ОПЛАТА (Потрібна авторизація) ───────────────────────────
-router.post('/:id/payment', auth, async (req, res, next) => {
+// Позначити замовлення оплаченим може лише менеджер.
+//
+// Доти досить було будь-якої сесії — тобто будь-який клієнт позначав
+// оплаченим і підтвердженим БУДЬ-ЯКЕ замовлення за його номером. Клієнтська
+// частина цей маршрут не викликає; менеджер позначає оплату у своїй панелі.
+router.post('/:id/payment', auth, requireRole('manager'), async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

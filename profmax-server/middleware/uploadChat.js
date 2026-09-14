@@ -76,12 +76,39 @@ function attachmentName(originalname) {
   return cleaned || null;
 }
 
+// Розширення на диску — ЛИШЕ з цього переліку, за перевіреним типом.
+//
+// Доти воно бралося з імені файлу: «evil.html» з типом image/png
+// зберігався як .html і відкривався з домену сайту як сторінка. Менеджер,
+// який відкрив таке вкладення в чаті, виконував чужий код зі своїми правами.
+const EXTENSION = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov',
+  'application/pdf': '.pdf',
+  'text/plain': '.txt',
+  'text/csv': '.csv',
+  'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'application/vnd.ms-excel': '.xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+  'application/zip': '.zip',
+  'application/x-zip-compressed': '.zip',
+  'application/x-7z-compressed': '.7z',
+  'application/vnd.rar': '.rar',
+  'application/x-rar-compressed': '.rar',
+};
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, DEST),
   filename: (req, file, cb) => {
     // Розширення беремо з оригінальної назви, але саму назву не
     // використовуємо: у ній може бути будь-що, включно зі слешами.
-    const ext = path.extname(file.originalname).slice(0, 10) || '.bin';
+    const ext = EXTENSION[file.mimetype] || '.bin';
     cb(null, `${req.user.role}-${req.user.id}-${Date.now()}${ext}`);
   },
 });
@@ -128,3 +155,4 @@ module.exports.attachmentKind = attachmentKind;
 module.exports.attachmentName = attachmentName;
 module.exports.singleAttachment = singleAttachment;
 module.exports.MAX_MB = MAX_MB;
+module.exports.EXTENSION = EXTENSION;

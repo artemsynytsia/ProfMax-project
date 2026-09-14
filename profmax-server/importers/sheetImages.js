@@ -225,9 +225,19 @@ function extractImages(fileBuffer) {
  * Ім'я — хеш вмісту: та сама картинка з двох прайсів не дублюється, а
  * повторний імпорт не плодить копій.
  */
+// Розширення зображення — лише з білого переліку. Ім'я приходить із
+// файлу прайсу, і «.html» у ньому перетворив би картинку на сторінку,
+// що відкривається з домену сайту.
+const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
+
+function safeImageExt(originalName) {
+  const ext = path.extname(String(originalName || '')).toLowerCase();
+  return IMAGE_EXT.has(ext) ? ext : '.png';
+}
+
 function saveImage(buffer, originalName) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-  const ext = (path.extname(originalName) || '.png').toLowerCase();
+  const ext = safeImageExt(originalName);
   const hash = crypto.createHash('sha1').update(buffer).digest('hex').slice(0, 16);
   const fileName = `${hash}${ext}`;
   const full = path.join(UPLOAD_DIR, fileName);
@@ -238,7 +248,7 @@ function saveImage(buffer, originalName) {
 /** Те саме без зупинки головного потоку. */
 async function saveImageAsync(buffer, originalName) {
   await fsp.mkdir(UPLOAD_DIR, { recursive: true });
-  const ext = (path.extname(originalName) || '.png').toLowerCase();
+  const ext = safeImageExt(originalName);
   const hash = crypto.createHash('sha1').update(buffer).digest('hex').slice(0, 16);
   const fileName = `${hash}${ext}`;
   const full = path.join(UPLOAD_DIR, fileName);
@@ -291,3 +301,5 @@ function createPhotoSaver() {
 const imageSize = (image) => image?.size ?? image?.buffer?.length ?? 0;
 
 module.exports = { extractImages, saveImage, saveImageAsync, createPhotoSaver, imageSize };
+
+module.exports.safeImageExt = safeImageExt;

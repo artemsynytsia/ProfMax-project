@@ -32,7 +32,7 @@ router.post('/unsubscribe', auth, async (req, res, next) => {
   try {
     const { endpoint } = req.body || {};
     if (!endpoint) return res.status(400).json({ error: 'endpoint обов\'язковий' });
-    await removeSubscription(endpoint);
+    await removeSubscription(endpoint, req.user);
     res.json({ message: 'Підписку видалено' });
   } catch (err) {
     next(err);

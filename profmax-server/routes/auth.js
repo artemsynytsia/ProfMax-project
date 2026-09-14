@@ -10,6 +10,48 @@ const auth   = require('../middleware/auth');
 const uploadAvatar = require('../middleware/upload');
 const { BLOCKED_MESSAGE } = require('./customerAccess');
 const { phoneTail, TAIL_LENGTH } = require('../phone');
+const { rateLimit, createLimiter } = require('../middleware/rateLimit');
+const { clientIp } = require('../clientIp');
+const { securityAlert } = require('../securityAlerts');
+
+// ─── Ліміти ──────────────────────────────────────────────────
+//
+// Вхід персоналу — два незалежні запобіжники. Ліміт за IP зупиняє
+// масовий перебір з однієї адреси. Ліміт невдалих спроб на ОДИН логін
+// зупиняє перебір пароля конкретного менеджера з багатьох адрес — від
+// цього ліміт за IP не рятує.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_FAILURES_MAX = 8;
+
+const loginPerIp = rateLimit({
+  windowMs: LOGIN_WINDOW_MS,
+  max: 30,
+  message: 'Забагато спроб входу. Спробуйте за 15 хвилин.',
+  onLimit: (req, ip) => securityAlert(`login-flood:${ip}`, `Масові спроби входу з IP ${ip}`),
+});
+
+const loginFailures = createLimiter({ windowMs: LOGIN_WINDOW_MS, max: LOGIN_FAILURES_MAX });
+
+/** Невдалий вхід: зарахувати спробу й відповісти однаково для будь-якої причини. */
+function rejectLogin(req, res, loginKey) {
+  const { count } = loginFailures.hit(loginKey);
+  if (count === LOGIN_FAILURES_MAX) {
+    securityAlert(
+      `login-bruteforce:${loginKey}`,
+      `Перебір пароля: ${count} невдалих спроб для логіна «${loginKey}» за 15 хв. Остання з IP ${clientIp(req)}`,
+    );
+  }
+  // Один текст і для «немає такого логіна», і для «не той пароль»: інакше
+  // відповідь підказувала б, які логіни існують.
+  return res.status(401).json({ error: 'Невірний логін або пароль' });
+}
+
+const registerPerIp = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: 'Забагато реєстрацій з цієї адреси. Спробуйте пізніше.',
+  onLimit: (req, ip) => securityAlert(`register-flood:${ip}`, `Масові реєстрації з IP ${ip}`),
+});
 
 
 const setTokenCookie = (res, payload) => {
@@ -26,7 +68,7 @@ const setTokenCookie = (res, payload) => {
 // ─── КЛІЄНТ: УВІЙТИ АБО СТВОРИТИСЯ ЗА НОМЕРОМ ТЕЛЕФОНУ ─────────
 // Профіль клієнта тут не повноцінний акаунт, а лише спосіб впізнати
 // постійного клієнта — тому без пароля: вхід і реєстрація — одна дія.
-router.post('/register', async (req, res, next) => {
+router.post('/register', registerPerIp, async (req, res, next) => {
   try {
     const { first_name, last_name, phone, email, address } = req.body;
 
@@ -74,10 +116,11 @@ router.post('/register', async (req, res, next) => {
     if (existingUser.rows.length > 0) {
       const { rows } = await pool.query(
         `UPDATE customer
-         SET first_name = COALESCE($1, first_name),
-             last_name = COALESCE($2, last_name),
-             email = COALESCE($3, email),
-             address = COALESCE($4, address)
+         SET first_name = CASE WHEN first_name IS NULL OR first_name = 'Гість'
+                               THEN COALESCE($1, first_name) ELSE first_name END,
+             last_name = COALESCE(last_name, $2),
+             email = COALESCE(email, $3),
+             address = COALESCE(address, $4)
          WHERE id = $5
          RETURNING id, first_name, last_name, phone, email, address, avatar_url`,
         [first_name, last_name, email || null, address || null, existingUser.rows[0].id]
@@ -105,7 +148,7 @@ router.post('/register', async (req, res, next) => {
 
 // ─── ВХІД ПРАЦІВНИКА (менеджер / майстер монтажу) ──────────────
 // Клієнти не логіняться паролем — для них є лише /register вище.
-router.post('/login', async (req, res, next) => {
+router.post('/login', loginPerIp, async (req, res, next) => {
   try {
     const { login, password } = req.body;
 
@@ -120,6 +163,13 @@ router.post('/login', async (req, res, next) => {
     // тому теоретично можуть існувати 'Manager' і 'manager' одночасно. Тоді
     // незрозуміло, кого пускати, — і ми не пускаємо нікого. Це надійніше за
     // мовчазний вибір першого-ліпшого запису.
+    const loginKey = String(login).trim().toLowerCase();
+    if (loginFailures.peek(loginKey).blocked) {
+      return res.status(429).json({
+        error: 'Забагато невдалих спроб для цього логіна. Спробуйте за 15 хвилин.',
+      });
+    }
+
     const employeeResult = await pool.query(
       `SELECT * FROM employee
        WHERE login IS NOT NULL AND lower(login) = lower($1) AND is_active = TRUE`,
@@ -127,7 +177,7 @@ router.post('/login', async (req, res, next) => {
     );
    
     if (employeeResult.rows.length !== 1) {
-      return res.status(401).json({ error: 'Невірний логін або пароль' });
+      return rejectLogin(req, res, loginKey);
     }
    
     const user = employeeResult.rows[0];
@@ -137,7 +187,18 @@ router.post('/login', async (req, res, next) => {
     if (!passwordOk) {
       // Той самий текст, що й для неіснуючого логіна: різні повідомлення
       // підказували б сторонньому, які логіни в системі існують.
-      return res.status(401).json({ error: 'Невірний логін або пароль' });
+      return rejectLogin(req, res, loginKey);
+    }
+
+    // Успішний вхід після серії невдалих — можливо, пароль таки
+    // підібрали. Власник має про це знати.
+    const priorFailures = loginFailures.peek(loginKey).count;
+    loginFailures.reset(loginKey);
+    if (priorFailures >= 3) {
+      securityAlert(
+        `login-after-failures:${loginKey}`,
+        `Успішний вхід «${loginKey}» (${role}) після ${priorFailures} невдалих спроб. IP ${clientIp(req)}`,
+      );
     }
 
     setTokenCookie(res, { id: user.id, role, first_name: user.full_name });

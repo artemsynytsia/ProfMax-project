@@ -48,6 +48,30 @@
 	# тож бекенд бачить справжнього відвідувача, а не проксі.
 	reverse_proxy frontend:80
 
+	# Заголовки безпеки для всього сайту — тут, а не в nginx: Caddy стоїть
+	# першим, і ці рядки дістаються кожній відповіді, хоч статиці, хоч API.
+	#
+	#   HSTS             — браузер більше не пробує HTTP, тож трафік не
+	#                      перехопити на першому ж запиті;
+	#   nosniff          — тип файлу не вгадується з вмісту;
+	#   X-Frame-Options  — панель менеджера не вбудувати в чужу сторінку
+	#   і frame-ancestors  (підсунути невидиму кнопку під клік);
+	#   Referrer-Policy  — на сторонні сайти не йде повна адреса сторінки.
+	#
+	# Повної CSP на скрипти тут навмисно немає: карта Google тягне код і
+	# стилі з багатьох адрес, і зламана політика вимкнула б карту мовчки.
+	# Для /uploads бекенд ставить свою сувору CSP — `?` не перезаписує її.
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), payment=(), usb=(), geolocation=(self)"
+		?Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
 	encode gzip zstd
 
 	log {

@@ -69,7 +69,13 @@ const devOriginPattern = /^http:\/\/(localhost|(\d{1,3}\.){3}\d{1,3}):\d{2,5}$/;
 const corsOptions = {
   origin: process.env.FRONTEND_URL
     ? process.env.FRONTEND_URL
-    : (origin, callback) => callback(null, !origin || devOriginPattern.test(origin)),
+    // На бойовому сервері без FRONTEND_URL — жодних сторонніх джерел.
+    // Доти пропускалися адреси виду http://будь-який-IP:порт із куками:
+    // правило для розробки діяло й на проді. Сам сайт від цього не
+    // страждає — він звертається до API з того самого домену.
+    : process.env.NODE_ENV === 'production'
+      ? false
+      : (origin, callback) => callback(null, !origin || devOriginPattern.test(origin)),
   credentials: true,
 };
 
@@ -82,7 +88,28 @@ app.use(express.json());
 app.use(cookieParser());
 
 // Статичні файли (завантажені зображення товарів)
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// ── Завантажені файли — лише як файли, ніколи як сторінки ──
+//
+// Навіть якщо в теці колись опинився .html чи .svg (завантажений до
+// виправлення розширень), браузер не виконає його на домені сайту:
+//   nosniff      — тип не вгадується з вмісту;
+//   CSP sandbox  — навіть відкритий документ живе в «пісочниці» без
+//                  доступу до сайту, кук і скриптів;
+//   attachment   — усе, що не картинка й не відео, скачується, а не
+//                  відкривається у вкладці.
+const INLINE_UPLOAD = /\.(png|jpe?g|webp|gif|mp4|webm|mov)$/i;
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+  dotfiles: 'deny',
+  index: false,
+  setHeaders: (res, filePath) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+    );
+    if (!INLINE_UPLOAD.test(filePath)) res.setHeader('Content-Disposition', 'attachment');
+  },
+}));
 
 // ─── МАРШРУТИ ────────────────────────────────────────────────
 // Кожен router обробляє свою групу URL
@@ -126,8 +153,13 @@ app.use((err, req, res, next) => {
     return res.status(400).json({ error: 'Надіслано файл у полі, якого сервер не чекав.' });
   }
 
-  res.status(err.status || 500).json({
-    error: err.message || 'Внутрішня помилка сервера',
+  // Для 5xx — лише загальний текст. Доти клієнт отримував сирий текст
+  // помилки бази: назви таблиць, колонок і обмежень. Подробиці лишаються
+  // в журналі сервера (рядок console.error вище). Помилки 4xx свої тексти
+  // зберігають — їх пишуть для людини навмисно.
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({
+    error: status >= 500 ? 'Внутрішня помилка сервера' : (err.message || 'Некоректний запит'),
   });
 });
 

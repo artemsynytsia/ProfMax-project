@@ -46,7 +46,16 @@ async function saveSubscription(user, subscription) {
   );
 }
 
-async function removeSubscription(endpoint) {
+async function removeSubscription(endpoint, user) {
+  // Власник відомий (запит від користувача) — видаляємо лише його
+  // підписку. Без власника (сервер прибирає протухлу після 410) — будь-чию.
+  if (user) {
+    await pool.query(
+      'DELETE FROM push_subscription WHERE endpoint = $1 AND user_id = $2 AND user_role = $3',
+      [endpoint, user.id, user.role],
+    );
+    return;
+  }
   await pool.query('DELETE FROM push_subscription WHERE endpoint = $1', [endpoint]);
 }
 
