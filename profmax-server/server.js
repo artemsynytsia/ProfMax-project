@@ -175,6 +175,10 @@ app.set('io', io);
 const { startVisitReminders } = require('./scheduler/visitReminders');
 startVisitReminders({ pool });
 
+// Події безпеки Cloudflare → Telegram (див. cloudflareWatch.js). Без
+// CLOUDFLARE_API_TOKEN і CLOUDFLARE_ZONE_ID нічого не робить.
+require('./cloudflareWatch').start();
+
 httpServer.listen(PORT, () => {
   console.log(`✅ ProfMax сервер запущений: http://localhost:${PORT}`);
 });

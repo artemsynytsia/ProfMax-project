@@ -112,6 +112,11 @@ services:
       # Порожні — сповіщень немає, решта працює як і раніше.
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      # Події безпеки Cloudflare у Telegram (див. profmax-server/cloudflareWatch.js).
+      - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN:-}
+      - CLOUDFLARE_ZONE_ID=${CLOUDFLARE_ZONE_ID:-}
+      - CF_WATCH_MINUTES=${CF_WATCH_MINUTES:-5}
+      - CF_ALERT_MIN_EVENTS=${CF_ALERT_MIN_EVENTS:-20}
       - STORE_LAT=${STORE_LAT}
       - STORE_LNG=${STORE_LNG}
       - STORE_ADDRESS=${STORE_ADDRESS}
