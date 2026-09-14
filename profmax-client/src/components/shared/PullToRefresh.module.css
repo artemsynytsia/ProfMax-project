@@ -19,13 +19,10 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
-  /* Та сама скляна підкладка, що в шапці й острівці: знак їде ПОВЕРХ
-     сторінки, і крізь нього видно, що під ним. */
-  background-color: rgba(255, 255, 255, 0.82);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
-  box-shadow: 0 4px 12px rgba(26, 18, 8, 0.18);
+  /* Без підкладки — лише кільце й хатинка, як на заставці завантаження.
+     Скляний кружечок під ними читався як ще одна кнопка поверх сторінки.
+     М'яка тінь самих ліній лишає знак видимим і над світлою фотографією. */
+  filter: drop-shadow(0 1px 3px rgba(26, 18, 8, 0.28));
   transition: transform 0.2s ease;
 }
 
@@ -81,11 +78,6 @@
   to {
     transform: rotate(270deg);
   }
-}
-
-:global(:root[data-theme='dark']) .mark {
-  background-color: rgba(36, 37, 38, 0.82);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 :global(:root[data-theme='dark']) .track {

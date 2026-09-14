@@ -32,7 +32,7 @@
   <rect width="512" height="512" rx="112" fill="url(#iglow)"/>
   <rect x="1.5" y="1.5" width="509" height="509" rx="110.5"
         fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="3"/>
-  <g transform="translate(256 272) scale(6.5) translate(-49 -61)">
+  <g transform="translate(256 272) scale(7.2) translate(-49 -61)">
     <g filter="url(#ishadow)">
       <path d="M49 42L25 58V60H29V80H69V60H73V58L49 42Z"
             fill="url(#ibody)" stroke="url(#ibody)" stroke-width="1.2" stroke-linejoin="round"/>
@@ -44,7 +44,7 @@
       <path d="M41 62.4V75.6M35.4 69H46.6" stroke="#9C6206" stroke-width="0.8" stroke-linecap="round"/>
       <rect x="53" y="64" width="10" height="16" rx="1.7"
             fill="url(#igold)" stroke="#9C6206" stroke-width="0.7"/>
-      <circle cx="60.6" cy="72.2" r="1.05" fill="#FFF6E6"/>
+      <circle cx="60.6" cy="72.2" r="1.2" fill="#9C6206"/>
     </g>
   </g>
 </svg>

@@ -17,7 +17,7 @@
   margin: 0 auto;
   /* Знизу рівно стільки, щоб ряд не злипався з наступною секцією:
      24px під горизонтальним рядом карток читалися як порожня смуга. */
-  padding: 8px 48px 8px;
+  padding: 28px 48px 8px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -35,6 +35,9 @@
    службові підписи поруч. Це не розділ сторінки, а підказка «ось те,
    що ви шукали», і великий серіф робив із неї головне на екрані. */
 .title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   font-family: "DM Sans", sans-serif;
   font-size: 14px;
@@ -79,6 +82,15 @@
   text-decoration: none;
   color: inherit;
   transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+/* Значок того ж кольору й розміру, що й сам підпис: це підказка, а не
+   окремий акцент. */
+.titleIcon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  color: var(--muted);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -137,7 +149,7 @@
 
 @media (max-width: 640px) {
   .section {
-    padding: 4px 18px 8px;
+    padding: 22px 18px 8px;
     gap: 10px;
   }
 

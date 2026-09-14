@@ -5,6 +5,7 @@ import { searchProducts } from '../../../../lib/catalog.api';
 import { useRecentSearches } from '../../../../hooks/useRecentSearches';
 import { useLanguage } from '../../../../context/LanguageContext';
 import NoImageIcon from '../../../../assets/icons/noimage.svg?react';
+import SearchIcon from '../../../../assets/icons/search.svg?react';
 import type { Product } from '../../../../type/product';
 
 // ============================================================
@@ -82,7 +83,12 @@ export default function RecommendedSection() {
     <section className={styles.section} aria-label={title}>
       {/* Сам заголовок і є всім, що тут треба: кнопка «Відкрити в
           каталозі» вела туди ж, куди й будь-яка картка поруч. */}
-      <h2 className={styles.title}>{title}</h2>
+      {/* Лупа перед заголовком — одразу видно, звідки ця добірка: з того,
+          що людина сама шукала, а не з реклами. */}
+      <h2 className={styles.title}>
+        <SearchIcon className={styles.titleIcon} aria-hidden="true" />
+        {title}
+      </h2>
 
       {/* Ряд із горизонтальною прокруткою, а не сітка: секція під
           першим екраном не має відсувати решту сторінки вниз. */}

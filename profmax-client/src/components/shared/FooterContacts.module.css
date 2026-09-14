@@ -1,0 +1,112 @@
+/* ============================================================
+   FooterContacts — телефон і соцмережі у футері
+
+   Палітра оголошується тут: у проєкті кожен модуль тримає свої токени,
+   спільного :root із кольорами немає.
+   ============================================================ */
+
+.contacts {
+  --fc-text: #2c2a26;
+  --fc-muted: #6b6760;
+  --fc-border: #ede8e0;
+  --fc-accent: #3b4a3f;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 0;
+}
+
+:global(:root[data-theme='dark']) .contacts {
+  --fc-text: #e8e6e1;
+  --fc-muted: #9a9790;
+  --fc-border: #2e2f30;
+  --fc-accent: #a8d0b0;
+}
+
+/* ── Телефон ── */
+.phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fc-text);
+  text-decoration: none;
+  font-family: "DM Sans", sans-serif;
+  transition: color 0.16s ease;
+}
+
+.phoneIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--fc-accent);
+}
+
+.phoneNumber {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  /* Цифри однакової ширини: номер не «гуляє» від шрифту. */
+  font-variant-numeric: tabular-nums;
+}
+
+.person {
+  font-size: 13px;
+  color: var(--fc-muted);
+}
+
+.person::before {
+  content: "·";
+  margin-right: 8px;
+}
+
+/* ── Соцмережі ── */
+.socials {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.social {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--fc-border);
+  border-radius: 999px;
+  color: var(--fc-text);
+  text-decoration: none;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.socialIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .phone:hover,
+  .social:hover {
+    color: var(--fc-accent);
+  }
+
+  .social:hover {
+    border-color: var(--fc-accent);
+  }
+}
+
+.phone:focus-visible,
+.social:focus-visible {
+  outline: 2px solid var(--fc-accent);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.copy {
+  margin: 0;
+}

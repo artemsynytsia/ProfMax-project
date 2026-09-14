@@ -15,6 +15,7 @@ import CatalogMenu from "./CatalogMenu";
 import NotificationsMenu from "../../shared/NotificationsMenu";
 import SearchBox from "./SearchBox";
 import PullToRefresh from "../../shared/PullToRefresh";
+import FooterContacts from "../../shared/FooterContacts";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
@@ -210,7 +211,7 @@ function CustomerLayout() {
       {!isChatPage && (
         <footer className={styles.footer}>
           <div className={styles.footerContainer}>
-            <p>© 2026 ProfMax. Всі права захищені.</p>
+            <FooterContacts />
           </div>
         </footer>
       )}
