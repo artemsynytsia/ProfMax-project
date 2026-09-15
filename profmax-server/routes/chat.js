@@ -63,6 +63,30 @@ async function loadThreadWithAccess(threadId, user) {
   return { thread, allowed: false };
 }
 
+// ─── ОБЛИЧЧЯ МЕНЕДЖЕРА ДЛЯ ГОСТЯ ───────────────────────────────
+//
+// GET /api/chat/manager — без входу.
+//
+// /threads віддає менеджера лише тому, в кого розмова вже є. Гість, який
+// ще нічого не написав, бачив у вкладці безликий значок «Менеджер», хоча
+// відповідати йому буде та сама жива людина. Вибір той самий, що в
+// chatManager.js, лише без розмови: хто зараз онлайн, інакше менеджер
+// за замовчуванням. Віддаємо тільки ім'я, фото й «онлайн» — id
+// співробітника стороннім ні до чого.
+router.get('/manager', async (req, res, next) => {
+  try {
+    const manager = await resolveChatManager(pool, null);
+    res.set('Cache-Control', 'no-store');
+    res.json(
+      manager
+        ? { full_name: manager.full_name, avatar_url: manager.avatar_url, online: manager.online }
+        : null,
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ─── СПИСОК МОЇХ РОЗМОВ ────────────────────────────────────────
 // customer — свої треди; worker — внутрішні + по своїх замовленнях; manager — усі
 router.get('/threads', auth, async (req, res, next) => {

@@ -8,7 +8,9 @@ import { CONTACT_PHONE, SHOP_ADDRESS, SHOP_MAPS_URL, SOCIAL_LINKS } from '../../
 import type { SocialLink } from '../../lib/company';
 import { SITE_FOOTER_COPY } from './SiteFooter.copy';
 import PhoneIcon from '../../assets/icons/phone.svg?react';
-import MapMarkerIcon from '../../assets/icons/mapMarker.svg?react';
+// Не mapMarker.svg: та шпилька намальована для карток заявок, товща й
+// витягнута, і поруч із тонкою слухавкою виглядала жирнішою.
+import LocationIcon from '../../assets/icons/location.svg?react';
 import GlobeIcon from '../../assets/icons/globe.svg?react';
 import ChevronIcon from '../../assets/icons/chevron.svg?react';
 import TelegramIcon from '../../assets/icons/telegram.svg?react';
@@ -143,7 +145,7 @@ export default function SiteFooter() {
                   rel="noopener noreferrer"
                   title={t.openMap}
                 >
-                  <MapMarkerIcon className={styles.contactIcon} aria-hidden="true" />
+                  <LocationIcon className={styles.contactIcon} aria-hidden="true" />
                   <span>{SHOP_ADDRESS}</span>
                 </a>
               </li>

@@ -1,11 +1,12 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
 import { useScrollLock } from '../../../hooks/useScrollLock';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import logoDark from '../../../assets/icons/logo-dark.svg';
 import logoLight from '../../../assets/icons/logo-light.svg';
 import styles from './Profile.module.css';
 import type { UserRole } from '../../../type/index';
-import LanguageIcon from '../../../assets/icons/language.svg?react';
+// Той самий глобус, що біля вибору мови у футері: один знак на одну дію.
+import GlobeIcon from '../../../assets/icons/globe.svg?react';
 import SignInIcon from '../../../assets/icons/signIn.svg?react';
 // Той самий значок, що позначає доповнення від клієнта в картках
 // заявок: скрізь у застосунку він про те, що людина додає себе або
@@ -116,7 +117,9 @@ const COPY = {
     nameHint: "Введіть ваше ім'я",
     appearanceTitle: 'Вигляд',
     privacyTitle: 'Конфіденційність',
-    privacySoon: 'Керування даними й згодами з’явиться тут.',
+    privacyPolicy: 'Політика конфіденційності',
+    publicOffer: 'Публічна оферта',
+    warrantyReturns: 'Гарантія та повернення',
     staff: {
       title: 'Майстри',
       empty: 'Майстрів ще немає.',
@@ -195,7 +198,9 @@ const COPY = {
     nameHint: 'Enter your name',
     appearanceTitle: 'Appearance',
     privacyTitle: 'Privacy',
-    privacySoon: 'Managing your data and consents will live here.',
+    privacyPolicy: 'Privacy policy',
+    publicOffer: 'Public offer',
+    warrantyReturns: 'Warranty and returns',
     staff: {
       title: 'Installers',
       empty: 'No installers yet.',
@@ -689,7 +694,7 @@ export const ProfilePage = ({
 
                 <div className={styles.preferenceControls}>
                   <label className={styles.preferenceControl}>
-                    <LanguageIcon className={styles.languageIcon} />
+                    <GlobeIcon className={styles.languageIcon} aria-hidden="true" />
                     <span>{text.language}</span>
                     <select
                       value={language}
@@ -758,14 +763,25 @@ export const ProfilePage = ({
                 />
               )}
 
-              {/* Конфіденційність поки що підпис, а не розділ, і саме
-                  тому вона тут. Місце в картці показує, куди ляжуть
-                  згоди й керування даними, коли до них дійдуть руки, —
-                  а порожня обіцянка в переліку чесніша за розділ, який
-                  доведеться шукати десь інде. */}
+              {/* Конфіденційність — документи про те, що відбувається з
+                  даними й покупкою. Ті самі сторінки, що у футері: у
+                  кабінеті їх шукають саме тут, поруч із налаштуваннями. */}
               <section className={styles.settingsSection}>
                 <h3 className={styles.settingsSectionTitle}>{text.privacyTitle}</h3>
-                <p className={styles.emptyState}>{text.privacySoon}</p>
+                <ul className={styles.settingsLinks}>
+                  {[
+                    { to: '/privacy', label: text.privacyPolicy },
+                    { to: '/offer', label: text.publicOffer },
+                    { to: '/warranty-returns', label: text.warrantyReturns },
+                  ].map((item) => (
+                    <li key={item.to}>
+                      <Link className={styles.settingsLink} to={item.to}>
+                        <span>{item.label}</span>
+                        <ChevronIcon className={styles.settingsLinkChevron} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </section>
 
               {isGuest ? (

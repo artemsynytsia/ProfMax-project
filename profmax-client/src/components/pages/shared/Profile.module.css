@@ -1057,9 +1057,11 @@
    .languageIcon правило справді потрібне: власного кольору в нього
    немає, він успадковує --muted від .preferenceControl, і в темній темі
    мав ставати акцентним. Тепер це сказано токеном. */
+/* Згодом: у темній темі значки світлі, як решта значків застосунку.
+   Приглушений зелений поруч зі світлим підписом читався темною плямою. */
 .dark .languageIcon,
 .dark .themeMode svg {
-  color: var(--accent);
+  color: var(--text);
 }
 
 .dark .inputGroup input {
@@ -1262,4 +1264,98 @@
   .sheetGrab {
     display: block;
   }
+}
+
+/* ── Налаштування списком ──
+   Мова, тема й документи — рядки, розділені лініями, а не окремі
+   картки-пігулки. Картки всередині картки «Налаштування» давали третій
+   рівень рамок, і рядки різної ширини не складалися в перелік. */
+.settingsSection .preferenceControls {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+
+.settingsSection .preferenceControl,
+.settingsSection .themeControl {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  justify-content: flex-start;
+  font-size: 0.9rem;
+}
+
+.settingsSection .preferenceControl select,
+.settingsSection .themeControl button {
+  margin-left: auto;
+}
+
+.settingsSection .languageIcon {
+  margin: 0 10px 0 0;
+}
+
+/* Підпис «Тема» — на одній вертикалі з «Мова»: відступ дорівнює
+   значку глобуса (18px) і проміжку після нього (10px). */
+.settingsSection .themeControl > span:first-child {
+  padding-left: 28px;
+}
+
+.settingsLinks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.settingsLinks li {
+  border-bottom: 1px solid var(--border);
+}
+
+.settingsLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.settingsLinkChevron {
+  width: 11px;
+  height: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--muted);
+  transform: rotate(-90deg);
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settingsLink:hover .settingsLinkChevron {
+    color: var(--text);
+    /* Після повороту вісь Y дивиться вправо — стрілка ступає вперед. */
+    transform: rotate(-90deg) translateY(3px);
+  }
+}
+
+.settingsLink:focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Значки сповіщень у темній темі — теж світлі. Приглушений --accent
+   на темному тлі читався темною плямою, як і значки мови й теми. */
+.dark .notificationsTitleIcon,
+.dark .notificationItemIcon {
+  color: var(--text);
 }

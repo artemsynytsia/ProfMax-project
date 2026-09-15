@@ -66,7 +66,8 @@ interface ChatThread {
       онлайн, або той, кого призначено за замовчуванням. Правило
       вибору — на сервері, в routes/chatManager.js. */
   manager?: {
-    id: number;
+    /** Немає у відповіді /api/chat/manager: гостю id співробітника ні до чого. */
+    id?: number;
     full_name: string;
     avatar_url: string | null;
     online: boolean;
@@ -94,8 +95,12 @@ export default function ChatPage() {
   // Обличчя менеджера. Сервер кладе його в кожну розмову клієнта
   // однаковим, тож беремо з першої, яка його має, — і не залежимо від
   // того, яку саме вкладку зараз відкрито.
+  // Запасне обличчя — для гостя й для того, хто ще не писав. /threads
+  // кладе менеджера лише в наявні розмови, і доти вкладка в такому разі
+  // показувала безликий значок, хоча відповідати буде той самий менеджер.
+  const [publicManager, setPublicManager] = useState<ChatThread["manager"]>(null);
   const chatManager =
-    supportThread?.manager ?? allThreads.find((t) => t.manager)?.manager ?? null;
+    supportThread?.manager ?? allThreads.find((t) => t.manager)?.manager ?? publicManager;
   const [messages, setMessages] = useState<Record<number, ChatMessage[]>>({});
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
@@ -165,6 +170,24 @@ export default function ChatPage() {
   useEffect(() => {
     loadThreads();
   }, [loadThreads]);
+
+  // Питаємо лише тоді, коли розмови вже приїхали й менеджера в них немає:
+  // інакше зайвий запит ішов би й від тих, у кого обличчя вже є.
+  const hasThreadManager = allThreads.some((t) => t.manager);
+  useEffect(() => {
+    if (isLoadingThreads || hasThreadManager) return;
+    let cancelled = false;
+    apiFetch<ChatThread["manager"]>("/api/chat/manager")
+      .then((manager) => {
+        if (!cancelled) setPublicManager(manager);
+      })
+      .catch(() => {
+        // Без обличчя вкладка просто лишиться зі значком — як і було.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoadingThreads, hasThreadManager]);
 
   // ── Відкрити розмову по замовленню (майстер) ──
   //
