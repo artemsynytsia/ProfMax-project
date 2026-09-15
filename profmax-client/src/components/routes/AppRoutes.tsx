@@ -14,6 +14,8 @@ import ManagerHome from '../pages/manager/ManagerHome';
 import WorkerLayout from '../layouts/worker/workerLayout';
 import WorkerHome from '../pages/worker/WorkerHome';
 import RequireRole from './RequireRole';
+import InfoPage from '../pages/info/InfoPage';
+import { INFO_SLUGS } from '../pages/info/info.content';
 
 export default function AppRoutes() {
   return (
@@ -42,6 +44,12 @@ export default function AppRoutes() {
             маршрут стояв закоментованим, і обидва посилання мовчки
             зводили на головну через catch-all наприкінці. */}
         <Route path="/cart" element={<OrdersPage />} />
+
+        {/* Про компанію й документи для покупця: «Про нас», контакти,
+            оплата, гарантія, оферта, політика. Посилання — у футері. */}
+        {INFO_SLUGS.map((slug) => (
+          <Route key={slug} path={`/${slug}`} element={<InfoPage slug={slug} />} />
+        ))}
       </Route>
 
       {/* Панель менеджера. RequireRole тримає гостя й чужу роль назовні,

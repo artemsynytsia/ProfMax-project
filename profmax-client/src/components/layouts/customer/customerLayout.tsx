@@ -15,7 +15,7 @@ import CatalogMenu from "./CatalogMenu";
 import NotificationsMenu from "../../shared/NotificationsMenu";
 import SearchBox from "./SearchBox";
 import PullToRefresh from "../../shared/PullToRefresh";
-import FooterContacts from "../../shared/FooterContacts";
+import SiteFooter from "../../shared/SiteFooter";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
@@ -211,7 +211,7 @@ function CustomerLayout() {
       {!isChatPage && (
         <footer className={styles.footer}>
           <div className={styles.footerContainer}>
-            <FooterContacts />
+            <SiteFooter />
           </div>
         </footer>
       )}

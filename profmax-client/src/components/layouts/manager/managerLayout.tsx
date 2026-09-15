@@ -14,7 +14,7 @@ import { useNavPill } from "../../../hooks/useNavPill";
 import { useShrinkOnScroll } from '../../../hooks/useShrinkOnScroll';
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
 import PullToRefresh from "../../shared/PullToRefresh";
-import FooterContacts from "../../shared/FooterContacts";
+import SiteFooter from "../../shared/SiteFooter";
 
 // Іконки
 import BackIcon from "../../../assets/icons/back.svg?react";
@@ -177,7 +177,7 @@ function ManagerLayout() {
 
       <footer className={styles.footer}>
         <div className={styles.footerContainer}>
-          <FooterContacts />
+          <SiteFooter />
         </div>
       </footer>
 

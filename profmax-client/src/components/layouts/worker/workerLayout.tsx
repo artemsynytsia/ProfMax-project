@@ -14,7 +14,7 @@ import { useNavPill } from "../../../hooks/useNavPill";
 import { useShrinkOnScroll } from '../../../hooks/useShrinkOnScroll';
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
 import PullToRefresh from "../../shared/PullToRefresh";
-import FooterContacts from "../../shared/FooterContacts";
+import SiteFooter from "../../shared/SiteFooter";
 
 import BackIcon from "../../../assets/icons/back.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
@@ -151,7 +151,7 @@ export default function WorkerLayout() {
 
       <footer className={styles.footer}>
         <div className={styles.footerContainer}>
-          <FooterContacts />
+          <SiteFooter />
         </div>
       </footer>
 

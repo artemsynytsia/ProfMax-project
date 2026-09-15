@@ -1,0 +1,123 @@
+/* ============================================================
+   InfoPage — сторінки про компанію й документи для покупця
+
+   Токени оголошуються тут: у проєкті кожен модуль тримає свої кольори.
+   Сторінка — текст для читання, тож рядок вузький (до ~72 знаків),
+   а міжрядковий інтервал більший, ніж у решті інтерфейсу.
+   ============================================================ */
+
+.page {
+  --ip-text: #2c2a26;
+  --ip-muted: #6b6760;
+  --ip-border: #ede8e0;
+  --ip-accent: #3b4a3f;
+  --ip-surface: #ffffff;
+
+  max-width: 760px;
+  margin: 0 auto;
+  padding-block: 32px 16px;
+  color: var(--ip-text);
+  font-family: "DM Sans", sans-serif;
+}
+
+:global(:root[data-theme='dark']) .page {
+  --ip-text: #e8e6e1;
+  --ip-muted: #9a9790;
+  --ip-border: #2e2f30;
+  --ip-accent: #a8d0b0;
+  --ip-surface: #222324;
+}
+
+.title {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.updated,
+.notice {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ip-muted);
+}
+
+.body {
+  margin-top: 28px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.body h2 {
+  margin: 32px 0 10px;
+  font-family: "Playfair Display", serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.body h2:first-child {
+  margin-top: 0;
+}
+
+.body p {
+  margin: 0 0 12px;
+}
+
+.body ul,
+.body ol {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+
+.body li + li {
+  margin-top: 6px;
+}
+
+.body a {
+  color: var(--ip-accent);
+  text-underline-offset: 3px;
+}
+
+/* ── Картка з даними: реквізити, контакти ── */
+.card {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 24px;
+  margin: 0 0 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--ip-border);
+  border-radius: 14px;
+  background: var(--ip-surface);
+}
+
+.card dt {
+  color: var(--ip-muted);
+}
+
+.card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding-block: 20px 8px;
+  }
+
+  .title {
+    font-size: 26px;
+  }
+
+  /* На вузькому екрані підпис над значенням, а не поруч: інакше довга
+     адреса ламається по одному слову в рядок. */
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .card dd + dt {
+    margin-top: 10px;
+  }
+}
