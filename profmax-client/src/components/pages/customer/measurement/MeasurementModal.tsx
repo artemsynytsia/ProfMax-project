@@ -241,9 +241,14 @@ export default function MeasurementModal({ open, onClose }: Props) {
   // закривала заявку й опинялася зовсім не там, звідки її відкривала.
   // Приховане overflow цього не спиняє — воно забороняє гортати
   // пальцем, а не програмну прокрутку.
+  //
+  // Лише на комп'ютері. На телефоні фокус відкриває клавіатуру: аркуш
+  // ще тільки виїжджав, а клавіатура вже забирала пів екрана, стискала
+  // його й ховала нижні поля та кнопки. Тепер людина спершу бачить крок
+  // цілком — питання, підказку й поля — і сама торкається потрібного.
   useEffect(() => {
-    if (open && !done) firstFieldRef.current?.focus({ preventScroll: true });
-  }, [open, step, done]);
+    if (open && !done && !isMobile) firstFieldRef.current?.focus({ preventScroll: true });
+  }, [open, step, done, isMobile]);
 
   // Сторінка під вікном не має прокручуватись: інакше на телефоні
   // палець гортає каталог замість форми.
@@ -251,6 +256,29 @@ export default function MeasurementModal({ open, onClose }: Props) {
   // (на самому body воно не діє: прокруткою керує html) і рахує
   // вкладені вікна, щоб верхнє не розблоковувало сторінку за нижнє.
   useScrollLock(open);
+
+  /**
+   * Поле, якого торкнулися, лишається видимим над клавіатурою.
+   *
+   * Клавіатура виїжджає вже ПІСЛЯ фокуса, а аркуш стискається за нею з
+   * переходом (keyboardInset), тож браузер доводить до поля ще до того,
+   * як воно опиняється під клавіатурою. Чекаємо, поки обидва рухи
+   * скінчаться, і докручуємо саму середину аркуша. Не scrollIntoView:
+   * той прокрутив би й сторінку під вікном (див. коментар до фокуса вище).
+   */
+  const keepFieldVisible = (event: React.FocusEvent<HTMLDivElement>) => {
+    if (!isMobile) return;
+    const field = event.target as HTMLElement;
+    if (!field.matches("input, textarea")) return;
+    const body = event.currentTarget;
+    window.setTimeout(() => {
+      const box = body.getBoundingClientRect();
+      const rect = field.getBoundingClientRect();
+      const gap = 16;
+      if (rect.bottom > box.bottom - gap) body.scrollTop += rect.bottom - box.bottom + gap;
+      else if (rect.top < box.top + gap) body.scrollTop -= box.top + gap - rect.top;
+    }, 320);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -458,7 +486,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
               <span className={styles.progressFill} style={{ width: `${(step / TOTAL_STEPS) * 100}%` }} />
             </div>
 
-            <div className={styles.body}>
+            <div className={styles.body} onFocus={keepFieldVisible}>
               {step === 1 && (
                 <>
                   <h3 className={styles.question}>{copy.contactTitle}</h3>
