@@ -706,6 +706,23 @@
   pointer-events: none;
 }
 
+/* Підпис над полем. Доти правила для групи не було взагалі: підпис
+   стояв рядковим елементом впритул до поля й від самого краю, тоді як
+   текст у полі-пігулці починається на 24px правіше. Тепер між ними
+   повітря, а підпис стоїть на одній вертикалі з текстом поля. */
+.inputGroup {
+  display: grid;
+  gap: 8px;
+}
+
+.inputGroup label {
+  padding-left: 24px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
 .inputGroup input {
   width: 100%;
   min-height: 52px;
@@ -1442,24 +1459,9 @@
     align-items: start;
   }
 
-  /* Ліва колонка — без картки: лого, аватар, ім'я й кнопка стоять просто
-     на тлі сторінки. Картка лишається одна — з налаштуваннями, тож
-     сторінка читається як «я» поруч із «моїми налаштуваннями», а не як
-     дві однакові плити. */
-  .topBar,
-  .profileCard {
-    background: transparent;
-    border-radius: 0;
-  }
-
-  .topBar {
-    padding: 8px 0 0;
-  }
-
   .profileCard {
     flex-direction: column;
     align-items: stretch;
-    padding: 0;
   }
 
   .profileCard > .accentButton,
@@ -1478,4 +1480,22 @@
   .contentHeading h2 {
     justify-content: flex-start;
   }
+}
+
+/* ── Блок профілю без картки — на всіх екранах ──
+   Лого, аватар, ім'я й кнопка стоять просто на тлі сторінки. Картка
+   лишається одна — з налаштуваннями, тож сторінка читається як «я» і
+   «мої налаштування», а не як дві однакові плити одна під одною. */
+.topBar,
+.profileCard {
+  background: transparent;
+  border-radius: 0;
+}
+
+.topBar {
+  padding: 8px 0 0;
+}
+
+.profileCard {
+  padding: 0;
 }
