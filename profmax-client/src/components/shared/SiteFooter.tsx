@@ -97,7 +97,7 @@ export default function SiteFooter() {
 
         <div className={styles.aside}>
           {socials.length > 0 && (
-            <section aria-labelledby="footer-follow">
+            <section className={styles.follow} aria-labelledby="footer-follow">
               <h2 id="footer-follow" className={styles.heading}>
                 {t.followUs}
               </h2>

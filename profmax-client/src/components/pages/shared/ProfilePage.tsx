@@ -38,6 +38,7 @@ import {
   type UserProfile,
 } from '../../../lib/session';
 import { rememberProfile } from '../../../lib/knownProfiles';
+import { isValidName, isValidPhone, loginCustomer } from '../../../lib/customerLogin';
 import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
@@ -264,8 +265,8 @@ const COPY = {
 /* getStoredValue звідси прибрано: він читав тему й мову з localStorage,
    а обидві тепер має своє місце — lib/theme.ts і LanguageContext. */
 
-const isValidName = (value: string) => /^[a-zA-Zа-яА-ЯіІїЇєЄʼ'\- ]{2,}$/.test(value.trim());
-const isValidPhone = (value: string) => /^\d{12}$/.test(value.replace(/\D/g, ''));
+// Перевірки імені й телефону — у lib/customerLogin.ts, спільні з вікном
+// входу в чаті.
 
 interface BackendUser {
   id: number;
@@ -461,37 +462,10 @@ export const ProfilePage = ({
     try {
       // Немає пароля — це не повноцінний акаунт, а лише впізнання клієнта
       // за номером телефону. Той самий запит або створює, або оновлює його.
-      const res = await apiFetch<{ user: BackendUser }>('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify({ first_name: trimmedName, phone: trimmedPhone }),
-      });
-      const backendUser = res.user;
-
-      const profile: UserProfile = {
-        id: String(backendUser.id),
-        name: backendUser.first_name || trimmedName,
-        phone: backendUser.phone,
-        address: backendUser.address ?? '',
-        avatarUrl: backendUser.avatar_url ?? undefined,
-        role: 'CUSTOMER',
-      };
-
+      const profile = await loginCustomer(trimmedName, trimmedPhone);
       updateLocalUser(profile);
-      // Запам'ятовуємо саме тут, при УСПІШНОМУ вході: перемикач має
-      // пропонувати тих, кого на цьому пристрої свідомо відкривали, а
-      // не будь-кого, чиє ім'я колись побувало в полі.
-      rememberProfile({
-        id: backendUser.id,
-        role: 'CUSTOMER',
-        name: profile.name ?? trimmedName,
-        phone: profile.phone,
-        login: null,
-        avatarUrl: backendUser.avatar_url ?? null,
-      });
       onLoginCustomer(trimmedPhone, trimmedName);
       setIsLoginModalOpen(false);
-      // Щоб привітання на головній підхопило ім'я одразу, без перезавантаження
-      notifyAuthChanged();
       notify(`Вхід виконано успішно. Раді бачити, ${profile.name}!`);
     } catch (err) {
       setCustomerLoginError(err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.");
@@ -694,8 +668,10 @@ export const ProfilePage = ({
 
                 <div className={styles.preferenceControls}>
                   <label className={styles.preferenceControl}>
-                    <GlobeIcon className={styles.languageIcon} aria-hidden="true" />
                     <span>{text.language}</span>
+                    {/* Глобус біля самого перемикача, як значок теми рядком
+                        нижче: значок описує значення, а не підпис. */}
+                    <GlobeIcon className={styles.languageIcon} aria-hidden="true" />
                     <select
                       value={language}
                       onChange={(event) => setLanguage(event.target.value as Language)}

@@ -208,9 +208,8 @@
   min-height: 54px;
   line-height: 1.2;
   gap: 10px;
-  /* Ліворуч більше, ніж праворуч: стрілка тепер перша, і при однакових
-     відступах вона притискалася до краю */
-  padding: 13px 30px 13px 40px;
+  /* Без значка поля однакові з обох боків. */
+  padding: 13px 34px;
   background-color: var(--accent);
   color: var(--btn-text);
   /* Та сама тонка світла обвідка, що в карток кроків нижче: обидва
@@ -264,10 +263,6 @@
     transform: translateY(-1px);
   }
 
-  /* Стрілка трохи "виїжджає" за напрямком розгортання */
-  .ctaButton:hover .nextArrow {
-    transform: translateX(4px);
-  }
 }
 
 /* На тач-екранах ефект відбувається при натисканні */
@@ -277,16 +272,6 @@
 
 .ctaButton:active {
   transform: translateY(0);
-}
-
-.nextArrow {
-  width: 24px;
-  height: 24px;
-  stroke: var(--btn-text);
-  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
-  flex-shrink: 0;
-  /* margin-left: 28px прибрано — стрілка тепер перед текстом,
-     відступ дає gap кнопки */
 }
 
 /* Дві кнопки в рядок; на вузьких екранах переносяться одна під одну */
@@ -320,14 +305,6 @@
   cursor: pointer;
   width: max-content;
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
-}
-
-.ctaSecondaryIcon {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  /* currentColor у самій іконці — тому вона перефарбовується разом з текстом */
-  color: inherit;
 }
 
 /* Заливка на ховері — лише там, де є справжній курсор. На тач-екранах
@@ -842,16 +819,7 @@
     font-size: 16px;
     /* Менші внутрішні відступи: було 12px 8px + мінімальна висота 54px */
     min-height: 46px;
-    padding: 9px 10px;
-    gap: 6px;
-  }
-
-  /* Перша кнопка отримує ширший горизонтальний відступ, ніж друга, саме
-     щоб виглядати з нею однаково: всередині open.svg (друга кнопка) є
-     ~3.7px порожнього поля з кожного боку, тому при однакових 10px її
-     проміжок до краю читається як ~14px, а в першої — рівно 10px. */
-  .ctaButton {
-    padding: 9px 14px;
+    padding: 9px 16px;
   }
 
   /* Довгі підписи переносяться в два рядки замість того, щоб змушувати
@@ -860,12 +828,6 @@
   .ctaSecondary {
     white-space: normal;
     text-align: center;
-  }
-
-  .nextArrow,
-  .ctaSecondaryIcon {
-    width: 18px;
-    height: 18px;
   }
 
   .heroBottomRight {

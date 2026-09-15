@@ -27,6 +27,13 @@ import { ApiError, apiFetch } from "../lib/api";
 export type Language = "uk" | "en";
 
 const STORAGE_KEY = "profmax-language";
+
+// Межі одного запиту на переклад — трохи нижче за серверні
+// (routes/translate.js: 60 рядків, 8000 символів, 1200 на рядок), щоб
+// частина гарантовано проходила, а не відхилялася цілком.
+const MAX_TEXTS_PER_REQUEST = 50;
+const MAX_CHARS_PER_REQUEST = 7000;
+const MAX_CHARS_PER_TEXT = 1200;
 /** Мова, якою написаний контент у базі та в коді. */
 export const SOURCE_LANGUAGE: Language = "uk";
 
@@ -111,23 +118,52 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
       if (missing.length === 0) return result;
 
-      try {
-        const res = await apiFetch<{ translations: string[] }>("/api/translate", {
-          method: "POST",
-          body: JSON.stringify({ texts: missing, target: language, source: SOURCE_LANGUAGE }),
-        });
+      // Частинами, а не одним запитом. Сервер (routes/translate.js) бере
+      // до 60 рядків і 8000 символів за раз і відхиляє запит ЦІЛКОМ, якщо
+      // їх більше. Для карток товару цього вистачало, а розмова в чаті
+      // легко довша — і доти не перекладалося жодне повідомлення.
+      const batches: number[][] = [];
+      let current: number[] = [];
+      let chars = 0;
+      missing.forEach((text, i) => {
+        // Такий рядок сервер не прийме взагалі — лишаємо оригінал.
+        if (text.length > MAX_CHARS_PER_TEXT) return;
+        if (current.length >= MAX_TEXTS_PER_REQUEST || chars + text.length > MAX_CHARS_PER_REQUEST) {
+          batches.push(current);
+          current = [];
+          chars = 0;
+        }
+        current.push(i);
+        chars += text.length;
+      });
+      if (current.length) batches.push(current);
 
-        missingIndexes.forEach((originalIndex, i) => {
-          const translated = res.translations[i] ?? missing[i];
-          result[originalIndex] = translated;
-          cacheRef.current.set(`${language} ${missing[i]}`, translated);
-        });
-      } catch (err) {
-        // Переклад — не критична функція: якщо бекенд недоступний або ключ
-        // не налаштований, показуємо оригінальний текст замість помилки.
-        // 503 означає "ключа немає" — запам'ятовуємо й більше не питаємо.
-        if (err instanceof ApiError && err.status === 503) {
-          isEnabledRef.current = false;
+      for (const batch of batches) {
+        try {
+          const res = await apiFetch<{ translations: string[] }>("/api/translate", {
+            method: "POST",
+            body: JSON.stringify({
+              texts: batch.map((i) => missing[i]),
+              target: language,
+              source: SOURCE_LANGUAGE,
+            }),
+          });
+
+          batch.forEach((i, k) => {
+            const translated = res.translations[k] ?? missing[i];
+            result[missingIndexes[i]] = translated;
+            cacheRef.current.set(`${language} ${missing[i]}`, translated);
+          });
+        } catch (err) {
+          // Переклад — не критична функція: якщо бекенд недоступний або ключ
+          // не налаштований, показуємо оригінальний текст замість помилки.
+          // 503 означає "ключа немає" — запам'ятовуємо й більше не питаємо.
+          if (err instanceof ApiError && err.status === 503) {
+            isEnabledRef.current = false;
+          }
+          // Решту частин не шлемо: якщо впала одна, наступні впадуть так
+          // само, а ліміт запитів на хвилину спільний.
+          break;
         }
       }
 

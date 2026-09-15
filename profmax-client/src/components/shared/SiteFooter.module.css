@@ -315,6 +315,17 @@
     gap: 24px;
   }
 
+  /* Соцмережі — по центру: це ряд однакових значків, і притиснутий
+     ліворуч він лишав пів екрана порожнім. Контакти нижче — текст, їх
+     читають від лівого краю. */
+  .follow {
+    text-align: center;
+  }
+
+  .follow .socials {
+    justify-content: center;
+  }
+
   .heading {
     margin-bottom: 14px;
     font-size: 17px;

@@ -17,8 +17,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  /* 34px без хатинки всередині: маленький знак у великому кільці
+     читався як збій, а саме кільце й так каже «оновлюється». */
+  width: 34px;
+  height: 34px;
   /* Без підкладки — лише кільце й хатинка, як на заставці завантаження.
      Скляний кружечок під ними читався як ще одна кнопка поверх сторінки.
      М'яка тінь самих ліній лишає знак видимим і над світлою фотографією. */
@@ -44,25 +46,15 @@
 .track {
   fill: none;
   stroke: rgba(59, 74, 63, 0.14);
-  stroke-width: 3;
+  stroke-width: 4.2;
 }
 
 .arc {
   fill: none;
   stroke: #3b4a3f;
-  stroke-width: 3;
+  stroke-width: 4.2;
   stroke-linecap: round;
   /* Без переходу: дуга має йти рівно за пальцем, а не наздоганяти його. */
-}
-
-.house {
-  width: 24px;
-  height: 24px;
-  color: #3b4a3f;
-}
-
-.gold {
-  color: #c8820a;
 }
 
 /* Рішення прийнято: поступ перетворюється на очікування — чверть кола
@@ -86,14 +78,6 @@
 
 :global(:root[data-theme='dark']) .arc {
   stroke: #a8d0b0;
-}
-
-:global(:root[data-theme='dark']) .house {
-  color: #a8d0b0;
-}
-
-:global(:root[data-theme='dark']) .gold {
-  color: #d4b07a;
 }
 
 @media (prefers-reduced-motion: reduce) {

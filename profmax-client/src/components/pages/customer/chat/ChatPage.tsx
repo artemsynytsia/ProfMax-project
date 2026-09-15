@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useScrollLock } from "../../../../hooks/useScrollLock";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import EditIcon from "../../../../assets/icons/edit.svg?react";
 import DeleteIcon from "../../../../assets/icons/delete.svg?react";
 import CancelIcon from "../../../../assets/icons/cancel.svg?react";
@@ -23,6 +23,8 @@ import CheckIcon from "../../../../assets/icons/check.svg?react";
 import MediaIcon from "../../../../assets/icons/lookfiles.svg?react";
 import ProfileIcon from "../../../../assets/icons/profile.svg?react";
 import { useUser } from "../../../../hooks/useUser";
+import { useTranslated } from "../../../../context/LanguageContext";
+import LoginSheet from "../../../shared/LoginSheet";
 import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
 import {
@@ -143,6 +145,9 @@ export default function ChatPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   /** Чому не вийшло надіслати: 'auth' — гість без акаунта, 'network' — решта. */
   const [sendError, setSendError] = useState<"auth" | "network" | null>(null);
+  /** Вікно входу поверх чату — для гостя, який спробував написати. */
+  const [loginOpen, setLoginOpen] = useState(false);
+  const composerRef = useRef<HTMLFormElement>(null);
   /** Замовлення, для якого зараз створюється тред — блокує повторний клік. */
   const [openingOrder, setOpeningOrder] = useState<number | null>(null);
 
@@ -299,6 +304,14 @@ export default function ChatPage() {
    * прийшов».
    */
   const isFromList = isManager || (isWorker && activeTab === "worker");
+
+  // Текст повідомлень — мовою інтерфейсу. Досі перекладалися лише назви
+  // товарів, а розмова лишалася українською навіть в англійській версії.
+  // Переклад іде через наш бекенд і кешується, тож нове повідомлення
+  // коштує один короткий запит, а не перекладу всієї історії заново.
+  const activeMessages = activeThread ? messages[activeThread.id] ?? [] : [];
+  const translatedTexts = useTranslated(activeMessages.map((m) => m.message ?? ""));
+  const translatedById = new Map(activeMessages.map((m, i) => [m.id, translatedTexts[i]]));
 
   // ── Підвантажуємо/опитуємо повідомлення активного треду ──
   const loadMessages = useCallback(async (threadId: number) => {
@@ -536,6 +549,10 @@ export default function ChatPage() {
       // полі, щоб людина не втратила текст.
       const status = (err as { status?: number })?.status;
       setSendError(status === 401 || status === 403 ? "auth" : "network");
+      // Гість без профілю — вхід одразу тут, поверх розмови, а не
+      // перехід на сторінку профілю, де новий відвідувач губився.
+      // Лише 401: 403 — це заблокований клієнт, вхід йому не допоможе.
+      if (status === 401) setLoginOpen(true);
     } finally {
       setIsSending(false);
     }
@@ -969,7 +986,7 @@ if (!list.length) {
                 </button>
               )
             )}
-            {m.message && <p>{m.message}</p>}
+            {m.message && <p>{translatedById.get(m.id) || m.message}</p>}
             <span className={styles.bubbleTime}>
               {new Date(m.created_at).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}
               {m.edited_at && <span className={styles.editedMark}> · змінено</span>}
@@ -1242,12 +1259,26 @@ if (!list.length) {
           </div>
         )}
 
+        <LoginSheet
+          open={loginOpen}
+          onClose={() => setLoginOpen(false)}
+          onSuccess={async () => {
+            setSendError(null);
+            await loadThreads();
+            // Набране нікуди не ділося — надсилаємо його одразу, щоб
+            // людині не довелося тиснути «надіслати» вдруге.
+            composerRef.current?.requestSubmit();
+          }}
+        />
+
         {sendError && (
           <p className={styles.sendError} role="alert">
             {sendError === "auth" ? (
               <>
                 Щоб написати, потрібен акаунт — ми маємо знати, кому відповідати.{" "}
-                <Link to="/profile" className={styles.sendErrorLink}>Увійти</Link>
+                <button type="button" className={styles.sendErrorLink} onClick={() => setLoginOpen(true)}>
+                  Увійти
+                </button>
               </>
             ) : (
               "Повідомлення не надіслалося. Перевірте зв’язок і спробуйте ще раз"
@@ -1265,7 +1296,7 @@ if (!list.length) {
             {isWorker ? "Оберіть клієнта зі списку" : "Оберіть чат, щоб почати розмову"}
           </p>
         ) : (
-        <form className={styles.composer} onSubmit={handleSend}>
+        <form ref={composerRef} className={styles.composer} onSubmit={handleSend}>
           <input
             ref={fileInputRef}
             type="file"

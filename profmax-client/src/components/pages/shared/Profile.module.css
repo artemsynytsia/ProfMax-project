@@ -1274,7 +1274,12 @@
   flex-direction: column;
   align-items: stretch;
   gap: 0;
-  border-top: 1px solid var(--border);
+}
+
+/* Лінія — лише МІЖ пунктами: над першим і під останнім її немає, бо
+   розділ і так відділений заголовком і відступом. */
+.settingsSection .preferenceControls > :last-child {
+  border-bottom: 0;
 }
 
 .settingsSection .preferenceControl,
@@ -1291,30 +1296,31 @@
   font-size: 0.9rem;
 }
 
-.settingsSection .preferenceControl select,
 .settingsSection .themeControl button {
   margin-left: auto;
 }
 
 .settingsSection .languageIcon {
-  margin: 0 10px 0 0;
+  margin: 0 0 0 auto;
 }
 
-/* Підпис «Тема» — на одній вертикалі з «Мова»: відступ дорівнює
-   значку глобуса (18px) і проміжку після нього (10px). */
+.settingsSection .preferenceControl select {
+  margin-left: 0;
+}
+
+/* Обидва підписи — від лівого краю: значки тепер праворуч, біля значень. */
 .settingsSection .themeControl > span:first-child {
-  padding-left: 28px;
+  padding-left: 0;
 }
 
 .settingsLinks {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--border);
 }
 
-.settingsLinks li {
-  border-bottom: 1px solid var(--border);
+.settingsLinks li + li {
+  border-top: 1px solid var(--border);
 }
 
 .settingsLink {

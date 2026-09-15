@@ -4,7 +4,6 @@ import styles from "./Home.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react"
 import NextArrowIcon from "../../../../assets/icons/next.svg?react";
-import OpenIcon from "../../../../assets/icons/open.svg?react";
 import MapMarkerIcon from "../../../../assets/icons/mapMarker.svg?react";
 import CartStepIcon from "../../../../assets/icons/cart.svg?react";
 import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
@@ -91,12 +90,10 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
                 type="button"
                 onClick={() => setIsMeasurementOpen(true)}
               >
-                <NextArrowIcon className={styles.nextArrow} />
                 <span className={styles.ctaButtonLabel}>{t.ctaPrimary}</span>
               </button>
               <Link to="/chat" className={styles.ctaSecondary}>
                 {t.ctaSecondary}
-                <OpenIcon className={styles.ctaSecondaryIcon} />
               </Link>
             </div>
           </div>

@@ -1775,3 +1775,13 @@
   object-fit: cover;
   opacity: 1;
 }
+
+/* «Увійти» — тепер кнопка (відкриває вікно входу), а не посилання.
+   Скидаємо системний вигляд кнопки, лишаючи стиль посилання. */
+button.sendErrorLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}

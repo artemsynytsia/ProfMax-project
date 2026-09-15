@@ -1,0 +1,289 @@
+/* ============================================================
+   LoginSheet — вікно входу (ПК) / нижній аркуш (телефон)
+
+   Палітра оголошується тут: у проєкті кожен модуль тримає свої токени.
+   Поява й зникнення — анімаціями: .closing вмикає зворотну, а
+   useDismissAnimation тримає вікно в DOM, доки вона не доїде.
+   ============================================================ */
+
+.overlay {
+  --ls-surface: #ffffff;
+  --ls-text: #2c2a26;
+  --ls-muted: #6b6760;
+  --ls-border: #ede8e0;
+  --ls-field: #f9f7f4;
+  --ls-accent: #3b4a3f;
+  --ls-on-accent: #f9f7f4;
+  --ls-error: #a33a2a;
+
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px;
+  background: var(--overlay-bg, rgba(24, 25, 26, 0.45));
+  -webkit-backdrop-filter: var(--overlay-blur, none);
+  backdrop-filter: var(--overlay-blur, none);
+  animation: lsFadeIn 200ms ease-out;
+}
+
+:global(:root[data-theme='dark']) .overlay {
+  --ls-surface: #242526;
+  --ls-text: #e8e6e1;
+  --ls-muted: #9a9790;
+  --ls-border: #2e2f30;
+  --ls-field: #18191a;
+  --ls-accent: #a8d0b0;
+  --ls-on-accent: #18191a;
+  --ls-error: #f0a08f;
+}
+
+.card {
+  position: relative;
+  width: min(100%, 420px);
+  margin: auto;
+  padding: 32px 28px 24px;
+  border: 1px solid var(--ls-border);
+  border-radius: 20px;
+  background: var(--ls-surface);
+  color: var(--ls-text);
+  font-family: "DM Sans", sans-serif;
+  box-shadow: 0 20px 55px rgba(44, 42, 38, 0.3);
+  animation: lsPopIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.closing {
+  animation: lsFadeOut 260ms ease-in forwards;
+}
+
+.closing .card {
+  animation: lsPopOut 260ms ease-in forwards;
+}
+
+.grab {
+  display: none;
+}
+
+.close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ls-muted);
+  cursor: pointer;
+}
+
+.closeIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.title {
+  margin: 0 36px 8px 0;
+  font-family: "Playfair Display", serif;
+  font-size: 1.45rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* «Маленький текст», який пояснює, навіщо вхід: без нього вікно
+   виглядало б як перешкода, а не як відповідь на натиснуту кнопку. */
+.hint {
+  margin: 0 0 20px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--ls-muted);
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ls-muted);
+}
+
+.field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--ls-border);
+  border-radius: 12px;
+  background: var(--ls-field);
+  color: var(--ls-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.field input::placeholder {
+  color: var(--ls-muted);
+  opacity: 0.7;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--ls-accent);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ls-error);
+}
+
+.submit {
+  min-height: 48px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ls-accent);
+  color: var(--ls-on-accent);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter 0.16s ease;
+}
+
+.submit:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .submit:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+
+  .close:hover {
+    color: var(--ls-text);
+  }
+}
+
+.submit:focus-visible,
+.close:focus-visible,
+.staffLink:focus-visible {
+  outline: 2px solid var(--ls-accent);
+  outline-offset: 2px;
+}
+
+.staff {
+  margin: 16px 0 0;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--ls-muted);
+}
+
+.staffLink {
+  color: var(--ls-text);
+  text-underline-offset: 3px;
+}
+
+/* ── Телефон: нижній аркуш ── */
+@media (max-width: 560px) {
+  .overlay {
+    align-items: flex-end;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .card {
+    width: 100%;
+    max-height: calc(100% - 44px);
+    margin: 0;
+    padding: 30px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: lsSheetUp 460ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+  }
+
+  /* Лише «до»: «від» — поточне положення аркуша, тож протягнутий
+     пальцем униз він доїжджає звідти, а не стрибає вгору. */
+  .closing .card {
+    animation: lsSheetDown 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+
+  .grab {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: block;
+    height: 26px;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: grab;
+    z-index: 2;
+  }
+
+  .grab::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--ls-border);
+  }
+
+  .title {
+    font-size: 1.3rem;
+  }
+}
+
+@keyframes lsFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lsFadeOut {
+  to { opacity: 0; }
+}
+
+@keyframes lsPopIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lsPopOut {
+  to { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+@keyframes lsSheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes lsSheetDown {
+  to { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .card,
+  .closing,
+  .closing .card {
+    animation: none;
+  }
+}
