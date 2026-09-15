@@ -1,4 +1,5 @@
 import styles from './FooterContacts.module.css';
+import { useLanguage } from '../../context/LanguageContext';
 import { CONTACT_PHONE, SOCIAL_LINKS } from '../../lib/company';
 import type { SocialLink } from '../../lib/company';
 import PhoneIcon from '../../assets/icons/phone.svg?react';
@@ -26,9 +27,16 @@ const ICONS: Record<SocialLink['id'], typeof TelegramIcon> = {
 
 export default function FooterContacts() {
   const socials = SOCIAL_LINKS.filter((link) => link.href);
+  const { language } = useLanguage();
 
   return (
-    <div className={styles.contacts}>
+    // Окремий розділ із заголовком, а не просто рядок унизу: людина, яка
+    // шукає, як зв'язатися, шукає очима саме слово «Контакти».
+    <section className={styles.contacts} aria-labelledby="footer-contacts-title">
+      <h2 id="footer-contacts-title" className={styles.title}>
+        {language === 'en' ? 'Contacts' : 'Контакти'}
+      </h2>
+
       <a className={styles.phone} href={CONTACT_PHONE.href}>
         <PhoneIcon className={styles.phoneIcon} aria-hidden="true" />
         <span className={styles.phoneNumber}>{CONTACT_PHONE.display}</span>
@@ -36,26 +44,32 @@ export default function FooterContacts() {
       </a>
 
       {socials.length > 0 && (
-        <nav className={styles.socials} aria-label="Соцмережі">
-          {socials.map((link) => {
-            const Icon = ICONS[link.id];
-            return (
-              <a
-                key={link.id}
-                className={styles.social}
-                href={link.href as string}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Icon className={styles.socialIcon} aria-hidden="true" />
-                <span>{link.label}</span>
-              </a>
-            );
-          })}
-        </nav>
+        <>
+          {/* Лінія ділить «подзвонити» і «написати в соцмережах» — два
+              різні способи зв'язку, а не один перелік. */}
+          <span className={styles.divider} aria-hidden="true" />
+
+          <nav className={styles.socials} aria-label="Соцмережі">
+            {socials.map((link) => {
+              const Icon = ICONS[link.id];
+              return (
+                <a
+                  key={link.id}
+                  className={styles.social}
+                  href={link.href as string}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icon className={styles.socialIcon} aria-hidden="true" />
+                  <span>{link.label}</span>
+                </a>
+              );
+            })}
+          </nav>
+        </>
       )}
 
       <p className={styles.copy}>© 2026 ProfMax. Всі права захищені.</p>
-    </div>
+    </section>
   );
 }
