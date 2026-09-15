@@ -43,22 +43,18 @@
   color: var(--fc-accent);
 }
 
-.phoneNumber {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  /* Цифри однакової ширини: номер не «гуляє» від шрифту. */
-  font-variant-numeric: tabular-nums;
-}
-
+/* Номер і ім'я — одним тихим рядком, без розділової крапки. Футер
+   підказує, як зв'язатися, а не перетягує увагу з каталогу. */
+.phoneNumber,
 .person {
   font-size: 13px;
+  font-weight: 400;
   color: var(--fc-muted);
 }
 
-.person::before {
-  content: "·";
-  margin-right: 8px;
+.phoneNumber {
+  /* Цифри однакової ширини: номер не «гуляє» від шрифту. */
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Соцмережі ── */
@@ -91,6 +87,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .phone:hover,
+  .phone:hover .phoneNumber,
+  .phone:hover .person,
   .social:hover {
     color: var(--fc-accent);
   }

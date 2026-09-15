@@ -30,6 +30,6 @@ export interface SocialLink {
 /** Соцмережі у футері. Адресу вписали — значок з'явився сам. */
 export const SOCIAL_LINKS: SocialLink[] = [
   { id: "telegram", label: "Telegram", href: "https://t.me/bell1997" },
-  { id: "instagram", label: "Instagram", href: null },
-  { id: "tiktok", label: "TikTok", href: null },
+  { id: "instagram", label: "Instagram", href: "https://www.instagram.com/prof.max.pr/" },
+  { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@profmax76" },
 ];
