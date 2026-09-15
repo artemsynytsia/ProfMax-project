@@ -1442,9 +1442,24 @@
     align-items: start;
   }
 
+  /* Ліва колонка — без картки: лого, аватар, ім'я й кнопка стоять просто
+     на тлі сторінки. Картка лишається одна — з налаштуваннями, тож
+     сторінка читається як «я» поруч із «моїми налаштуваннями», а не як
+     дві однакові плити. */
+  .topBar,
+  .profileCard {
+    background: transparent;
+    border-radius: 0;
+  }
+
+  .topBar {
+    padding: 8px 0 0;
+  }
+
   .profileCard {
     flex-direction: column;
     align-items: stretch;
+    padding: 0;
   }
 
   .profileCard > .accentButton,
