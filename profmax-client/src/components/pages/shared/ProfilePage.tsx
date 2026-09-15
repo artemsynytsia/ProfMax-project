@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useScrollLock } from '../../../hooks/useScrollLock';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import logoDark from '../../../assets/icons/logo-dark.svg';
@@ -8,22 +8,12 @@ import type { UserRole } from '../../../type/index';
 // Той самий глобус, що біля вибору мови у футері: один знак на одну дію.
 import GlobeIcon from '../../../assets/icons/globe.svg?react';
 import SignInIcon from '../../../assets/icons/signIn.svg?react';
-// Той самий значок, що позначає доповнення від клієнта в картках
-// заявок: скрізь у застосунку він про те, що людина додає себе або
-// свої дані. Намальований на currentColor — колір бере від заголовка.
-import PeopleAddIcon from '../../../assets/icons/peopleaddsomething.svg?react';
 // Двері зі стрілкою назовні. У файлі stroke переведено на currentColor:
 // зашитий чорний зникав би в темній темі, як це вже було з lookfiles.
 import LogOutIcon from '../../../assets/icons/logOut.svg?react';
 import CancelIcon from '../../../assets/icons/cancel.svg?react';
 import DarkMode from '../../../assets/icons/dark-theme-icon.svg?react';
 import LightMode from '../../../assets/icons/light-theme-icon.svg?react';
-// Замок закритий, поки форма входу співробітника згорнута, і відкритий,
-// коли вона розгорнута: іконка показує стан, а не просто позначає розділ.
-import StaffIcon from '../../../assets/icons/blocked.svg?react';
-import StaffOpenIcon from '../../../assets/icons/unblocked.svg?react';
-import ApprovedIcon from '../../../assets/icons/approved.svg?react';
-import InfoIcon from '../../../assets/icons/info.svg?react';
 import ChevronIcon from '../../../assets/icons/chevron.svg?react';
 
 import { useNotifications } from '../../../context/NotificationContext';
@@ -37,8 +27,8 @@ import {
   saveStoredProfile,
   type UserProfile,
 } from '../../../lib/session';
-import { rememberProfile } from '../../../lib/knownProfiles';
-import { isValidName, isValidPhone, loginCustomer } from '../../../lib/customerLogin';
+// Вікно входу — спільне з чатом (див. LoginModal.tsx).
+import LoginModal from './LoginModal';
 import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
@@ -268,20 +258,6 @@ const COPY = {
 // Перевірки імені й телефону — у lib/customerLogin.ts, спільні з вікном
 // входу в чаті.
 
-interface BackendUser {
-  id: number;
-  first_name?: string | null;
-  last_name?: string | null;
-  phone: string;
-  email?: string | null;
-  address?: string | null;
-  avatar_url?: string | null;
-  /** Приходить лише при вході співробітника. */
-  login?: string | null;
-  /** Клієнтський /register ролі не повертає — там вона завжди customer. */
-  role?: 'customer' | 'manager' | 'worker';
-}
-
 // Бекенд повертає лише шлях (/uploads/avatars/...) — він завжди на іншому
 // порту, ніж фронтенд, тож без API_BASE картинка просто не завантажиться.
 const resolveAvatarUrl = (avatarUrl?: string | null) =>
@@ -297,18 +273,9 @@ export const ProfilePage = ({
   const location = useLocation();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
-  const [isStaffFormOpen, setIsStaffFormOpen] = useState(false);
-  const [staffLogin, setStaffLogin] = useState('');
-  const [staffPassword, setStaffPassword] = useState('');
-  const [staffLoginStatus, setStaffLoginStatus] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
-  // Текст відмови від сервера — показуємо його під формою, бо сама кнопка
-  // вміщує лише слово «Помилка», а причина буває різна
-  const [staffLoginError, setStaffLoginError] = useState<string | null>(null);
+  /** Логін співробітника, який треба підставити у вікно входу (з перемикача профілів). */
+  const [prefillStaffLogin, setPrefillStaffLogin] = useState<string | null>(null);
   const [notificationsExpanded, setNotificationsExpanded] = useState(false);
-  const [customerLoginError, setCustomerLoginError] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('+380');
-  const [isCustomerLoginPending, setIsCustomerLoginPending] = useState(false);
   const [localUser, setLocalUser] = useState<UserProfile | null>(readStoredProfile);
   // Мова тепер спільна для всього застосунку (LanguageContext), а не
   // локальний стан цієї сторінки — інакше перемикач змінював текст лише тут.
@@ -321,16 +288,11 @@ export const ProfilePage = ({
   // вечора вмикає нічний режим.
   const theme = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const staffPasswordRef = useRef<HTMLInputElement>(null);
 
   // На телефоні обидва вікна — нижні аркуші, тож обидва мають
   // закриватися протягуванням униз. Хуки окремі: у кожного свій
   // onClose, а зсув одного не має рухати інший.
   const isMobile = useIsMobile();
-  const loginSwipe = useSheetSwipe({
-    onClose: () => setIsLoginModalOpen(false),
-    enabled: isMobile,
-  });
   const logoutSwipe = useSheetSwipe({
     onClose: () => setIsLogoutConfirmOpen(false),
     enabled: isMobile,
@@ -375,30 +337,14 @@ export const ProfilePage = ({
     const state = location.state as { staffLogin?: string | null; openLogin?: boolean } | null;
     if (!state?.staffLogin && !state?.openLogin) return;
 
+    setPrefillStaffLogin(state.staffLogin ?? null);
     setIsLoginModalOpen(true);
-
-    if (state.staffLogin) {
-      setIsStaffFormOpen(true);
-      setStaffLogin(state.staffLogin);
-      setStaffPassword('');
-    }
 
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, location.pathname, navigate]);
 
-  // Логін уже вписано — курсор має стояти в тому єдиному полі, яке
-  // лишилося заповнити. Затримка — не косметика: поле з'являється в
-  // тому ж кадрі, і фокус до нього просто не встиг би дійти.
-  useEffect(() => {
-    if (!isStaffFormOpen || !staffLogin || staffPassword) return;
-    const id = window.setTimeout(() => staffPasswordRef.current?.focus(), 60);
-    return () => window.clearTimeout(id);
-    // Навмисно лише на розгортання форми: перезапускати фокус на кожну
-    // літеру пароля означало б битися з самим користувачем.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isStaffFormOpen]);
-
-  const isAnyModalOpen = isLoginModalOpen || isLogoutConfirmOpen;
+  // Вікно входу блокує прокрутку саме (LoginModal).
+  const isAnyModalOpen = isLogoutConfirmOpen;
   // Спільний хук: він тримає html і body (на самому body блокування не
   // діє — прокруткою керує html) і рахує вкладені вікна.
   useScrollLock(isAnyModalOpen);
@@ -440,107 +386,6 @@ export const ProfilePage = ({
       }
     } catch (err) {
       notify(err instanceof ApiError ? err.message : "Не вдалося завантажити фото.");
-    }
-  };
-
-  const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmedName = name.trim();
-    const trimmedPhone = phone.trim();
-
-    if (!isValidName(trimmedName)) {
-      setCustomerLoginError(text.nameInvalid);
-      return;
-    }
-    if (!isValidPhone(trimmedPhone)) {
-      setCustomerLoginError(text.phoneInvalid);
-      return;
-    }
-    setCustomerLoginError(null);
-    setIsCustomerLoginPending(true);
-
-    try {
-      // Немає пароля — це не повноцінний акаунт, а лише впізнання клієнта
-      // за номером телефону. Той самий запит або створює, або оновлює його.
-      const profile = await loginCustomer(trimmedName, trimmedPhone);
-      updateLocalUser(profile);
-      onLoginCustomer(trimmedPhone, trimmedName);
-      setIsLoginModalOpen(false);
-      notify(`Вхід виконано успішно. Раді бачити, ${profile.name}!`);
-    } catch (err) {
-      setCustomerLoginError(err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.");
-    } finally {
-      setIsCustomerLoginPending(false);
-    }
-  };
-
-  // Раніше ця форма нічого не надсилала: вона викликала проп onLoginStaff,
-  // якого ніхто не передавав, а заглушка повертала undefined — і код читав
-  // усе, крім явного false, як успіх. Тобто вхід «вдавався» з будь-яким
-  // паролем, не створюючи сесії. Тепер запит іде на сервер, як і в клієнта.
-  const handleStaffLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmedLogin = staffLogin.trim();
-    if (!trimmedLogin || !staffPassword || staffLoginStatus === 'pending') return;
-
-    setStaffLoginStatus('pending');
-    setStaffLoginError(null);
-
-    try {
-      const res = await apiFetch<{ user: BackendUser }>('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ login: trimmedLogin, password: staffPassword }),
-      });
-
-      const profile: UserProfile = {
-        id: String(res.user.id),
-        name: res.user.first_name || trimmedLogin,
-        phone: res.user.phone,
-        address: '',
-        avatarUrl: res.user.avatar_url ?? undefined,
-        role: res.user.role === 'manager' ? 'MANAGER' : 'WORKER',
-      };
-
-      updateLocalUser(profile);
-      // Другий аргумент іде завжди, а бере його rememberProfile лише в
-      // майстра — рішення «кому можна» живе в одному місці, а не
-      // роздублюється по формах. Менеджер після цього так само
-      // побачить себе в перемикачі, але тап по ньому приведе сюди ж, у
-      // форму з уписаним логіном.
-      rememberProfile(
-        {
-          id: res.user.id,
-          role: profile.role,
-          name: profile.name ?? trimmedLogin,
-          phone: res.user.phone ?? null,
-          login: res.user.login ?? trimmedLogin,
-          avatarUrl: res.user.avatar_url ?? null,
-        },
-        staffPassword,
-      );
-      setStaffLoginStatus('success');
-      notifyAuthChanged();
-
-      // Пауза, щоб встиг прочитатися зелений стан успіху — усталена
-      // поведінка цієї форми, лишаємо як було.
-      setTimeout(() => {
-        setStaffLoginStatus('idle');
-        setStaffLogin('');
-        setStaffPassword('');
-        setIsStaffFormOpen(false);
-        setIsLoginModalOpen(false);
-        notify(`Вітаємо, ${profile.name}!`);
-        // Кожну роль — на її власну сторінку. Майстра доти вело на «/»,
-        // бо панелі виїздів ще не існувало; тепер вона є, і на «/» його
-        // все одно перекине HomeForRole — зайвий кадр із вітриною.
-        navigate(res.user.role === 'manager' ? '/manager' : res.user.role === 'worker' ? '/worker' : '/');
-      }, 1300);
-    } catch (err) {
-      setStaffLoginStatus('error');
-      setStaffLoginError(
-        err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.",
-      );
-      setTimeout(() => setStaffLoginStatus('idle'), 1300);
     }
   };
 
@@ -623,7 +468,14 @@ export const ProfilePage = ({
           </div>
 
           {isGuest ? (
-  <button type="button" className={styles.accentButton} onClick={() => setIsLoginModalOpen(true)}>
+  <button
+    type="button"
+    className={styles.accentButton}
+    onClick={() => {
+      setPrefillStaffLogin(null);
+      setIsLoginModalOpen(true);
+    }}
+  >
     <span className={styles.accentButtonIcon}>
     <SignInIcon /> 
     </span>
@@ -823,160 +675,16 @@ export const ProfilePage = ({
 
       </div>
 
-      {isLoginModalOpen && (
-        <div className={styles.modalOverlay} onClick={() => setIsLoginModalOpen(false)} role="presentation">
-          <section
-            className={styles.modalCard}
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="login-modal-title"
-            {...loginSwipe.sheetProps}
-          >
-            {/* Смуга, за яку аркуш тягнуть униз, щоб закрити. На
-                комп'ютері вікно не аркуш, тож стилі її ховають. */}
-            <div className={styles.sheetGrab} {...loginSwipe.handleProps} aria-hidden="true" />
-            <button
-              type="button"
-              className={styles.closeButton}
-              onClick={() => setIsLoginModalOpen(false)}
-              aria-label={text.close}
-            >
-              <CancelIcon className={styles.closeIcon} aria-hidden="true" />
-            </button>
-            {/* Значок поруч із заголовком — той самий peopleaddsomething,
-                що позначає доповнення від клієнта в картках заявок:
-                скрізь у застосунку він означає «людина додає себе або
-                свої дані». На currentColor, тож обидві теми бере від
-                заголовка. */}
-            <h2 id="login-modal-title" className={styles.modalTitle}>
-              <PeopleAddIcon className={styles.modalTitleIcon} aria-hidden="true" />
-              {text.loginTitle}
-            </h2>
-            <div className={`${styles.customerLoginSection} ${isStaffFormOpen ? styles.customerLoginDimmed : ''}`}>
-              <p>{text.loginText}</p>
-              <form className={styles.loginForm} onSubmit={handleLoginSubmit} inert={isStaffFormOpen}>
-                <div className={styles.inputGroup}>
-                  <label htmlFor="customer-name">{text.name}</label>
-                  <input
-                    id="customer-name"
-                    type="text"
-                    value={name}
-                    onChange={(event) => {
-                      setName(event.target.value);
-                      setCustomerLoginError(null);
-                    }}
-                    placeholder={text.nameHint}
-                    autoComplete="name"
-                    required
-                  />
-                </div>
-                <div className={styles.inputGroup}>
-                  <label htmlFor="customer-phone">{text.loginPhone}</label>
-                  <input
-                    id="customer-phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(event) => {
-                      setPhone(event.target.value);
-                      setCustomerLoginError(null);
-                    }}
-                    placeholder="+380 (99) 000-00-00"
-                    autoComplete="tel"
-                    required
-                  />
-                </div>
-               {customerLoginError && (
-                 <p className={styles.customerLoginErrorMessage}>
-                   <InfoIcon className={styles.customerLoginErrorIcon} />
-                   {customerLoginError}
-                 </p>
-               )}
-               <button type="submit" className={styles.accentButton} disabled={isCustomerLoginPending}>
-                  <span className={styles.accentButtonIcon}>
-                  <SignInIcon />
-                  </span>
-               {isCustomerLoginPending ? '...' : text.continue}
-               </button>
-              </form>
-            </div>
-
-            <button
-              type="button"
-              className={styles.staffLoginToggle}
-              onClick={() => setIsStaffFormOpen((v) => !v)}
-              aria-expanded={isStaffFormOpen}
-            >
-              {isStaffFormOpen ? (
-                <StaffOpenIcon className={styles.staffLoginIcon} />
-              ) : (
-                <StaffIcon className={styles.staffLoginIcon} />
-              )}
-              {text.staffLogin}
-            </button>
-
-            {isStaffFormOpen && (
-              <form className={styles.loginForm} onSubmit={handleStaffLoginSubmit}>
-                <div className={styles.inputGroup}>
-                  <label htmlFor="staff-login">{text.staffLoginField}</label>
-                  <input
-                    id="staff-login"
-                    type="text"
-                    value={staffLogin}
-                    onChange={(event) => setStaffLogin(event.target.value)}
-                    placeholder={text.staffLoginHint}
-                    autoComplete="username"
-                    required
-                  />
-                </div>
-                <div className={styles.inputGroup}>
-                  <label htmlFor="staff-password">{text.staffPassword}</label>
-                  <input
-                    id="staff-password"
-                    ref={staffPasswordRef}
-                    type="password"
-                    value={staffPassword}
-                    onChange={(event) => setStaffPassword(event.target.value)}
-                    autoComplete="current-password"
-                    required
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className={`${styles.staffSubmitButton} ${
-                    staffLoginStatus === 'success' ? styles.staffSubmitSuccess : ''
-                  } ${staffLoginStatus === 'error' ? styles.staffSubmitError : ''}`}
-                  disabled={staffLoginStatus !== 'idle'}
-                >
-                  <span className={styles.staffSubmitIcon}>
-                    {staffLoginStatus === 'success' ? (
-                      <ApprovedIcon />
-                    ) : staffLoginStatus === 'error' ? (
-                      <InfoIcon />
-                    ) : (
-                      <SignInIcon />
-                    )}
-                  </span>
-                  {staffLoginStatus === 'success'
-                    ? text.staffSuccess
-                    : staffLoginStatus === 'error'
-                      ? text.staffError
-                      : text.staffContinue}
-                </button>
-
-                {/* Причина відмови: на кнопці вміщується лише слово
-                    «Помилка», а знати, що саме не так, — суттєво */}
-                {staffLoginError && (
-                  <p className={styles.customerLoginErrorMessage} role="alert">
-                    <InfoIcon className={styles.customerLoginErrorIcon} />
-                    {staffLoginError}
-                  </p>
-                )}
-              </form>
-            )}
-          </section>
-        </div>
-      )}
+      <LoginModal
+        open={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        initialStaffLogin={prefillStaffLogin}
+        onCustomerLogin={(profile) => {
+          updateLocalUser(profile);
+          onLoginCustomer(profile.phone, profile.name ?? '');
+        }}
+        onStaffLogin={updateLocalUser}
+      />
 
       {isLogoutConfirmOpen && (
         <div className={styles.modalOverlay} onClick={() => setIsLogoutConfirmOpen(false)} role="presentation">

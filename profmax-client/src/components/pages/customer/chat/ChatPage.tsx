@@ -24,7 +24,7 @@ import MediaIcon from "../../../../assets/icons/lookfiles.svg?react";
 import ProfileIcon from "../../../../assets/icons/profile.svg?react";
 import { useUser } from "../../../../hooks/useUser";
 import { useTranslated } from "../../../../context/LanguageContext";
-import LoginSheet from "../../../shared/LoginSheet";
+import LoginModal from "../../shared/LoginModal";
 import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
 import {
@@ -1259,10 +1259,11 @@ if (!list.length) {
           </div>
         )}
 
-        <LoginSheet
+        <LoginModal
           open={loginOpen}
+          reason="chat"
           onClose={() => setLoginOpen(false)}
-          onSuccess={async () => {
+          onCustomerLogin={async () => {
             setSendError(null);
             await loadThreads();
             // Набране нікуди не ділося — надсилаємо його одразу, щоб

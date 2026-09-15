@@ -209,7 +209,7 @@
   line-height: 1.2;
   gap: 10px;
   /* Без значка поля однакові з обох боків. */
-  padding: 13px 34px;
+  padding: 13px 30px;
   background-color: var(--accent);
   color: var(--btn-text);
   /* Та сама тонка світла обвідка, що в карток кроків нижче: обидва
@@ -229,7 +229,9 @@
   cursor: pointer;
   transition: filter 0.2s ease, transform 0.15s ease;
   width: max-content;
-  min-width: 300px;
+  /* Без min-width: 300px. Та ширина лишилася від часів стрілки перед
+     текстом; без неї коротке «Заявка на замір» стояло в кнопці з
+     порожнім хвостом праворуч. Тепер ширину задає текст і поля. */
   white-space: nowrap;
   letter-spacing: 0.01em;
   box-shadow: 3px 3px 20px 0px rgba(59, 74, 63, 0.4);
