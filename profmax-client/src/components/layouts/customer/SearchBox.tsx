@@ -332,13 +332,16 @@ export default function SearchBox() {
         <p className={styles.status}>{nav.searchEmpty}</p>
       )}
 
-      {!loading && !error && products.map((product) => (
+      {!loading && !error && products.map((product, rowIndex) => (
         <button
           key={product.id}
           type="button"
           role="option"
           aria-selected="false"
           className={styles.result}
+          /* Рядки з’являються один за одним, а не всі разом: так видно,
+             що список щойно приїхав саме під те, що набрано. */
+          style={{ animationDelay: `${rowIndex * 55}ms` }}
           // Клік веде в каталог із назвою цього товару: сторінки окремого
           // товару в маршрутах ще немає, а картка каталогу вже згортає всі
           // його варіанти в одну позицію.
@@ -349,7 +352,18 @@ export default function SearchBox() {
           ) : (
             <span className={styles.resultPhoto} aria-hidden="true" />
           )}
-          <span className={styles.resultName}>{product.name}</span>
+          {/* Назва проявляється зліва направо, ніби її набирають.
+              Тривалість за довжиною рядка, щоб короткі назви не повзли
+              так само довго, як довгі. */}
+          <span
+            className={styles.resultName}
+            style={{
+              animationDelay: `${rowIndex * 55 + 90}ms`,
+              animationDuration: `${Math.min(760, Math.max(260, product.name.length * 26))}ms`,
+            }}
+          >
+            {product.name}
+          </span>
           <span className={styles.resultPrice}>{product.price.toLocaleString('uk-UA')} ₴</span>
         </button>
       ))}

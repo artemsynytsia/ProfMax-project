@@ -256,6 +256,44 @@
   position: relative;
 }
 
+/* Раз на кілька секунд від кнопки розходиться коло — так вона нагадує
+   про себе тому, хто дочитав сторінку й не помітив головної дії.
+   Кільце малює ::after, а не сама кнопка: у кнопки вже зайняті і
+   transform (ховер), і ::before (заливка), і три анімації на одному
+   елементі гасили б одна одну. */
+.ctaButton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: ctaRing 7s ease-out 3s infinite;
+}
+
+@keyframes ctaRing {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  14% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctaButton::after {
+    animation: none;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .ctaButton:hover::before {
     transform: scaleX(1);

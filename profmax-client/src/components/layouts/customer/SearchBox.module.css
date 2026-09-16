@@ -177,7 +177,11 @@
 }
 
 /* ── Рядок результату ── */
+/* Поява рядка: підказки прилітають знизу по черзі (затримку ставить
+   сам рядок інлайном — вона залежить від номера в списку). */
 .result {
+  opacity: 0;
+  animation: resultIn 280ms ease forwards;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -210,7 +214,11 @@
   background: var(--chip);
 }
 
+/* Назву відкриваємо зліва направо кроками — на око це набір тексту.
+   steps(), а не плавний рух: інакше видно половину літери. */
 .resultName {
+  clip-path: inset(0 100% 0 0);
+  animation: resultType 420ms steps(26, end) forwards;
   flex: 1;
   min-width: 0;
   /* Назви товарів у прайсах довгі («Двері Gorgania ПЛАЙ З ДЗЕРКАЛОМ»),
@@ -581,4 +589,31 @@
 .recentRemoveIcon {
   width: 12px;
   height: 12px;
+}
+
+@keyframes resultIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes resultType {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Кому рух заважає — список просто з’являється. */
+@media (prefers-reduced-motion: reduce) {
+  .result,
+  .resultName {
+    opacity: 1;
+    clip-path: none;
+    animation: none;
+  }
 }

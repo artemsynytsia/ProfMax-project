@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import styles from './PhotoSection.module.css';
 import PhotoViewer from '../../../shared/PhotoViewer';
@@ -19,6 +19,12 @@ import { HOME_COPY } from './Home.copy';
 //  збірці: кинули файл у assets/sectionphoto — він з'явився в ряду.
 //  Порядок за іменем, а ім'я тут — час зйомки, тож ряд іде хронологічно
 //  й не перемішується від збірки до збірки.
+//
+//  Ряд їде сам, як банер, і не має кінця: список повторений тричі, а
+//  прокрутка тримається в середній копії — щойно вона доходить до межі,
+//  її переставляють на копію назад. Стрибка не видно, бо картинки в
+//  копіях ті самі. Гортання пальцем нічого не ламає: воно міняє ту саму
+//  scrollLeft, і межі стережуться так само в обидва боки.
 // ============================================================
 
 const photos = Object.entries(
@@ -31,17 +37,99 @@ const photos = Object.entries(
   .sort(([left], [right]) => left.localeCompare(right))
   .map(([, url]) => url);
 
+/** Швидкість самоходу, пікселів за секунду. Повільно навмисно: ряд має
+ *  жити, а не змагатися за увагу з текстом поруч. */
+const SPEED = 26;
+
+/** Скільки стояти після того, як ряд гортали пальцем чи колесом. */
+const RESUME_MS = 1800;
+
 export default function PhotoSection() {
   const { language } = useLanguage();
   const copy = HOME_COPY[language];
+  const rowRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const pauseUntilRef = useRef(0);
+  const hoverRef = useRef(false);
+  // Секція з'являється, коли до неї догортали, — і лише перший раз.
+  // Там, де спостерігача немає (старий браузер), показуємо одразу: це
+  // початкове значення, а не виклик усередині ефекту.
+  const [revealed, setRevealed] = useState(() => !("IntersectionObserver" in window));
   // Індекс відкритого знімка, а не сам URL: за ним видно, котрий саме
   // з ряду зараз дивляться, і стрілки «далі/назад» додаються без зміни
   // самої моделі стану.
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
+  // Поява секції: спостерігач замість слухача прокрутки — він не
+  // будить сторінку на кожен піксель.
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node || revealed) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -10% 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [revealed]);
+
+  // Самохід. rAF, а не setInterval: браузер сам зупиняє його у фоновій
+  // вкладці, і крок рахується від реального часу кадру, тож на слабкому
+  // телефоні ряд їде з тією ж швидкістю, лише менш дрібними кроками.
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let frame = 0;
+    let last = performance.now();
+    // Починаємо із середньої копії — тоді назад теж є куди їхати.
+    const start = () => {
+      const third = row.scrollWidth / 3;
+      if (third > 0 && row.scrollLeft < 1) row.scrollLeft = third;
+    };
+    start();
+
+    const step = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      const third = row.scrollWidth / 3;
+
+      if (third > 0) {
+        const idle = !hoverRef.current && openIndex === null && now > pauseUntilRef.current;
+        if (idle) row.scrollLeft += (SPEED * dt) / 1000;
+        // Тримаємо прокрутку в середній копії.
+        if (row.scrollLeft >= third * 2) row.scrollLeft -= third;
+        else if (row.scrollLeft < third * 0.5) row.scrollLeft += third;
+      }
+
+      frame = requestAnimationFrame(step);
+    };
+
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [openIndex]);
+
+  /** Людина гортає сама — самохід мовчить і чекає. */
+  const holdAutoScroll = () => {
+    pauseUntilRef.current = performance.now() + RESUME_MS;
+  };
+
   // Тека порожня — секції немає взагалі. Порожній ряд із полями згори
   // й знизу виглядав би як прогалина у верстці.
   if (!photos.length) return null;
+
+  // Три копії списку: середня — та, яку видно, дві сусідні дають куди
+  // їхати в обидва боки. index веде до оригінального знімка, тож
+  // перегляд на весь екран відкриває саме його.
+  const marquee = [0, 1, 2].flatMap((copy) =>
+    photos.map((src, index) => ({ src, index, copy })),
+  );
 
   return (
     <>
@@ -53,13 +141,28 @@ export default function PhotoSection() {
         <h1>{copy.photosTitle}</h1>
       </div>
 
-      <section className={styles.section}>
-        <div className={styles.scrollContainer}>
-          {photos.map((src, index) => (
+      <section
+        ref={sectionRef}
+        className={`${styles.section} ${revealed ? styles.sectionVisible : ''}`}
+      >
+        <div
+          ref={rowRef}
+          className={styles.scrollContainer}
+          onPointerEnter={() => {
+            hoverRef.current = true;
+          }}
+          onPointerLeave={() => {
+            hoverRef.current = false;
+          }}
+          onPointerDown={holdAutoScroll}
+          onWheel={holdAutoScroll}
+          onTouchMove={holdAutoScroll}
+        >
+          {marquee.map(({ src, index }, key) => (
             /* Кнопка, а не div з onClick: перегляд на весь екран мають
                відкривати і клавіатура, і читач екрана, а не лише миша. */
             <button
-              key={src}
+              key={key}
               type="button"
               className={styles.card}
               onClick={() => setOpenIndex(index)}
@@ -68,6 +171,14 @@ export default function PhotoSection() {
               <img
                 className={styles.photo}
                 src={src}
+                /* Знімок проявляється, а не з'являється разом із дірою
+                   під себе. Клас вішаємо в ref: у кешованого файлу
+                   onLoad устигає пройти ще до того, як React підпише
+                   обробник, і фото лишалося б прозорим назавжди. */
+                ref={(node) => {
+                  if (node?.complete) node.classList.add(styles.photoLoaded);
+                }}
+                onLoad={(event) => event.currentTarget.classList.add(styles.photoLoaded)}
                 /* Що саме на фото, код не знає, і вигадувати опис гірше
                    за чесний загальний: читач екрана однаково почує лише
                    нашу вигадку. */

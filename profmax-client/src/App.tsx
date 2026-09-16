@@ -5,7 +5,9 @@ import { CartProvider } from './context/CartContext';
 import { PushPrompt } from './components/shared/PushPrompt';
 import { LanguageProvider } from './context/LanguageContext';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
-import ReturnIcon from '../src/assets/icons/return.svg?react'
+// Той самий значок, що в менеджера на кнопці повторного завантаження
+// прайсу (ImportModal): кругова стрілка означає «спробувати ще раз».
+import ReloadIcon from './assets/icons/reload.svg?react'
 
 const AppCrashFallback = (
   <div
@@ -39,11 +41,12 @@ const AppCrashFallback = (
         color: '#F9F7F4',
         fontSize: 15,
         cursor: 'pointer',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 8,
       }}
     >
-      <span style={{
-        marginTop: '8px'
-      }}> <ReturnIcon/></span>
+      <ReloadIcon style={{ width: 18, height: 18, flexShrink: 0 }} />
       Оновити сторінку
     </button>
   </div>
