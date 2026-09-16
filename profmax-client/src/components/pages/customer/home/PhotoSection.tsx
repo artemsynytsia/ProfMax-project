@@ -56,38 +56,15 @@ export default function PhotoSection() {
   const { language } = useLanguage();
   const copy = HOME_COPY[language];
   const trackRef = useRef<HTMLDivElement>(null);
-  const sectionRef = useRef<HTMLElement>(null);
   const resumeTimerRef = useRef<number | null>(null);
   /** Скільки секунд триває один прохід. 0 — ще не виміряли. */
   const [duration, setDuration] = useState(0);
   /** Ряд щойно гортали руками — самохід чекає. */
   const [paused, setPaused] = useState(false);
-  // Секція з'являється, коли до неї догортали, — і лише перший раз.
-  // Там, де спостерігача немає (старий браузер), показуємо одразу: це
-  // початкове значення, а не виклик усередині ефекту.
-  const [revealed, setRevealed] = useState(() => !("IntersectionObserver" in window));
   // Індекс відкритого знімка, а не сам URL: за ним видно, котрий саме
   // з ряду зараз дивляться, і стрілки «далі/назад» додаються без зміни
   // самої моделі стану.
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-
-  // Поява секції: спостерігач замість слухача прокрутки — він не
-  // будить сторінку на кожен піксель.
-  useEffect(() => {
-    const node = sectionRef.current;
-    if (!node || revealed) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setRevealed(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '0px 0px -10% 0px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [revealed]);
 
   // Тривалість проходу — з реальної ширини однієї копії. ResizeObserver,
   // а не разовий вимір: ширина міняється і від повороту телефона, і коли
@@ -141,10 +118,7 @@ export default function PhotoSection() {
         <h1>{copy.photosTitle}</h1>
       </div>
 
-      <section
-        ref={sectionRef}
-        className={`${styles.section} ${revealed ? styles.sectionVisible : ''}`}
-      >
+      <section className={styles.section}>
         <div
           className={styles.scrollContainer}
           onPointerDown={holdAutoScroll}

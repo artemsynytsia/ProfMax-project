@@ -36,6 +36,9 @@
 .stateButton {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
   padding: 12px 32px;
   border: none;
@@ -80,7 +83,10 @@
 }
 
 .loadMoreButton {
-  padding: 12px 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 34px;
   border: 1px solid #C8A96E;
   border-radius: 50px;
   background: transparent;
@@ -95,6 +101,14 @@
 .loadMoreButton:hover:not(:disabled) {
   background: #C8A96E;
   color: #F9F7F4;
+}
+
+/* Значок того ж кольору, що й підпис: він частина кнопки, а не окремий
+   акцент. */
+.loadMoreIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .loadMoreButton:disabled {

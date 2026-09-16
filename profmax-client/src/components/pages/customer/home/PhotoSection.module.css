@@ -46,19 +46,8 @@
 .section {
   padding: 0;
 
-  /* Поява секції: знімки підіймаються знизу, коли до них догортали.
-     Рух короткий — це ряд фотографій, а не заставка. */
-  opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-
   /* Сама секція лишається в сітці сайту: до країв екрана тягнеться ряд
      усередині (.scrollContainer), і з ОБОХ боків. */
-}
-
-.sectionVisible {
-  opacity: 1;
-  transform: none;
 }
 
 .scrollContainer {

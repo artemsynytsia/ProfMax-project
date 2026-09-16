@@ -3,6 +3,9 @@ import styles from './ProductGrid.module.css';
 import ProductCard from '../../../product/ProductCard';
 import ProductCardSkeleton from '../../../product/ProductCardSkeleton';
 import { AppSkeletonTheme } from '../../../shared/Skeletons';
+// Кругова стрілка: та сама, що на кнопці повторного завантаження
+// сторінки й на повторі пошуку. Тут вона означає «дістати ще».
+import ReturnIcon from '../../../../assets/icons/return.svg?react';
 import { CATALOG_COPY } from './Catalog.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { PAGE_SIZE } from '../../../../type/catalog';
@@ -105,6 +108,7 @@ export default function ProductGrid({
       <div className={styles.state}>
         <p className={styles.stateTitle}>{copy.emptyTitle}</p>
         <Link className={styles.stateButton} to="/catalog">
+          <ReturnIcon className={styles.loadMoreIcon} aria-hidden="true" />
           {copy.emptyAction}
         </Link>
       </div>
@@ -144,6 +148,7 @@ export default function ProductGrid({
             onClick={onLoadMore}
             disabled={loadingMore}
           >
+            <ReturnIcon className={styles.loadMoreIcon} aria-hidden="true" />
             {loadingMore ? copy.loadingMore : copy.loadMore}
           </button>
         </div>
