@@ -64,7 +64,6 @@
 .scrollContainer {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
   overflow-x: auto;
   overflow-y: hidden;
 
@@ -100,8 +99,45 @@
   display: none;
 }
 
+/* Доріжка з двома копіями списку. Їде вона, а не смуга прокрутки:
+   transform не округлюється до пікселя й не залежить від зайнятого
+   головного потоку. Тривалість ставить компонент — вона рахується з
+   ширини однієї копії. */
+.track {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: max-content;
+  animation-name: marqueeMove;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes marqueeMove {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    /* Рівно одна копія: далі на екрані те саме, що й на початку. */
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Пауза: під курсором і поки ряд щойно гортали руками або дивляться
+   знімок на весь екран (клас вішає компонент). */
+.trackPaused,
+.scrollContainer:hover .track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation: none;
+  }
+}
+
 /* Ширину картки задає ряд, а не сама картка. */
-.scrollContainer > * {
+.track > * {
   flex-shrink: 0;
   width: 612px;
 }
@@ -176,7 +212,7 @@
    не обрізався жоден, зате контейнер ставав заввишки з найвищий кадр
    (єдиний 2:3), і під рештою карток лишалася порожня смуга. */
 @media (max-width: 640px) {
-  .scrollContainer > * {
+  .track > * {
     width: 300px;
   }
 

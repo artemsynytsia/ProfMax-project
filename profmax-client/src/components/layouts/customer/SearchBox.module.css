@@ -214,11 +214,7 @@
   background: var(--chip);
 }
 
-/* Назву відкриваємо зліва направо кроками — на око це набір тексту.
-   steps(), а не плавний рух: інакше видно половину літери. */
 .resultName {
-  clip-path: inset(0 100% 0 0);
-  animation: resultType 420ms steps(26, end) forwards;
   flex: 1;
   min-width: 0;
   /* Назви товарів у прайсах довгі («Двері Gorgania ПЛАЙ З ДЗЕРКАЛОМ»),
@@ -602,18 +598,31 @@
   }
 }
 
-@keyframes resultType {
+/* Літера назви. inline-block — щоб працював зсув; pre — щоб пробіли
+   між словами не з'їдалися. */
+.resultLetter {
+  display: inline-block;
+  white-space: pre;
+  opacity: 0;
+  animation: letterIn 180ms ease forwards;
+}
+
+@keyframes letterIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
   to {
-    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: none;
   }
 }
 
 /* Кому рух заважає — список просто з’являється. */
 @media (prefers-reduced-motion: reduce) {
   .result,
-  .resultName {
+  .resultLetter {
     opacity: 1;
-    clip-path: none;
     animation: none;
   }
 }

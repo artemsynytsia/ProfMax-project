@@ -334,7 +334,10 @@ export default function SearchBox() {
 
       {!loading && !error && products.map((product, rowIndex) => (
         <button
-          key={product.id}
+          /* Ключ разом із запитом: інакше при наборі React лишає ті самі
+             елементи на місці, анімація не починається заново — і поява
+             видно рівно один раз, на першій же відповіді. */
+          key={`${value}-${product.id}`}
           type="button"
           role="option"
           aria-selected="false"
@@ -352,17 +355,21 @@ export default function SearchBox() {
           ) : (
             <span className={styles.resultPhoto} aria-hidden="true" />
           )}
-          {/* Назва проявляється зліва направо, ніби її набирають.
-              Тривалість за довжиною рядка, щоб короткі назви не повзли
-              так само довго, як довгі. */}
-          <span
-            className={styles.resultName}
-            style={{
-              animationDelay: `${rowIndex * 55 + 90}ms`,
-              animationDuration: `${Math.min(760, Math.max(260, product.name.length * 26))}ms`,
-            }}
-          >
-            {product.name}
+          {/* Назва набирається по літері. Кожен символ — власний span зі
+              своєю затримкою; читач екрана бачить цілий рядок в
+              aria-label, бо розсипаний на символи текст він озвучував би
+              по буквах. */}
+          <span className={styles.resultName} aria-label={product.name}>
+            {Array.from(product.name).map((char, charIndex) => (
+              <span
+                key={charIndex}
+                aria-hidden="true"
+                className={styles.resultLetter}
+                style={{ animationDelay: `${rowIndex * 70 + charIndex * 22}ms` }}
+              >
+                {char}
+              </span>
+            ))}
           </span>
           <span className={styles.resultPrice}>{product.price.toLocaleString('uk-UA')} ₴</span>
         </button>
