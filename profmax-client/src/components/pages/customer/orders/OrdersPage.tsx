@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import styles from './OrdersPage.module.css';
 import { ORDERS_COPY } from './Orders.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
@@ -6,7 +7,6 @@ import { useCart } from '../../../../context/CartContext';
 import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
 import { apiFetch, API_BASE } from '../../../../lib/api';
 import HandymanCharacter from '../../../animations/Handymancharacter';
-import MeasurementModal from '../measurement/MeasurementModal';
 import StageTimeline from '../../../shared/StageTimeline';
 import SurveyorCharacter from '../../../animations/SurveyorCharacter';
 import { customerStages } from '../../../shared/timelines';
@@ -105,10 +105,10 @@ export default function OrdersPage() {
   const copy = ORDERS_COPY[language];
   const { items: cart, add, remove, totalPrice, markOrdersSeen } = useCart();
 
+  const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [askMeasurement, setAskMeasurement] = useState(false);
 
   // Пошук товару прямо тут: інакше «додати ще один» означало б піти в
   // каталог і повернутися, загубивши по дорозі те, заради чого йшов.
@@ -257,7 +257,7 @@ export default function OrdersPage() {
               уже після натискання, коли пояснювати нема чого. */}
           <p className={styles.cartHint}>{copy.cartHint}</p>
 
-          <button type="button" className={styles.primary} onClick={() => setAskMeasurement(true)}>
+          <button type="button" className={styles.primary} onClick={() => navigate('/measurement')}>
             <MeasurementIcon className={styles.primaryIcon} aria-hidden="true" />
             {copy.emptyAction}
           </button>
@@ -280,7 +280,7 @@ export default function OrdersPage() {
           <HandymanCharacter width={300} height={247} />
           <h2 className={styles.emptyTitle}>{copy.emptyTitle}</h2>
           <p className={styles.emptyText}>{copy.emptyText}</p>
-          <button type="button" className={styles.primary} onClick={() => setAskMeasurement(true)}>
+          <button type="button" className={styles.primary} onClick={() => navigate('/measurement')}>
             <MeasurementIcon className={styles.primaryIcon} aria-hidden="true" />
             {copy.emptyAction}
           </button>
@@ -482,14 +482,6 @@ export default function OrdersPage() {
         </ul>
       )}
 
-      <MeasurementModal
-        open={askMeasurement}
-        onClose={() => {
-          setAskMeasurement(false);
-          // Заявка могла щойно зʼявитись — перечитуємо список.
-          load();
-        }}
-      />
     </div>
   );
 }

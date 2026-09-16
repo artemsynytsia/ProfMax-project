@@ -28,8 +28,7 @@ import {
   saveStoredProfile,
   type UserProfile,
 } from '../../../lib/session';
-// Вікно входу — спільне з чатом (див. LoginModal.tsx).
-import LoginModal from './LoginModal';
+
 import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
@@ -67,8 +66,6 @@ export type { UserProfile };
 
 interface ProfileProps {
   user?: UserProfile | null;
-  /** The phone remains the first argument to keep the login integration simple. */
-  onLoginCustomer?: (phone: string, name: string) => void;
   onLogout?: () => void;
   onUpdateAvatar?: (file: File) => void;
 }
@@ -266,21 +263,17 @@ const resolveAvatarUrl = (avatarUrl?: string | null) =>
 
 export const ProfilePage = ({
   user = null,
-  onLoginCustomer = () => {},
   onLogout = () => {},
   onUpdateAvatar = () => {},
 }: ProfileProps) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
-  // Закриття плавне — те саме, що у вікні входу (див. LoginModal).
+  // Закриття плавне — як на сторінці входу.
   const { closing: logoutClosing, requestClose: requestLogoutClose } = useDismissAnimation(
     () => setIsLogoutConfirmOpen(false),
     240,
   );
-  /** Логін співробітника, який треба підставити у вікно входу (з перемикача профілів). */
-  const [prefillStaffLogin, setPrefillStaffLogin] = useState<string | null>(null);
   const [notificationsExpanded, setNotificationsExpanded] = useState(false);
   const [localUser, setLocalUser] = useState<UserProfile | null>(readStoredProfile);
   // Мова тепер спільна для всього застосунку (LanguageContext), а не
@@ -346,13 +339,15 @@ export const ProfilePage = ({
     const state = location.state as { staffLogin?: string | null; openLogin?: boolean } | null;
     if (!state?.staffLogin && !state?.openLogin) return;
 
-    setPrefillStaffLogin(state.staffLogin ?? null);
-    setIsLoginModalOpen(true);
+    // Перемикач профілів доводить сюди лише тому, що знає логін
+    // працівника; сама форма живе на сторінці входу.
+    navigate('/login', { replace: true, state: { staffLogin: state.staffLogin ?? null } });
+    return;
 
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, location.pathname, navigate]);
 
-  // Вікно входу блокує прокрутку саме (LoginModal).
+  // Вхід тепер окрема сторінка, тож тут лишилося одне вікно.
   const isAnyModalOpen = isLogoutConfirmOpen;
   // Спільний хук: він тримає html і body (на самому body блокування не
   // діє — прокруткою керує html) і рахує вкладені вікна.
@@ -477,14 +472,7 @@ export const ProfilePage = ({
           </div>
 
           {isGuest ? (
-  <button
-    type="button"
-    className={styles.accentButton}
-    onClick={() => {
-      setPrefillStaffLogin(null);
-      setIsLoginModalOpen(true);
-    }}
-  >
+  <button type="button" className={styles.accentButton} onClick={() => navigate('/login')}>
     <span className={styles.accentButtonIcon}>
     <SignInIcon /> 
     </span>
@@ -683,17 +671,6 @@ export const ProfilePage = ({
         </main>
 
       </div>
-
-      <LoginModal
-        open={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
-        initialStaffLogin={prefillStaffLogin}
-        onCustomerLogin={(profile) => {
-          updateLocalUser(profile);
-          onLoginCustomer(profile.phone, profile.name ?? '');
-        }}
-        onStaffLogin={updateLocalUser}
-      />
 
       {isLogoutConfirmOpen && (
         <div

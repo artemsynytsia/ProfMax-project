@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useScrollLock } from "../../../../hooks/useScrollLock";
-import { useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import EditIcon from "../../../../assets/icons/edit.svg?react";
 import DeleteIcon from "../../../../assets/icons/delete.svg?react";
 import CancelIcon from "../../../../assets/icons/cancel.svg?react";
@@ -24,7 +24,6 @@ import MediaIcon from "../../../../assets/icons/lookfiles.svg?react";
 import ProfileIcon from "../../../../assets/icons/profile.svg?react";
 import { useUser } from "../../../../hooks/useUser";
 import { useTranslated } from "../../../../context/LanguageContext";
-import LoginModal from "../../shared/LoginModal";
 import { API_BASE, apiFetch } from "../../../../lib/api";
 import { useChatSocket, type ChatMessagePayload } from "../../../../context/ChatSocketContext";
 import {
@@ -82,6 +81,7 @@ type Section = "manager" | "worker";
 
 export default function ChatPage() {
   const { user } = useUser();
+  const navigate = useNavigate();
   const { onMessage, onMessageUpdated, onMessageDeleted, onThreadRead, markThreadRead } =
     useChatSocket();
   const isMobile = useIsMobile();
@@ -145,8 +145,6 @@ export default function ChatPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   /** Чому не вийшло надіслати: 'auth' — гість без акаунта, 'network' — решта. */
   const [sendError, setSendError] = useState<"auth" | "network" | null>(null);
-  /** Вікно входу поверх чату — для гостя, який спробував написати. */
-  const [loginOpen, setLoginOpen] = useState(false);
   const composerRef = useRef<HTMLFormElement>(null);
   /** Замовлення, для якого зараз створюється тред — блокує повторний клік. */
   const [openingOrder, setOpeningOrder] = useState<number | null>(null);
@@ -552,7 +550,10 @@ export default function ChatPage() {
       // Гість без профілю — вхід одразу тут, поверх розмови, а не
       // перехід на сторінку профілю, де новий відвідувач губився.
       // Лише 401: 403 — це заблокований клієнт, вхід йому не допоможе.
-      if (status === 401) setLoginOpen(true);
+      // Гість без профілю: ведемо на сторінку входу, а вона повертає
+      // назад у чат. Лише 401: 403 це заблокований клієнт, вхід йому не
+      // допоможе.
+      if (status === 401) navigate("/login?next=/chat");
     } finally {
       setIsSending(false);
     }
@@ -1259,27 +1260,14 @@ if (!list.length) {
           </div>
         )}
 
-        <LoginModal
-          open={loginOpen}
-          reason="chat"
-          onClose={() => setLoginOpen(false)}
-          onCustomerLogin={async () => {
-            setSendError(null);
-            await loadThreads();
-            // Набране нікуди не ділося — надсилаємо його одразу, щоб
-            // людині не довелося тиснути «надіслати» вдруге.
-            composerRef.current?.requestSubmit();
-          }}
-        />
-
         {sendError && (
           <p className={styles.sendError} role="alert">
             {sendError === "auth" ? (
               <>
                 Щоб написати, потрібен акаунт — ми маємо знати, кому відповідати.{" "}
-                <button type="button" className={styles.sendErrorLink} onClick={() => setLoginOpen(true)}>
+                <Link to="/login?next=/chat" className={styles.sendErrorLink}>
                   Увійти
-                </button>
+                </Link>
               </>
             ) : (
               "Повідомлення не надіслалося. Перевірте зв’язок і спробуйте ще раз"

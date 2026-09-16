@@ -1,0 +1,192 @@
+/* ============================================================
+   AuthPage — оправа сторінок входу та заявки на замір
+
+   Дві колонки на ПК і планшеті: ліворуч те, що людина заповнює,
+   праворуч — фургон майстра, що везе двері. На телефоні колонки стають
+   одна під одною, і машина їде над формою.
+
+   Палітра оголошується тут: у проєкті кожен модуль тримає свої токени.
+   ============================================================ */
+
+.page {
+  --ap-text: #2c2a26;
+  --ap-muted: #6b6760;
+  --ap-border: #ede8e0;
+  --ap-surface: #ffffff;
+  --ap-accent: #3b4a3f;
+  --ap-road: #efe9de;
+
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  padding-block: 24px 40px;
+  color: var(--ap-text);
+  font-family: "DM Sans", sans-serif;
+  /* Поява: сторінка підіймається й проявляється. Коротко — це перехід
+     між екранами, а не заставка. */
+  animation: authPageIn 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:global(:root[data-theme='dark']) .page {
+  --ap-text: #e8e6e1;
+  --ap-muted: #9a9790;
+  --ap-border: #2e2f30;
+  --ap-surface: #242526;
+  --ap-accent: #a8d0b0;
+  --ap-road: #202122;
+}
+
+@keyframes authPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+}
+
+/* ── Ліва колонка ── */
+.form {
+  min-width: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ap-muted);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.backIcon {
+  width: 16px;
+  height: 16px;
+  /* Стрілка «назад» намальована вправо — розвертаємо. */
+  transform: scaleX(-1);
+}
+
+.title {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 10px 0 24px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--ap-muted);
+}
+
+/* ── Права колонка: машина ── */
+.art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 24px 0;
+  /* Машина виїжджає справа — так само, як вона й їде. */
+  animation: authArtIn 620ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+@keyframes authArtIn {
+  from {
+    opacity: 0;
+    transform: translateX(42px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* М'яка пляма під машиною: без неї малюнок висить у порожнечі. */
+.art::before {
+  content: "";
+  position: absolute;
+  inset: 12% 4% 14%;
+  border-radius: 999px;
+  background: var(--ap-road);
+  z-index: 0;
+}
+
+.van {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 520px);
+  height: auto;
+}
+
+.caption {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ap-muted);
+  text-align: center;
+}
+
+/* ── Планшет ── */
+@media (max-width: 1080px) {
+  .grid {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+
+/* ── Телефон: машина зверху, форма під нею ── */
+@media (max-width: 860px) {
+  .page {
+    padding-block: 12px 32px;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  /* Машина першою в розмітці для читача екрана не потрібна — вона
+     прикраса, тому в розмітці вона друга, а тут піднімається наверх. */
+  .art {
+    order: -1;
+    padding: 0;
+  }
+
+  .van {
+    width: min(100%, 420px);
+  }
+
+  .caption {
+    display: none;
+  }
+
+  .title {
+    font-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .art {
+    animation: none;
+  }
+}

@@ -77,6 +77,12 @@ const PHONE_MIN_DIGITS = 9;
 interface Props {
   open: boolean;
   onClose: () => void;
+  /**
+   * 'page' — той самий майстер, але без оправи вікна: заявка живе
+   * окремою сторінкою (див. MeasurementPage). Кроки, поля й перевірки
+   * ті самі, різна лише коробка навколо.
+   */
+  variant?: 'modal' | 'page';
 }
 
 interface Chosen {
@@ -84,7 +90,8 @@ interface Chosen {
   quantity: number;
 }
 
-export default function MeasurementModal({ open, onClose }: Props) {
+export default function MeasurementModal({ open, onClose, variant = 'modal' }: Props) {
+  const isPage = variant === 'page';
   const { reportRequestFlow } = useChatSocket();
   // Хто це. Потрібен, щоб не питати вдруге те, що вже є в сесії.
   const { user } = useUser();
@@ -126,7 +133,8 @@ export default function MeasurementModal({ open, onClose }: Props) {
   // Закривання протягуванням униз — спільний хук на всі нижні аркуші
   // застосунку. Тут він був виписаний по місцю, аж поки таких аркушів
   // не стало кілька.
-  const swipe = useSheetSwipe({ onClose: requestClose, enabled: isMobile });
+  // На сторінці тягнути нікуди: аркуша немає.
+  const swipe = useSheetSwipe({ onClose: requestClose, enabled: isMobile && !isPage });
 
   // Видима частина екрана. Потрібна лише на телефоні й лише поки аркуш
   // відкритий: без клавіатури обидва в'юпорти збігаються.
@@ -261,7 +269,9 @@ export default function MeasurementModal({ open, onClose }: Props) {
   // Блокування прокрутки — спільним хуком: він тримає html і body
   // (на самому body воно не діє: прокруткою керує html) і рахує
   // вкладені вікна, щоб верхнє не розблоковувало сторінку за нижнє.
-  useScrollLock(open);
+  // Сторінка під вікном не має прокручуватись. На сторінці навпаки:
+  // прокручується саме вона.
+  useScrollLock(open && !isPage);
 
   /**
    * Поле, якого торкнулися, лишається видимим над клавіатурою.
@@ -431,7 +441,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
 
   return (
     <div
-      className={`${styles.overlay} ${closing ? styles.closing : ''}`}
+      className={isPage ? styles.pageWrap : `${styles.overlay} ${closing ? styles.closing : ''}`}
       // Шар лишається на весь екран, а клавіатура забирає собі поле
       // ЗНИЗУ — і аркуш підіймається разом із ним.
       //
@@ -445,15 +455,21 @@ export default function MeasurementModal({ open, onClose }: Props) {
       // впливає лише на те, де стоїть сам аркуш. Заразом padding
       // стискає й max-height картки: він рахується у відсотках від
       // вмісту шару, а не від екрана.
-      style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
+      style={!isPage && keyboardInset ? { paddingBottom: keyboardInset } : undefined}
       // Клік по підложці закриває, клік усередині картки — ні.
-      onMouseDown={(event) => { if (!cardRef.current?.contains(event.target as Node)) requestClose(); }}
+      onMouseDown={
+        isPage
+          ? undefined
+          : (event) => {
+              if (!cardRef.current?.contains(event.target as Node)) requestClose();
+            }
+      }
     >
       <div
-        className={styles.card}
+        className={isPage ? styles.pageCard : styles.card}
         ref={cardRef}
-        role="dialog"
-        aria-modal="true"
+        role={isPage ? undefined : 'dialog'}
+        aria-modal={isPage ? undefined : true}
         aria-label={copy.title}
         {...swipe.sheetProps}
       >
@@ -465,9 +481,12 @@ export default function MeasurementModal({ open, onClose }: Props) {
             </h2>
             {!done && <p className={styles.step}>{copy.step(step, TOTAL_STEPS)}</p>}
           </div>
-          <button type="button" className={styles.close} aria-label={copy.close} onClick={requestClose}>
-            <CancelIcon className={styles.closeIcon} />
-          </button>
+          {/* На сторінці закривати нема чого: назад веде кнопка над карткою. */}
+          {!isPage && (
+            <button type="button" className={styles.close} aria-label={copy.close} onClick={requestClose}>
+              <CancelIcon className={styles.closeIcon} />
+            </button>
+          )}
         </header>
 
         {done ? (

@@ -15,6 +15,8 @@ import WorkerLayout from '../layouts/worker/workerLayout';
 import WorkerHome from '../pages/worker/WorkerHome';
 import RequireRole from './RequireRole';
 import InfoPage from '../pages/info/InfoPage';
+import LoginPage from '../pages/shared/LoginPage';
+import MeasurementPage from '../pages/customer/measurement/MeasurementPage';
 import { INFO_SLUGS } from '../pages/info/info.content';
 
 export default function AppRoutes() {
@@ -32,6 +34,11 @@ export default function AppRoutes() {
         <Route path="/" element={<HomeForRole />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage/>} />
+        {/* Вхід — окрема сторінка, а не вікно поверх іншої: ліворуч
+            форма, праворуч майстер везе двері. */}
+        <Route path="/login" element={<LoginPage />} />
+        {/* Заявка на замір — теж сторінка, а не вікно поверх головної. */}
+        <Route path="/measurement" element={<MeasurementPage />} />
 
         {/* Категорія й підрозділ — сегменти шляху, тому посилання на
             /catalog/doors/interior можна надіслати клієнту як є.

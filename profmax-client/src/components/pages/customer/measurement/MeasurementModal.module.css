@@ -1100,3 +1100,54 @@
     animation: none;
   }
 }
+
+/* ── Сторінковий вигляд ──
+   Та сама картка, але без шару поверх екрана: заявка відкривається
+   окремою сторінкою. Токени кольорів дублюються з .overlay — на
+   сторінці його немає, а вся середина заявки на них спирається. */
+.pageWrap {
+  --surface: #ffffff;
+  --page: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3B4A3F;
+  --accent-secondary: #c8a96e;
+  --btn-text: #f5f0e8;
+  --focus-accent: rgba(200, 169, 110, 0.18);
+  --danger: #b4432f;
+
+  width: 100%;
+}
+
+:global(:root[data-theme='dark']) .pageWrap {
+  --surface: #242526;
+  --page: #18191a;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #5a7a5f;
+  --accent-secondary: #d4b07a;
+  --focus-accent: rgba(212, 176, 122, 0.22);
+  --danger: #e08b7a;
+}
+
+.pageCard {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* Висоту задає вміст: обмежувати нема чого, сторінка прокручується
+     сама. */
+  max-height: none;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* На сторінці середина не має власної прокрутки — кроки просто ростуть
+   углиб сторінки. */
+.pageCard .body {
+  overflow-y: visible;
+}

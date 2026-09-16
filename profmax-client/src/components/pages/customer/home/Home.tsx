@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import styles from "./Home.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
 import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react"
@@ -15,7 +15,6 @@ import { OrderMap }from "../../../map-google-api/mapSection";
 import { useTheme } from "../../../../hooks/useTheme";
 import { ErrorBoundary } from "../../../shared/ErrorBoundary";
 import { useLanguage } from "../../../../context/LanguageContext";
-import MeasurementModal from "../measurement/MeasurementModal";
 import { HOME_COPY, getGreeting } from "./Home.copy";
 import PhotoAreaSkeleton from "./PhotoAreaSkeleton";
 import PhotoSection from "./PhotoSection";
@@ -35,13 +34,13 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
  function Home() {
 
+    const navigate = useNavigate();
     const { user } = useUser();
     const { language } = useLanguage();
     const t = HOME_COPY[language];
     const greeting = getGreeting(t);
     const theme = useTheme();
     const [isLoaded, setIsLoaded] = useState(false);
-    const [isMeasurementOpen, setIsMeasurementOpen] = useState(false);
     const [flippedSteps, setFlippedSteps] = useState<Set<number>>(new Set());
     const toggleStep = (id: number) => {
       setFlippedSteps((prev) => {
@@ -88,7 +87,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
               <button
                 className={styles.ctaButton}
                 type="button"
-                onClick={() => setIsMeasurementOpen(true)}
+                onClick={() => navigate('/measurement')}
               >
                 <span className={styles.ctaButtonLabel}>{t.ctaPrimary}</span>
               </button>
@@ -260,10 +259,6 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
       </div>
 
-      <MeasurementModal
-        open={isMeasurementOpen}
-        onClose={() => setIsMeasurementOpen(false)}
-      />
 
       </div>
   );
