@@ -603,12 +603,15 @@
    з боків. Було 48px і 16px — на око різниця невелика, але поля
    заявки йдуть одне під одним, і поле пошуку на кроці 3 сиділо
    помітно вужчим і нижчим за сусідні. Одна форма — одне поле. */
+/* Та сама пігулка, що в полі адреси: однакові поля, однакова рамка й
+   однакова підсвітка фокуса. Доти пошук на кроці 3 мав власні числа й
+   поруч із адресою читався як інше поле. */
 .search {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  padding: 0 24px;
+  padding: 0 12px 0 24px;
   border: 1.5px solid var(--accent-secondary);
   border-radius: 999px;
   background: var(--surface);
@@ -619,7 +622,7 @@
    і кільце теж — інакше воно малювалося б усередині пігулки навколо
    невидимого поля. */
 .search:focus-within {
-  box-shadow: 0 0 0 4px var(--focus-accent);
+  box-shadow: 0 0 12px 1px var(--focus-accent);
 }
 
 .searchIcon {
@@ -1154,8 +1157,33 @@
   padding-right: 0;
 }
 
+/* Смужка кроків теж від лівого краю: власні бічні поля вона мала для
+   вікна, а на сторінці через них з'їжджала вправо. */
+.pageCard .progress {
+  margin-left: 0;
+  margin-right: 0;
+}
+
 /* На сторінці середина не має власної прокрутки — кроки просто ростуть
    углиб сторінки. */
 .pageCard .body {
   overflow-y: visible;
+}
+
+/* ── Машина в аркуші заявки ── Дрібно й тільки на телефоні. */
+.sheetArt {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .sheetArt {
+    display: flex;
+    justify-content: center;
+    padding: 6px 18px 0;
+  }
+
+  .sheetArt svg {
+    width: min(100%, 300px);
+    height: auto;
+  }
 }

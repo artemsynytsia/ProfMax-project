@@ -1,4 +1,7 @@
 import { useEffect, useRef } from "react";
+// Лого зі світлої теми: на білому борті воно й читається, і збігається
+// з підписом у шапці застосунку.
+import LogoLight from "../../assets/icons/logo-light.svg?react";
 
 interface Props {
   width?: number;
@@ -232,37 +235,23 @@ export default function DeliveryVan({ width = 560, height = 320, className }: Pr
           strokeWidth="2"
         />
         <rect x="376" y="168" width="22" height="7" rx="3.5" fill="#aeb4bb" />
-        {/* Ручка дверей кабіни */}
+        {/* Двері кабіни: контур і ручка — щоб вони читалися дверима, а не
+            стиком панелей. */}
+        <path
+          d="M404 210 V64 Q404 58 410 58 H486 L500 124 V210"
+          fill="none"
+          stroke="#d7dade"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
         <rect x="412" y="168" width="22" height="7" rx="3.5" fill="#aeb4bb" />
 
         {/* Задній ліхтар — високий і вузький, як у фургона */}
         <rect x="64" y="112" width="9" height="52" rx="3" fill="#8e2f2a" />
         <rect x="64" y="112" width="9" height="14" rx="3" fill="#d8b46a" />
 
-        {/* Напис на борту — дрібний підпис */}
-        <text
-          x="176"
-          y="162"
-          textAnchor="middle"
-          fontFamily="'Playfair Display', Georgia, serif"
-          fontSize="19"
-          fontWeight="600"
-          fill="#3b4a3f"
-          opacity="0.9"
-        >
-          ProfMax
-        </text>
-        <text
-          x="176"
-          y="177"
-          textAnchor="middle"
-          fontFamily="'DM Sans', sans-serif"
-          fontSize="8.5"
-          letterSpacing="1.5"
-          fill="#6b6760"
-        >
-          ВІКНА · ДВЕРІ · РОЛЕТИ
-        </text>
+        {/* Лого на борту — дрібно, як фірмовий підпис, а не вивіска. */}
+        <LogoLight x="112" y="130" width="150" height="48" />
 
         {/* ═══════ СКЛО КАБІНИ ═══════ */}
         <path d="M408 58 H486 L498 122 H408 Z" fill="url(#dvGlass)" />
@@ -303,17 +292,20 @@ export default function DeliveryVan({ width = 560, height = 320, className }: Pr
         {/* Кермо — усередині лобового */}
         <g clipPath="url(#dvWindshieldClip)">
           <g ref={steeringRef}>
-            <circle cx="516" cy="110" r="11" stroke="#2f333a" strokeWidth="2.8" fill="none" opacity="0.9" />
-            <rect x="514" y="100" width="4" height="10" rx="2" fill="#2f333a" opacity="0.9" />
+            {/* Ледь помітне: кермо в машині видно тьмяно, і воно не має
+                сперечатися з майстром за увагу. */}
+            <circle cx="518" cy="112" r="9" stroke="#20262b" strokeWidth="2.2" fill="none" opacity="0.32" />
+            <rect x="516" y="104" width="3.4" height="9" rx="1.7" fill="#20262b" opacity="0.32" />
           </g>
         </g>
 
         {/* Відблиск на склі — поверх усього, що у вікнах */}
         <path d="M414 60 L436 60 L470 118 H448 Z" fill="#ffffff" opacity="0.12" />
 
-        {/* Дзеркало на чорному кронштейні */}
-        <path d="M496 70 L510 66" stroke="#2f333a" strokeWidth="2.6" strokeLinecap="round" />
-        <rect x="508" y="58" width="9" height="16" rx="3" fill="#2f333a" />
+        {/* Дзеркало на кронштейні — при самих дверях, як на машині, а не
+            окремою деталлю в повітрі. */}
+        <path d="M486 78 L496 74" stroke="#2f333a" strokeWidth="2.4" strokeLinecap="round" />
+        <rect x="492" y="66" width="9" height="15" rx="3" fill="#2f333a" />
 
         {/* ═══════ НІС ═══════ */}
         {/* Капот */}

@@ -71,6 +71,17 @@ export function useMarquee({ speed = 45, resumeMs = 1800 }: Options = {}): Marqu
 
     measure();
 
+    // Перший вимір може застати сторінку ще не розкладеною: тоді ряд
+    // здається ширшим за екран, і стрічка їде там, де їхати не мала.
+    // Ширина після цього вже не змінюється, тож ResizeObserver мовчить —
+    // тому перевіряємо ще кілька разів, поки все стане на місце.
+    const again = [
+      requestAnimationFrame(measure),
+      window.setTimeout(measure, 300),
+      window.setTimeout(measure, 1200),
+    ];
+    window.addEventListener('load', measure);
+
     // Слухач вікна — обов'язково, а не лише як запасний варіант:
     // ResizeObserver доставляє сповіщення на кадрах, і поки вкладка
     // прихована, їх немає зовсім.
@@ -80,7 +91,13 @@ export function useMarquee({ speed = 45, resumeMs = 1800 }: Options = {}): Marqu
     // TypeScript вважає, що в гілці «спостерігача немає» самого window
     // теж не існує, і не дає до нього звернутися.
     if (typeof ResizeObserver === 'undefined') {
-      return () => window.removeEventListener('resize', measure);
+      return () => {
+        cancelAnimationFrame(again[0]);
+        window.clearTimeout(again[1]);
+        window.clearTimeout(again[2]);
+        window.removeEventListener('load', measure);
+        window.removeEventListener('resize', measure);
+      };
     }
 
     // Стежимо за обома: контейнер міняється від ширини вікна, копія —
@@ -89,6 +106,10 @@ export function useMarquee({ speed = 45, resumeMs = 1800 }: Options = {}): Marqu
     observer.observe(container);
     observer.observe(copy);
     return () => {
+      cancelAnimationFrame(again[0]);
+      window.clearTimeout(again[1]);
+      window.clearTimeout(again[2]);
+      window.removeEventListener('load', measure);
       window.removeEventListener('resize', measure);
       observer.disconnect();
     };

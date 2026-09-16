@@ -1499,3 +1499,25 @@
 .profileCard {
   padding: 0;
 }
+
+/* ── Машина в аркуші входу ──
+   Тільки на телефоні й тільки дрібно: аркуш про форму, а малюнок —
+   про настрій. На комп'ютері вхід і так окрема сторінка з великою
+   машиною праворуч. */
+.sheetArt {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .sheetArt {
+    display: flex;
+    justify-content: center;
+    margin: 2px 0 6px;
+  }
+
+  .sheetArt svg {
+    width: min(100%, 300px);
+    height: auto;
+    opacity: 0.95;
+  }
+}

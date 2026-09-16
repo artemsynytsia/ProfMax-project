@@ -6,6 +6,7 @@ import CancelIcon from '../../../assets/icons/cancel.svg?react';
 // заявок: скрізь у застосунку він про те, що людина додає себе або свої
 // дані. Намальований на currentColor — колір бере від заголовка.
 import PeopleAddIcon from '../../../assets/icons/peopleaddsomething.svg?react';
+import DeliveryVan from '../../animations/DeliveryVan';
 import LoginForm from './LoginForm';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useDismissAnimation } from '../../../hooks/useDismissAnimation';
@@ -101,6 +102,12 @@ function LoginDialog({ onClose, reason, initialStaffLogin = null, onCustomerLogi
         <button type="button" className={styles.closeButton} onClick={requestClose} aria-label={text.close}>
           <CancelIcon className={styles.closeIcon} aria-hidden="true" />
         </button>
+
+        {/* Та сама машина, що на сторінці входу, але дрібно: аркуш —
+            про форму, а не про малюнок. */}
+        <div className={styles.sheetArt} aria-hidden="true">
+          <DeliveryVan width={300} height={137} />
+        </div>
 
         <h2 id="login-modal-title" className={styles.modalTitle}>
           <PeopleAddIcon className={styles.modalTitleIcon} aria-hidden="true" />

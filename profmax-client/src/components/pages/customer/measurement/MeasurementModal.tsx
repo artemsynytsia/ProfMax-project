@@ -14,6 +14,7 @@ import { useScrollLock } from '../../../../hooks/useScrollLock';
 import { useDismissAnimation } from '../../../../hooks/useDismissAnimation';
 import { useVisualViewport } from '../../../../hooks/useVisualViewport';
 import { ErrorBoundary } from '../../../shared/ErrorBoundary';
+import DeliveryVan from '../../../animations/DeliveryVan';
 import { OrderMap } from '../../../map-google-api/mapSection';
 import MarkerIcon from '../../../../assets/icons/mapMarker.svg?react';
 
@@ -473,6 +474,14 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
         aria-label={copy.title}
         {...swipe.sheetProps}
       >
+        {/* Дрібна машина над заголовком — лише в аркуші на телефоні:
+            на сторінці вона й так стоїть праворуч. */}
+        {!isPage && (
+          <div className={styles.sheetArt} aria-hidden="true">
+            <DeliveryVan width={280} height={128} />
+          </div>
+        )}
+
         <header className={styles.head} {...swipe.handleProps}>
           <div>
             <h2 className={styles.title}>

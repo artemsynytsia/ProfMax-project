@@ -212,15 +212,9 @@
   padding: 13px 30px;
   background-color: var(--accent);
   color: var(--btn-text);
-  /* Та сама тонка світла обвідка, що в карток кроків нижче: обидва
-     елементи залиті var(--accent), і рамка кольору акценту була б на
-     них невидима. Тому світлий тон тексту картки — він однаково
-     працює в обох темах, бо в обох accent темніший за нього.
-
-     Висоту не чіпає: box-sizing: border-box глобальний, тож 1.5px
-     входять усередину 54px, а не додаються до них. Саме тому й
-     .ctaSecondary поруч лишається тієї самої висоти. */
-  border: 1.5px solid rgba(249, 247, 244, 0.4);
+  /* Рамки немає зовсім. Просто прибрати рядок було замало: без неї
+     кнопка отримувала типову рамку браузера для <button>. */
+  border: 0;
   border-radius: 50px;
   font-family: "DM Sans", sans-serif;
   font-size: 20px;
@@ -534,10 +528,6 @@
   background-color: var(--accent);
   color: #f9f7f4;
   backface-visibility: hidden;
-  /* Тонка світла обвідка в характері рамки успішного входу. Саме
-     var(--accent) тут не підходить: фон картки — той самий accent, і
-     рамка була б невидимою. Тому світлий тон тексту картки. */
-  border: 1.5px solid rgba(249, 247, 244, 0.4);
 }
 
 .stepFront {
@@ -647,8 +637,6 @@
   height: 400px;
   background-color: var(--accent);
   border-radius: 48px;
-  /* Та сама світла обвідка, що й у карточок кроків */
-  border: 1.5px solid rgba(249, 247, 244, 0.4);
 }
 
 .mapContent {

@@ -140,9 +140,12 @@
 }
 
 /* Ширину картки задає ряд, а не сама картка. */
+/* 3:4 — рівно ті пропорції, що й у самих знімків. Було 612×470,
+   тобто горизонтальна коробка під вертикальне фото: object-fit: cover
+   зрізав йому верх і низ. Тепер картка вища, і знімок видно цілком. */
 .track > * {
   flex-shrink: 0;
-  width: 612px;
+  width: 430px;
 }
 
 /* Картка — та сама коробка, що в картки товару: тло, радіус, тінь.
@@ -156,7 +159,7 @@
   margin: 0;
   padding: 0;
   border: none;
-  min-height: 470px;
+  min-height: 573px;
   border-radius: 20px;
   background: #ffffff;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
@@ -187,7 +190,7 @@
 .photo {
   display: block;
   width: 100%;
-  height: 470px;
+  height: 573px;
   object-fit: cover;
   /* Проявляється, щойно файл приїхав (клас вішає сам <img>). */
   opacity: 0;
