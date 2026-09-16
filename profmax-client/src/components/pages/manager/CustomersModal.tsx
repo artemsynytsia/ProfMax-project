@@ -5,6 +5,7 @@ import { apiFetch, ApiError, API_BASE } from "../../../lib/api";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { useScrollLock } from "../../../hooks/useScrollLock";
 import { useSheetSwipe } from "../../../hooks/useSheetSwipe";
+import { useDismissAnimation } from "../../../hooks/useDismissAnimation";
 import { PeopleListSkeleton } from "../../shared/Skeletons";
 
 import CancelIcon from "../../../assets/icons/cancel.svg?react";
@@ -92,7 +93,9 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
   const isMobile = useIsMobile();
   /* Аркуш закривається протягуванням за шапку — тією самою механікою,
      що заявка на замір і переліки заявок. */
-  const swipe = useSheetSwipe({ onClose, enabled: isMobile });
+  // Закриття плавне: усередині закриваємо тільки через requestClose.
+  const { closing, requestClose } = useDismissAnimation(onClose, 260);
+  const swipe = useSheetSwipe({ onClose: requestClose, enabled: isMobile });
   const [rows, setRows] = useState<ManagerCustomer[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -121,7 +124,7 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
       // Esc закриває ВЕРХНІЙ шар: підтвердження, а не весь перелік.
       if (confirmBlock) setConfirmBlock(null);
       else if (confirmRemove) setConfirmRemove(null);
-      else onClose();
+      else requestClose();
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -190,9 +193,9 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
     // сповіщеннях: на вузькому екрані шар займає його цілком, а назад
     // веде стрілка, як у каталозі.
     <div
-      className={isMobile ? styles.screen : styles.overlay}
+      className={`${isMobile ? styles.screen : styles.overlay} ${closing ? styles.closing : ''}`}
       role="presentation"
-      onClick={onClose}
+      onClick={requestClose}
     >
       <section
         className={isMobile ? styles.sheetFull : styles.sheet}
@@ -207,7 +210,7 @@ export default function CustomersModal({ copy, onClose, onNotify, onChanged }: P
           {/* Хрестик тепер і на телефоні. Стрілка «назад» тут була, поки
               це був окремий екран; в аркуші вона обіцяла б повернення на
               попередній екран, а насправді просто закриває шар. */}
-          <button type="button" className={styles.close} onClick={onClose} aria-label={copy.close}>
+          <button type="button" className={styles.close} onClick={requestClose} aria-label={copy.close}>
             <CancelIcon className={styles.closeIcon} aria-hidden="true" />
           </button>
         </header>

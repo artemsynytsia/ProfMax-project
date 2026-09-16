@@ -531,3 +531,49 @@
     animation: none;
   }
 }
+
+/* ── Закриття — дзеркальне до відкриття ──
+   Вікно лишається в DOM, доки програється анімація: цим керує
+   useDismissAnimation, а тут лише сама анімація. Доти всі ці аркуші
+   зникали миттєво — виїжджали плавно, а щезали ривком. */
+.allClosing {
+  animation: allFadeOut 240ms ease-in forwards;
+}
+
+.allClosing .allCard {
+  animation: allPopOut 240ms ease-in forwards;
+}
+
+@media (max-width: 640px) {
+  /* Лише «до»: «від» — поточне положення аркуша, тож стягнутий пальцем
+     униз він доїжджає звідти, а не стрибає вгору. */
+  .allClosing .allCard {
+    animation: allSheetDown 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+@keyframes allFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes allPopOut {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes allSheetDown {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .allClosing,
+  .allClosing .allCard {
+    animation: none;
+  }
+}

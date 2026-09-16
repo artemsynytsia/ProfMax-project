@@ -21,6 +21,7 @@ import { apiFetch, ApiError, API_BASE } from '../../../lib/api';
 import { notifyAuthChanged, useUser } from '../../../hooks/useUser';
 import { useIsMobile } from '../../../hooks/useIsMobile';
 import { useSheetSwipe } from '../../../hooks/useSheetSwipe';
+import { useDismissAnimation } from '../../../hooks/useDismissAnimation';
 import {
   clearStoredProfile,
   readStoredProfile,
@@ -273,6 +274,11 @@ export const ProfilePage = ({
   const location = useLocation();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  // Закриття плавне — те саме, що у вікні входу (див. LoginModal).
+  const { closing: logoutClosing, requestClose: requestLogoutClose } = useDismissAnimation(
+    () => setIsLogoutConfirmOpen(false),
+    240,
+  );
   /** Логін співробітника, який треба підставити у вікно входу (з перемикача профілів). */
   const [prefillStaffLogin, setPrefillStaffLogin] = useState<string | null>(null);
   const [notificationsExpanded, setNotificationsExpanded] = useState(false);
@@ -294,7 +300,10 @@ export const ProfilePage = ({
   // onClose, а зсув одного не має рухати інший.
   const isMobile = useIsMobile();
   const logoutSwipe = useSheetSwipe({
-    onClose: () => setIsLogoutConfirmOpen(false),
+    // Стрілка, а не сама функція: хук протягування стоїть вище за
+    // оголошення requestLogoutClose, і пряме посилання читалося б до
+    // його створення.
+    onClose: () => requestLogoutClose(),
     enabled: isMobile,
   });
   const { notify, history: notificationHistory } = useNotifications();
@@ -687,7 +696,11 @@ export const ProfilePage = ({
       />
 
       {isLogoutConfirmOpen && (
-        <div className={styles.modalOverlay} onClick={() => setIsLogoutConfirmOpen(false)} role="presentation">
+        <div
+          className={`${styles.modalOverlay} ${logoutClosing ? styles.modalClosing : ''}`}
+          onClick={requestLogoutClose}
+          role="presentation"
+        >
           <section
             className={`${styles.modalCard} ${styles.modalCardCompact}`}
             onClick={(event) => event.stopPropagation()}
@@ -700,7 +713,7 @@ export const ProfilePage = ({
             <button
               type="button"
               className={styles.closeButton}
-              onClick={() => setIsLogoutConfirmOpen(false)}
+              onClick={requestLogoutClose}
               aria-label={text.close}
             >
               <CancelIcon className={styles.closeIcon} aria-hidden="true" />
@@ -714,7 +727,7 @@ export const ProfilePage = ({
             </h2>
             <p>{text.logoutConfirmText}</p>
             <div className={styles.formFooter}>
-              <button type="button" className={styles.secondaryButton} onClick={() => setIsLogoutConfirmOpen(false)}>
+              <button type="button" className={styles.secondaryButton} onClick={requestLogoutClose}>
                 {text.cancel}
               </button>
               <button type="button" className={styles.accentButton} onClick={handleLogout}>

@@ -8,6 +8,7 @@ import NoNotificationIcon from "../../assets/icons/nonotification.svg?react";
 import ClearIcon from "../../assets/icons/clear.svg?react";
 import CancelIcon from "../../assets/icons/cancel.svg?react";
 import { useScrollLock } from "../../hooks/useScrollLock";
+import { useDismissAnimation } from "../../hooks/useDismissAnimation";
 
 // ============================================================
 //  NotificationsMenu — розділ «Сповіщення» в шапці
@@ -62,6 +63,10 @@ export default function NotificationsMenu({
   const { history, clearHistory, unreadCount, markSeen } = useNotifications();
   const { language } = useLanguage();
   const [open, setOpen] = useState(false);
+  // Закриття плавне: поповер гасне, а аркуш на телефоні з'їжджає вниз.
+  // Усередині закриваємо ТІЛЬКИ через requestClose — прямий setOpen(false)
+  // обриває анімацію на першому ж кадрі.
+  const { closing, requestClose } = useDismissAnimation(() => setOpen(false), 220);
   const [pos, setPos] = useState<{ top: number; right: number; width: number } | null>(null);
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== "undefined" && window.matchMedia(MOBILE).matches,
@@ -93,7 +98,7 @@ export default function NotificationsMenu({
     if (!open) return;
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") requestClose();
     };
     window.addEventListener("keydown", onKey);
 
@@ -104,7 +109,7 @@ export default function NotificationsMenu({
     }
 
     const close = (event: MouseEvent) => {
-      if (!triggerRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!triggerRef.current?.contains(event.target as Node)) requestClose();
     };
 
     // Прокрутка й зміна розміру відв'язують поповер від кнопки, тож
@@ -152,7 +157,7 @@ export default function NotificationsMenu({
             <button
               type="button"
               className={styles.close}
-              onClick={() => setOpen(false)}
+              onClick={requestClose}
               aria-label={copy.close}
             >
               <CancelIcon className={styles.closeIcon} aria-hidden="true" />
@@ -211,7 +216,12 @@ export default function NotificationsMenu({
       {open &&
         isMobile &&
         createPortal(
-          <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={copy.title}>
+          <div
+            className={`${styles.sheet} ${closing ? styles.sheetClosing : ""}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={copy.title}
+          >
             {panel}
           </div>,
           document.body,
@@ -222,7 +232,7 @@ export default function NotificationsMenu({
         pos &&
         createPortal(
           <div
-            className={styles.panel}
+            className={`${styles.panel} ${closing ? styles.panelClosing : ""}`}
             style={{ top: pos.top, right: pos.right, width: pos.width }}
             role="dialog"
             aria-label={copy.title}

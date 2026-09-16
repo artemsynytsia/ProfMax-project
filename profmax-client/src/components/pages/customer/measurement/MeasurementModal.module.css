@@ -1054,3 +1054,49 @@
 .textarea.inputClearable {
   padding-right: 48px;
 }
+
+/* ── Закриття — дзеркальне до відкриття ──
+   Вікно лишається в DOM, доки програється анімація: цим керує
+   useDismissAnimation, а тут лише сама анімація. Доти всі ці аркуші
+   зникали миттєво — виїжджали плавно, а щезали ривком. */
+.closing {
+  animation: measureFadeOut 240ms ease-in forwards;
+}
+
+.closing .card {
+  animation: measurePopOut 240ms ease-in forwards;
+}
+
+@media (max-width: 560px) {
+  /* Лише «до»: «від» — поточне положення аркуша, тож стягнутий пальцем
+     униз він доїжджає звідти, а не стрибає вгору. */
+  .closing .card {
+    animation: measureSheetDown 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+@keyframes measureFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes measurePopOut {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes measureSheetDown {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closing,
+  .closing .card {
+    animation: none;
+  }
+}

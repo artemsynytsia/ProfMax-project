@@ -770,3 +770,45 @@
     justify-content: center;
   }
 }
+
+/* ── Закриття — дзеркальне до відкриття ── */
+.closing {
+  animation: customersFadeOut 240ms ease-in forwards;
+}
+
+.closing .sheet {
+  animation: customersPopOut 240ms ease-in forwards;
+}
+
+/* На телефоні це аркуш на весь екран — він і з'їжджає вниз. «Від» не
+   задаємо: стягнутий пальцем аркуш доїжджає з того місця, де він є. */
+.closing .sheetFull {
+  animation: customersSheetDown 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes customersFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes customersPopOut {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes customersSheetDown {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closing,
+  .closing .sheet,
+  .closing .sheetFull {
+    animation: none;
+  }
+}

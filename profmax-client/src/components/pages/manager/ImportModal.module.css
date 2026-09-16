@@ -791,3 +791,34 @@
   width: 14px;
   height: 14px;
 }
+
+/* ── Закриття ── Вікно гасне так само, як з'являлося. */
+.closing {
+  animation: importFadeOut 220ms ease-in forwards;
+}
+
+.closing .card,
+.closing .cardFull {
+  animation: importPopOut 220ms ease-in forwards;
+}
+
+@keyframes importFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes importPopOut {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closing,
+  .closing .card,
+  .closing .cardFull {
+    animation: none;
+  }
+}

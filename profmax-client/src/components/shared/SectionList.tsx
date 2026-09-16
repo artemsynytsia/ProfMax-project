@@ -3,6 +3,7 @@ import { useScrollLock } from '../../hooks/useScrollLock';
 import styles from "./SectionList.module.css";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
+import { useDismissAnimation } from "../../hooks/useDismissAnimation";
 import CancelIcon from "../../assets/icons/cancel.svg?react";
 
 // ============================================================
@@ -66,11 +67,15 @@ export default function SectionList<T>({
      наявністю дотику: на комп'ютері вікно стоїть посеред екрана й
      тягнути його нікуди. */
   const isMobile = useIsMobile();
-  const swipe = useSheetSwipe({ onClose: () => setListOpen(false), enabled: isMobile });
+  // Закриття плавне: аркуш доїжджає вниз і лише потім зникає.
+  const { closing, requestClose } = useDismissAnimation(() => setListOpen(false), 260);
+  const swipe = useSheetSwipe({ onClose: requestClose, enabled: isMobile });
 
   /** Вікно відкриваємо ТІЛЬКИ через обгортку: сторінці треба знати про
       відкриття, а ефект на стан спрацював би ще й на першому рендері. */
-  const setListOpen = (next: boolean) => {
+  // Оголошення функцією, а не стрілкою в const: воно підіймається, і
+  // плавне закриття вище може на нього посилатися.
+  function setListOpen(next: boolean) {
     /* Зсув від попереднього жесту скидаємо на ВІДКРИТТІ, а не на
        закритті: аркуш закривається саме тоді, коли його протягнули
        вниз, і скидання в той момент видно як стрибок назад посеред
@@ -78,7 +83,7 @@ export default function SectionList<T>({
     if (next) swipe.reset();
     setOpen(next);
     onOpenChange?.(next);
-  };
+  }
 
   const shown = items.find((item) => getKey(item) === pickedKey) ?? items[0] ?? null;
   const empty = !loading && !failed && items.length === 0;
@@ -137,9 +142,9 @@ export default function SectionList<T>({
 
       {open && (
         <div
-          className={styles.allOverlay}
+          className={`${styles.allOverlay} ${closing ? styles.allClosing : ""}`}
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setListOpen(false);
+            if (event.target === event.currentTarget) requestClose();
           }}
         >
           <div
@@ -162,7 +167,7 @@ export default function SectionList<T>({
               <button
                 type="button"
                 className={styles.allClose}
-                onClick={() => setListOpen(false)}
+                onClick={requestClose}
                 aria-label={closeLabel}
                 title={closeLabel}
               >
@@ -180,7 +185,7 @@ export default function SectionList<T>({
                     }`}
                     onClick={() => {
                       setPickedKey(getKey(item));
-                      setListOpen(false);
+                      requestClose();
                     }}
                   >
                     {renderRow(item)}

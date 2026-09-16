@@ -11,6 +11,7 @@ import { useTheme } from '../../../../hooks/useTheme';
 import { useIsMobile } from '../../../../hooks/useIsMobile';
 import { useSheetSwipe } from '../../../../hooks/useSheetSwipe';
 import { useScrollLock } from '../../../../hooks/useScrollLock';
+import { useDismissAnimation } from '../../../../hooks/useDismissAnimation';
 import { useVisualViewport } from '../../../../hooks/useVisualViewport';
 import { ErrorBoundary } from '../../../shared/ErrorBoundary';
 import { OrderMap } from '../../../map-google-api/mapSection';
@@ -117,10 +118,15 @@ export default function MeasurementModal({ open, onClose }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
 
+  // Закриття плавне: аркуш спершу доїжджає вниз і тільки потім зникає.
+  // Усередині компонента закриваємо ТІЛЬКИ через requestClose — прямий
+  // onClose обриває анімацію на першому ж кадрі.
+  const { closing, requestClose } = useDismissAnimation(onClose, 260);
+
   // Закривання протягуванням униз — спільний хук на всі нижні аркуші
   // застосунку. Тут він був виписаний по місцю, аж поки таких аркушів
   // не стало кілька.
-  const swipe = useSheetSwipe({ onClose, enabled: isMobile });
+  const swipe = useSheetSwipe({ onClose: requestClose, enabled: isMobile });
 
   // Видима частина екрана. Потрібна лише на телефоні й лише поки аркуш
   // відкритий: без клавіатури обидва в'юпорти збігаються.
@@ -283,11 +289,11 @@ export default function MeasurementModal({ open, onClose }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, requestClose]);
 
   // Поки вікно відкрите, менеджер бачить цю людину як «оформлює
   // заявку» — четверта крапка його статистики. З адреси сторінки цього
@@ -425,7 +431,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
 
   return (
     <div
-      className={styles.overlay}
+      className={`${styles.overlay} ${closing ? styles.closing : ''}`}
       // Шар лишається на весь екран, а клавіатура забирає собі поле
       // ЗНИЗУ — і аркуш підіймається разом із ним.
       //
@@ -441,7 +447,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
       // вмісту шару, а не від екрана.
       style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
       // Клік по підложці закриває, клік усередині картки — ні.
-      onMouseDown={(event) => { if (!cardRef.current?.contains(event.target as Node)) onClose(); }}
+      onMouseDown={(event) => { if (!cardRef.current?.contains(event.target as Node)) requestClose(); }}
     >
       <div
         className={styles.card}
@@ -459,7 +465,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
             </h2>
             {!done && <p className={styles.step}>{copy.step(step, TOTAL_STEPS)}</p>}
           </div>
-          <button type="button" className={styles.close} aria-label={copy.close} onClick={onClose}>
+          <button type="button" className={styles.close} aria-label={copy.close} onClick={requestClose}>
             <CancelIcon className={styles.closeIcon} />
           </button>
         </header>
@@ -818,7 +824,7 @@ export default function MeasurementModal({ open, onClose }: Props) {
 
         <footer className={styles.foot}>
           {done ? (
-            <button type="button" className={styles.primary} onClick={onClose}>
+            <button type="button" className={styles.primary} onClick={requestClose}>
               {copy.doneClose}
             </button>
           ) : (

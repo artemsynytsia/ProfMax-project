@@ -13,6 +13,7 @@ import { useScrollLock } from "../../../hooks/useScrollLock";
 import ImportIcon from "../../../assets/icons/import.svg?react";
 import BackIcon from "../../../assets/icons/back.svg?react";
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useDismissAnimation } from "../../../hooks/useDismissAnimation";
 import InfoIcon from "../../../assets/icons/info.svg?react";
 import AddIcon from "../../../assets/icons/add.svg?react"
 // ============================================================
@@ -75,6 +76,8 @@ function isSpreadsheet(file: File): boolean {
 }
 
 export default function ImportModal({ onClose }: Props) {
+  // Закриття плавне: вікно гасне, а не зникає ривком.
+  const { closing, requestClose } = useDismissAnimation(onClose, 220);
   // Сторінка під вікном імпорту не прокручується.
   useScrollLock(true);
 
@@ -115,11 +118,11 @@ export default function ImportModal({ onClose }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") requestClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [requestClose]);
 
   const accept = (next: File) => {
     if (!isSpreadsheet(next)) return setError(copy.importWrongType);
@@ -200,8 +203,8 @@ export default function ImportModal({ onClose }: Props) {
     // вікні на 375px усе це стискалося в смужку, з якої нічого не
     // прочитати. Той самий прийом, що в пошуку.
     <div
-      className={isMobile ? styles.screen : styles.overlay}
-      onClick={isMobile ? undefined : onClose}
+      className={`${isMobile ? styles.screen : styles.overlay} ${closing ? styles.closing : ""}`}
+      onClick={isMobile ? undefined : requestClose}
       role="presentation"
     >
       <section
@@ -218,7 +221,7 @@ export default function ImportModal({ onClose }: Props) {
             <button
               type="button"
               className={styles.back}
-              onClick={onClose}
+              onClick={requestClose}
               aria-label={copy.importClose}
             >
               <BackIcon className={styles.backIcon} aria-hidden="true" />
@@ -228,7 +231,7 @@ export default function ImportModal({ onClose }: Props) {
           )}
           <h2 className={styles.title}>{copy.uploadPrices}</h2>
           {!isMobile && (
-            <button type="button" className={styles.close} onClick={onClose} aria-label={copy.importClose}>
+            <button type="button" className={styles.close} onClick={requestClose} aria-label={copy.importClose}>
               <CancelIcon className={styles.closeIcon} aria-hidden="true" />
             </button>
           )}
