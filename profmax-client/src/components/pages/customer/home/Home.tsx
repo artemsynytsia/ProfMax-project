@@ -1,4 +1,6 @@
 import { useState } from "react";
+import MeasurementModal from "../measurement/MeasurementModal";
+import { useIsMobile } from "../../../../hooks/useIsMobile";
 import { Link, useNavigate } from "react-router-dom";
 import styles from "./Home.module.css";
 import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
@@ -41,6 +43,9 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     const greeting = getGreeting(t);
     const theme = useTheme();
     const [isLoaded, setIsLoaded] = useState(false);
+    // Вікно заявки лишилося ТІЛЬКИ для телефона.
+    const [isMeasurementOpen, setIsMeasurementOpen] = useState(false);
+    const isMobile = useIsMobile();
     const [flippedSteps, setFlippedSteps] = useState<Set<number>>(new Set());
     const toggleStep = (id: number) => {
       setFlippedSteps((prev) => {
@@ -87,7 +92,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
               <button
                 className={styles.ctaButton}
                 type="button"
-                onClick={() => navigate('/measurement')}
+                onClick={() => (isMobile ? setIsMeasurementOpen(true) : navigate('/measurement'))}
               >
                 <span className={styles.ctaButtonLabel}>{t.ctaPrimary}</span>
               </button>
@@ -259,6 +264,11 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
       </div>
 
+
+      <MeasurementModal
+        open={isMeasurementOpen}
+        onClose={() => setIsMeasurementOpen(false)}
+      />
 
       </div>
   );

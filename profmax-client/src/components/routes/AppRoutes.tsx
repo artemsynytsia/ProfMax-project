@@ -34,11 +34,6 @@ export default function AppRoutes() {
         <Route path="/" element={<HomeForRole />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage/>} />
-        {/* Вхід — окрема сторінка, а не вікно поверх іншої: ліворуч
-            форма, праворуч майстер везе двері. */}
-        <Route path="/login" element={<LoginPage />} />
-        {/* Заявка на замір — теж сторінка, а не вікно поверх головної. */}
-        <Route path="/measurement" element={<MeasurementPage />} />
 
         {/* Категорія й підрозділ — сегменти шляху, тому посилання на
             /catalog/doors/interior можна надіслати клієнту як є.
@@ -58,6 +53,13 @@ export default function AppRoutes() {
           <Route key={slug} path={`/${slug}`} element={<InfoPage slug={slug} />} />
         ))}
       </Route>
+
+      {/* Вхід і заявка на замір — окремі сторінки БЕЗ оболонки: ні
+          шапки, ні футера, ні нижньої навігації. На них людина робить
+          одну справу, і решта застосунку навколо тільки відвертає увагу.
+          На телефоні сюди не ведуть — там лишилися нижні аркуші. */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/measurement" element={<MeasurementPage />} />
 
       {/* Панель менеджера. RequireRole тримає гостя й чужу роль назовні,
           але поки летить /api/auth/me — показує скелетон, а не редірект:

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import MeasurementModal from "../measurement/MeasurementModal";
+import { useIsMobile } from "../../../../hooks/useIsMobile";
 import { useNavigate } from 'react-router-dom';
 import styles from './OrdersPage.module.css';
 import { ORDERS_COPY } from './Orders.copy';
@@ -106,6 +108,9 @@ export default function OrdersPage() {
   const { items: cart, add, remove, totalPrice, markOrdersSeen } = useCart();
 
   const navigate = useNavigate();
+  // Вікно заявки лишилося ТІЛЬКИ для телефона.
+  const [askMeasurement, setAskMeasurement] = useState(false);
+  const isMobile = useIsMobile();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -257,7 +262,7 @@ export default function OrdersPage() {
               уже після натискання, коли пояснювати нема чого. */}
           <p className={styles.cartHint}>{copy.cartHint}</p>
 
-          <button type="button" className={styles.primary} onClick={() => navigate('/measurement')}>
+          <button type="button" className={styles.primary} onClick={() => (isMobile ? setAskMeasurement(true) : navigate('/measurement'))}>
             <MeasurementIcon className={styles.primaryIcon} aria-hidden="true" />
             {copy.emptyAction}
           </button>
@@ -280,7 +285,7 @@ export default function OrdersPage() {
           <HandymanCharacter width={300} height={247} />
           <h2 className={styles.emptyTitle}>{copy.emptyTitle}</h2>
           <p className={styles.emptyText}>{copy.emptyText}</p>
-          <button type="button" className={styles.primary} onClick={() => navigate('/measurement')}>
+          <button type="button" className={styles.primary} onClick={() => (isMobile ? setAskMeasurement(true) : navigate('/measurement'))}>
             <MeasurementIcon className={styles.primaryIcon} aria-hidden="true" />
             {copy.emptyAction}
           </button>
@@ -482,6 +487,17 @@ export default function OrdersPage() {
         </ul>
       )}
 
+
+      {/* Вікно заявки — лише на телефоні; на великому екрані заявка
+          відкривається окремою сторінкою. */}
+      <MeasurementModal
+        open={askMeasurement}
+        onClose={() => {
+          setAskMeasurement(false);
+          // Заявка могла щойно з явитись — перечитуємо список.
+          load();
+        }}
+      />
     </div>
   );
 }

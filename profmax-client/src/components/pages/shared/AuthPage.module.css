@@ -16,9 +16,14 @@
   --ap-accent: #3b4a3f;
   --ap-road: #efe9de;
 
-  width: min(100%, 1180px);
+  /* Сторінка стоїть сама: ні шапки, ні футера навколо. Тому вона й
+     тримає весь екран і центрує вміст. */
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  width: min(100%, 1240px);
   margin: 0 auto;
-  padding-block: 24px 40px;
+  padding: 32px clamp(20px, 5vw, 64px);
   color: var(--ap-text);
   font-family: "DM Sans", sans-serif;
   /* Поява: сторінка підіймається й проявляється. Коротко — це перехід
@@ -53,9 +58,13 @@
   gap: 48px;
 }
 
-/* ── Ліва колонка ── */
+/* ── Ліва колонка ──
+   Лінія відділяє те, що людина заповнює, від малюнка: це дві різні
+   частини екрана, а не один суцільний блок. */
 .form {
   min-width: 0;
+  padding-right: clamp(28px, 4vw, 56px);
+  border-right: 1px solid var(--ap-border);
 }
 
 .back {
@@ -101,7 +110,8 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 24px 0;
+  /* Зліва відступ від лінії, що ділить сторінку. */
+  padding: 24px 0 24px clamp(12px, 3vw, 40px);
   /* Машина виїжджає справа — так само, як вона й їде. */
   animation: authArtIn 620ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
 }
@@ -169,6 +179,13 @@
   .art {
     order: -1;
     padding: 0;
+  }
+
+  /* На вузькому екрані лінія між частинами не потрібна: вони й так одна
+     під одною. */
+  .form {
+    padding-right: 0;
+    border-right: 0;
   }
 
   .van {

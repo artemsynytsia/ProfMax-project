@@ -33,6 +33,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { unsubscribeFromPush } from '../../../lib/push';
 import NotificationIcon from '../../../assets/icons/notification.svg?react';
 import StaffSection from './StaffSection';
+import LoginModal from './LoginModal';
 import {
   applyTheme,
   readStoredPreference,
@@ -268,6 +269,10 @@ export const ProfilePage = ({
 }: ProfileProps) => {
   const navigate = useNavigate();
   const location = useLocation();
+  // Вікно входу лишилося ТІЛЬКИ для телефона; на великому екрані вхід —
+  // окрема сторінка /login.
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [prefillStaffLogin, setPrefillStaffLogin] = useState<string | null>(null);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   // Закриття плавне — як на сторінці входу.
   const { closing: logoutClosing, requestClose: requestLogoutClose } = useDismissAnimation(
@@ -340,9 +345,14 @@ export const ProfilePage = ({
     if (!state?.staffLogin && !state?.openLogin) return;
 
     // Перемикач профілів доводить сюди лише тому, що знає логін
-    // працівника; сама форма живе на сторінці входу.
-    navigate('/login', { replace: true, state: { staffLogin: state.staffLogin ?? null } });
-    return;
+    // працівника. Далі — туди, де вхід живе на цьому пристрої.
+    if (isMobile) {
+      setPrefillStaffLogin(state.staffLogin ?? null);
+      setIsLoginModalOpen(true);
+    } else {
+      navigate('/login', { replace: true, state: { staffLogin: state.staffLogin ?? null } });
+      return;
+    }
 
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, location.pathname, navigate]);
@@ -472,7 +482,18 @@ export const ProfilePage = ({
           </div>
 
           {isGuest ? (
-  <button type="button" className={styles.accentButton} onClick={() => navigate('/login')}>
+  <button
+    type="button"
+    className={styles.accentButton}
+    onClick={() => {
+      if (isMobile) {
+        setPrefillStaffLogin(null);
+        setIsLoginModalOpen(true);
+      } else {
+        navigate('/login');
+      }
+    }}
+  >
     <span className={styles.accentButtonIcon}>
     <SignInIcon /> 
     </span>
@@ -671,6 +692,14 @@ export const ProfilePage = ({
         </main>
 
       </div>
+
+      <LoginModal
+        open={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        initialStaffLogin={prefillStaffLogin}
+        onCustomerLogin={updateLocalUser}
+        onStaffLogin={updateLocalUser}
+      />
 
       {isLogoutConfirmOpen && (
         <div

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useScrollLock } from "../../../../hooks/useScrollLock";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import EditIcon from "../../../../assets/icons/edit.svg?react";
 import DeleteIcon from "../../../../assets/icons/delete.svg?react";
 import CancelIcon from "../../../../assets/icons/cancel.svg?react";
@@ -33,6 +33,7 @@ import {
 } from "../../../shared/Skeletons";
 import { useWorkerRequests } from "../../../../hooks/useWorkerRequests";
 import { useIsMobile } from "../../../../hooks/useIsMobile";
+import LoginModal from "../../shared/LoginModal";
 
 type ThreadType = "order" | "support" | "internal";
 
@@ -145,6 +146,8 @@ export default function ChatPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   /** Чому не вийшло надіслати: 'auth' — гість без акаунта, 'network' — решта. */
   const [sendError, setSendError] = useState<"auth" | "network" | null>(null);
+  /** Вікно входу поверх чату — лише на телефоні. */
+  const [loginOpen, setLoginOpen] = useState(false);
   const composerRef = useRef<HTMLFormElement>(null);
   /** Замовлення, для якого зараз створюється тред — блокує повторний клік. */
   const [openingOrder, setOpeningOrder] = useState<number | null>(null);
@@ -553,7 +556,10 @@ export default function ChatPage() {
       // Гість без профілю: ведемо на сторінку входу, а вона повертає
       // назад у чат. Лише 401: 403 це заблокований клієнт, вхід йому не
       // допоможе.
-      if (status === 401) navigate("/login?next=/chat");
+      if (status === 401) {
+        if (isMobile) setLoginOpen(true);
+        else navigate("/login?next=/chat");
+      }
     } finally {
       setIsSending(false);
     }
@@ -1260,14 +1266,30 @@ if (!list.length) {
           </div>
         )}
 
+        <LoginModal
+          open={loginOpen}
+          reason="chat"
+          onClose={() => setLoginOpen(false)}
+          onCustomerLogin={async () => {
+            setSendError(null);
+            await loadThreads();
+            // Набране нікуди не ділося — надсилаємо його одразу.
+            composerRef.current?.requestSubmit();
+          }}
+        />
+
         {sendError && (
           <p className={styles.sendError} role="alert">
             {sendError === "auth" ? (
               <>
                 Щоб написати, потрібен акаунт — ми маємо знати, кому відповідати.{" "}
-                <Link to="/login?next=/chat" className={styles.sendErrorLink}>
+                <button
+                  type="button"
+                  className={styles.sendErrorLink}
+                  onClick={() => (isMobile ? setLoginOpen(true) : navigate("/login?next=/chat"))}
+                >
                   Увійти
-                </Link>
+                </button>
               </>
             ) : (
               "Повідомлення не надіслалося. Перевірте зв’язок і спробуйте ще раз"
