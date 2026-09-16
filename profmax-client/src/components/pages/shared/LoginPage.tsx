@@ -27,12 +27,14 @@ const COPY = {
   uk: {
     title: 'Вхід в акаунт',
     lead: 'Досить імені та номера телефону — так менеджер знатиме, кому відповідати й куди їхати на замір.',
+    chatLead: 'Щоб надіслати повідомлення, потрібен профіль — так менеджер знатиме, кому відповідати.',
     back: 'Назад',
     caption: 'Від заміру до встановлення — наші майстри',
   },
   en: {
     title: 'Sign in',
     lead: 'Your name and phone number are enough — so the manager knows who to reply to and where to come.',
+    chatLead: 'You need a profile to send a message — so the manager knows who to reply to.',
     back: 'Back',
     caption: 'From measuring to installation — our team',
   },
@@ -72,7 +74,9 @@ export default function LoginPage() {
             <PeopleAddIcon className={profileStyles.modalTitleIcon} aria-hidden="true" />
             {text.title}
           </h1>
-          <p className={styles.lead}>{text.lead}</p>
+          {/* Прийшли з чату — пояснюємо саме те, заради чого вхід: той
+              самий рядок, що й в аркуші на телефоні. */}
+          <p className={styles.lead}>{next?.startsWith('/chat') ? text.chatLead : text.lead}</p>
 
           <LoginForm
             initialStaffLogin={(location.state as { staffLogin?: string | null } | null)?.staffLogin ?? null}
