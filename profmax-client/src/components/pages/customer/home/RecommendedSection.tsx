@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import styles from './RecommendedSection.module.css';
 import { searchProducts } from '../../../../lib/catalog.api';
 import { useRecentSearches } from '../../../../hooks/useRecentSearches';
+import { useMarquee } from '../../../../hooks/useMarquee';
 import { useLanguage } from '../../../../context/LanguageContext';
 import NoImageIcon from '../../../../assets/icons/noimage.svg?react';
 import SearchIcon from '../../../../assets/icons/search.svg?react';
@@ -18,6 +19,12 @@ import type { Product } from '../../../../type/product';
 //
 //  Нічого не шукали — секції немає зовсім. Порожній заголовок «Ви
 //  дивилися» над порожнечею гірший за відсутність секції.
+//
+//  Ряд їде сам, як «Наші роботи», але в інший бік — зліва направо. І
+//  лише тоді, коли карток більше, ніж вміщає екран: три картки посеред
+//  широкого монітора, які кудись повзуть, читаються як несправність, а
+//  не як банер. Ширину порівнює useMarquee — на кожну зміну розміру,
+//  тож правило однакове й на телефоні, і на ПК, і після повороту.
 // ============================================================
 
 /** Скільки останніх запитів беремо до уваги. */
@@ -30,6 +37,11 @@ export default function RecommendedSection() {
   const { language } = useLanguage();
   const { items } = useRecentSearches();
   const [products, setProducts] = useState<Product[]>([]);
+  // Швидкість трохи менша за «Наші роботи»: картки тут дрібніші, і при
+  // однаковій швидкості ряд здавався б швидшим.
+  const { attachContainer, attachCopy, animate, duration, paused, hold } = useMarquee({
+    speed: 34,
+  });
 
   // Беремо рівно ті запити, що й показує пошук, — але не всі: два
   // останні дають достатньо різноманіття, а вісім перетворили б ряд на
@@ -79,6 +91,27 @@ export default function RecommendedSection() {
 
   const title = language === 'en' ? 'Based on your searches' : 'За вашими пошуками';
 
+  const cards = products.map((product) => (
+    <Link
+      key={product.id}
+      className={styles.card}
+      to={`/catalog?q=${encodeURIComponent(product.name)}`}
+    >
+      <span className={styles.photo}>
+        {product.imageUrl ? (
+          <img src={product.imageUrl} alt="" loading="lazy" className={styles.photoImg} />
+        ) : (
+          <NoImageIcon className={styles.photoEmpty} aria-hidden="true" />
+        )}
+      </span>
+      <span className={styles.name}>{product.name}</span>
+      <span className={styles.price}>
+        {product.priceFrom && (language === 'en' ? 'from ' : 'від ')}
+        {product.price.toLocaleString('uk-UA')} ₴
+      </span>
+    </Link>
+  ));
+
   return (
     <section className={styles.section} aria-label={title}>
       {/* Сам заголовок і є всім, що тут треба: кнопка «Відкрити в
@@ -92,27 +125,34 @@ export default function RecommendedSection() {
 
       {/* Ряд із горизонтальною прокруткою, а не сітка: секція під
           першим екраном не має відсувати решту сторінки вниз. */}
-      <div className={styles.row}>
-        {products.map((product) => (
-          <Link
-            key={product.id}
-            className={styles.card}
-            to={`/catalog?q=${encodeURIComponent(product.name)}`}
-          >
-            <span className={styles.photo}>
-              {product.imageUrl ? (
-                <img src={product.imageUrl} alt="" loading="lazy" className={styles.photoImg} />
-              ) : (
-                <NoImageIcon className={styles.photoEmpty} aria-hidden="true" />
-              )}
-            </span>
-            <span className={styles.name}>{product.name}</span>
-            <span className={styles.price}>
-              {product.priceFrom && (language === 'en' ? 'from ' : 'від ')}
-              {product.price.toLocaleString('uk-UA')} ₴
-            </span>
-          </Link>
-        ))}
+      <div
+        ref={attachContainer}
+        className={styles.row}
+        onPointerDown={hold}
+        onWheel={hold}
+        onTouchMove={hold}
+      >
+        {/* Їде доріжка, а смуга прокрутки навколо лишається звичайною —
+            гортати пальцем можна як раніше. */}
+        <div
+          className={`${styles.track} ${animate ? styles.trackAnimated : ''} ${
+            paused ? styles.trackPaused : ''
+          }`}
+          style={animate && duration ? { animationDuration: `${duration}s` } : undefined}
+        >
+          <div ref={attachCopy} className={styles.copy}>
+            {cards}
+          </div>
+
+          {/* Друга копія — лише коли ряд справді їде: доріжка зсувається
+              рівно на одну копію, і в мить повернення на екрані те саме,
+              що й було. Для клавіатури й читача екрана її немає. */}
+          {animate && (
+            <div className={styles.copy} aria-hidden="true" inert>
+              {cards}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

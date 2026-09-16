@@ -49,7 +49,6 @@
    решту сторінки вниз. Смуга прокрутки прихована — гортають пальцем. */
 .row {
   display: flex;
-  gap: 12px;
   overflow-x: auto;
   scrollbar-width: none;
   /* Поля навколо ряду — під підняту картку.
@@ -73,6 +72,50 @@
 
 .row::-webkit-scrollbar {
   display: none;
+}
+
+/* Доріжка з копіями списку. Їде вона, а не смуга прокрутки: transform
+   не округлюється до пікселя й не спиняється, коли головний потік
+   зайнятий. Клас .trackAnimated вішається лише тоді, коли ряд ширший за
+   екран (див. useMarquee) — інакше доріжка просто стоїть. */
+.track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+}
+
+.copy {
+  display: flex;
+  gap: 12px;
+}
+
+.trackAnimated {
+  animation-name: recentMarquee;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Зліва направо, на відміну від «Наших робіт»: два сусідні ряди, що
+   їдуть в один бік, читалися б як одна велика стрічка. */
+@keyframes recentMarquee {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Пауза: під курсором і поки ряд щойно гортали руками. */
+.trackPaused,
+.row:hover .track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trackAnimated {
+    animation: none;
+  }
 }
 
 .card {
