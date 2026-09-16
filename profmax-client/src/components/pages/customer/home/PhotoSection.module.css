@@ -85,8 +85,11 @@
      вміщається в це поле з запасом, тож окрема поправка під неї більше не
      потрібна. Прокрутку всієї сторінки вбік не дає overflow-x: hidden
      у лейауті. */
-  padding-left: calc(50vw - 50%);
-  padding-right: calc(50vw - 50%);
+  /* Бокових полів у рухомої стрічки немає: вона починається від самого
+     краю екрана. Поля ставили першу картку під заголовок, і потрібні
+     лише тоді, коли рух вимкнено (див. prefers-reduced-motion нижче). */
+  padding-left: 0;
+  padding-right: 0;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
 
@@ -108,6 +111,10 @@
   align-items: flex-start;
   gap: 16px;
   width: max-content;
+  /* Праве поле рівно в один проміжок: зсув на -50% ширини доріжки має
+     дорівнювати періоду списку, а період це копія ПЛЮС проміжок. Без
+     нього щоцикла набігала порожня смуга в 16px. */
+  padding-right: 16px;
   animation-name: marqueeMove;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
@@ -133,6 +140,13 @@
 @media (prefers-reduced-motion: reduce) {
   .track {
     animation: none;
+  }
+
+  /* Рух вимкнено — ряд знову звичайний, і перша картка стоїть на лінії
+     заголовка. */
+  .scrollContainer {
+    padding-left: calc(50vw - 50%);
+    padding-right: calc(50vw - 50%);
   }
 }
 

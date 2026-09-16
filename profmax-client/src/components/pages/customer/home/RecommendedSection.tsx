@@ -127,7 +127,7 @@ export default function RecommendedSection() {
           першим екраном не має відсувати решту сторінки вниз. */}
       <div
         ref={attachContainer}
-        className={styles.row}
+        className={`${styles.row} ${animate ? styles.rowAnimated : ''}`}
         onPointerDown={hold}
         onWheel={hold}
         onTouchMove={hold}
