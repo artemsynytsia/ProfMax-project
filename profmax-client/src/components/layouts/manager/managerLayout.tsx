@@ -8,6 +8,7 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { MANAGER_COPY } from "../../pages/manager/Manager.copy";
 import CatalogMenu from "../customer/CatalogMenu";
+import { useTheme } from "../../../hooks/useTheme";
 import SearchBox from "../customer/SearchBox";
 import { useLongPress } from "../../../hooks/useLongPress";
 import { useNavPill } from "../../../hooks/useNavPill";
@@ -17,7 +18,8 @@ import PullToRefresh from "../../shared/PullToRefresh";
 import SiteFooter from "../../shared/SiteFooter";
 
 // Іконки
-import BackIcon from "../../../assets/icons/back.svg?react";
+import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
+import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 import UpdateIcon from "../../../assets/icons/update.svg?react";
 import NotificationsMenu from "../../shared/NotificationsMenu";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
@@ -39,6 +41,7 @@ function ManagerLayout() {
   const { hasUnread } = useChatSocket();
   const { language } = useLanguage();
   const copy = MANAGER_COPY[language];
+  const theme = useTheme();
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const location = useLocation();
@@ -74,13 +77,17 @@ function ManagerLayout() {
           <div className={shared.leftSection}>
             {!isPanelHome && (
               <button
-                className={shared.iconBtn}
+                className={shared.logoBtn}
                 type="button"
                 onClick={() => navigate('/manager')}
                 aria-label={copy.toPanel}
                 title={copy.toPanel}
               >
-                <BackIcon className={shared.svgIcon} />
+                {theme === 'dark' ? (
+                  <LogoDarkIcon className={shared.headerLogo} />
+                ) : (
+                  <LogoLightIcon className={shared.headerLogo} />
+                )}
               </button>
             )}
 

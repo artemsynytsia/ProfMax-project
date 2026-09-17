@@ -458,14 +458,14 @@ export default function ProductCard({
     setTimeout(() => setAdded(false), 1800);
   };
 
+  // У картці лишається саме число. Одиниця («за м²», «за одиницю») і
+  // кількість варіантів переїхали у «Всі характеристики»: у сітці вони
+  // додавали по два сірих рядки під кожною ціною, і каталог читався
+  // важче, ніж сам товар того вартий.
   const priceInner = (
     <>
       {product.priceFrom && "від "}
       {product.price.toLocaleString("uk-UA")} ₴
-      {priceNote && <span className={styles.priceNote}>{priceNote}</span>}
-      {product.variants && product.variants > 1 && (
-        <span className={styles.priceNote}>{variantsLabel(product.variants)}</span>
-      )}
     </>
   );
 
@@ -755,6 +755,11 @@ export default function ProductCard({
                     {product.price.toLocaleString("uk-UA")} ₴
                   </span>
                   <span className={styles.specsPriceUnit}>{priceNote || "за одиницю"}</span>
+                  {(product.variants ?? 0) > 1 && (
+                    <span className={styles.specsPriceUnit}>
+                      {variantsLabel(product.variants as number)}
+                    </span>
+                  )}
 
                   {/* Правка кольорів стоїть ТУТ, в одному рядку з ціною, а
                       не окремим блоком під ним: це дія над товаром, і

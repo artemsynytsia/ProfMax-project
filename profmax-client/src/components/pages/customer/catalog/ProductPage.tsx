@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import styles from './ProductPage.module.css';
 import BackIcon from '../../../../assets/icons/back.svg?react';
+import LogoLightIcon from '../../../../assets/icons/logo-light.svg?react';
+import LogoDarkIcon from '../../../../assets/icons/logo-dark.svg?react';
 import NoImageIcon from '../../../../assets/icons/noimage.svg?react';
 import PhotoViewer from '../../../shared/PhotoViewer';
 import { fetchProduct } from '../../../../lib/catalog.api';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { useTheme } from '../../../../hooks/useTheme';
 import type { Product } from '../../../../type/product';
 
 // ============================================================
@@ -35,6 +38,7 @@ const COPY = {
     failed: 'Не вдалося відкрити товар.',
     toCatalog: 'До каталогу',
     openPhoto: 'Відкрити фото на весь екран',
+    home: 'На головну',
   },
   en: {
     back: 'Back',
@@ -45,8 +49,20 @@ const COPY = {
     failed: 'Could not open this product.',
     toCatalog: 'To the catalogue',
     openPhoto: 'Open the photo full screen',
+    home: 'Home',
   },
 } as const;
+
+/** «2 варіанти», але «5 варіантів» і «21 варіант». */
+function variantsLabel(count: number, language: 'uk' | 'en'): string {
+  if (language === 'en') return `${count} variant${count === 1 ? '' : 's'}`;
+  const tens = count % 100;
+  const ones = count % 10;
+  if (tens >= 11 && tens <= 14) return `${count} варіантів`;
+  if (ones === 1) return `${count} варіант`;
+  if (ones >= 2 && ones <= 4) return `${count} варіанти`;
+  return `${count} варіантів`;
+}
 
 export default function ProductPage() {
   const { language } = useLanguage();
@@ -60,6 +76,11 @@ export default function ProductPage() {
   const [failed, setFailed] = useState(false);
   const [activeColor, setActiveColor] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
+  // Знімок проявляється, а не з'являється разом із половиною сторінки.
+  // Тримаємо саме адресу завантаженого файлу: при зміні кольору фото
+  // інше, і поява має повторитися.
+  const [loadedSrc, setLoadedSrc] = useState('');
+  const theme = useTheme();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -95,10 +116,29 @@ export default function ProductPage() {
 
   return (
     <section className={styles.page}>
-      <button type="button" className={styles.back} onClick={goBack}>
-        <BackIcon className={styles.backIcon} aria-hidden="true" />
-        {text.back}
-      </button>
+      {/* Верхній рядок: лого ліворуч веде на головну (сторінка стоїть
+          поза оболонкою, і шапки з навігацією тут немає), «Назад» —
+          повернення в каталог, звідки товар відкрили. */}
+      <div className={styles.topBar}>
+        <button
+          type="button"
+          className={styles.logoBtn}
+          onClick={() => navigate('/')}
+          aria-label={text.home}
+          title={text.home}
+        >
+          {theme === 'dark' ? (
+            <LogoDarkIcon className={styles.logo} />
+          ) : (
+            <LogoLightIcon className={styles.logo} />
+          )}
+        </button>
+
+        <button type="button" className={styles.back} onClick={goBack}>
+          <BackIcon className={styles.backIcon} aria-hidden="true" />
+          {text.back}
+        </button>
+      </div>
 
       {!product ? (
         <p className={styles.state}>{failed ? text.failed : text.loading}</p>
@@ -114,6 +154,13 @@ export default function ProductPage() {
                 {product.price.toLocaleString('uk-UA')} ₴
               </span>
               <span className={styles.priceUnit}>{product.priceNote || text.unit}</span>
+              {/* Одиниця й кількість варіантів лишилися саме тут: у картці
+                  каталогу вони лише додавали сірих рядків. */}
+              {(product.variants ?? 0) > 1 && (
+                <span className={styles.priceUnit}>
+                  {variantsLabel(product.variants as number, language)}
+                </span>
+              )}
             </p>
 
             {product.description && <p className={styles.description}>{product.description}</p>}
@@ -141,7 +188,13 @@ export default function ProductPage() {
                 onClick={() => setViewerOpen(true)}
                 aria-label={text.openPhoto}
               >
-                <img className={styles.photo} src={shownImage} alt={colors[activeColor]?.name ?? product.name} />
+                <img
+                  className={`${styles.photo} ${loadedSrc === shownImage ? styles.photoReady : ''}`}
+                  src={shownImage}
+                  alt={colors[activeColor]?.name ?? product.name}
+                  onLoad={() => setLoadedSrc(shownImage)}
+                  onError={() => setLoadedSrc(shownImage)}
+                />
               </button>
             ) : (
               <div className={styles.photoEmpty}>

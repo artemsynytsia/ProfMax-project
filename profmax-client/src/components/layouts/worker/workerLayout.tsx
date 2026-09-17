@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import shared from "../header.shared.module.css";
+import { useTheme } from "../../../hooks/useTheme";
 import styles from "../manager/managerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
 import { useLanguage } from "../../../context/LanguageContext";
@@ -16,7 +17,8 @@ import ProfileSwitcher from "../../shared/ProfileSwitcher";
 import PullToRefresh from "../../shared/PullToRefresh";
 import SiteFooter from "../../shared/SiteFooter";
 
-import BackIcon from "../../../assets/icons/back.svg?react";
+import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
+import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
 import ChatActiveIcon from "../../../assets/icons/chat-active.svg?react";
 import WorkerIcon from "../../../assets/icons/worker.svg?react";
@@ -42,6 +44,7 @@ export default function WorkerLayout() {
   const { hasUnread } = useChatSocket();
   const { language } = useLanguage();
   const copy = WORKER_COPY[language];
+  const theme = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -83,13 +86,17 @@ export default function WorkerLayout() {
           <div className={shared.leftSection}>
             {!isPanelHome && (
               <button
-                className={shared.iconBtn}
+                className={shared.logoBtn}
                 type="button"
                 onClick={() => navigate("/worker")}
                 aria-label={copy.toPanel}
                 title={copy.toPanel}
               >
-                <BackIcon className={shared.svgIcon} />
+                {theme === 'dark' ? (
+                  <LogoDarkIcon className={shared.headerLogo} />
+                ) : (
+                  <LogoLightIcon className={shared.headerLogo} />
+                )}
               </button>
             )}
 

@@ -757,4 +757,39 @@
   }
 }
 
+/* ── Лого замість стрілки «назад» ──
+   Веде на головну. Розмір задаємо висотою, ширину бере пропорція
+   340:110 самого файлу — інакше на вузьких екранах лого починало
+   тиснути «Каталог» і поле пошуку. */
+.logoBtn {
+  display: inline-flex;
+  align-items: center;
+  /* Саме лого невисоке, а пальцю потрібна зона не менша за сусідні
+     кнопки шапки. */
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
 
+.headerLogo {
+  height: 34px;
+  width: auto;
+  aspect-ratio: 340 / 110;
+}
+
+@media (max-width: 1024px) {
+  .headerLogo {
+    height: 30px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* На телефоні в рядку вже стоять «Каталог» і пошук, тож лого тут
+     менше — воно позначка, а не заголовок. */
+  .headerLogo {
+    height: 26px;
+  }
+}

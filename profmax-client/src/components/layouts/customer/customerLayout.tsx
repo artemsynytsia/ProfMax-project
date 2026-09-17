@@ -9,6 +9,7 @@ import ProfileSwitcher from "../../shared/ProfileSwitcher";
 import { useCart } from "../../../context/CartContext";
 import { useUser } from "../../../hooks/useUser";
 import { useLanguage } from "../../../context/LanguageContext";
+import { useTheme } from "../../../hooks/useTheme";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { NAV_COPY } from "./customerLayout.copy";
 import CatalogMenu from "./CatalogMenu";
@@ -18,7 +19,8 @@ import PullToRefresh from "../../shared/PullToRefresh";
 import SiteFooter from "../../shared/SiteFooter";
 
 // Іконки
-import BackIcon from "../../../assets/icons/back.svg?react";
+import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
+import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 import BagIcon from "../../../assets/icons/cart.svg?react";
 import BagActiveIcon from "../../../assets/icons/cart-active.svg?react";
 import ChatIcon from "../../../assets/icons/chat.svg?react";
@@ -37,6 +39,9 @@ function CustomerLayout() {
   const { language } = useLanguage();
   const { user } = useUser();
   const nav = NAV_COPY[language];
+  // Лого в шапці малюється двома файлами, а не перефарбовується: у ньому
+  // свої кольори, і в темній темі потрібен інший, а не той самий світліше.
+  const theme = useTheme();
 
   // Утримання (або права кнопка) на «Профіль» відкриває перемикач між
   // профілями, які вже відкривали на цьому пристрої. Звичайний тап
@@ -86,19 +91,26 @@ function CustomerLayout() {
       <header className={styles.header}>
         <div className={styles.headerContainer}>
           
-          {/* Ліва частина: Назад (лише поза головною) + Каталог + Пошук завжди.
-              На головній кнопки немає і місце під неї не тримаємо — інакше
-              "Каталог" виглядає зсунутим, ніби там ще щось є. */}
+          {/* Ліва частина: лого (лише поза головною) + Каталог + Пошук завжди.
+              Раніше тут стояла стрілка «назад», і люди не розуміли, куди
+              вона веде. Лого зрозуміліше: це звичне «на головну».
+              На самій головній його немає — під героєм і так стоїть велике,
+              а місце під кнопку не тримаємо, інакше "Каталог" виглядає
+              зсунутим, ніби там ще щось є. */}
           <div className={styles.leftSection}>
             {!isHomePage && (
               <button
-                className={styles.iconBtn}
+                className={styles.logoBtn}
                 type="button"
                 onClick={() => navigate(homePath)}
                 aria-label={nav.home}
                 title={nav.home}
               >
-                <BackIcon className={styles.svgIcon} />
+                {theme === 'dark' ? (
+                  <LogoDarkIcon className={styles.headerLogo} />
+                ) : (
+                  <LogoLightIcon className={styles.headerLogo} />
+                )}
               </button>
             )}
 

@@ -16,13 +16,21 @@
   --pp-accent: #3b4a3f;
   --pp-accent-secondary: #c8a96e;
 
+  /* Проміжок між колонками потрібен і лінії — вона стоїть рівно
+     посередині нього, тому це змінна, а не число в двох місцях. */
+  --pp-gap: clamp(28px, 4vw, 56px);
+
   width: min(100%, 1240px);
   min-height: 100dvh;
   margin: 0 auto;
   padding: 28px clamp(20px, 5vw, 64px) 48px;
+  /* Колонкою: верхній рядок згори, а сама секція бере рештку висоти й
+     стоїть у ній по центру. */
+  display: flex;
+  flex-direction: column;
   color: var(--pp-text);
   font-family: "DM Sans", sans-serif;
-  animation: productPageIn 380ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: productPageIn 520ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :global(:root[data-theme='dark']) .page {
@@ -36,7 +44,7 @@
 @keyframes productPageIn {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(16px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -44,11 +52,55 @@
   }
 }
 
+/* Вміст приходить трохи пізніше за саму сторінку: спершу з'являється
+   поле, потім те, що на ньому. Різниця мала, але відкриття перестає
+   читатися як один стрибок. */
+@keyframes productContentIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+/* Лого веде на головну: сторінка стоїть поза оболонкою, і звичної
+   шапки з навігацією тут немає. */
+.logoBtn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.logo {
+  height: 34px;
+  width: auto;
+  aspect-ratio: 340 / 110;
+}
+
+@media (max-width: 640px) {
+  .logo {
+    height: 26px;
+  }
+}
+
 .back {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 20px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -71,16 +123,27 @@
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
-  align-items: start;
-  gap: clamp(28px, 4vw, 56px);
+  /* Обидві колонки по центру одна одної — і по вертикалі, і по
+     горизонталі. Сама секція теж стоїть по центру вільної висоти:
+     margin: auto зверху й знизу. */
+  align-items: center;
+  justify-items: center;
+  gap: var(--pp-gap);
+  width: 100%;
+  margin: auto 0;
+  animation: productContentIn 520ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
 }
 
 /* ── Ліворуч ── */
 .info {
   min-width: 0;
-  /* Лінія ділить сторінку навпіл — як на вході й заявці. */
-  padding-right: clamp(24px, 3vw, 48px);
-  border-right: 1px solid var(--pp-border);
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  /* Усе всередині — по центру: назва, ціна, опис і поля. */
+  align-items: center;
+  text-align: center;
 }
 
 .title {
@@ -94,6 +157,8 @@
 .price {
   display: flex;
   align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin: 14px 0 0;
 }
@@ -113,6 +178,7 @@
    характеристик: тепла рамка #e5c992 і приглушений текст. Змінилася
    лише оправа навколо — картки більше немає. */
 .description {
+  width: min(100%, 520px);
   margin: 18px 0 0;
   padding: 14px 18px;
   border: 1px solid #e5c992;
@@ -131,11 +197,14 @@
 .specs {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 10px;
+  width: 100%;
   margin: 22px 0 0;
 }
 
 .specRow {
+  width: min(100%, 520px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -175,24 +244,47 @@
 /* ── Праворуч: фото без рамки й підкладки ── */
 .media {
   min-width: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 18px;
 }
 
 .photoButton {
+  position: relative;
   display: flex;
   justify-content: center;
+  width: 100%;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: zoom-in;
 }
 
+/* Лінія між текстом і виробом. Малює її саме блок зі знімком, а не
+   ліва колонка: тоді її висота — це висота фото, а не висота довшого
+   зі стовпців. Стоїть посередині проміжку між колонками. */
+.photoButton::before,
+.photoEmpty::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--pp-gap) / -2);
+  width: 1px;
+  background: var(--pp-border);
+}
+
 .photo {
   display: block;
   width: auto;
   max-width: 100%;
+  /* Проявляється після завантаження: інакше на місці знімка спершу
+     стоїть порожнеча, а потім він з'являється ривком. */
+  opacity: 0;
+  transform: scale(0.985);
+  transition: opacity 460ms ease, transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
   /* Знімок ніколи не вищий за екран: вертикальні фото дверей інакше
      тягли сторінку вниз і не вміщалися цілком. */
   max-height: min(72dvh, 660px);
@@ -202,7 +294,14 @@
   object-fit: contain;
 }
 
+.photoReady {
+  opacity: 1;
+  transform: none;
+}
+
 .photoEmpty {
+  position: relative;
+  width: 100%;
   display: grid;
   place-items: center;
   min-height: 320px;
@@ -216,6 +315,11 @@
 }
 
 /* ── Кольори під фото ── */
+.colors {
+  width: 100%;
+  text-align: center;
+}
+
 .colorsTitle {
   display: block;
   margin-bottom: 10px;
@@ -226,6 +330,7 @@
 .colorList {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 
@@ -276,13 +381,25 @@
   }
 
   .info {
-    padding-right: 0;
-    border-right: 0;
+    max-width: none;
+  }
+
+  /* Колонок більше немає — ділити нічого. */
+  .photoButton::before,
+  .photoEmpty::before {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page {
+  .page,
+  .grid {
     animation: none;
+  }
+
+  .photo {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }
