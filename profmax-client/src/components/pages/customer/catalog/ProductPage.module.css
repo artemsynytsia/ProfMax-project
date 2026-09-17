@@ -109,41 +109,67 @@
   color: var(--pp-muted);
 }
 
+/* Опис і поля лишилися тих самих кольорів, що були у вікні
+   характеристик: тепла рамка #e5c992 і приглушений текст. Змінилася
+   лише оправа навколо — картки більше немає. */
 .description {
   margin: 18px 0 0;
-  font-size: 0.95rem;
+  padding: 14px 18px;
+  border: 1px solid #e5c992;
+  border-radius: 16px;
+  font-size: 0.92rem;
   line-height: 1.6;
-  color: var(--pp-muted);
+  color: #5a4a30;
+}
+
+:global(:root[data-theme='dark']) .description {
+  color: #c9beac;
+  border-color: #4a3f2a;
 }
 
 /* ── Характеристики: рядки, розділені лініями ── */
 .specs {
-  margin: 26px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 22px 0 0;
 }
 
 .specRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 14px 0;
+  gap: 16px;
+  padding: 11px 18px;
+  border: 1px solid #e5c992;
+  border-radius: 999px;
+  color: #5a4a30;
+  font-size: 0.88rem;
 }
 
-.specRow + .specRow {
-  border-top: 1px solid var(--pp-border);
+:global(:root[data-theme='dark']) .specRow {
+  color: #c9beac;
+  border-color: #4a3f2a;
 }
 
 .specLabel {
   flex-shrink: 0;
-  font-size: 0.9rem;
-  color: var(--pp-muted);
+  color: #8a7a60;
+}
+
+:global(:root[data-theme='dark']) .specLabel {
+  color: #9a9790;
 }
 
 .specValue {
   margin: 0;
   text-align: right;
-  font-size: 0.95rem;
   font-weight: 500;
+  color: #2a1e08;
+}
+
+:global(:root[data-theme='dark']) .specValue {
+  color: #e8e6e1;
 }
 
 /* ── Праворуч: фото без рамки й підкладки ── */
@@ -155,7 +181,8 @@
 }
 
 .photoButton {
-  display: block;
+  display: flex;
+  justify-content: center;
   padding: 0;
   border: 0;
   background: transparent;
@@ -164,7 +191,11 @@
 
 .photo {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  /* Знімок ніколи не вищий за екран: вертикальні фото дверей інакше
+     тягли сторінку вниз і не вміщалися цілком. */
+  max-height: min(72dvh, 660px);
   height: auto;
   /* Саме contain: у прайсах трапляються знімки з полями, і обрізання
      з'їдало б сам виріб. */
