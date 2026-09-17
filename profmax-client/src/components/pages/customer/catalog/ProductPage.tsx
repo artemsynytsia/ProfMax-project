@@ -2,13 +2,11 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import styles from './ProductPage.module.css';
 import BackIcon from '../../../../assets/icons/back.svg?react';
-import LogoLightIcon from '../../../../assets/icons/logo-light.svg?react';
-import LogoDarkIcon from '../../../../assets/icons/logo-dark.svg?react';
 import NoImageIcon from '../../../../assets/icons/noimage.svg?react';
 import PhotoViewer from '../../../shared/PhotoViewer';
+import InspectorPeek from '../../../animations/InspectorPeek';
 import { fetchProduct } from '../../../../lib/catalog.api';
 import { useLanguage } from '../../../../context/LanguageContext';
-import { useTheme } from '../../../../hooks/useTheme';
 import type { Product } from '../../../../type/product';
 
 // ============================================================
@@ -38,7 +36,6 @@ const COPY = {
     failed: 'Не вдалося відкрити товар.',
     toCatalog: 'До каталогу',
     openPhoto: 'Відкрити фото на весь екран',
-    home: 'На головну',
   },
   en: {
     back: 'Back',
@@ -49,7 +46,6 @@ const COPY = {
     failed: 'Could not open this product.',
     toCatalog: 'To the catalogue',
     openPhoto: 'Open the photo full screen',
-    home: 'Home',
   },
 } as const;
 
@@ -80,7 +76,6 @@ export default function ProductPage() {
   // Тримаємо саме адресу завантаженого файлу: при зміні кольору фото
   // інше, і поява має повторитися.
   const [loadedSrc, setLoadedSrc] = useState('');
-  const theme = useTheme();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -116,29 +111,10 @@ export default function ProductPage() {
 
   return (
     <section className={styles.page}>
-      {/* Верхній рядок: лого ліворуч веде на головну (сторінка стоїть
-          поза оболонкою, і шапки з навігацією тут немає), «Назад» —
-          повернення в каталог, звідки товар відкрили. */}
-      <div className={styles.topBar}>
-        <button
-          type="button"
-          className={styles.logoBtn}
-          onClick={() => navigate('/')}
-          aria-label={text.home}
-          title={text.home}
-        >
-          {theme === 'dark' ? (
-            <LogoDarkIcon className={styles.logo} />
-          ) : (
-            <LogoLightIcon className={styles.logo} />
-          )}
-        </button>
-
-        <button type="button" className={styles.back} onClick={goBack}>
-          <BackIcon className={styles.backIcon} aria-hidden="true" />
-          {text.back}
-        </button>
-      </div>
+      <button type="button" className={styles.back} onClick={goBack}>
+        <BackIcon className={styles.backIcon} aria-hidden="true" />
+        {text.back}
+      </button>
 
       {!product ? (
         <p className={styles.state}>{failed ? text.failed : text.loading}</p>
@@ -226,6 +202,11 @@ export default function ProductPage() {
           </div>
         </div>
       )}
+
+      {/* Майстер із лупою визирає з країв екрана: сторінка про те, як
+          виріб влаштований, і хтось, хто його розглядає, тут доречний.
+          На телефоні й планшеті його немає — там аркуш, а не сторінка. */}
+      <InspectorPeek />
 
       {viewerOpen && viewerItems.length > 0 && (
         <PhotoViewer

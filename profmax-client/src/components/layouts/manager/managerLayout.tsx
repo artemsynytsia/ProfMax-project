@@ -74,21 +74,23 @@ function ManagerLayout() {
       <header className={shared.header}>
         <div className={shared.headerContainer}>
           <div className={shared.leftSection}>
-            {!isPanelHome && (
-              <button
-                className={shared.logoBtn}
-                type="button"
-                onClick={() => navigate('/manager')}
-                aria-label={copy.toPanel}
-                title={copy.toPanel}
-              >
-                {theme === 'dark' ? (
-                  <LogoDarkIcon className={shared.headerLogo} />
-                ) : (
-                  <LogoLightIcon className={shared.headerLogo} />
-                )}
-              </button>
-            )}
+            {/* Кнопка лишається в розмітці й на головній: інакше зникнення
+                не мало б чого анімувати. Схований стан — .logoHidden. */}
+            <button
+              className={`${shared.logoBtn} ${isPanelHome ? shared.logoHidden : ''}`}
+              type="button"
+              onClick={() => navigate('/manager')}
+              aria-label={copy.toPanel}
+              title={copy.toPanel}
+              aria-hidden={isPanelHome || undefined}
+              tabIndex={isPanelHome ? -1 : 0}
+            >
+              {theme === 'dark' ? (
+                <LogoDarkIcon className={shared.headerLogo} />
+              ) : (
+                <LogoLightIcon className={shared.headerLogo} />
+              )}
+            </button>
 
             {/* iconClassName не позначений обов'язковим, але без нього
                 іконка каталогу лишається поза .svgIcon — а це і розмір

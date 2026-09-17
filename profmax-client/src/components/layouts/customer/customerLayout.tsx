@@ -100,21 +100,23 @@ function CustomerLayout() {
               З'являється воно не стрибком, а розкривається — див.
               headerLogoIn у стилях. */}
           <div className={styles.leftSection}>
-            {!isHomePage && (
-              <button
-                className={styles.logoBtn}
-                type="button"
-                onClick={() => navigate(homePath)}
-                aria-label={nav.home}
-                title={nav.home}
-              >
-                {theme === 'dark' ? (
-                  <LogoDarkIcon className={styles.headerLogo} />
-                ) : (
-                  <LogoLightIcon className={styles.headerLogo} />
-                )}
-              </button>
-            )}
+            {/* Кнопка лишається в розмітці й на головній: інакше зникнення
+                не мало б чого анімувати. Схований стан — .logoHidden. */}
+            <button
+              className={`${styles.logoBtn} ${isHomePage ? styles.logoHidden : ''}`}
+              type="button"
+              onClick={() => navigate(homePath)}
+              aria-label={nav.home}
+              title={nav.home}
+              aria-hidden={isHomePage || undefined}
+              tabIndex={isHomePage ? -1 : 0}
+            >
+              {theme === 'dark' ? (
+                <LogoDarkIcon className={styles.headerLogo} />
+              ) : (
+                <LogoLightIcon className={styles.headerLogo} />
+              )}
+            </button>
 
             <CatalogMenu
               triggerClassName={styles.catalogBtn}

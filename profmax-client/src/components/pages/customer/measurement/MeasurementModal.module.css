@@ -1211,4 +1211,30 @@
   .cardWithArt .head::before {
     display: none;
   }
+
+  /* Хрестик — у самому верху праворуч, а не в рядку із заголовком.
+     Із машиною над шапкою він опинявся десь посеред аркуша, і щоб
+     закрити, доводилося шукати його очима. */
+  .cardWithArt {
+    position: relative;
+  }
+
+  /* Шапка перестає бути точкою відліку: інакше хрестик, позиціонований
+     absolute, чіплявся б до НЕЇ (а вона починається під машиною) і
+     опинявся б посеред аркуша. Смужку вона більше не малює, тож
+     relative їй ні до чого. */
+  .cardWithArt .head {
+    position: static;
+  }
+
+  .cardWithArt .close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    background: var(--surface);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  }
 }

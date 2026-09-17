@@ -1,0 +1,77 @@
+/* ============================================================
+   InspectorPeek — майстер визирає з-за краю екрана
+
+   Позиція fixed, бо він належить не рядку сторінки, а самому екрану:
+   виїжджає з його краю й ховається за нього. pointer-events: none —
+   він нічого не перекриває для миші, під ним можна спокійно клікати.
+   ============================================================ */
+
+.peek {
+  position: fixed;
+  z-index: 3;
+  width: 156px;
+  pointer-events: none;
+  opacity: 0;
+  /* Виїзд і відхід — один і той самий перехід у два боки. Крива з
+     довгим хвостом: він з'являється швидко, а зупиняється м'яко. */
+  transition:
+    transform 720ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 520ms ease;
+  filter: drop-shadow(0 12px 22px rgba(26, 18, 8, 0.16));
+}
+
+.peek svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* ── Три краї ──
+   Сховані стани зсунуті ЦІЛКОМ за край, видимі — лише наполовину: він
+   визирає, а не виходить на середину сторінки. */
+.left {
+  left: 0;
+  transform: translateX(-108%);
+}
+
+.left.visible {
+  transform: translateX(-34%);
+}
+
+.right {
+  right: 0;
+  /* scaleX(-1) обертає його обличчям усередину сторінки. */
+  transform: translateX(108%) scaleX(-1);
+}
+
+.right.visible {
+  transform: translateX(34%) scaleX(-1);
+}
+
+.top {
+  top: 0;
+  transform: translateY(-108%);
+}
+
+.top.visible {
+  transform: translateY(-36%);
+}
+
+.visible {
+  opacity: 1;
+}
+
+/* Телефон і планшет: сторінки характеристик там немає (там аркуш), а
+   на вузькому екрані така фігура просто накрила б текст. */
+@media (max-width: 900px) {
+  .peek {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek {
+    display: none;
+  }
+}
