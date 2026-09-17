@@ -168,10 +168,10 @@ export default function DeliveryVan({ width = 560, height = 320, className }: Pr
         {/* Скло кабіни: усе, що всередині — майстер і кермо — обрізане
             саме по ньому, тож за межі вікон не виходить. */}
         <clipPath id="dvDoorGlassClip">
-          <path d="M408 58 H486 L498 122 H408 Z" />
+          <path d="M414 58 H482 Q488 58 490 63 L498 116 Q499 122 493 122 H414 Q408 122 408 116 V64 Q408 58 414 58 Z" />
         </clipPath>
         <clipPath id="dvWindshieldClip">
-          <path d="M490 50 H502 L546 126 H510 Z" />
+          <path d="M496 50 H500 Q505 50 508 55 L545 118 Q549 126 540 126 H516 Q511 126 508 121 L491 60 Q489 50 496 50 Z" />
         </clipPath>
       </defs>
 
@@ -254,8 +254,15 @@ export default function DeliveryVan({ width = 560, height = 320, className }: Pr
         <LogoLight x="112" y="130" width="150" height="48" />
 
         {/* ═══════ СКЛО КАБІНИ ═══════ */}
-        <path d="M408 58 H486 L498 122 H408 Z" fill="url(#dvGlass)" />
-        <path d="M490 50 H502 L546 126 H510 Z" fill="url(#dvGlass)" opacity="0.95" />
+        <path
+          d="M414 58 H482 Q488 58 490 63 L498 116 Q499 122 493 122 H414 Q408 122 408 116 V64 Q408 58 414 58 Z"
+          fill="url(#dvGlass)"
+        />
+        <path
+          d="M496 50 H500 Q505 50 508 55 L545 118 Q549 126 540 126 H516 Q511 126 508 121 L491 60 Q489 50 496 50 Z"
+          fill="url(#dvGlass)"
+          opacity="0.95"
+        />
 
         {/* Майстер — усередині скла дверей */}
         <g clipPath="url(#dvDoorGlassClip)">
@@ -268,17 +275,33 @@ export default function DeliveryVan({ width = 560, height = 320, className }: Pr
             <path d="M418 115 C424 107 432 103 442 103 C452 103 460 107 466 115" stroke="#e8e2c8" strokeWidth="2.6" fill="none" />
             {/* Шия */}
             <rect x="444" y="84" width="11" height="13" rx="5" fill="#e0b184" />
-            {/* Голова в профіль */}
+            {/* Голова в профіль: чоло, перенісся, ніс, губи, підборіддя.
+                Одним контуром, а не колом із дрібницями зверху — саме
+                тому ніс раніше читався плямою. */}
             <path
-              d="M438 76 C438 65 445 58 455 58 C465 58 472 65 472 75 C472 83 468 89 461 91 L446 91 C441 89 438 83 438 76 Z"
+              d="M440 72
+                 C440 62 447 56 456 56
+                 C465 56 471 62 472 70
+                 L474 76
+                 C477 78 478 80 475 81
+                 L472 82
+                 C472 86 471 89 468 90
+                 C468 93 466 95 462 95
+                 L448 95
+                 C442 94 440 89 440 84 Z"
               fill="#f0c89a"
             />
-            <circle cx="446" cy="77" r="2.7" fill="#e0b184" />
-            <circle cx="463" cy="73" r="1.7" fill="#3a2f26" />
-            <path d="M460 68 C462 67 465 67 467 68" stroke="#3a2f26" strokeWidth="1.2" strokeLinecap="round" />
-            <path d="M471 75 L474 79 L470 80" stroke="#d9a877" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-            <path d="M463 84 C466 85 468 84 470 82" stroke="#3a2f26" strokeWidth="1.2" strokeLinecap="round" />
-            <path d="M454 88 C459 90 464 88 467 84" stroke="#6b513a" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            {/* Вухо */}
+            <path d="M446 78 C443 78 442 81 444 83 C446 85 448 84 448 82" fill="#e5b98c" />
+            {/* Брова й око */}
+            <path d="M462 69 C465 67 469 68 470 70" stroke="#5a4632" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M464 74 C466 73 468 73 470 74" stroke="#3a2f26" strokeWidth="1.4" strokeLinecap="round" />
+            <circle cx="467" cy="75" r="1.5" fill="#3a2f26" />
+            {/* Губи й тінь під нижньою */}
+            <path d="M466 86 C469 87 471 86 472 84" stroke="#b96f5c" strokeWidth="1.5" strokeLinecap="round" />
+            <path d="M466 89 C468 90 470 89 471 88" stroke="#d9a877" strokeWidth="1.2" strokeLinecap="round" />
+            {/* Щетина вздовж щелепи */}
+            <path d="M450 93 C456 96 463 94 467 89" stroke="#6b513a" strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.75" />
             {/* Кепка з козирком уперед */}
             <path d="M437 68 C438 59 445 53 455 53 C466 53 473 60 473 68 Z" fill="#5a7832" />
             <rect x="469" y="65" width="15" height="4.5" rx="2.2" fill="#4a6828" />

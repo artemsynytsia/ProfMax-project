@@ -467,7 +467,7 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
       }
     >
       <div
-        className={isPage ? styles.pageCard : styles.card}
+        className={isPage ? styles.pageCard : `${styles.card} ${styles.cardWithArt}`}
         ref={cardRef}
         role={isPage ? undefined : 'dialog'}
         aria-modal={isPage ? undefined : true}
@@ -477,7 +477,9 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
         {/* Дрібна машина над заголовком — лише в аркуші на телефоні:
             на сторінці вона й так стоїть праворуч. */}
         {!isPage && (
-          <div className={styles.sheetArt} aria-hidden="true">
+          // Смужку, за яку тягнуть аркуш, малює саме цей блок: вона має
+          // бути НАД машиною, а не під нею. Тягнеться теж за нього.
+          <div className={styles.sheetArt} {...swipe.handleProps}>
             <DeliveryVan width={280} height={128} />
           </div>
         )}
