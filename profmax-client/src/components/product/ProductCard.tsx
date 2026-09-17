@@ -24,6 +24,7 @@ import EditablePart from "./EditablePart";
 import InlineField from "./InlineField";
 import PhotoField from "./PhotoField";
 import PhotoViewer from "../shared/PhotoViewer";
+import InspectorPeek from "../animations/InspectorPeek";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 import type { ColorEdit } from "../../lib/catalog.api";
 
@@ -701,6 +702,10 @@ export default function ProductCard({
                   {...specsSwipe.handleProps}
                   aria-hidden="true"
                 />
+
+                {/* Майстер із лупою визирає з країв САМОГО аркуша:
+                    absolute всередині нього, тож за межі не виходить. */}
+                <InspectorPeek variant="sheet" />
                 <header className={styles.specsHead}>
                   <span className={styles.specsTitle}>Характеристики</span>
                   <button

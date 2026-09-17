@@ -1,15 +1,14 @@
 /* ============================================================
-   InspectorPeek — майстер визирає з-за краю екрана
+   InspectorPeek — майстер визирає з-за краю
 
-   Позиція fixed, бо він належить не рядку сторінки, а самому екрану:
-   виїжджає з його краю й ховається за нього. pointer-events: none —
-   він нічого не перекриває для миші, під ним можна спокійно клікати.
+   На сторінці він належить не рядку, а самому екрану: fixed, виїжджає
+   з його краю й ховається за нього. В аркуші — absolute всередині
+   самого аркуша, тож краї аркуша його й обрізають.
+
+   pointer-events: none — він нічого не перекриває для миші.
    ============================================================ */
 
 .peek {
-  position: fixed;
-  z-index: 3;
-  width: 156px;
   pointer-events: none;
   opacity: 0;
   /* Виїзд і відхід — один і той самий перехід у два боки. Крива з
@@ -20,6 +19,18 @@
   filter: drop-shadow(0 12px 22px rgba(26, 18, 8, 0.16));
 }
 
+.onPage {
+  position: fixed;
+  z-index: 3;
+  width: 168px;
+}
+
+.inSheet {
+  position: absolute;
+  z-index: 2;
+  width: 118px;
+}
+
 .peek svg {
   display: block;
   width: 100%;
@@ -28,44 +39,53 @@
 }
 
 /* ── Три краї ──
-   Сховані стани зсунуті ЦІЛКОМ за край, видимі — лише наполовину: він
-   визирає, а не виходить на середину сторінки. */
+   Схований стан — цілком за краєм, видимий — РІВНО половина: межа
+   ріже фігуру навпіл, тож видно півголови, руку з лупою й одну ногу. */
 .left {
   left: 0;
-  transform: translateX(-108%);
+  transform: translateX(-100%);
 }
 
 .left.visible {
-  transform: translateX(-34%);
+  transform: translateX(-50%);
 }
 
 .right {
   right: 0;
   /* scaleX(-1) обертає його обличчям усередину сторінки. */
-  transform: translateX(108%) scaleX(-1);
+  transform: translateX(100%) scaleX(-1);
 }
 
 .right.visible {
-  transform: translateX(34%) scaleX(-1);
+  transform: translateX(50%) scaleX(-1);
 }
 
+/* Згори він ЗВИСАЄ: rotate(180deg) перевертає фігуру, тож із-за краю
+   з'являється голова з лупою, а ноги лишаються там, нагорі. */
 .top {
   top: 0;
-  transform: translateY(-108%);
+  transform: translateY(-100%) rotate(180deg);
 }
 
 .top.visible {
-  transform: translateY(-36%);
+  transform: translateY(-50%) rotate(180deg);
 }
 
 .visible {
   opacity: 1;
 }
 
-/* Телефон і планшет: сторінки характеристик там немає (там аркуш), а
-   на вузькому екрані така фігура просто накрила б текст. */
+/* Сторінка характеристик існує лише на великому екрані — там і він. */
 @media (max-width: 900px) {
-  .peek {
+  .onPage {
+    display: none;
+  }
+}
+
+/* А в аркуші навпаки: аркуш це телефонний вигляд, на широкому екрані
+   замість нього відкривається сторінка. */
+@media (min-width: 901px) {
+  .inSheet {
     display: none;
   }
 }
