@@ -410,10 +410,14 @@
    фіксованої ширини, назва забирає решту — саме вона буває довгою
    («золотий дуб перламутровий»). */
 .colorRow {
+  /* Три колонки, а не чотири: зразок переїхав усередину поля з назвою,
+     і окремої колонки під нього більше немає. */
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: 1fr auto auto;
   gap: 8px;
   align-items: center;
+  /* Місце під квадратик, що вилазить за ліву межу поля. */
+  padding-left: 12px;
 }
 
 /* Кружечок І Є полем вибору: <input type="color"> лежить усередині
@@ -423,8 +427,11 @@
   position: relative;
   width: 32px;
   height: 32px;
-  /* Квадратик із заокругленими краями, а не кружечок: він стоїть
-     усередині поля з назвою й читається як зразок, а не як маркер. */
+  /* Вилазить за край поля приблизно на третину своєї ширини: так він
+     читається як окремий зразок, який ПРИКЛАДЕНО до поля з назвою, а
+     не як іконка всередині нього. */
+  margin-left: -12px;
+  /* Квадратик із заокругленими краями, а не кружечок. */
   border-radius: 10px;
   border: 1px solid var(--border);
   cursor: pointer;
@@ -613,11 +620,17 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 14px 5px 5px;
-  border: 1.5px solid #c8a96e;
+  gap: 12px;
+  /* Ліворуч відступу немає: квадратик стоїть НА межі поля й вилазить
+     за неї — саме тому й overflow: visible. */
+  /* Ліворуч нуль: квадратик виходить за межу поля, а не стоїть у ньому. */
+  padding: 5px 16px 5px 0;
+  border: 1.5px solid var(--accent-secondary);
   border-radius: 14px;
-  background: #ffffff;
+  /* Тло й текст — на токенах модуля: у темній темі біла пігулка на
+     темному тлі виглядала латкою. */
+  background: var(--surface);
+  overflow: visible;
   transition: box-shadow 160ms ease;
 }
 
@@ -631,7 +644,7 @@
   /* 16px рівно: менший розмір змушує iOS наближати сторінку при фокусі. */
   font-size: 16px;
   font-family: "DM Sans", sans-serif;
-  color: inherit;
+  color: var(--text);
   padding: 0;
   border: none;
   background: transparent;

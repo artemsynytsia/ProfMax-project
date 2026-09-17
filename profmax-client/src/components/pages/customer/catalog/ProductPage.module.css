@@ -406,9 +406,12 @@
   height: 14px;
 }
 
+/* Ховер тут нічого не перефарбовує: олівців на сторінці сім, і сім
+   різнокольорових спалахів під курсором читалися як помилка. Рухаючи
+   мишу по списку, менеджер бачив то руде, то зелене. */
 @media (hover: hover) and (pointer: fine) {
   .pencil:hover {
-    color: var(--pp-accent-secondary);
+    opacity: 0.75;
   }
 }
 
@@ -480,14 +483,13 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* Тільки рамка трохи темніша — жодних рудих і зелених підсвічувань. */
   .managerBtn:hover {
-    border-color: var(--pp-accent-secondary);
-    color: var(--pp-accent);
+    border-color: var(--pp-muted);
   }
 
   .managerDanger:hover {
     border-color: #a4442f;
-    color: #a4442f;
   }
 }
 
