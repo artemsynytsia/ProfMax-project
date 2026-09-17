@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import shared from "../header.shared.module.css";
 import { useTheme } from "../../../hooks/useTheme";
 import styles from "../manager/managerLayout.module.css";
@@ -45,13 +45,7 @@ export default function WorkerLayout() {
   const { language } = useLanguage();
   const copy = WORKER_COPY[language];
   const theme = useTheme();
-  const location = useLocation();
   const navigate = useNavigate();
-
-  // «Додому» для майстра — його список заявок. На ньому самому кнопки
-  // немає й місця під неї не тримаємо, інакше «Каталог» виглядав би
-  // зсунутим, ніби там ще щось є.
-  const isPanelHome = location.pathname === "/worker";
 
   // Утримання (або права кнопка) на кабінеті відкриває перемикач між
   // профілями цього пристрою. Звичайний тап працює як раніше.
@@ -84,21 +78,19 @@ export default function WorkerLayout() {
       <header className={shared.header}>
         <div className={shared.headerContainer}>
           <div className={shared.leftSection}>
-            {!isPanelHome && (
-              <button
-                className={shared.logoBtn}
-                type="button"
-                onClick={() => navigate("/worker")}
-                aria-label={copy.toPanel}
-                title={copy.toPanel}
-              >
-                {theme === 'dark' ? (
-                  <LogoDarkIcon className={shared.headerLogo} />
-                ) : (
-                  <LogoLightIcon className={shared.headerLogo} />
-                )}
-              </button>
-            )}
+            <button
+              className={shared.logoBtn}
+              type="button"
+              onClick={() => navigate("/worker")}
+              aria-label={copy.toPanel}
+              title={copy.toPanel}
+            >
+              {theme === 'dark' ? (
+                <LogoDarkIcon className={shared.headerLogo} />
+              ) : (
+                <LogoLightIcon className={shared.headerLogo} />
+              )}
+            </button>
 
             {/* Каталог лишається: майстер дивиться, що саме за виріб він
                 везе, і характеристики йому потрібні не менше, ніж

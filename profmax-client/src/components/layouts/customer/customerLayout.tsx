@@ -65,7 +65,6 @@ function CustomerLayout() {
   // ніби його викинуло з системи, хоча сесія була ціла.
   const homePath = user?.role === "MANAGER" ? "/manager" : "/";
 
-  const isHomePage = location.pathname === homePath;
 
   /**
    * У чаті підвалу немає.
@@ -91,28 +90,26 @@ function CustomerLayout() {
       <header className={styles.header}>
         <div className={styles.headerContainer}>
           
-          {/* Ліва частина: лого (лише поза головною) + Каталог + Пошук завжди.
+          {/* Ліва частина: лого + Каталог + Пошук.
               Раніше тут стояла стрілка «назад», і люди не розуміли, куди
-              вона веде. Лого зрозуміліше: це звичне «на головну».
-              На самій головній його немає — під героєм і так стоїть велике,
-              а місце під кнопку не тримаємо, інакше "Каталог" виглядає
-              зсунутим, ніби там ще щось є. */}
+              вона веде. Лого зрозуміліше: це звичне «на головну». Стоїть
+              на КОЖНІЙ сторінці, зокрема на самій головній: знак магазину
+              не має зникати, а місце під нього перестало стрибати від
+              сторінки до сторінки. */}
           <div className={styles.leftSection}>
-            {!isHomePage && (
-              <button
-                className={styles.logoBtn}
-                type="button"
-                onClick={() => navigate(homePath)}
-                aria-label={nav.home}
-                title={nav.home}
-              >
-                {theme === 'dark' ? (
-                  <LogoDarkIcon className={styles.headerLogo} />
-                ) : (
-                  <LogoLightIcon className={styles.headerLogo} />
-                )}
-              </button>
-            )}
+            <button
+              className={styles.logoBtn}
+              type="button"
+              onClick={() => navigate(homePath)}
+              aria-label={nav.home}
+              title={nav.home}
+            >
+              {theme === 'dark' ? (
+                <LogoDarkIcon className={styles.headerLogo} />
+              ) : (
+                <LogoLightIcon className={styles.headerLogo} />
+              )}
+            </button>
 
             <CatalogMenu
               triggerClassName={styles.catalogBtn}
