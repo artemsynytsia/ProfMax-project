@@ -93,11 +93,26 @@ interface Props {
   defaultSection?: string;
   onClose: () => void;
   onCreated: (product: CreatedProduct) => void;
+  /**
+   * 'page' — та сама форма, але без підкладки й картки: на великому
+   * екрані вона відкривається окремою сторінкою. Доки кольорів немає,
+   * стоїть одним стовпчиком по центру; щойно менеджер додає перший
+   * колір, робоча частина їде ліворуч, а праворуч виїжджає знімок із
+   * рядками кольорів. На телефоні лишається аркуш — там ділити екран
+   * навпіл нема на що.
+   */
+  variant?: 'modal' | 'page';
 }
 
 let nextSpecId = 1;
 
-export default function ProductCreateModal({ defaultSection, onClose, onCreated }: Props) {
+export default function ProductCreateModal({
+  defaultSection,
+  onClose,
+  onCreated,
+  variant = 'modal',
+}: Props) {
+  const isPage = variant === 'page';
   const [name, setName] = useState("");
   // Тип рядком, а не звуженим об'єднанням із SECTIONS: значення сюди
   // приходить із <select>, тобто завжди рядком, і звужений тип змушував
@@ -241,10 +256,90 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
     }
   };
 
+  /**
+   * Рядки кольорів. Один і той самий блок і у вікні, і на сторінці —
+   * саме тому він винесений у змінну, а не написаний двічі.
+   */
+  // ── Кольори ──
+  // Кожен колір — окремий рядок: зразок, назва й своє фото. Саме фото на
+  // КОЛІР, а не одне на товар: двері «горіх» і «антрацит» — це та сама
+  // модель і різні знімки, і одна картка мусить показати обидва.
+  const colorsBlock = (
+            <div className={styles.specs}>
+              <span className={styles.specsTitle}>Кольори</span>
+
+              {colors.map((c) => (
+                <div key={c.id} className={styles.colorRow}>
+                  {/* Зразок і назва — в ОДНІЙ коробці: квадратик кольору
+                      стоїть усередині подовгуватого поля, де пишеться сама
+                      назва. Доти це були два окремі елементи поруч, і рядок
+                      читався як «кружечок і ще якесь поле». */}
+                  <div className={styles.colorField}>
+                    <label className={styles.swatch} style={{ background: c.hex }}>
+                      <input
+                        type="color"
+                        className={styles.swatchInput}
+                        value={c.hex}
+                        onChange={(e) => changeColor(c.id, { hex: e.target.value })}
+                        aria-label="Зразок кольору"
+                      />
+                    </label>
+
+                    <input
+                      className={styles.colorName}
+                      value={c.name}
+                      onChange={(e) => changeColor(c.id, { name: e.target.value })}
+                      placeholder="Назва кольору"
+                      aria-label="Назва кольору"
+                    />
+                  </div>
+
+                  <label className={styles.colorPhoto}>
+                    {c.preview ? (
+                      <img src={c.preview} alt="" className={styles.colorPhotoImg} />
+                    ) : (
+                      <ImageIcon className={styles.colorPhotoIcon} aria-hidden="true" />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className={styles.file}
+                      onChange={(e) => setColorPhoto(c.id, e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    className={styles.specRemove}
+                    onClick={() => removeColor(c.id)}
+                    aria-label="Прибрати колір"
+                  >
+                    <CloseIcon className={styles.specRemoveIcon} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+
+              <button type="button" className={styles.specAdd} onClick={addColor}>
+                {/* Палітра, а не плюс: плюс однаковий на всіх «додати», і
+                    кнопка кольорів не відрізнялася від кнопки
+                    характеристик нічим, крім підпису. */}
+                <PaletteIcon className={styles.specAddIcon} aria-hidden="true" />
+                Додати колір
+              </button>
+            </div>
+  );
+
+  /** Права колонка потрібна лише тоді, коли є що в ній показувати. */
+  const showSide = colors.length > 0;
+  /** Перший знімок, який менеджер уже прикріпив, — він і на показ. */
+  const sidePhoto = colors.find((c) => c.preview)?.preview ?? null;
+
   return (
     <div
-      className={`${styles.overlay} ${closing ? styles.closing : ""}`}
+      className={isPage ? styles.pageRoot : `${styles.overlay} ${closing ? styles.closing : ""}`}
       onMouseDown={(e) => {
+        // На сторінці підкладки немає — і закривати кліком повз неї нічого.
+        if (isPage) return;
         // Саме mousedown на самій підкладці: click спрацьовував би й
         // тоді, коли людина почала виділяти текст усередині форми й
         // відпустила кнопку за її межами — вікно закривалося б посеред
@@ -252,9 +347,13 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
         if (e.target === e.currentTarget) requestClose();
       }}
     >
-      <form className={`${styles.panel} ${closing ? styles.closing : ""}`} onSubmit={handleSubmit} {...swipe.sheetProps}>
+      <form
+        className={isPage ? styles.pageForm : `${styles.panel} ${closing ? styles.closing : ""}`}
+        onSubmit={handleSubmit}
+        {...(isPage ? {} : swipe.sheetProps)}
+      >
         {/* Пігулка протягування — лише на телефоні (CSS). */}
-        <div className={styles.sheetGrab} {...swipe.handleProps} aria-hidden="true" />
+        {!isPage && <div className={styles.sheetGrab} {...swipe.handleProps} aria-hidden="true" />}
         <header className={styles.head}>
           <h2 className={styles.title}>Новий товар</h2>
           <button
@@ -267,7 +366,13 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
           </button>
         </header>
 
-        <div className={styles.body}>
+        <div
+          className={
+            isPage
+              ? `${styles.pageColumns} ${showSide ? styles.split : ""}`
+              : styles.body
+          }
+        >
           {/* Головного фото тут БІЛЬШЕ НЕМАЄ.
 
               Вибір загального знімка збивав вибір фото для кольору: два
@@ -276,7 +381,7 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
               задаються тільки в кольорах, а головним стає перший із них
               (це робить сервер, див. POST /product). Заголовок від решти
               форми відділяє рамка, а не блок фото. */}
-          <div className={styles.fields}>
+          <div className={isPage ? styles.pageWork : styles.fields}>
             <label className={styles.label}>
               Назва
               <input
@@ -401,71 +506,39 @@ export default function ProductCreateModal({ defaultSection, onClose, onCreated 
               </button>
             </div>
 
-            {/* ── Кольори ──
-
-                Кожен колір — окремий рядок: зразок, назва й своє фото.
-                Саме фото на КОЛІР, а не одне на товар: двері «горіх» і
-                «антрацит» — це та сама модель і різні знімки, і одна
-                картка мусить показати обидва. */}
-            <div className={styles.specs}>
-              <span className={styles.specsTitle}>Кольори</span>
-
-              {colors.map((c) => (
-                <div key={c.id} className={styles.colorRow}>
-                  {/* Кружечок і є полем вибору: окрема кнопка «обрати
-                      колір» поруч зі зразком дублювала б саму себе. */}
-                  <label className={styles.swatch} style={{ background: c.hex }}>
-                    <input
-                      type="color"
-                      className={styles.swatchInput}
-                      value={c.hex}
-                      onChange={(e) => changeColor(c.id, { hex: e.target.value })}
-                      aria-label="Зразок кольору"
-                    />
-                  </label>
-
-                  <input
-                    className={styles.input}
-                    value={c.name}
-                    onChange={(e) => changeColor(c.id, { name: e.target.value })}
-                    placeholder="Назва кольору"
-                    aria-label="Назва кольору"
-                  />
-
-                  <label className={styles.colorPhoto}>
-                    {c.preview ? (
-                      <img src={c.preview} alt="" className={styles.colorPhotoImg} />
-                    ) : (
-                      <ImageIcon className={styles.colorPhotoIcon} aria-hidden="true" />
-                    )}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className={styles.file}
-                      onChange={(e) => setColorPhoto(c.id, e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-
-                  <button
-                    type="button"
-                    className={styles.specRemove}
-                    onClick={() => removeColor(c.id)}
-                    aria-label="Прибрати колір"
-                  >
-                    <CloseIcon className={styles.specRemoveIcon} aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-
-              <button type="button" className={styles.specAdd} onClick={addColor}>
-                {/* Палітра, а не плюс: плюс однаковий на всіх «додати», і
-                    кнопка кольорів не відрізнялася від кнопки
-                    характеристик нічим, крім підпису. */}
-                <PaletteIcon className={styles.specAddIcon} aria-hidden="true" />
-                Додати колір
-              </button>
-            </div>
+            {/* Кольори: у вікні вони стоять тут-таки під
+                характеристиками, а на сторінці — у правій колонці.
+                Але кнопка «Додати колір» потрібна й там, де колонки ще
+                немає: саме нею вона й відкривається. */}
+            {isPage ? (
+              !showSide && (
+                <button type="button" className={styles.specAdd} onClick={addColor}>
+                  <PaletteIcon className={styles.specAddIcon} aria-hidden="true" />
+                  Додати колір
+                </button>
+              )
+            ) : (
+              colorsBlock
+            )}
           </div>
+
+          {/* ── Права колонка ──
+              Порожня, поки кольорів немає: саме тому робоча частина
+              спершу стоїть по центру сторінки. З першим кольором колонка
+              розкривається, і центр зміщується — ліва половина «їде»
+              ліворуч сама собою, без жодного окремого зсуву. */}
+          {isPage && (
+            <aside className={styles.pageSide} aria-hidden={!showSide}>
+              <div className={styles.sidePhoto}>
+                {sidePhoto ? (
+                  <img src={sidePhoto} alt="" className={styles.sidePhotoImg} />
+                ) : (
+                  <ImageIcon className={styles.sidePhotoIcon} aria-hidden="true" />
+                )}
+              </div>
+              {colorsBlock}
+            </aside>
+          )}
         </div>
 
         {error && <p className={styles.error} role="alert">{error}</p>}

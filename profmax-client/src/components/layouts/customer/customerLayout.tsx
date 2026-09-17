@@ -65,8 +65,6 @@ function CustomerLayout() {
   // ніби його викинуло з системи, хоча сесія була ціла.
   const homePath = user?.role === "MANAGER" ? "/manager" : "/";
 
-  const isHomePage = location.pathname === homePath;
-
 
   /**
    * У чаті підвалу немає.
@@ -100,16 +98,14 @@ function CustomerLayout() {
               З'являється воно не стрибком, а розкривається — див.
               headerLogoIn у стилях. */}
           <div className={styles.leftSection}>
-            {/* Кнопка лишається в розмітці й на головній: інакше зникнення
-                не мало б чого анімувати. Схований стан — .logoHidden. */}
+            {/* Знак магазину стоїть у шапці ЗАВЖДИ і завжди веде додому:
+                людині не треба гадати, чи буде він на цій сторінці. */}
             <button
-              className={`${styles.logoBtn} ${isHomePage ? styles.logoHidden : ''}`}
+              className={styles.logoBtn}
               type="button"
               onClick={() => navigate(homePath)}
               aria-label={nav.home}
               title={nav.home}
-              aria-hidden={isHomePage || undefined}
-              tabIndex={isHomePage ? -1 : 0}
             >
               {theme === 'dark' ? (
                 <LogoDarkIcon className={styles.headerLogo} />

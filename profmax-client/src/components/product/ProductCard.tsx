@@ -25,6 +25,7 @@ import InlineField from "./InlineField";
 import PhotoField from "./PhotoField";
 import PhotoViewer from "../shared/PhotoViewer";
 import InspectorPeek from "../animations/InspectorPeek";
+import ColorsEditor from "./ColorsEditor";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 import type { ColorEdit } from "../../lib/catalog.api";
 
@@ -77,21 +78,6 @@ interface Props {
    * ж і оновлює список після нього.
    */
   onSaveColors?: (product: Product, colors: ColorEdit[]) => Promise<void>;
-}
-
-/** Рядок правки кольору: або вже збережений (path), або новий файл. */
-interface ColorDraft {
-  id: number;
-  name: string;
-  hex: string;
-  /** Шлях уже збереженого фото — повертаємо його серверу як є. */
-  path: string | null;
-  photo: File | null;
-  /** Знімок, який уже лежить на сервері: до нього вертаємось, якщо
-   *  новий файл прибрали. */
-  savedPreview: string | null;
-  /** Що показувати в рядку просто зараз. */
-  preview: string | null;
 }
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -180,112 +166,13 @@ export default function ProductCard({
   const specsDismiss = useDismissAnimation(() => setSpecsOpen(false));
 
   /**
-   * Чернетка кольорів; null — правки зараз немає.
+   * Чи відкрита правка кольорів.
    *
-   * Саме чернетка, а не правка «по місцю»: поки менеджер набирає назви й
-   * чіпляє фото, картка позаду має лишатися такою, як була, — інакше
-   * «Скасувати» не мало б чого повертати.
+   * Сама чернетка (назви, зразки, фото) живе тепер у ColorsEditor: той
+   * самий редактор потрібен і на сторінці характеристик, а двох його
+   * копій бути не може.
    */
-  const [colorDraft, setColorDraft] = useState<ColorDraft[] | null>(null);
-  const [colorSaving, setColorSaving] = useState(false);
-  const [colorError, setColorError] = useState<string | null>(null);
-
-  /**
-   * Знімок, який у товару вже є.
-   *
-   * Товар із прайсу приходить з одним спільним фото й без кольорів.
-   * Коли менеджер додає перший колір, це фото має дістатися саме йому:
-   * інакше довелося б шукати той самий файл на диску й завантажувати
-   * його вдруге — а він уже лежить на сервері. Тому новий рядок
-   * створюється з ним, і лишається тільки написати назву кольору.
-   */
-  const inheritedPhoto = () => ({
-    path: product.imagePath || null,
-    photo: null as File | null,
-    savedPreview: product.imageUrl || null,
-    preview: product.imageUrl || null,
-  });
-
-  const startColorEdit = () => {
-    setColorError(null);
-    // Кольорів ще немає, але фото є — починаємо з рядка під нього.
-    if (!colors.length) {
-      setColorDraft([{ id: 1, name: "", hex: "#cccccc", ...inheritedPhoto() }]);
-      return;
-    }
-    setColorDraft(
-      colors.map((c, i) => ({
-        id: i + 1,
-        name: c.name,
-        // Зразок без кольору беремо світло-сірим: чорний кружечок
-        // читався б як уже зроблений вибір.
-        hex: c.hex ?? "#cccccc",
-        path: c.path,
-        photo: null,
-        savedPreview: c.imageUrl,
-        preview: c.imageUrl,
-      })),
-    );
-  };
-
-  const changeDraft = (id: number, patch: Partial<ColorDraft>) =>
-    setColorDraft((prev) => prev && prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-
-  /**
-   * Фото рядка.
-   *
-   * Свою blob-адресу звільняємо тут же, а не ефектом: рядків буває
-   * двадцять, і ефект на кожен — це двадцять підписок заради однієї
-   * заміни файлу. Чужий шлях із сервера не чіпаємо: він не наш.
-   */
-  const setDraftPhoto = (id: number, file: File | null) =>
-    setColorDraft(
-      (prev) =>
-        prev &&
-        prev.map((r) => {
-          if (r.id !== id) return r;
-          if (r.photo && r.preview) URL.revokeObjectURL(r.preview);
-          return { ...r, photo: file, preview: file ? URL.createObjectURL(file) : r.savedPreview };
-        }),
-    );
-
-  const removeDraft = (id: number) =>
-    setColorDraft(
-      (prev) =>
-        prev &&
-        prev.filter((r) => {
-          if (r.id === id && r.photo && r.preview) URL.revokeObjectURL(r.preview);
-          return r.id !== id;
-        }),
-    );
-
-  const saveColors = async () => {
-    if (!onSaveColors || !colorDraft || colorSaving) return;
-    setColorSaving(true);
-    setColorError(null);
-    try {
-      await onSaveColors(
-        product,
-        // Порожні рядки не шлемо: людина додала колір і передумала.
-        colorDraft
-          .filter((r) => r.name.trim())
-          .map((r) => ({
-            name: r.name.trim(),
-            hex: r.hex,
-            // Новий файл заміщає старий шлях — так само вирішує сервер.
-            path: r.photo ? null : r.path,
-            photo: r.photo,
-          })),
-      );
-      setColorDraft(null);
-    } catch (err) {
-      // Текст від сервера: правила (скільки кольорів, чиї фото) живуть
-      // саме там, і друга їх копія тут розійшлася б із першою.
-      setColorError(err instanceof Error ? err.message : "Не вдалося зберегти кольори");
-    } finally {
-      setColorSaving(false);
-    }
-  };
+  const [editingColors, setEditingColors] = useState(false);
 
   /**
    * Права кнопка на картці — видалення на комп'ютері.
@@ -770,11 +657,11 @@ export default function ProductCard({
                       не окремим блоком під ним: це дія над товаром, і
                       місце їй поруч із головним про товар, а не в кінці
                       списку характеристик. */}
-                  {onSaveColors && !colorDraft && (
+                  {onSaveColors && !editingColors && (
                     <button
                       type="button"
                       className={styles.specsColorsEdit}
-                      onClick={startColorEdit}
+                      onClick={() => setEditingColors(true)}
                     >
                       <PaletteIcon className={styles.specsColorsEditIcon} aria-hidden="true" />
                       {colors.length ? "Змінити кольори" : "Додати кольори"}
@@ -789,7 +676,7 @@ export default function ProductCard({
                     не як службова підсвітка збоку. Колір приходить з
                     даних, тож задається інлайном; у кольору без зразка
                     лишається акцент зі стилів. */}
-                {colors.length > 0 && !colorDraft && (
+                {colors.length > 0 && !editingColors && (
                   <section className={styles.specsColors} aria-label="Кольори">
                     <span className={styles.specsColorsTitle}>Кольори</span>
                     <div className={styles.specsColorRow}>
@@ -829,106 +716,13 @@ export default function ProductCard({
                     правлять саме те, що щойно бачили, і фото товару
                     лишається над ними на екрані. Окреме вікно поверх
                     цього показувало б ту саму інформацію двічі. */}
-                {colorDraft && (
-                  <section className={styles.colorsEditor} aria-label="Правка кольорів">
-                    {colorDraft.map((r) => (
-                      <div key={r.id} className={styles.colorsEditorRow}>
-                        {/* Кружечок і є полем вибору: окрема кнопка поруч
-                            зі зразком дублювала б саму себе. */}
-                        <label className={styles.colorsEditorSwatch} style={{ background: r.hex }}>
-                          <input
-                            type="color"
-                            className={styles.colorsEditorSwatchInput}
-                            value={r.hex}
-                            onChange={(e) => changeDraft(r.id, { hex: e.target.value })}
-                            aria-label="Зразок кольору"
-                          />
-                        </label>
-
-                        <input
-                          className={styles.colorsEditorName}
-                          value={r.name}
-                          onChange={(e) => changeDraft(r.id, { name: e.target.value })}
-                          placeholder="Назва кольору"
-                          aria-label="Назва кольору"
-                        />
-
-                        <label className={styles.colorsEditorPhoto}>
-                          {r.preview ? (
-                            <img src={r.preview} alt="" className={styles.colorsEditorPhotoImg} />
-                          ) : (
-                            <NoImageIcon className={styles.colorsEditorPhotoIcon} aria-hidden="true" />
-                          )}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className={styles.colorsEditorFile}
-                            onChange={(e) => setDraftPhoto(r.id, e.target.files?.[0] ?? null)}
-                          />
-                        </label>
-
-                        <button
-                          type="button"
-                          className={styles.colorsEditorRemove}
-                          onClick={() => removeDraft(r.id)}
-                          aria-label="Прибрати колір"
-                        >
-                          <CancelIcon className={styles.colorsEditorRemoveIcon} aria-hidden="true" />
-                        </button>
-                      </div>
-                    ))}
-
-                    <button
-                      type="button"
-                      className={styles.colorsEditorAdd}
-                      onClick={() =>
-                        setColorDraft((prev) => [
-                          ...(prev ?? []),
-                          {
-                            id: (prev ?? []).reduce((max, r) => Math.max(max, r.id), 0) + 1,
-                            name: "",
-                            hex: "#cccccc",
-                            // Наявне фото товару — як заготовка: його
-                            // все одно найчастіше й призначають першому
-                            // кольору. Замінити можна тут же.
-                            ...inheritedPhoto(),
-                          },
-                        ])
-                      }
-                    >
-                      <PaletteIcon className={styles.colorsEditorAddIcon} aria-hidden="true" />
-                      Додати колір
-                    </button>
-
-                    {colorError && (
-                      <p className={styles.colorsEditorError} role="alert">{colorError}</p>
-                    )}
-
-                    <div className={styles.colorsEditorActions}>
-                      <button
-                        type="button"
-                        className={styles.colorsEditorCancel}
-                        onClick={() => {
-                          setColorDraft(null);
-                          setColorError(null);
-                        }}
-                        disabled={colorSaving}
-                      >
-                        Скасувати
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.colorsEditorSave}
-                        onClick={saveColors}
-                        disabled={colorSaving}
-                      >
-                        {!colorSaving && (
-                          <CheckIcon className={styles.colorsEditorSaveIcon} aria-hidden="true" />
-                        )}
-                        {colorSaving ? "Зберігаю…" : "Зберегти"}
-                      </button>
-                    </div>
-                  </section>
+                {editingColors && onSaveColors && (
+                  <ColorsEditor
+                    product={product}
+                    colors={colors}
+                    onSave={onSaveColors}
+                    onClose={() => setEditingColors(false)}
+                  />
                 )}
 
                 {/* ── Опис товару ──
@@ -1019,7 +813,7 @@ export default function ProductCard({
 
                     «Додати опис» показуємо лише поки опису немає — коли він
                     є, його правлять олівцем на ньому самому. */}
-                {canEdit && !colorDraft && !specDraft && !isEditing({ kind: "description" }) && (
+                {canEdit && !editingColors && !specDraft && !isEditing({ kind: "description" }) && (
                   <div className={styles.specsAddRow}>
                     <button
                       type="button"

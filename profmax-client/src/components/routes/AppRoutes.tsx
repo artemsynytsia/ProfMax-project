@@ -18,6 +18,7 @@ import InfoPage from '../pages/info/InfoPage';
 import LoginPage from '../pages/shared/LoginPage';
 import MeasurementPage from '../pages/customer/measurement/MeasurementPage';
 import ProductPage from '../pages/customer/catalog/ProductPage';
+import ProductCreatePage from '../pages/customer/catalog/ProductCreatePage';
 import { INFO_SLUGS } from '../pages/info/info.content';
 
 export default function AppRoutes() {
@@ -64,6 +65,11 @@ export default function AppRoutes() {
       {/* Характеристики товару — теж окрема сторінка. На телефоні картка
           відкриває аркуш, тож сюди ведуть лише великі екрани. */}
       <Route path="/product/:id" element={<ProductPage />} />
+      {/* Форма нового товару — теж сторінка, і теж лише на великому
+          екрані: на телефоні менеджер дістає той самий аркуш. */}
+      <Route element={<RequireRole role="MANAGER" />}>
+        <Route path="/catalog-new" element={<ProductCreatePage />} />
+      </Route>
 
       {/* Панель менеджера. RequireRole тримає гостя й чужу роль назовні,
           але поки летить /api/auth/me — показує скелетон, а не редірект:

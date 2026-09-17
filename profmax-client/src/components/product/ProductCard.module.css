@@ -1354,11 +1354,33 @@
   gap: 8px;
 }
 
+/* Подовгувата коробка: у ній ліворуч квадратик кольору, а праворуч —
+   назва. Рамка тепер одна на двох, і рядок читається як одне поле, а не
+   як два елементи поруч. */
+.colorsEditorField {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  border: 1.5px solid #c8a96e;
+  border-radius: 14px;
+  background: #ffffff;
+  transition: box-shadow 160ms ease;
+}
+
+.colorsEditorField:focus-within {
+  box-shadow: 0 0 0 4px rgba(200, 169, 110, 0.18);
+}
+
 .colorsEditorSwatch {
   position: relative;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  /* Квадратик із заокругленими краями, а не кружечок: у полі поруч із
+     текстом він читається як зразок, а не як маркер списку. */
+  border-radius: 10px;
   /* Тонка рамка обов'язкова: білий зразок на білому тлі інакше не видно. */
   border: 1px solid rgba(44, 42, 38, 0.18);
   cursor: pointer;
@@ -1380,6 +1402,7 @@
   cursor: pointer;
 }
 
+/* Саме поле рамки вже не має: її малює коробка навколо. */
 .colorsEditorName {
   flex: 1;
   min-width: 0;
@@ -1388,16 +1411,13 @@
   font-size: 16px;
   font-family: "DM Sans", sans-serif;
   color: #2c2a26;
-  padding: 8px 14px;
-  border: 1.5px solid #c8a96e;
-  border-radius: 999px;
-  background: #ffffff;
-  transition: box-shadow 160ms ease;
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
 .colorsEditorName:focus {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(200, 169, 110, 0.18);
 }
 
 .colorsEditorPhoto {
@@ -1522,6 +1542,11 @@
   height: 16px;
   color: currentColor;
   flex-shrink: 0;
+}
+
+:global(:root[data-theme='dark']) .colorsEditorField {
+  background: #2a2b2c;
+  border-color: #4a3f2a;
 }
 
 :global(:root[data-theme='dark']) .colorsEditorName {

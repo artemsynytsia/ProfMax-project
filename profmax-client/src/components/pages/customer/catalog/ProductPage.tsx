@@ -3,11 +3,28 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import styles from './ProductPage.module.css';
 import BackIcon from '../../../../assets/icons/back.svg?react';
 import NoImageIcon from '../../../../assets/icons/noimage.svg?react';
+import EditIcon from '../../../../assets/icons/edit.svg?react';
+import AddIcon from '../../../../assets/icons/add.svg?react';
+import PaletteIcon from '../../../../assets/icons/color-palette.svg?react';
+import DeleteIcon from '../../../../assets/icons/delete.svg?react';
 import PhotoViewer from '../../../shared/PhotoViewer';
+import ConfirmDialog from '../../../shared/ConfirmDialog';
 import InspectorPeek from '../../../animations/InspectorPeek';
-import { fetchProduct } from '../../../../lib/catalog.api';
+import InlineField from '../../../product/InlineField';
+import ColorsEditor from '../../../product/ColorsEditor';
+import {
+  deleteProduct,
+  editProduct,
+  editProductColors,
+  editProductPhoto,
+  fetchProduct,
+  removeProductPhoto,
+} from '../../../../lib/catalog.api';
+import type { ColorEdit } from '../../../../lib/catalog.api';
 import { useLanguage } from '../../../../context/LanguageContext';
-import type { Product } from '../../../../type/product';
+import { useNotifications } from '../../../../context/NotificationContext';
+import { useUser } from '../../../../hooks/useUser';
+import type { EditField, Product } from '../../../../type/product';
 
 // ============================================================
 //  ProductPage — характеристики товару окремою сторінкою
@@ -20,6 +37,12 @@ import type { Product } from '../../../../type/product';
 //  На телефоні вікно лишилося аркушем (див. ProductCard): там перехід на
 //  іншу сторінку відбирає в людини місце в каталозі, куди вона потім має
 //  повернутися.
+//
+//  Менеджер править ТУТ ЖЕ, тими самими олівцями, що й в аркуші: назву,
+//  ціну, опис, кожну характеристику, фото й кольори, аж до видалення
+//  товару. Коли на великому екрані аркуш замінила сторінка, правка
+//  лишилася в аркуші — тобто на комп'ютері зникла. Саме це тут і
+//  повернуто.
 //
 //  Товар приходить зі стану переходу — картка його вже має, тож зайвого
 //  запиту немає. Якщо ж посилання відкрили прямо (або сторінку
@@ -36,6 +59,23 @@ const COPY = {
     failed: 'Не вдалося відкрити товар.',
     toCatalog: 'До каталогу',
     openPhoto: 'Відкрити фото на весь екран',
+    editName: 'Назва товару',
+    editPrice: 'Ціна',
+    editDesc: 'Опис товару',
+    addDesc: 'Додати опис',
+    addSpec: 'Додати характеристику',
+    specKey: 'Назва характеристики',
+    specValue: 'Значення',
+    changePhoto: 'Замінити фото',
+    removePhoto: 'Прибрати фото',
+    editColors: 'Змінити кольори',
+    addColors: 'Додати кольори',
+    remove: 'Видалити товар',
+    removeTitle: 'Видалити товар?',
+    removeText: 'Товар зникне з каталогу. Якщо він є в замовленнях, його буде лише сховано.',
+    removeAction: 'Так, видалити',
+    cancel: 'Скасувати',
+    saved: 'Збережено:',
   },
   en: {
     back: 'Back',
@@ -46,6 +86,23 @@ const COPY = {
     failed: 'Could not open this product.',
     toCatalog: 'To the catalogue',
     openPhoto: 'Open the photo full screen',
+    editName: 'Product name',
+    editPrice: 'Price',
+    editDesc: 'Description',
+    addDesc: 'Add a description',
+    addSpec: 'Add a specification',
+    specKey: 'Specification name',
+    specValue: 'Value',
+    changePhoto: 'Replace photo',
+    removePhoto: 'Remove photo',
+    editColors: 'Edit colours',
+    addColors: 'Add colours',
+    remove: 'Delete product',
+    removeTitle: 'Delete this product?',
+    removeText: 'It disappears from the catalogue. If it is in orders, it is only hidden.',
+    removeAction: 'Yes, delete',
+    cancel: 'Cancel',
+    saved: 'Saved:',
   },
 } as const;
 
@@ -60,12 +117,19 @@ function variantsLabel(count: number, language: 'uk' | 'en'): string {
   return `${count} варіантів`;
 }
 
+/** Те саме порівняння, що в картці: яке саме поле зараз відкрите. */
+const sameField = (a: EditField | null, b: EditField) =>
+  !!a && a.kind === b.kind && (a.kind !== 'extra' || b.kind !== 'extra' || a.key === b.key);
+
 export default function ProductPage() {
   const { language } = useLanguage();
   const text = COPY[language];
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
+  const { notify } = useNotifications();
+  const { user } = useUser();
+  const canEdit = user?.role === 'MANAGER';
 
   const passed = (location.state as { product?: Product } | null)?.product ?? null;
   const [product, setProduct] = useState<Product | null>(passed);
@@ -76,6 +140,16 @@ export default function ProductPage() {
   // Тримаємо саме адресу завантаженого файлу: при зміні кольору фото
   // інше, і поява має повторитися.
   const [loadedSrc, setLoadedSrc] = useState('');
+
+  // ── Правка: лише менеджер ──
+  const [editing, setEditing] = useState<EditField | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [newSpec, setNewSpec] = useState<{ key: string; value: string } | null>(null);
+  const [editingColors, setEditingColors] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -101,6 +175,112 @@ export default function ProductPage() {
     else navigate('/catalog');
   };
 
+  /**
+   * Перечитати товар після правки.
+   *
+   * Саме за id, а не підмінити поле на місці: сервер править не один
+   * рядок, а всю групу однакових товарів, і після правки назви чи фото
+   * змінюється сам ключ групи.
+   */
+  const reload = async () => {
+    if (!id) return;
+    try {
+      setProduct(await fetchProduct(id));
+    } catch {
+      /* мовчки: сторінка лишається з попередніми даними */
+    }
+  };
+
+  const groupOf = (p: Product) => ({ name: p.name, imageUrl: p.imagePath });
+
+  const saveField = async (field: EditField, value: string) => {
+    if (!product) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const group = groupOf(product);
+      const result =
+        field.kind === 'extra'
+          ? await editProduct(group, 'extra', value, field.key)
+          : field.kind === 'price'
+            ? await editProduct(group, 'price', Number(value))
+            : field.kind === 'description'
+              ? await editProduct(group, 'description', value)
+              : await editProduct(group, 'name', value);
+      notify(`${text.saved} ${result.updated}`);
+      setEditing(null);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не вдалося зберегти');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveNewSpec = async (value: string) => {
+    if (!product || !newSpec) return;
+    const key = newSpec.key.trim();
+    if (!key) {
+      setError(text.specKey);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await editProduct(groupOf(product), 'extra', value, key);
+      notify(`${text.saved} ${result.updated}`);
+      setNewSpec(null);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не вдалося зберегти');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const savePhoto = async (file: File | null) => {
+    if (!product) return;
+    setBusy(true);
+    try {
+      const group = groupOf(product);
+      // null означає «зняти фото» — це окремий запит, не завантаження.
+      const result = file ? await editProductPhoto(group, file) : await removeProductPhoto(group);
+      notify(`${text.saved} ${result.updated}`);
+      setLoadedSrc('');
+      await reload();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Не вдалося зберегти фото');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveColors = async (target: Product, colors: ColorEdit[]) => {
+    const result = await editProductColors(groupOf(target), colors);
+    notify(`Кольори збережено: ${result.updated}`);
+    setActiveColor(0);
+    setLoadedSrc('');
+    await reload();
+  };
+
+  const removeProduct = async () => {
+    if (!product) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const result = await deleteProduct(groupOf(product));
+      notify(
+        result.hidden > 0 && result.deleted === 0
+          ? 'Товар сховано з каталогу: він є в замовленнях, тому з бази не видалявся'
+          : `Товар видалено: ${result.deleted}`,
+      );
+      goBack();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Не вдалося видалити товар');
+      setDeleteBusy(false);
+    }
+  };
+
   const colors = product?.colors ?? [];
   const shownImage = colors[activeColor]?.imageUrl || product?.imageUrl || '';
   const photos = colors.filter((color) => color.imageUrl).map((color) => ({
@@ -108,6 +288,23 @@ export default function ProductPage() {
     alt: `${product?.name ?? ''} — ${color.name}`,
   }));
   const viewerItems = photos.length ? photos : shownImage ? [{ url: shownImage, alt: product?.name ?? '' }] : [];
+
+  /** Олівець біля поля — лише менеджерові й лише коли нічого не правлять. */
+  const pencil = (field: EditField, label: string) =>
+    canEdit && !editing && !newSpec && !editingColors ? (
+      <button
+        type="button"
+        className={styles.pencil}
+        onClick={() => {
+          setError(null);
+          setEditing(field);
+        }}
+        aria-label={label}
+        title={label}
+      >
+        <EditIcon className={styles.pencilIcon} aria-hidden="true" />
+      </button>
+    ) : null;
 
   return (
     <section className={styles.page}>
@@ -122,34 +319,162 @@ export default function ProductPage() {
         <div className={styles.grid}>
           {/* ── Ліворуч: те, що читають ── */}
           <div className={styles.info}>
-            <h1 className={styles.title}>{product.name}</h1>
+            {sameField(editing, { kind: 'name' }) ? (
+              <InlineField
+                value={product.name}
+                kind="text"
+                busy={busy}
+                error={error}
+                label={text.editName}
+                onSave={(next) => saveField({ kind: 'name' }, next)}
+                onCancel={() => setEditing(null)}
+              />
+            ) : (
+              <h1 className={styles.title}>
+                {product.name}
+                {pencil({ kind: 'name' }, text.editName)}
+              </h1>
+            )}
 
-            <p className={styles.price}>
-              <span className={styles.priceValue}>
-                {product.priceFrom && (language === 'en' ? 'from ' : 'від ')}
-                {product.price.toLocaleString('uk-UA')} ₴
-              </span>
-              <span className={styles.priceUnit}>{product.priceNote || text.unit}</span>
-              {/* Одиниця й кількість варіантів лишилися саме тут: у картці
-                  каталогу вони лише додавали сірих рядків. */}
-              {(product.variants ?? 0) > 1 && (
-                <span className={styles.priceUnit}>
-                  {variantsLabel(product.variants as number, language)}
+            {sameField(editing, { kind: 'price' }) ? (
+              <InlineField
+                value={String(product.price)}
+                kind="price"
+                busy={busy}
+                error={error}
+                label={text.editPrice}
+                onSave={(next) => saveField({ kind: 'price' }, next)}
+                onCancel={() => setEditing(null)}
+              />
+            ) : (
+              <p className={styles.price}>
+                <span className={styles.priceValue}>
+                  {product.priceFrom && (language === 'en' ? 'from ' : 'від ')}
+                  {product.price.toLocaleString('uk-UA')} ₴
                 </span>
-              )}
-            </p>
+                <span className={styles.priceUnit}>{product.priceNote || text.unit}</span>
+                {/* Одиниця й кількість варіантів лишилися саме тут: у картці
+                    каталогу вони лише додавали сірих рядків. */}
+                {(product.variants ?? 0) > 1 && (
+                  <span className={styles.priceUnit}>
+                    {variantsLabel(product.variants as number, language)}
+                  </span>
+                )}
+                {pencil({ kind: 'price' }, text.editPrice)}
+              </p>
+            )}
 
-            {product.description && <p className={styles.description}>{product.description}</p>}
+            {sameField(editing, { kind: 'description' }) ? (
+              <div className={styles.descEditing}>
+                <InlineField
+                  value={product.description ?? ''}
+                  kind="text"
+                  busy={busy}
+                  error={error}
+                  label={text.editDesc}
+                  onSave={(next) => saveField({ kind: 'description' }, next)}
+                  onCancel={() => setEditing(null)}
+                />
+              </div>
+            ) : (
+              product.description && (
+                <p className={styles.description}>
+                  {product.description}
+                  {pencil({ kind: 'description' }, text.editDesc)}
+                </p>
+              )
+            )}
 
-            {product.specs.length > 0 && (
+            {(product.specs.length > 0 || newSpec) && (
               <dl className={styles.specs}>
-                {product.specs.map((spec) => (
-                  <div key={spec.key ?? spec.label} className={styles.specRow}>
-                    <dt className={styles.specLabel}>{spec.label}</dt>
-                    <dd className={styles.specValue}>{spec.value}</dd>
+                {product.specs.map((spec) => {
+                  const field: EditField = { kind: 'extra', key: spec.key ?? spec.label };
+                  return sameField(editing, field) ? (
+                    <div key={spec.key ?? spec.label} className={styles.specRowEditing}>
+                      <span className={styles.specLabel}>{spec.label}</span>
+                      <InlineField
+                        value={spec.value}
+                        kind="text"
+                        busy={busy}
+                        error={error}
+                        label={spec.label}
+                        compact
+                        onSave={(next) => saveField(field, next)}
+                        onCancel={() => setEditing(null)}
+                      />
+                    </div>
+                  ) : (
+                    <div key={spec.key ?? spec.label} className={styles.specRow}>
+                      <dt className={styles.specLabel}>{spec.label}</dt>
+                      <dd className={styles.specValue}>
+                        {spec.value}
+                        {/* Правити можна лише те, що лежить в extra: решта
+                            приходить окремими колонками таблиці, і ключа
+                            для правки в них немає. */}
+                        {spec.key && pencil(field, spec.label)}
+                      </dd>
+                    </div>
+                  );
+                })}
+
+                {newSpec && (
+                  <div className={styles.specRowEditing}>
+                    <input
+                      className={styles.newSpecKey}
+                      value={newSpec.key}
+                      onChange={(e) => setNewSpec({ ...newSpec, key: e.target.value })}
+                      placeholder={text.specKey}
+                      aria-label={text.specKey}
+                    />
+                    <InlineField
+                      value={newSpec.value}
+                      kind="text"
+                      busy={busy}
+                      error={error}
+                      label={text.specValue}
+                      compact
+                      onSave={saveNewSpec}
+                      onCancel={() => setNewSpec(null)}
+                    />
                   </div>
-                ))}
+                )}
               </dl>
+            )}
+
+            {/* ── Дії менеджера ── Стоять під списком: спершу те, що про
+                товар, і лише потім те, що з ним можна зробити. */}
+            {canEdit && !editing && !newSpec && !editingColors && (
+              <div className={styles.managerRow}>
+                {!product.description && (
+                  <button
+                    type="button"
+                    className={styles.managerBtn}
+                    onClick={() => setEditing({ kind: 'description' })}
+                  >
+                    <AddIcon className={styles.managerIcon} aria-hidden="true" />
+                    {text.addDesc}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.managerBtn}
+                  onClick={() => {
+                    setError(null);
+                    setNewSpec({ key: '', value: '' });
+                  }}
+                >
+                  <AddIcon className={styles.managerIcon} aria-hidden="true" />
+                  {text.addSpec}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.managerBtn} ${styles.managerDanger}`}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  <DeleteIcon className={styles.managerIcon} aria-hidden="true" />
+                  {text.remove}
+                </button>
+              </div>
             )}
           </div>
 
@@ -178,7 +503,59 @@ export default function ProductPage() {
               </div>
             )}
 
-            {colors.length > 1 && (
+            {canEdit && !editingColors && !editing && !newSpec && (
+              <div className={styles.photoActions}>
+                <label className={styles.managerBtn}>
+                  <EditIcon className={styles.managerIcon} aria-hidden="true" />
+                  {text.changePhoto}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className={styles.hiddenFile}
+                    disabled={busy}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      // Поле чистимо одразу: інакше той самий файл удруге
+                      // не дасть події change і «замінити» не спрацює.
+                      e.target.value = '';
+                      if (file) savePhoto(file);
+                    }}
+                  />
+                </label>
+                {shownImage && (
+                  <button
+                    type="button"
+                    className={styles.managerBtn}
+                    onClick={() => savePhoto(null)}
+                    disabled={busy}
+                  >
+                    <DeleteIcon className={styles.managerIcon} aria-hidden="true" />
+                    {text.removePhoto}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.managerBtn}
+                  onClick={() => setEditingColors(true)}
+                >
+                  <PaletteIcon className={styles.managerIcon} aria-hidden="true" />
+                  {colors.length ? text.editColors : text.addColors}
+                </button>
+              </div>
+            )}
+
+            {editingColors && (
+              <div className={styles.colorsEditorWrap}>
+                <ColorsEditor
+                  product={product}
+                  colors={colors}
+                  onSave={saveColors}
+                  onClose={() => setEditingColors(false)}
+                />
+              </div>
+            )}
+
+            {colors.length > 1 && !editingColors && (
               <div className={styles.colors}>
                 <span className={styles.colorsTitle}>{text.colors}</span>
                 <div className={styles.colorList}>
@@ -207,6 +584,20 @@ export default function ProductPage() {
           виріб влаштований, і хтось, хто його розглядає, тут доречний.
           На телефоні й планшеті його немає — там аркуш, а не сторінка. */}
       <InspectorPeek />
+
+      {confirmDelete && product && (
+        <ConfirmDialog
+          title={text.removeTitle}
+          message={text.removeText}
+          confirmLabel={text.removeAction}
+          cancelLabel={text.cancel}
+          busy={deleteBusy}
+          error={deleteError}
+          danger
+          onConfirm={removeProduct}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      )}
 
       {viewerOpen && viewerItems.length > 0 && (
         <PhotoViewer

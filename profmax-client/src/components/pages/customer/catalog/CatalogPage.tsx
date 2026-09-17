@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
 import ProductCreateModal from '../../../product/ProductCreateModal';
@@ -24,6 +24,7 @@ import { useCatalogSearch } from '../../../../hooks/useCatalogSearch';
 import { useCart } from '../../../../context/CartContext';
 import { useNotifications } from '../../../../context/NotificationContext';
 import { useUser } from '../../../../hooks/useUser';
+import { useIsMobile } from '../../../../hooks/useIsMobile';
 import type { SortOption } from '../../../../type/catalog';
 import type { Product } from '../../../../type/product';
 import type { EditField } from '../../../../type/product';
@@ -48,6 +49,10 @@ export default function CatalogPage() {
   const { add } = useCart();
   const { notify } = useNotifications();
   const { user } = useUser();
+  const navigate = useNavigate();
+  // На телефоні форма нового товару лишається аркушем, на великому
+  // екрані відкривається окремою сторінкою — як вхід і заявка.
+  const isPhone = useIsMobile();
 
   // Менеджер нічого не купує: він докладає позицію в чуже замовлення.
   // «Купити» в його руках читалося б як покупка від власного імені.
@@ -273,7 +278,13 @@ export default function CatalogPage() {
           <button
             type="button"
             className={styles.addProduct}
-            onClick={() => setCreating(true)}
+            onClick={() => {
+              if (isPhone) {
+                setCreating(true);
+                return;
+              }
+              navigate(category?.slug ? `/catalog-new?section=${category.slug}` : '/catalog-new');
+            }}
           >
             <AddIcon className={styles.addProductIcon} aria-hidden="true" />
             <span className={styles.addProductLabel}>Додати товар</span>

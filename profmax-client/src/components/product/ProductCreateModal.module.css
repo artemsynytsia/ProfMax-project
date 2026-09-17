@@ -421,9 +421,11 @@
    Окрема кнопка «обрати колір» поруч дублювала б саму себе. */
 .swatch {
   position: relative;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  /* Квадратик із заокругленими краями, а не кружечок: він стоїть
+     усередині поля з назвою й читається як зразок, а не як маркер. */
+  border-radius: 10px;
   border: 1px solid var(--border);
   cursor: pointer;
   flex-shrink: 0;
@@ -597,4 +599,192 @@
   to {
     transform: translateY(100%);
   }
+}
+
+/* ============================================================
+   Рядок кольору: квадратик у подовгуватому полі
+
+   Доти зразок і назва були двома окремими елементами поруч, і рядок
+   читався як «кружечок і ще якесь поле». Тепер це одна коробка: ліворуч
+   квадратик кольору, праворуч — назва, яку в ній і пишуть.
+   ============================================================ */
+.colorField {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  border: 1.5px solid #c8a96e;
+  border-radius: 14px;
+  background: #ffffff;
+  transition: box-shadow 160ms ease;
+}
+
+.colorField:focus-within {
+  box-shadow: 0 0 0 4px rgba(200, 169, 110, 0.18);
+}
+
+.colorName {
+  flex: 1;
+  min-width: 0;
+  /* 16px рівно: менший розмір змушує iOS наближати сторінку при фокусі. */
+  font-size: 16px;
+  font-family: "DM Sans", sans-serif;
+  color: inherit;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.colorName:focus {
+  outline: none;
+}
+
+/* ============================================================
+   Сторінка нового товару (лише великий екран)
+
+   Ні підкладки, ні картки: форма стоїть просто на сторінці. Доки
+   кольорів немає — одним стовпчиком по центру; з першим кольором
+   розкривається права колонка, і центр зміщується сам: робоча частина
+   «їде» ліворуч без жодного окремого зсуву.
+   ============================================================ */
+.pageRoot {
+  /* Ті самі токени, що в .overlay: у цьому проєкті кожен модуль тримає
+     свої змінні в себе, спільного :root із --surface немає. Без них
+     сторінка виходила без рамок у полів, а кнопка «Зберегти» —
+     світлим текстом по світлому тлу, тобто невидимою. */
+  --page: #f9f7f4;
+  --text: #2c2a26;
+  --muted: #6b6760;
+  --border: #ede8e0;
+  --accent: #3b4a3f;
+  --surface: #ffffff;
+  --surface-muted: #ede8e0;
+  --danger: #8a2020;
+  --accent-secondary: #c8a96e;
+  --focus-accent: rgba(200, 169, 110, 0.18);
+  --field-shadow: 0 6px 18px rgba(26, 18, 8, 0.07);
+
+  color: var(--text);
+  width: min(100%, 1240px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 28px clamp(20px, 5vw, 64px) 48px;
+  display: flex;
+  flex-direction: column;
+  animation: createPageIn 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes createPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pageForm {
+  width: 100%;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  max-height: none;
+}
+
+.pageColumns {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+}
+
+.pageWork {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 620px);
+  flex: 0 0 auto;
+}
+
+/* Колонка росте з нуля — саме ця ширина й тягне центр убік. Плавність
+   дає перехід ширини, а не окремий зсув лівої половини: інакше вони
+   розходилися б на кадр. */
+.pageSide {
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition:
+    width 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 360ms ease,
+    padding-left 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.split .pageSide {
+  width: min(46vw, 460px);
+  padding-left: clamp(24px, 3vw, 48px);
+  opacity: 1;
+}
+
+.sidePhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 220px;
+  max-height: 46dvh;
+  border-radius: 18px;
+  background: #f4f1ec;
+  overflow: hidden;
+}
+
+.sidePhotoImg {
+  width: 100%;
+  height: 100%;
+  max-height: 46dvh;
+  object-fit: contain;
+}
+
+.sidePhotoIcon {
+  width: 46px;
+  height: 46px;
+  opacity: 0.4;
+}
+
+:global(:root[data-theme='dark']) .sidePhoto {
+  background: #1e1f20;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageRoot {
+    animation: none;
+  }
+
+  .pageSide {
+    transition: none;
+  }
+}
+:global(:root[data-theme='dark']) .pageRoot {
+  --page: #18191a;
+  --text: #e8e6e1;
+  --muted: #9a9790;
+  --border: #2e2f30;
+  --accent: #5a7a5f;
+  --surface: #242526;
+  --surface-muted: #242526;
+  --danger: #e08a8a;
+  --accent-secondary: #d4b07a;
+  --focus-accent: rgba(212, 176, 122, 0.22);
+  --field-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }

@@ -376,3 +376,128 @@
     transition: none;
   }
 }
+
+/* ============================================================
+   Правка менеджера
+
+   Ті самі олівці, що в аркуші характеристик: сторінка замінила аркуш
+   лише на великому екрані, а вміти має рівно те саме.
+   ============================================================ */
+
+.pencil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pp-muted);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: color 0.16s ease;
+}
+
+.pencilIcon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pencil:hover {
+    color: var(--pp-accent-secondary);
+  }
+}
+
+/* Поле правки стає на місце рядка й тримає його ширину: інакше список
+   під час правки то розсувався, то сідав. */
+.descEditing,
+.specRowEditing {
+  width: min(100%, 520px);
+}
+
+.specRowEditing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.newSpecKey {
+  flex: 0 0 40%;
+  min-width: 0;
+  padding: 10px 16px;
+  /* 16px рівно: менший розмір змушує iOS наближати сторінку при фокусі. */
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--pp-text);
+  border: 1.5px solid #c8a96e;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.newSpecKey:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(200, 169, 110, 0.18);
+}
+
+/* ── Кнопки менеджера ── Одного вигляду і під списком, і під фото. */
+.managerRow,
+.photoActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.managerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--pp-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pp-muted);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.managerIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.managerDanger {
+  color: #a4442f;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .managerBtn:hover {
+    border-color: var(--pp-accent-secondary);
+    color: var(--pp-accent);
+  }
+
+  .managerDanger:hover {
+    border-color: #a4442f;
+    color: #a4442f;
+  }
+}
+
+/* Поле файлу ховаємо: його роль грає сама кнопка «Замінити фото». */
+.hiddenFile {
+  display: none;
+}
+
+.colorsEditorWrap {
+  width: 100%;
+  margin-top: 18px;
+  text-align: left;
+}

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import ImportModal from "../../pages/manager/ImportModal";
 import shared from "../header.shared.module.css";
 import styles from "./managerLayout.module.css";
@@ -45,10 +45,6 @@ function ManagerLayout() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation();
-
-  // На самій панелі лого немає: це і є «домівка» менеджера.
-  const isPanelHome = location.pathname === '/manager';
 
   // Утримання (або права кнопка) на кабінеті відкриває перемикач між
   // профілями цього пристрою. Звичайний тап працює як раніше.
@@ -74,16 +70,14 @@ function ManagerLayout() {
       <header className={shared.header}>
         <div className={shared.headerContainer}>
           <div className={shared.leftSection}>
-            {/* Кнопка лишається в розмітці й на головній: інакше зникнення
-                не мало б чого анімувати. Схований стан — .logoHidden. */}
+            {/* Знак магазину стоїть у шапці ЗАВЖДИ і завжди веде додому:
+                людині не треба гадати, чи буде він на цій сторінці. */}
             <button
-              className={`${shared.logoBtn} ${isPanelHome ? shared.logoHidden : ''}`}
+              className={shared.logoBtn}
               type="button"
               onClick={() => navigate('/manager')}
               aria-label={copy.toPanel}
               title={copy.toPanel}
-              aria-hidden={isPanelHome || undefined}
-              tabIndex={isPanelHome ? -1 : 0}
             >
               {theme === 'dark' ? (
                 <LogoDarkIcon className={shared.headerLogo} />
