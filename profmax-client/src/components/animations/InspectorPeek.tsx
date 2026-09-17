@@ -212,10 +212,10 @@ export default function InspectorPeek({ variant = 'page' }: { variant?: Variant 
 
           {/* ── Лупа ── */}
           <g ref={glassRef}>
-            <g transform="rotate(-40 164 118)">
-              <rect x="158" y="114" width="13" height="52" rx="6" fill="#8a6a3a" />
-              <rect x="158" y="128" width="13" height="16" rx="4" fill="#7a5a2c" />
-            </g>
+            {/* Ручка йде від краю скла РІВНО в кулак — саме через це
+                лупа читається як узята в руку, а не приставлена поруч. */}
+            <path d="M154 123 L178 186" stroke="#8a6a3a" strokeWidth="13" strokeLinecap="round" fill="none" />
+            <path d="M162 143 L172 168" stroke="#7a5a2c" strokeWidth="13" fill="none" />
 
             <circle cx="144" cy="96" r="29" fill="#cfe4ef" opacity="0.42" />
 
