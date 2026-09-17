@@ -228,7 +228,9 @@
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     max-height: 88dvh;
     border-radius: 20px 20px 0 0;
-    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    /* Запас унизу: останній рядок характеристик інакше впирався в самий
+       край аркуша, і здавалося, що прокрутка вже скінчилася. */
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
   }
 }
 
@@ -899,15 +901,34 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 4 / 3;
+  /* Без сталої пропорції: двері вертикальні, і в коробці 4:3 знімок
+     лишався смужкою посередині. Тепер висоту диктує саме фото, а стеля
+     56dvh не дає йому з'їсти весь аркуш.
+
+     flex: 0 0 auto — головне тут. Доти знімок був звичайним елементом
+     колонки, яка не вищає за 88dvh: коли характеристик багато, місця
+     всім не вистачало, і всі елементи стискалися. Стискався й знімок —
+     ось звідки «фото обрізається». Тепер він тримає свою висоту, а
+     зайве йде у прокрутку аркуша. */
+  flex: 0 0 auto;
+  min-height: 160px;
+  max-height: 56dvh;
   border-radius: 14px;
   background: #f4f1ec;
   overflow: hidden;
 }
 
+/* Решта вмісту теж не стискається — інакше замість прокрутки аркуш
+   просто втискав би у себе все, що не влізло. */
+.specsBody > * {
+  flex-shrink: 0;
+}
+
 .specsHeroImg {
-  width: 100%;
-  height: 100%;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 56dvh;
   /* contain, а не cover: колір виробу важливіший за щільне заповнення
      рамки, а cover обрізає саме краї, де відтінок найкраще видно. */
   object-fit: contain;

@@ -1,8 +1,6 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useScrollLock } from '../../../hooks/useScrollLock';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import logoDark from '../../../assets/icons/logo-dark.svg';
-import logoLight from '../../../assets/icons/logo-light.svg';
 import styles from './Profile.module.css';
 import type { UserRole } from '../../../type/index';
 // Той самий глобус, що біля вибору мови у футері: один знак на одну дію.
@@ -433,16 +431,10 @@ export const ProfilePage = ({
   return (
     <section className={`${styles.profilePage} ${theme === 'dark' ? styles.dark : ''}`}>
       <div className={styles.profileShell}>
+       {/* Лого звідси пішло: воно тепер стоїть у шапці на кожній
+           сторінці, і другий такий самий знак посеред профілю читався
+           як повтор. */}
        <header className={styles.topBar}>
-  <div className={styles.preferences}>
-    <img
-      src={theme === 'dark' ? logoDark : logoLight}
-      alt="ProfMax Logo"
-      className={styles.logoImage}
-    />
-
-  </div>
-
            <div className={styles.profileCard}>
           <div className={styles.identity}>
             <button
