@@ -719,23 +719,57 @@
   background: transparent;
   cursor: pointer;
   flex-shrink: 0;
+  /* Розкривається, а не спалахує: на головній лого немає, і перехід на
+     будь-яку іншу сторінку інакше смикав би «Каталог» убік. Тому разом
+     із прозорістю росте й ширина — сусіди від'їжджають плавно.
+     overflow: hidden потрібен, поки ширина ще менша за знак. */
+  overflow: hidden;
+  animation: headerLogoIn 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes headerLogoIn {
+  from {
+    opacity: 0;
+    max-width: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    max-width: 200px;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoBtn {
+    animation: none;
+  }
 }
 
 .headerLogo {
-  height: 34px;
+  height: 40px;
   width: auto;
   aspect-ratio: 340 / 110;
 }
 
 @media (max-width: 1024px) {
   .headerLogo {
-    height: 30px;
+    height: 36px;
   }
 }
 
 @media (max-width: 640px) {
   /* На телефоні в рядку вже стоять «Каталог» і пошук, тож лого тут
      менше — воно позначка, а не заголовок. */
+  .headerLogo {
+    height: 30px;
+  }
+}
+
+/* Найвужчі телефони (320–400px): у рядку з лого стоять ще «Каталог»,
+   пошук і дзвіночок, і на 30px знак відбирав у них останні пікселі —
+   поле пошуку стискалося до 23px, а ряд вилазив за екран на піксель. */
+@media (max-width: 400px) {
   .headerLogo {
     height: 26px;
   }

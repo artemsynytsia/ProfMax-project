@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import ImportModal from "../../pages/manager/ImportModal";
 import shared from "../header.shared.module.css";
 import styles from "./managerLayout.module.css";
@@ -45,6 +45,10 @@ function ManagerLayout() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // На самій панелі лого немає: це і є «домівка» менеджера.
+  const isPanelHome = location.pathname === '/manager';
 
   // Утримання (або права кнопка) на кабінеті відкриває перемикач між
   // профілями цього пристрою. Звичайний тап працює як раніше.
@@ -70,19 +74,21 @@ function ManagerLayout() {
       <header className={shared.header}>
         <div className={shared.headerContainer}>
           <div className={shared.leftSection}>
-            <button
-              className={shared.logoBtn}
-              type="button"
-              onClick={() => navigate('/manager')}
-              aria-label={copy.toPanel}
-              title={copy.toPanel}
-            >
-              {theme === 'dark' ? (
-                <LogoDarkIcon className={shared.headerLogo} />
-              ) : (
-                <LogoLightIcon className={shared.headerLogo} />
-              )}
-            </button>
+            {!isPanelHome && (
+              <button
+                className={shared.logoBtn}
+                type="button"
+                onClick={() => navigate('/manager')}
+                aria-label={copy.toPanel}
+                title={copy.toPanel}
+              >
+                {theme === 'dark' ? (
+                  <LogoDarkIcon className={shared.headerLogo} />
+                ) : (
+                  <LogoLightIcon className={shared.headerLogo} />
+                )}
+              </button>
+            )}
 
             {/* iconClassName не позначений обов'язковим, але без нього
                 іконка каталогу лишається поза .svgIcon — а це і розмір
