@@ -16,6 +16,7 @@ import CheckIcon from "../../assets/icons/check.svg?react";
 import AddIcon from "../../assets/icons/add.svg?react";
 import { useSwipeReveal } from "../../hooks/useSwipeReveal";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
+import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useDismissAnimation } from "../../hooks/useDismissAnimation";
 import { useScrollLock } from "../../hooks/useScrollLock";
@@ -122,6 +123,7 @@ export default function ProductCard({
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
 
+  const navigate = useNavigate();
   const [specsOpen, setSpecsOpen] = useState(false);
 
   /**
@@ -654,6 +656,13 @@ export default function ProductCard({
           <button
             className={styles.specsToggle}
             onClick={() => {
+              // На великому екрані характеристики — окрема сторінка:
+              // там є місце і під фото, і під список. Товар передаємо
+              // разом із переходом, щоб сторінка не питала його вдруге.
+              if (!isPhone) {
+                navigate(`/product/${product.id}`, { state: { product } });
+                return;
+              }
               // Скидаємо зсув ТУТ, а не ефектом на відкриття: виклик
               // setState всередині ефекту дає зайвий кадр з аркушем,
               // що вже поїхав униз із минулого разу.

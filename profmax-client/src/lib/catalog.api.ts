@@ -178,6 +178,18 @@ export async function searchProducts(
 }
 
 /** Ключ групи: значення ДО правки. Саме за ними каталог згортає картки. */
+/**
+ * Один товар за id.
+ *
+ * Потрібен сторінці характеристик, коли її відкрили прямим посиланням
+ * або перезавантажили: зазвичай товар приходить зі стану переходу, бо
+ * картка його вже має.
+ */
+export async function fetchProduct(id: string, signal?: AbortSignal): Promise<Product> {
+  const row = await apiFetch<ServerProductRow>(`/api/products/${id}`, { signal });
+  return toProduct(row);
+}
+
 export interface ProductGroupKey {
   name: string;
   imageUrl: string;

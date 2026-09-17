@@ -17,6 +17,7 @@ import RequireRole from './RequireRole';
 import InfoPage from '../pages/info/InfoPage';
 import LoginPage from '../pages/shared/LoginPage';
 import MeasurementPage from '../pages/customer/measurement/MeasurementPage';
+import ProductPage from '../pages/customer/catalog/ProductPage';
 import { INFO_SLUGS } from '../pages/info/info.content';
 
 export default function AppRoutes() {
@@ -60,6 +61,9 @@ export default function AppRoutes() {
           На телефоні сюди не ведуть — там лишилися нижні аркуші. */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/measurement" element={<MeasurementPage />} />
+      {/* Характеристики товару — теж окрема сторінка. На телефоні картка
+          відкриває аркуш, тож сюди ведуть лише великі екрани. */}
+      <Route path="/product/:id" element={<ProductPage />} />
 
       {/* Панель менеджера. RequireRole тримає гостя й чужу роль назовні,
           але поки летить /api/auth/me — показує скелетон, а не редірект:
