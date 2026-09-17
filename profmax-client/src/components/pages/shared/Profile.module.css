@@ -1453,45 +1453,45 @@
    (overflow-x: hidden у лейауті) вимикає sticky, а міняти його заради
    одного блоку означало б чіпати всі сторінки. */
 @media (min-width: 1024px) {
+  /* ── Один стовпчик, а не дві колонки ──
+
+     Двома колонками блок «я» стояв збоку від налаштувань і тягнувся на
+     всю їхню висоту — під кнопкою «Увійти» лишалося пів екрана порожнечі.
+     Тепер аватар, ім'я і кнопка стоять ОДНИМ РЯДКОМ угорі, а картка
+     налаштувань іде під ними по центру сторінки. */
   .profileShell {
-    width: min(100%, 1180px);
-    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
-    /* Колонки однакової висоти: ліва зона тягнеться разом із карткою
-       налаштувань, і сторінка читається як дві частини одного екрана, а
-       не як короткий стовпчик поруч із високою плитою. */
-    align-items: stretch;
+    width: min(100%, 900px);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
   }
 
   /* Селектор із двох класів: правило «без картки» дописане нижче у
-     файлі й при однаковій вазі перебивало б цей відступ. */
+     файлі й при однаковій вазі перебивало б ці відступи. */
   .profileShell .topBar {
-    height: 100%;
-    /* Той самий відступ, що й усередині картки (44px): лого й заголовок
-       «Налаштування» стають на одну лінію. */
-    padding: 44px 0 0;
-    gap: 26px;
+    width: 100%;
+    padding: 0 0 4px;
+    gap: 20px;
   }
 
+  /* Аватар з ім'ям ліворуч, кнопка входу праворуч — рядок, а не
+     стовпчик: у стовпчику кнопка на всю ширину сторінки виглядала
+     важчою за все інше на екрані. */
   .profileCard {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
   }
 
   .profileCard > .accentButton,
   .profileCard > .secondaryButton {
+    width: auto;
+    min-width: 240px;
+  }
+
+  .contentCard {
     width: 100%;
-  }
-
-  .settingsContent {
-    width: 100%;
-  }
-
-  .contentHeading {
-    text-align: left;
-  }
-
-  .contentHeading h2 {
-    justify-content: flex-start;
   }
 }
 
