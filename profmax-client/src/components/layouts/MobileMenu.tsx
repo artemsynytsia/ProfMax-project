@@ -10,16 +10,6 @@ import { CATALOG_COPY, subcategoryLabel } from '../pages/customer/catalog/Catalo
 import { useLanguage } from '../../context/LanguageContext';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useScrollLock } from '../../hooks/useScrollLock';
-import {
-  BellLine,
-  DoorsLine,
-  HandlesLine,
-  NetsLine,
-  ShuttersLine,
-  WindowsLine,
-  WindowsillsLine,
-} from './menuIcons';
-import type { CategorySlug } from '../../type/catalog';
 
 // ============================================================
 //  MobileMenu — гамбургер і бічне меню
@@ -49,16 +39,6 @@ import type { CategorySlug } from '../../type/catalog';
 //  між відкриттями, а вікна пошуку й сповіщень (портали) не закриваються
 //  разом із ним.
 // ============================================================
-
-/** Значки розділів однієї ваги — див. menuIcons. */
-const CATEGORY_ICONS: Record<CategorySlug, typeof DoorsLine> = {
-  doors: DoorsLine,
-  windows: WindowsLine,
-  shutters: ShuttersLine,
-  nets: NetsLine,
-  handles: HandlesLine,
-  windowsills: WindowsillsLine,
-};
 
 const COPY = {
   uk: {
@@ -215,7 +195,6 @@ export default function MobileMenu({ triggerClassName, iconClassName, notificati
                       triggerClassName={styles.row}
                       iconClassName={iconClassName}
                       labelClassName={styles.rowLabel}
-                      icon={<BellLine className={styles.lineIcon} />}
                     />
                   </div>
 
@@ -243,8 +222,7 @@ export default function MobileMenu({ triggerClassName, iconClassName, notificati
               </p>
 
               <ul className={styles.list}>
-                {CATEGORIES.map(({ slug, subcategories }, i) => {
-                  const Icon = CATEGORY_ICONS[slug];
+                {CATEGORIES.map(({ slug, Icon, subcategories }, i) => {
                   const isOpen = expanded === slug;
                   const isActive = activeCategory === slug;
                   return (
@@ -256,7 +234,7 @@ export default function MobileMenu({ triggerClassName, iconClassName, notificati
                         aria-expanded={isOpen}
                         tabIndex={open ? 0 : -1}
                       >
-                        <Icon className={`${styles.catIcon} ${styles.lineIcon}`} />
+                        <Icon className={styles.catIcon} aria-hidden="true" />
                         <span className={styles.catLabel}>{catalog.categories[slug]}</span>
                         <ChevronIcon
                           className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}
