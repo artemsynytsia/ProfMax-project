@@ -338,8 +338,11 @@
    рахувалася в координатах малюнка, а не кожної лінії окремо. */
 .morph line {
   stroke: currentColor;
-  /* 2, як у решти значків шапки (профіль, чат, сповіщення). */
-  stroke-width: 2;
+  /* 2px на екрані за будь-якого розміру значка — як у решти значків
+     шапки (профіль, чат, сповіщення). Без non-scaling-stroke товщина
+     росла б разом із самим значком. */
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2px;
   stroke-linecap: round;
   transform-box: view-box;
   transform-origin: 12px 12px;
@@ -348,8 +351,12 @@
     opacity 240ms ease;
 }
 
+/* Порядок має значення: CSS застосовує функції справа наліво. Спершу
+   лінія з'їжджає до середини (translate), і вже там обертається навколо
+   центру значка. У зворотному порядку вона оберталася на старому місці й
+   з'їжджала вже скісно — хрестик виходив кривим і зсунутим. */
 .morphOpen .l1 {
-  transform: translateY(5px) rotate(45deg);
+  transform: rotate(45deg) translateY(5px);
 }
 
 .morphOpen .l2 {
@@ -358,7 +365,7 @@
 }
 
 .morphOpen .l3 {
-  transform: translateY(-5px) rotate(-45deg);
+  transform: rotate(-45deg) translateY(-5px);
 }
 
 /* ── Кнопка в шапці ── */
@@ -413,4 +420,22 @@
   .morph line {
     transition: none;
   }
+}
+
+/* ── Однакова вага ліній у меню ──
+   Лупа й шеврон приходять файлами зі своїм viewBox і товщиною, значки
+   розділів і дзвіночок — з menuIcons. non-scaling-stroke рахує товщину
+   в пікселях екрана, тож у всіх рівно 1.8px, хоч який у файлу кадр. */
+.row svg *,
+.lineIcon,
+.lineIcon *,
+.chevron * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.8px;
+}
+
+.lineIcon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
 }

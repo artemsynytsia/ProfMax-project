@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import styles from "./NotificationsMenu.module.css";
 import { useNotifications } from "../../context/NotificationContext";
@@ -45,6 +45,9 @@ interface Props {
   labelClassName?: string;
   /** Підпис поруч зі значком; на телефоні шапка його не показує. */
   showLabel?: boolean;
+  /** Свій значок замість дзвіночка з файлу — бічне меню малює всі
+   *  значки однією товщиною лінії. */
+  icon?: ReactNode;
 }
 
 /** Скільки записів показуємо. Далі це вже не «сповіщення», а журнал. */
@@ -59,6 +62,7 @@ export default function NotificationsMenu({
   iconClassName,
   labelClassName,
   showLabel = true,
+  icon,
 }: Props) {
   const { history, clearHistory, unreadCount, markSeen } = useNotifications();
   const { language } = useLanguage();
@@ -207,7 +211,7 @@ export default function NotificationsMenu({
         }}
       >
         <span className={styles.iconWrap}>
-          <NotificationIcon className={iconClassName} />
+          {icon ?? <NotificationIcon className={iconClassName} />}
           {unreadCount > 0 && <span className={styles.dot} aria-hidden="true" />}
         </span>
         {showLabel && <span className={labelClassName}>{copy.title}</span>}
