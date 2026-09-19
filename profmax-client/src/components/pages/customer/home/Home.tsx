@@ -3,8 +3,6 @@ import MeasurementModal from "../measurement/MeasurementModal";
 import { useIsMobile } from "../../../../hooks/useIsMobile";
 import { Link, useNavigate } from "react-router-dom";
 import styles from "./Home.module.css";
-import LogoLightIcon from "../../../../assets/icons/logo-light.svg?react";
-import LogoDarkIcon from "../../../../assets/icons/logo-dark.svg?react"
 import NextArrowIcon from "../../../../assets/icons/next.svg?react";
 import MapMarkerIcon from "../../../../assets/icons/mapMarker.svg?react";
 import CartStepIcon from "../../../../assets/icons/cart.svg?react";
@@ -60,16 +58,14 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
         <div className={styles.homePage}>
             <div className={styles.heroSection}>
                  <div className={styles.heroTopContent}>
-           <div className={styles.logoRow}>
-            {theme === 'dark' ? (
-              <LogoDarkIcon className={styles.logo} />
-            ) : (
-              <LogoLightIcon className={styles.logo} />
-            )}
-          </div>
-          {/* Привітання розбите на дві частини навмисно: на телефоні перша
-              стоїть у рядку з лого, а друга переходить на свій рядок.
-              На ширших екранах вони знову читаються як один текст. */}
+          {/* Лого в героя більше немає: воно стоїть у шапці на кожній
+              сторінці, і другий такий самий знак під нею був повтором.
+              Привітання лишилося саме й стоїть по центру; ім'я людини
+              з'являється в ньому, щойно вона увійшла.
+
+              Розбите на дві частини навмисно: на телефоні вітання й
+              питання стоять двома рядками, на ширших екранах читаються
+              як один текст. */}
           <div className={styles.headingBlock}>
             <h1 className={styles.title}>
               <span className={styles.greetingLead}>{greeting}</span>{' '}
