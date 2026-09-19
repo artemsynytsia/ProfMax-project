@@ -75,7 +75,6 @@
   color: var(--mm-text);
   font-family: "DM Sans", sans-serif;
   transition: transform 480ms var(--mm-ease);
-  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .fromRight .panel {
@@ -446,5 +445,62 @@ button.trigger {
 .catIcon *,
 .chevron * {
   vector-effect: non-scaling-stroke;
-  stroke-width: 1.8px;
+  /* 1.5px — легше, як лупа: на 1.8 значки стовпчиком читалися грубими. */
+  stroke-width: 1.5px;
+}
+
+/* ── Комп'ютер: більші значки й текст ──
+   Панель тут на 380px і читається з відстані монітора, а не з руки:
+   телефонні 15px і 22px значки в ній виглядали дрібними. */
+@media (min-width: 641px) {
+  .title {
+    font-size: 24px;
+  }
+
+  .row,
+  .cat {
+    min-height: 54px;
+    gap: 14px;
+    font-size: 18px;
+  }
+
+  .row svg,
+  .catIcon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .section {
+    font-size: 13px;
+  }
+
+  .sub {
+    font-size: 16px;
+    padding: 10px 14px;
+  }
+
+  .subsInner {
+    padding-left: 52px;
+  }
+
+  .chevron {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* ── Гамбургер на комп'ютері ──
+   Риски займають лише середину квадрата 24×24 (y 7…17), тож на 30px
+   значок виходив нижчим за сусідні «Замовлення», «Чат», «Профіль».
+   38px — риски 25×16, на висоту тих значків. */
+@media (min-width: 641px) {
+  .triggerIcon.triggerIcon,
+  .toggleIcon {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
+  }
 }

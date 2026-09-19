@@ -79,9 +79,9 @@ function ManagerLayout() {
               title={copy.toPanel}
             >
               {theme === 'dark' ? (
-                <LogoDarkIcon className={shared.headerLogo} />
+                <LogoDarkIcon className={shared.headerLogo} preserveAspectRatio="none" />
               ) : (
-                <LogoLightIcon className={shared.headerLogo} />
+                <LogoLightIcon className={shared.headerLogo} preserveAspectRatio="none" />
               )}
             </button>
 
@@ -149,10 +149,23 @@ function ManagerLayout() {
               )}
             </NavLink>
 
+            <NavLink to="/profile" className={shared.navItem} {...profileLongPress}>
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <ManagerActiveIcon className={shared.svgIcon} />
+                  ) : (
+                    <ManagerIcon className={shared.svgIcon} />
+                  )}
+                  <span className={shared.navLabel}>{copy.account}</span>
+                </>
+              )}
+            </NavLink>
+
           </div>
 
-          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення й
-              профіль переїхали в меню; у шапці на ПК лишився
+          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення
+              переїхали в меню; у шапці на ПК лишився
               чат, на телефоні — нічого, крім лого. */}
           <MobileMenu
             triggerClassName={shared.iconBtn}
@@ -170,7 +183,6 @@ function ManagerLayout() {
                 onClick: () => setIsImportOpen(true),
               },
             ]}
-            profile={{ to: "/profile", label: copy.profile, handlers: profileLongPress }}
           />
         </div>
       </header>

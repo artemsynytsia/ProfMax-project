@@ -106,9 +106,9 @@ function CustomerLayout() {
               title={nav.home}
             >
               {theme === 'dark' ? (
-                <LogoDarkIcon className={styles.headerLogo} />
+                <LogoDarkIcon className={styles.headerLogo} preserveAspectRatio="none" />
               ) : (
-                <LogoLightIcon className={styles.headerLogo} />
+                <LogoLightIcon className={styles.headerLogo} preserveAspectRatio="none" />
               )}
             </button>
 
@@ -169,10 +169,23 @@ function CustomerLayout() {
               )}
             </NavLink>
 
+            <NavLink to="/profile" className={styles.navItem} {...profileLongPress}>
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <ProfileActiveIcon className={styles.svgIcon} />
+                  ) : (
+                    <ProfileIcon className={styles.svgIcon} />
+                  )}
+                  <span className={styles.navLabel}>{nav.profile}</span>
+                </>
+              )}
+            </NavLink>
+
           </div>
 
-          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення й
-              профіль переїхали в меню; у шапці на ПК лишилися замовлення й
+          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення
+              переїхали в меню; у шапці на ПК лишилися замовлення й
               чат, на телефоні — нічого, крім лого. */}
           <MobileMenu
             triggerClassName={styles.iconBtn}
@@ -183,7 +196,6 @@ function CustomerLayout() {
               clear: nav.notificationsClear,
               close: nav.notificationsClose,
             }}
-            profile={{ to: "/profile", label: nav.profile, handlers: profileLongPress }}
           />
 
         </div>

@@ -768,7 +768,7 @@
      прибрано, і в шапці він має бути помітним. */
   height: 56px;
   width: auto;
-  aspect-ratio: 340 / 110;
+  aspect-ratio: 367 / 110;
 }
 
 @media (max-width: 1024px) {

@@ -11,7 +11,6 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useNotifications } from '../../context/NotificationContext';
-import ProfileIcon from '../../assets/icons/profile.svg?react';
 
 // ============================================================
 //  MobileMenu — гамбургер і бічне меню
@@ -67,11 +66,6 @@ interface Props {
   notificationsCopy: NotificationsMenuCopy;
   /** Додаткові пункти для телефона — у менеджера це оновлення прайсів. */
   extra?: { label: string; icon: ReactNode; onClick: () => void }[];
-  /**
-   * Кабінет. Жести ті самі, що були в шапці: утримання (чи права кнопка)
-   * відкриває перемикач профілів цього пристрою.
-   */
-  profile?: { to: string; label: string; handlers?: object };
 }
 
 interface Anchor {
@@ -104,7 +98,6 @@ export default function MobileMenu({
   iconClassName,
   notificationsCopy,
   extra,
-  profile,
 }: Props) {
   const { language } = useLanguage();
   const t = COPY[language];
@@ -164,8 +157,9 @@ export default function MobileMenu({
   // Номер пункту для поступової появи: пункти виїжджають один за одним.
   const order = (i: number) => ({ '--i': i }) as CSSProperties;
   // Пошук і дії ролі — лише на телефоні (на ПК вони в шапці), сповіщення
-  // й профіль — на всіх екранах.
-  const rows = (isPhone ? 1 + (extra?.length ?? 0) : 0) + 1 + (profile ? 1 : 0);
+  // — на всіх екранах. Профіль у меню не дублюємо: на ПК він у шапці, на
+  // телефоні — в нижній навігації.
+  const rows = (isPhone ? 1 + (extra?.length ?? 0) : 0) + 1;
   const side = anchor?.side ?? (isPhone ? 'right' : 'left');
 
   return (
@@ -190,7 +184,14 @@ export default function MobileMenu({
           <div className={styles.backdrop} onClick={close} />
 
           <aside className={styles.panel} role="dialog" aria-modal="true" aria-label={t.menu}>
-            <div className={`${styles.head} ${side === 'left' ? styles.headLeft : ''}`}>
+            <div
+              className={`${styles.head} ${side === 'left' ? styles.headLeft : ''}`}
+              style={
+                anchor
+                  ? { height: anchor.top * 2 + anchor.height, paddingTop: 0, paddingBottom: 0 }
+                  : undefined
+              }
+            >
               <span className={styles.title}>{t.menu}</span>
             </div>
 
@@ -212,31 +213,18 @@ export default function MobileMenu({
                 <NotificationsMenu
                   copy={notificationsCopy}
                   triggerClassName={styles.row}
-                  iconClassName={iconClassName}
+                  // Свій клас, а не клас значків шапки: той тримає 24px через
+                  // !important, і дзвіночок виходив більшим за сусідів у меню.
+                  iconClassName={styles.rowIcon}
                   labelClassName={styles.rowLabel}
                 />
               </div>
-
-              {profile && (
-                <div className={styles.item} style={order(2)}>
-                  <Link
-                    to={profile.to}
-                    className={styles.row}
-                    onClick={close}
-                    tabIndex={open ? 0 : -1}
-                    {...profile.handlers}
-                  >
-                    <ProfileIcon className={iconClassName} aria-hidden="true" />
-                    <span className={styles.rowLabel}>{profile.label}</span>
-                  </Link>
-                </div>
-              )}
 
               {isPhone && (
                 <>
 
                   {extra?.map((action, i) => (
-                    <div key={action.label} className={styles.item} style={order(3 + i)}>
+                    <div key={action.label} className={styles.item} style={order(2 + i)}>
                       <button
                         type="button"
                         className={styles.row}

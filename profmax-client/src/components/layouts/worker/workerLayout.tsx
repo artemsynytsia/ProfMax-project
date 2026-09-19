@@ -87,9 +87,9 @@ export default function WorkerLayout() {
               title={copy.toPanel}
             >
               {theme === 'dark' ? (
-                <LogoDarkIcon className={shared.headerLogo} />
+                <LogoDarkIcon className={shared.headerLogo} preserveAspectRatio="none" />
               ) : (
-                <LogoLightIcon className={shared.headerLogo} />
+                <LogoLightIcon className={shared.headerLogo} preserveAspectRatio="none" />
               )}
             </button>
 
@@ -123,16 +123,28 @@ export default function WorkerLayout() {
               )}
             </NavLink>
 
+            <NavLink to="/profile" className={shared.navItem} {...profileLongPress}>
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <WorkerActiveIcon className={shared.svgIcon} />
+                  ) : (
+                    <WorkerIcon className={shared.svgIcon} />
+                  )}
+                  <span className={shared.navLabel}>{copy.account}</span>
+                </>
+              )}
+            </NavLink>
+
           </div>
 
-          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення й
-              профіль переїхали в меню; у шапці на ПК лишився
+          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення
+              переїхали в меню; у шапці на ПК лишився
               чат, на телефоні — нічого, крім лого. */}
           <MobileMenu
             triggerClassName={shared.iconBtn}
             iconClassName={shared.svgIcon}
             notificationsCopy={notifications}
-            profile={{ to: "/profile", label: copy.profile, handlers: profileLongPress }}
           />
         </div>
       </header>
