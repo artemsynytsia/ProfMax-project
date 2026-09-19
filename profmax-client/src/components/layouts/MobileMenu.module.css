@@ -387,15 +387,34 @@ button.trigger {
   position: relative;
 }
 
+/* Та сама позначка, що в «Замовлення» й «Чат»: колір, обвідка й
+   легке пульсування — щоб усі «сюди варто зайти» в шапці були однакові. */
 .triggerDot {
   position: absolute;
-  top: 6px;
-  right: 5px;
+  top: 3px;
+  right: 3px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #e07b39;
+  background: #e0954a;
   box-shadow: 0 0 0 2px var(--dot-ring, #f9f7f4);
+  animation: triggerDotPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes triggerDotPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.86);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .triggerDot {
+    animation: none;
+  }
 }
 
 :global(:root[data-theme='dark']) .triggerDot {
@@ -439,9 +458,8 @@ button.trigger {
    Значки ваші ж, із файлів, але кадри в них різні (25×28, 22×24, 17×24…),
    тож та сама товщина в одиницях файлу на екрані виходила різною.
    non-scaling-stroke рахує товщину в пікселях екрана — у всіх рівно
-   1.5px, хоч який у файлу кадр. Значки розділів каталогу сюди не
-   входять — вони лишаються такими, як їх намальовано. */
-.row svg *,
+   1.5px, хоч який у файлу кадр. Значки пунктів (пошук, сповіщення,
+   розділи каталогу) сюди не входять — вони такі, як їх намальовано. */
 .chevron * {
   vector-effect: non-scaling-stroke;
   /* 1.5px — легше, як лупа: на 1.8 значки стовпчиком читалися грубими. */
