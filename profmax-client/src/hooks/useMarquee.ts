@@ -28,6 +28,13 @@ interface Options {
   speed?: number;
   /** Скільки стояти після того, як ряд гортали руками. */
   resumeMs?: number;
+  /**
+   * На скільки пікселів ряд має вилазити за екран, щоб його крутити.
+   * Картка, з-за краю якої видно лише смужку, ще не «заповнений екран»:
+   * на iPhone 13 Pro Max три картки (444px) при екрані 428px крутилися,
+   * хоча третя лише трохи ховалася за край.
+   */
+  overflow?: number;
 }
 
 export interface Marquee {
@@ -45,7 +52,7 @@ export interface Marquee {
   hold: () => void;
 }
 
-export function useMarquee({ speed = 45, resumeMs = 1800 }: Options = {}): Marquee {
+export function useMarquee({ speed = 45, resumeMs = 1800, overflow = 48 }: Options = {}): Marquee {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [copy, setCopy] = useState<HTMLDivElement | null>(null);
   const resumeTimerRef = useRef<number | null>(null);
@@ -63,10 +70,14 @@ export function useMarquee({ speed = 45, resumeMs = 1800 }: Options = {}): Marqu
       if (copyWidth <= 0 || visible <= 0) return;
 
       setDuration(copyWidth / speed);
-      // Поріг у два боки, щоб на межі клас не миготів: увімкнений ряд
-      // вимикається, лише коли став помітно вужчим за екран, а
-      // вимкнений вмикається, коли став помітно ширшим.
-      setAnimate((current) => (current ? copyWidth > visible - 24 : copyWidth > visible + 24));
+      // Кожен вимір вирішує З НУЛЯ, без оглядки на попередній стан.
+      // Доти поріг був «липкий»: увімкнений ряд вимикався, лише коли ставав
+      // помітно вужчим за екран. Один хибний ранній вимір (на iPhone
+      // сторінка ще не розкладена) вмикав стрічку, і для рядів, трохи
+      // ширших за екран, вона вже не вимикалася ніколи. Миготіння ж тут
+      // немає звідки взятися: увімкнена анімація не змінює ні ширини
+      // копії, ні ширини смуги.
+      setAnimate(copyWidth > visible + overflow);
     };
 
     measure();
@@ -113,7 +124,7 @@ export function useMarquee({ speed = 45, resumeMs = 1800 }: Options = {}): Marqu
       window.removeEventListener('resize', measure);
       observer.disconnect();
     };
-  }, [container, copy, speed]);
+  }, [container, copy, speed, overflow]);
 
   useEffect(() => {
     const timer = resumeTimerRef;

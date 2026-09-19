@@ -10,9 +10,7 @@ import { useCart } from "../../../context/CartContext";
 import { useUser } from "../../../hooks/useUser";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useTheme } from "../../../hooks/useTheme";
-import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { NAV_COPY } from "./customerLayout.copy";
-import CatalogMenu from "./CatalogMenu";
 import NotificationsMenu from "../../shared/NotificationsMenu";
 import SearchBox from "./SearchBox";
 import MobileMenu from "../MobileMenu";
@@ -115,23 +113,8 @@ function CustomerLayout() {
               )}
             </button>
 
-            {/* На телефоні «Каталог», пошук і сповіщення переїхали в
-                бічне меню: шапка там — лише лого й гамбургер. .desktopOnly
-                на ширших екранах — display: contents, тобто обгортки для
-                верстки ніби й немає, і поле пошуку далі тягнеться на весь
-                залишок рядка. */}
-            <span className={styles.desktopOnly}>
-              <CatalogMenu
-                triggerClassName={styles.catalogBtn}
-                iconClassName={styles.svgIcon}
-                label={CATALOG_COPY[language].pageTitle}
-              />
-            </span>
-
-            <span className={styles.desktopOnly}>
-              <SearchBox />
-            </span>
-
+            {/* Гамбургер — одразу за лого на комп'ютері (замість колишнього
+                «Каталогу») і в правому куті на телефоні (див. MobileMenu). */}
             <MobileMenu
               triggerClassName={styles.iconBtn}
               iconClassName={styles.svgIcon}
@@ -142,6 +125,17 @@ function CustomerLayout() {
                 close: nav.notificationsClose,
               }}
             />
+
+            {/* На телефоні «Каталог», пошук і сповіщення переїхали в
+                бічне меню: шапка там — лише лого й гамбургер. .desktopOnly
+                на ширших екранах — display: contents, тобто обгортки для
+                верстки ніби й немає, і поле пошуку далі тягнеться на весь
+                залишок рядка. */}
+
+            <span className={styles.desktopOnly}>
+              <SearchBox />
+            </span>
+
           </div>
 
           {/* Права частина: Замовлення, Чат, Кабінет (десктоп/планшет).

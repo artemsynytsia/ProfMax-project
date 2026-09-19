@@ -1,9 +1,9 @@
 /* ============================================================
-   MobileMenu — бічне меню на телефоні
+   MobileMenu — гамбургер і бічне меню
 
    Висуваються три шари, кожен своїм ходом:
      • підкладка проявляється й розмиває сторінку (як під аркушами);
-     • панель виїжджає справа — з того боку, де стоїть гамбургер;
+     • панель виїжджає з того боку, де стоїть гамбургер;
      • пункти меню з'являються один за одним із невеликою затримкою.
    Закриваються всі разом і без затримок: людина вже вирішила піти, і
    чекати, поки пункти по черзі зникнуть, — зайве.
@@ -25,8 +25,8 @@
   z-index: 90;
   visibility: hidden;
   pointer-events: none;
-  /* Ховаємо шар лише ПІСЛЯ того, як доїде панель, інакше вона зникала б
-     посеред руху. */
+  /* Ховаємо шар лише ПІСЛЯ того, як доїде панель і хрестик складеться
+     назад у гамбургер, інакше вони зникали б посеред руху. */
   transition: visibility 0s linear 480ms;
 }
 
@@ -45,7 +45,7 @@
   transition-delay: 0s;
 }
 
-/* ── Підкладка: друга половина екрана ── */
+/* ── Підкладка: решта екрана ── */
 .backdrop {
   position: absolute;
   inset: 0;
@@ -64,62 +64,61 @@
 .panel {
   position: absolute;
   top: 0;
-  right: 0;
   bottom: 0;
-  /* Половина екрана, але не вужче за 200px: на 320px половина — це
-     160px, і «Підвіконники» разом зі значком там уже не вміщалися. */
-  width: max(50vw, 200px);
+  /* На телефоні — трохи більше половини: на 62% «Прихованого монтажу»
+     вміщається в один рядок навіть на 428px (iPhone Pro Max), тоді як на
+     половині переносилося надвоє. */
+  width: max(62vw, 260px);
   display: flex;
   flex-direction: column;
   background: var(--mm-surface);
   color: var(--mm-text);
   font-family: "DM Sans", sans-serif;
-  box-shadow: -12px 0 32px rgba(26, 18, 8, 0.12);
-  transform: translateX(100%);
   transition: transform 480ms var(--mm-ease);
   padding-top: env(safe-area-inset-top, 0px);
+}
+
+.fromRight .panel {
+  right: 0;
+  box-shadow: -12px 0 32px rgba(26, 18, 8, 0.12);
+  transform: translateX(100%);
+}
+
+.fromLeft .panel {
+  left: 0;
+  box-shadow: 12px 0 32px rgba(26, 18, 8, 0.12);
+  transform: translateX(-100%);
 }
 
 .open .panel {
   transform: none;
 }
 
+/* Комп'ютер: половина широкого екрана — це 700px порожнього списку.
+   Меню каталогу там завширшки з колонку. */
+@media (min-width: 641px) {
+  .panel {
+    width: 380px;
+  }
+}
+
 .head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 14px 10px 10px 18px;
+  min-height: 56px;
+  padding: 10px 64px 6px 22px;
+}
+
+/* Коли панель зліва, копія кнопки стоїть не в правому куті шапки, а
+   одразу за лого — заголовок відсуваємо, щоб вони не наклалися. */
+.headLeft {
+  padding: 10px 22px 6px 22px;
 }
 
 .title {
   font-family: "Playfair Display", serif;
   font-size: 20px;
   font-weight: 600;
-}
-
-.close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  transition: transform 140ms ease;
-}
-
-.close:active {
-  transform: scale(0.9);
-}
-
-.closeIcon {
-  width: 22px;
-  height: 22px;
 }
 
 .body {
@@ -137,6 +136,10 @@
     opacity 320ms ease,
     transform 480ms var(--mm-ease);
   transition-delay: 0ms;
+}
+
+.fromLeft .item {
+  transform: translateX(-18px);
 }
 
 .open .item {
@@ -215,26 +218,33 @@
   background: var(--mm-hover);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .cat:hover,
+  .row:hover,
+  .sub:hover {
+    background: var(--mm-hover);
+  }
+}
+
 /* Той самий стан, що й у вкладок каталогу: розділ, у якому людина
    зараз, підсвічений тим самим тлом. */
-.catActive {
+.catActive,
+.catActive:hover {
   background: var(--mm-active);
   font-weight: 500;
 }
 
+/* Значки на повну, а не притьмарені: у вкладках каталогу прозорість
+   позначала неактивну вкладку, але в меню розділ і так видно за тлом —
+   сірі значки тут читалися як вимкнені пункти. */
 .catIcon {
   width: 20px;
   height: 22px;
   flex-shrink: 0;
-  opacity: 0.55;
 }
 
 .catIcon path {
   stroke-opacity: 1;
-}
-
-.catActive .catIcon {
-  opacity: 1;
 }
 
 .catLabel {
@@ -280,6 +290,7 @@
   font-size: 14px;
   line-height: 1.25;
   text-decoration: none;
+  white-space: nowrap;
   opacity: 0;
   transform: translateY(-4px);
   transition:
@@ -301,7 +312,8 @@
   background: var(--mm-hover);
 }
 
-.subActive {
+.subActive,
+.subActive:hover {
   color: var(--mm-text);
   font-weight: 500;
   background: var(--mm-active);
@@ -320,24 +332,74 @@
   fill: #1e1f20;
 }
 
-/* ── Гамбургер у шапці ── */
-/* button.trigger, а не просто .trigger: кнопка отримує ще й клас
-   кнопок шапки з їхнім display: inline-flex, і однакова вага правил
-   віддавала б перемогу тому, чий файл підвантажився пізніше. */
-button.trigger {
-  /* Лише телефон: на ширших екранах усе вміщається в шапку. */
-  display: none;
+/* ── Гамбургер, що складається в хрестик ──
+   Верхня й нижня лінії з'їжджаються до середини й повертаються на ±45°,
+   середня тане. transform-box: view-box — щоб точка обертання 12/12
+   рахувалася в координатах малюнка, а не кожної лінії окремо. */
+.morph line {
+  stroke: currentColor;
+  /* 2, як у решти значків шапки (профіль, чат, сповіщення). */
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transition:
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 240ms ease;
 }
 
-.triggerIcon {
-  width: 26px;
-  height: 26px;
+.morphOpen .l1 {
+  transform: translateY(5px) rotate(45deg);
+}
+
+.morphOpen .l2 {
+  opacity: 0;
+  transform: scaleX(0.2);
+}
+
+.morphOpen .l3 {
+  transform: translateY(-5px) rotate(-45deg);
+}
+
+/* ── Кнопка в шапці ── */
+/* Подвійний клас: значок отримує ще й клас значків шапки з його 24px,
+   і однакова вага віддавала б перемогу тому, чий файл пізніше. */
+.triggerIcon.triggerIcon {
+  /* !important — бо клас значків шапки задає свої 24px саме з ним. */
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  max-width: 30px !important;
+  max-height: 30px !important;
 }
 
 @media (max-width: 640px) {
+  /* На телефоні гамбургер — у правому куті, навпроти лого. */
   button.trigger {
-    display: inline-flex;
+    order: 99;
+    margin-left: auto;
   }
+}
+
+/* ── Копія кнопки над панеллю ── */
+.toggle {
+  position: fixed;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mm-text);
+  cursor: pointer;
+}
+
+.toggleIcon {
+  width: 30px;
+  height: 30px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -347,7 +409,8 @@ button.trigger {
   .item,
   .sub,
   .subs,
-  .chevron {
+  .chevron,
+  .morph line {
     transition: none;
   }
 }

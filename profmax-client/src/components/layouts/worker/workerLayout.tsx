@@ -5,9 +5,7 @@ import { useTheme } from "../../../hooks/useTheme";
 import styles from "../manager/managerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
 import { useLanguage } from "../../../context/LanguageContext";
-import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { WORKER_COPY } from "../../pages/worker/Worker.copy";
-import CatalogMenu from "../customer/CatalogMenu";
 import MobileMenu from "../MobileMenu";
 import SearchBox from "../customer/SearchBox";
 import NotificationsMenu from "../../shared/NotificationsMenu";
@@ -95,26 +93,22 @@ export default function WorkerLayout() {
               )}
             </button>
 
-            {/* Каталог лишається: майстер дивиться, що саме за виріб він
-                везе, і характеристики йому потрібні не менше, ніж
-                менеджеру. Змінювати каталог він усе одно не може. */}
-            <span className={shared.desktopOnly}>
-              <CatalogMenu
-                triggerClassName={shared.catalogBtn}
-                iconClassName={shared.svgIcon}
-                label={CATALOG_COPY[language].pageTitle}
-              />
-            </span>
-
-            <span className={shared.desktopOnly}>
-              <SearchBox />
-            </span>
-
+            {/* Гамбургер — одразу за лого на комп'ютері (замість колишнього
+                «Каталогу») і в правому куті на телефоні (див. MobileMenu). */}
             <MobileMenu
               triggerClassName={shared.iconBtn}
               iconClassName={shared.svgIcon}
               notificationsCopy={notifications}
             />
+
+            {/* Каталог лишається: майстер дивиться, що саме за виріб він
+                везе, і характеристики йому потрібні не менше, ніж
+                менеджеру. Змінювати каталог він усе одно не може. */}
+
+            <span className={shared.desktopOnly}>
+              <SearchBox />
+            </span>
+
           </div>
 
           <div className={shared.rightSection}>

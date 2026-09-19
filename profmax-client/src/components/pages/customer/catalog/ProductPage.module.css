@@ -507,8 +507,9 @@
 }
 
 /* ── Закріплена кнопка «Купити» ──
-   Скляна смуга внизу вікна: ціна ліворуч, кнопка праворуч. Та сама
-   золота кнопка, що й у картці каталогу. */
+   Сама кнопка, без смуги тла під нею: скляна смуга в обох темах читалася
+   як шматок чужого фону, що їздить разом із кнопкою. Шар на всю ширину
+   лишився лише для вирівнювання — він прозорий і кліків не перехоплює. */
 .buyBar {
   position: fixed;
   left: 0;
@@ -517,23 +518,18 @@
   z-index: 5;
   display: flex;
   justify-content: center;
-  padding: 14px clamp(20px, 5vw, 64px) calc(14px + env(safe-area-inset-bottom, 0px));
-  background: rgba(249, 247, 244, 0.78);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  border-top: 1px solid var(--pp-border);
+  padding: 0 clamp(20px, 5vw, 64px) calc(22px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
   animation: buyBarIn 520ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
-}
-
-:global(:root[data-theme='dark']) .buyBar {
-  background: rgba(24, 25, 26, 0.78);
 }
 
 @keyframes buyBarIn {
   from {
-    transform: translateY(100%);
+    opacity: 0;
+    transform: translateY(24px);
   }
   to {
+    opacity: 1;
     transform: none;
   }
 }
@@ -541,9 +537,11 @@
 .buyInner {
   width: min(100%, 1112px);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: flex-end;
+}
+
+.buyInner > * {
+  pointer-events: auto;
 }
 
 .buyPrice {

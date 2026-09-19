@@ -5,9 +5,7 @@ import shared from "../header.shared.module.css";
 import styles from "./managerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
 import { useLanguage } from "../../../context/LanguageContext";
-import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { MANAGER_COPY } from "../../pages/manager/Manager.copy";
-import CatalogMenu from "../customer/CatalogMenu";
 import MobileMenu from "../MobileMenu";
 import { useTheme } from "../../../hooks/useTheme";
 import SearchBox from "../customer/SearchBox";
@@ -87,6 +85,26 @@ function ManagerLayout() {
               )}
             </button>
 
+            {/* Гамбургер — одразу за лого на комп'ютері (замість колишнього
+                «Каталогу») і в правому куті на телефоні (див. MobileMenu). */}
+            <MobileMenu
+              triggerClassName={shared.iconBtn}
+              iconClassName={shared.svgIcon}
+              notificationsCopy={{
+                title: copy.notifications,
+                empty: copy.notificationsEmpty,
+                clear: copy.notificationsClear,
+                close: copy.notificationsClose,
+              }}
+              extra={[
+                {
+                  label: copy.uploadPrices,
+                  icon: <UpdateIcon className={shared.svgIcon} aria-hidden="true" />,
+                  onClick: () => setIsImportOpen(true),
+                },
+              ]}
+            />
+
             {/* iconClassName не позначений обов'язковим, але без нього
                 іконка каталогу лишається поза .svgIcon — а це і розмір
                 24px, і колір іконок, і правило темної теми. У шапці
@@ -94,13 +112,6 @@ function ManagerLayout() {
                 брала колір тексту кнопки замість кольору іконки. */}
             {/* На телефоні каталог, оновлення прайсів і пошук — у бічному
                 меню (див. MobileMenu); у шапці там лише лого й гамбургер. */}
-            <span className={shared.desktopOnly}>
-              <CatalogMenu
-                triggerClassName={shared.catalogBtn}
-                iconClassName={shared.svgIcon}
-                label={CATALOG_COPY[language].pageTitle}
-              />
-            </span>
 
             <span className={shared.desktopOnly}>
               <button
@@ -126,23 +137,6 @@ function ManagerLayout() {
               <SearchBox />
             </span>
 
-            <MobileMenu
-              triggerClassName={shared.iconBtn}
-              iconClassName={shared.svgIcon}
-              notificationsCopy={{
-                title: copy.notifications,
-                empty: copy.notificationsEmpty,
-                clear: copy.notificationsClear,
-                close: copy.notificationsClose,
-              }}
-              extra={[
-                {
-                  label: copy.uploadPrices,
-                  icon: <UpdateIcon className={shared.svgIcon} aria-hidden="true" />,
-                  onClick: () => setIsImportOpen(true),
-                },
-              ]}
-            />
           </div>
 
           {/* Сповіщення стоять поруч із профілем — у правій секції, як і

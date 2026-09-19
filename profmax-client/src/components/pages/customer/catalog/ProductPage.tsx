@@ -618,10 +618,6 @@ export default function ProductPage() {
       {product && canOrder && (
         <div className={styles.buyBar}>
           <div className={styles.buyInner}>
-            <span className={styles.buyPrice}>
-              {product.priceFrom && (language === 'en' ? 'from ' : 'від ')}
-              {product.price.toLocaleString('uk-UA')} ₴
-            </span>
             <button
               type="button"
               className={styles.buyButton}
