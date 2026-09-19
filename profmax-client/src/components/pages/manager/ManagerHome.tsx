@@ -4,10 +4,7 @@ import { MANAGER_COPY } from "./Manager.copy";
 import { pickGreeting } from "../../../lib/greeting";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useUser } from "../../../hooks/useUser";
-import { useTheme } from "../../../hooks/useTheme";
 
-import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
-import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 
 import PeopleIcon from "../../../assets/icons/peopleaddsomething.svg?react";
 import MeasurementIcon from "../../../assets/icons/measurment.svg?react";
@@ -32,7 +29,6 @@ import { useNotifications } from "../../../context/NotificationContext";
 export default function ManagerHome() {
   const { language } = useLanguage();
   const { user } = useUser();
-  const theme = useTheme();
   const copy = MANAGER_COPY[language];
 
 
@@ -80,11 +76,8 @@ export default function ManagerHome() {
   return (
     <div className={styles.page}>
       <header className={styles.greetingRow}>
-        {theme === "dark" ? (
-          <LogoDarkIcon className={styles.logo} />
-        ) : (
-          <LogoLightIcon className={styles.logo} />
-        )}
+        {/* Лого тут більше немає: воно стоїть у шапці на кожній
+            сторінці, і другий такий самий знак під нею був повтором. */}
         {/* Привітання розбите на дві частини так само, як у клієнта: на
             телефоні перша стоїть у рядку з лого, а друга переходить на
             свій рядок. На ширших екранах вони знову читаються як один

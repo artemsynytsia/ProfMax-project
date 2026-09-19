@@ -163,6 +163,8 @@
   font: inherit;
   font-size: 15px;
   text-align: left;
+  /* Профіль — посилання, а не кнопка: без цього він був би підкреслений. */
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 160ms ease;
 }
@@ -381,12 +383,24 @@
   max-height: 30px !important;
 }
 
-@media (max-width: 640px) {
-  /* На телефоні гамбургер — у правому куті, навпроти лого. */
-  button.trigger {
-    order: 99;
-    margin-left: auto;
-  }
+/* Точка непрочитаних сповіщень — та сама, що була на дзвіночку. */
+button.trigger {
+  position: relative;
+}
+
+.triggerDot {
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e07b39;
+  box-shadow: 0 0 0 2px var(--dot-ring, #f9f7f4);
+}
+
+:global(:root[data-theme='dark']) .triggerDot {
+  --dot-ring: #18191a;
 }
 
 /* ── Копія кнопки над панеллю ── */

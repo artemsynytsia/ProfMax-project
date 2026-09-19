@@ -85,25 +85,6 @@ function ManagerLayout() {
               )}
             </button>
 
-            {/* Гамбургер — одразу за лого на комп'ютері (замість колишнього
-                «Каталогу») і в правому куті на телефоні (див. MobileMenu). */}
-            <MobileMenu
-              triggerClassName={shared.iconBtn}
-              iconClassName={shared.svgIcon}
-              notificationsCopy={{
-                title: copy.notifications,
-                empty: copy.notificationsEmpty,
-                clear: copy.notificationsClear,
-                close: copy.notificationsClose,
-              }}
-              extra={[
-                {
-                  label: copy.uploadPrices,
-                  icon: <UpdateIcon className={shared.svgIcon} aria-hidden="true" />,
-                  onClick: () => setIsImportOpen(true),
-                },
-              ]}
-            />
 
             {/* iconClassName не позначений обов'язковим, але без нього
                 іконка каталогу лишається поза .svgIcon — а це і розмір
@@ -150,17 +131,7 @@ function ManagerLayout() {
             {/* Кнопка стояла disabled із підписом «скоро», хоча
                 показувати їй було що: NotificationContext веде історію
                 з першого дня, просто її ніде не було видно. */}
-            <NotificationsMenu
-              copy={{
-                title: copy.notifications,
-                empty: copy.notificationsEmpty,
-                clear: copy.notificationsClear,
-                close: copy.notificationsClose,
-              }}
-              triggerClassName={shared.navItem}
-              iconClassName={shared.svgIcon}
-              labelClassName={shared.navLabel}
-            />
+
 
             <NavLink to="/chat" className={shared.navItem}>
               {({ isActive }) => (
@@ -178,19 +149,29 @@ function ManagerLayout() {
               )}
             </NavLink>
 
-            <NavLink to="/profile" className={shared.navItem} {...profileLongPress}>
-              {({ isActive }) => (
-                <>
-                  {isActive ? (
-                    <ManagerActiveIcon className={shared.svgIcon} />
-                  ) : (
-                    <ManagerIcon className={shared.svgIcon} />
-                  )}
-                  <span className={shared.navLabel}>{copy.account}</span>
-                </>
-              )}
-            </NavLink>
           </div>
+
+          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення й
+              профіль переїхали в меню; у шапці на ПК лишився
+              чат, на телефоні — нічого, крім лого. */}
+          <MobileMenu
+            triggerClassName={shared.iconBtn}
+            iconClassName={shared.svgIcon}
+            notificationsCopy={{
+              title: copy.notifications,
+              empty: copy.notificationsEmpty,
+              clear: copy.notificationsClear,
+              close: copy.notificationsClose,
+            }}
+            extra={[
+              {
+                label: copy.uploadPrices,
+                icon: <UpdateIcon className={shared.svgIcon} aria-hidden="true" />,
+                onClick: () => setIsImportOpen(true),
+              },
+            ]}
+            profile={{ to: "/profile", label: copy.profile, handlers: profileLongPress }}
+          />
         </div>
       </header>
 

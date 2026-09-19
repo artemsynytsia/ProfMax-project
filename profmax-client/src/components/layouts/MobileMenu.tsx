@@ -10,6 +10,8 @@ import { CATALOG_COPY, subcategoryLabel } from '../pages/customer/catalog/Catalo
 import { useLanguage } from '../../context/LanguageContext';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useScrollLock } from '../../hooks/useScrollLock';
+import { useNotifications } from '../../context/NotificationContext';
+import ProfileIcon from '../../assets/icons/profile.svg?react';
 
 // ============================================================
 //  MobileMenu — гамбургер і бічне меню
@@ -65,6 +67,11 @@ interface Props {
   notificationsCopy: NotificationsMenuCopy;
   /** Додаткові пункти для телефона — у менеджера це оновлення прайсів. */
   extra?: { label: string; icon: ReactNode; onClick: () => void }[];
+  /**
+   * Кабінет. Жести ті самі, що були в шапці: утримання (чи права кнопка)
+   * відкриває перемикач профілів цього пристрою.
+   */
+  profile?: { to: string; label: string; handlers?: object };
 }
 
 interface Anchor {
@@ -92,11 +99,20 @@ function MorphIcon({ open, className }: { open: boolean; className?: string }) {
   );
 }
 
-export default function MobileMenu({ triggerClassName, iconClassName, notificationsCopy, extra }: Props) {
+export default function MobileMenu({
+  triggerClassName,
+  iconClassName,
+  notificationsCopy,
+  extra,
+  profile,
+}: Props) {
   const { language } = useLanguage();
   const t = COPY[language];
   const catalog = CATALOG_COPY[language];
   const isPhone = useIsMobile();
+  // Сповіщення тепер у меню, тож про нові має казати сам гамбургер —
+  // інакше з шапки їх не видно зовсім.
+  const { unreadCount } = useNotifications();
   const location = useLocation();
 
   const [open, setOpen] = useState(false);
@@ -147,7 +163,9 @@ export default function MobileMenu({ triggerClassName, iconClassName, notificati
 
   // Номер пункту для поступової появи: пункти виїжджають один за одним.
   const order = (i: number) => ({ '--i': i }) as CSSProperties;
-  const rows = isPhone ? 2 + (extra?.length ?? 0) : 0;
+  // Пошук і дії ролі — лише на телефоні (на ПК вони в шапці), сповіщення
+  // й профіль — на всіх екранах.
+  const rows = (isPhone ? 1 + (extra?.length ?? 0) : 0) + 1 + (profile ? 1 : 0);
   const side = anchor?.side ?? (isPhone ? 'right' : 'left');
 
   return (
@@ -161,6 +179,7 @@ export default function MobileMenu({ triggerClassName, iconClassName, notificati
         aria-expanded={open}
       >
         <MorphIcon open={open} className={`${iconClassName} ${styles.triggerIcon}`} />
+        {unreadCount > 0 && <span className={styles.triggerDot} aria-hidden="true" />}
       </button>
 
       {createPortal(
@@ -177,29 +196,47 @@ export default function MobileMenu({ triggerClassName, iconClassName, notificati
 
             <nav className={styles.body}>
               {isPhone && (
-                <>
-                  <div className={styles.item} style={order(0)}>
-                    <SearchBox
-                      phoneTriggerClassName={styles.row}
-                      phoneTriggerLabel={t.search}
-                      onPhoneOpen={close}
-                    />
-                  </div>
+                <div className={styles.item} style={order(0)}>
+                  <SearchBox
+                    phoneTriggerClassName={styles.row}
+                    phoneTriggerLabel={t.search}
+                    onPhoneOpen={close}
+                  />
+                </div>
+              )}
 
-                  {/* Капчур, а не звичайний клік: меню ховається раніше, ніж
-                      своє вікно відкриє NotificationsMenu, — і вікно стає
-                      зверху, а не під меню. */}
-                  <div className={styles.item} style={order(1)} onClickCapture={close}>
-                    <NotificationsMenu
-                      copy={notificationsCopy}
-                      triggerClassName={styles.row}
-                      iconClassName={iconClassName}
-                      labelClassName={styles.rowLabel}
-                    />
-                  </div>
+              {/* Капчур, а не звичайний клік: меню ховається раніше, ніж
+                  своє вікно відкриє NotificationsMenu, — і вікно стає
+                  зверху, а не під меню. */}
+              <div className={styles.item} style={order(1)} onClickCapture={close}>
+                <NotificationsMenu
+                  copy={notificationsCopy}
+                  triggerClassName={styles.row}
+                  iconClassName={iconClassName}
+                  labelClassName={styles.rowLabel}
+                />
+              </div>
+
+              {profile && (
+                <div className={styles.item} style={order(2)}>
+                  <Link
+                    to={profile.to}
+                    className={styles.row}
+                    onClick={close}
+                    tabIndex={open ? 0 : -1}
+                    {...profile.handlers}
+                  >
+                    <ProfileIcon className={iconClassName} aria-hidden="true" />
+                    <span className={styles.rowLabel}>{profile.label}</span>
+                  </Link>
+                </div>
+              )}
+
+              {isPhone && (
+                <>
 
                   {extra?.map((action, i) => (
-                    <div key={action.label} className={styles.item} style={order(2 + i)}>
+                    <div key={action.label} className={styles.item} style={order(3 + i)}>
                       <button
                         type="button"
                         className={styles.row}

@@ -93,13 +93,6 @@ export default function WorkerLayout() {
               )}
             </button>
 
-            {/* Гамбургер — одразу за лого на комп'ютері (замість колишнього
-                «Каталогу») і в правому куті на телефоні (див. MobileMenu). */}
-            <MobileMenu
-              triggerClassName={shared.iconBtn}
-              iconClassName={shared.svgIcon}
-              notificationsCopy={notifications}
-            />
 
             {/* Каталог лишається: майстер дивиться, що саме за виріб він
                 везе, і характеристики йому потрібні не менше, ніж
@@ -112,12 +105,7 @@ export default function WorkerLayout() {
           </div>
 
           <div className={shared.rightSection}>
-            <NotificationsMenu
-              copy={notifications}
-              triggerClassName={shared.navItem}
-              iconClassName={shared.svgIcon}
-              labelClassName={shared.navLabel}
-            />
+
 
             <NavLink to="/chat" className={shared.navItem}>
               {({ isActive }) => (
@@ -135,19 +123,17 @@ export default function WorkerLayout() {
               )}
             </NavLink>
 
-            <NavLink to="/profile" className={shared.navItem} {...profileLongPress}>
-              {({ isActive }) => (
-                <>
-                  {isActive ? (
-                    <WorkerActiveIcon className={shared.svgIcon} />
-                  ) : (
-                    <WorkerIcon className={shared.svgIcon} />
-                  )}
-                  <span className={shared.navLabel}>{copy.account}</span>
-                </>
-              )}
-            </NavLink>
           </div>
+
+          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення й
+              профіль переїхали в меню; у шапці на ПК лишився
+              чат, на телефоні — нічого, крім лого. */}
+          <MobileMenu
+            triggerClassName={shared.iconBtn}
+            iconClassName={shared.svgIcon}
+            notificationsCopy={notifications}
+            profile={{ to: "/profile", label: copy.profile, handlers: profileLongPress }}
+          />
         </div>
       </header>
 

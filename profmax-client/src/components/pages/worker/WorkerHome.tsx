@@ -6,7 +6,6 @@ import { WORKER_COPY } from "./Worker.copy";
 import { pickGreeting } from "../../../lib/greeting";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useUser } from "../../../hooks/useUser";
-import { useTheme } from "../../../hooks/useTheme";
 import { useWorkerRequests } from "../../../hooks/useWorkerRequests";
 import { useManagerStats } from "../../../hooks/useManagerStats";
 import StatsSlider from "../../shared/StatsSlider";
@@ -14,8 +13,6 @@ import { STATS_COPY } from "../../shared/stats.copy";
 import { apiFetch } from "../../../lib/api";
 import type { WorkerRequest } from "../../../hooks/useWorkerRequests";
 
-import LogoLightIcon from "../../../assets/icons/logo-light.svg?react";
-import LogoDarkIcon from "../../../assets/icons/logo-dark.svg?react";
 import InstallerIcon from "../../../assets/icons/installer.svg?react";
 import SizeIcon from "../../../assets/icons/measurment.svg?react";
 import ClockIcon from "../../../assets/icons/clock.svg?react";
@@ -36,7 +33,6 @@ import { isFresh } from "../../../lib/freshness";
 export default function WorkerHome() {
   const { language } = useLanguage();
   const { user } = useUser();
-  const theme = useTheme();
   const copy = WORKER_COPY[language];
 
   const { requests, loading, failed, reload } = useWorkerRequests();
@@ -170,11 +166,8 @@ export default function WorkerHome() {
   return (
     <div className={styles.page}>
       <header className={styles.greetingRow}>
-        {theme === "dark" ? (
-          <LogoDarkIcon className={styles.logo} />
-        ) : (
-          <LogoLightIcon className={styles.logo} />
-        )}
+        {/* Лого тут більше немає: воно стоїть у шапці на кожній
+            сторінці, і другий такий самий знак під нею був повтором. */}
         <h1 className={styles.greeting}>
           <span className={styles.greetingLead}>{pickGreeting(copy.greetings)}</span>{" "}
           <span className={styles.greetingRest}>

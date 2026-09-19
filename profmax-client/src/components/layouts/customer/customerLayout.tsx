@@ -11,7 +11,6 @@ import { useUser } from "../../../hooks/useUser";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useTheme } from "../../../hooks/useTheme";
 import { NAV_COPY } from "./customerLayout.copy";
-import NotificationsMenu from "../../shared/NotificationsMenu";
 import SearchBox from "./SearchBox";
 import MobileMenu from "../MobileMenu";
 import PullToRefresh from "../../shared/PullToRefresh";
@@ -113,18 +112,6 @@ function CustomerLayout() {
               )}
             </button>
 
-            {/* Гамбургер — одразу за лого на комп'ютері (замість колишнього
-                «Каталогу») і в правому куті на телефоні (див. MobileMenu). */}
-            <MobileMenu
-              triggerClassName={styles.iconBtn}
-              iconClassName={styles.svgIcon}
-              notificationsCopy={{
-                title: nav.notifications,
-                empty: nav.notificationsEmpty,
-                clear: nav.notificationsClear,
-                close: nav.notificationsClose,
-              }}
-            />
 
             {/* На телефоні «Каталог», пошук і сповіщення переїхали в
                 бічне меню: шапка там — лише лого й гамбургер. .desktopOnly
@@ -182,33 +169,22 @@ function CustomerLayout() {
               )}
             </NavLink>
 
-            {/* Сповіщення стоять поруч із кабінетом: обидва про «мене»,
-                тоді як замовлення й чат — про справу. */}
-            <NotificationsMenu
-              copy={{
-                title: nav.notifications,
-                empty: nav.notificationsEmpty,
-                clear: nav.notificationsClear,
-                close: nav.notificationsClose,
-              }}
-              triggerClassName={styles.navItem}
-              iconClassName={styles.svgIcon}
-              labelClassName={styles.navLabel}
-            />
-
-            <NavLink to="/profile" className={styles.navItem} {...profileLongPress}>
-              {({ isActive }) => (
-                <>
-                  {isActive ? (
-                    <ProfileActiveIcon className={styles.svgIcon} />
-                  ) : (
-                    <ProfileIcon className={styles.svgIcon} />
-                  )}
-                  <span className={styles.navLabel}>{nav.profile}</span>
-                </>
-              )}
-            </NavLink>
           </div>
+
+          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення й
+              профіль переїхали в меню; у шапці на ПК лишилися замовлення й
+              чат, на телефоні — нічого, крім лого. */}
+          <MobileMenu
+            triggerClassName={styles.iconBtn}
+            iconClassName={styles.svgIcon}
+            notificationsCopy={{
+              title: nav.notifications,
+              empty: nav.notificationsEmpty,
+              clear: nav.notificationsClear,
+              close: nav.notificationsClose,
+            }}
+            profile={{ to: "/profile", label: nav.profile, handlers: profileLongPress }}
+          />
 
         </div>
       </header>
