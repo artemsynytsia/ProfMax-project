@@ -890,6 +890,29 @@ export default function ProductCard({
                     </div>
                   </section>
                 )}
+
+                {/* «Купити» прилипає до низу аркуша: скільки б не було
+                    характеристик, кнопка лишається під пальцем, і гортати
+                    назад до картки, щоб замовити, не треба. */}
+                {canOrder && (
+                  <div className={styles.specsBuy}>
+                    <button
+                      type="button"
+                      className={styles.cartBtn}
+                      onClick={handleAddToCart}
+                      disabled={!product.inStock}
+                    >
+                      {added ? (
+                        <ApprovedIcon className={styles.cartIcon} />
+                      ) : addLabel !== undefined ? (
+                        <PeopleAddIcon className={styles.cartIcon} />
+                      ) : (
+                        <CartIcon className={styles.cartIcon} />
+                      )}
+                      {added ? "Додано!" : product.inStock ? (addLabel ?? "Купити") : "Немає в наявності"}
+                    </button>
+                  </div>
+                )}
               </div>
               </div>,
               document.body,

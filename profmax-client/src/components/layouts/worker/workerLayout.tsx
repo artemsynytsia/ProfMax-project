@@ -8,6 +8,7 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { WORKER_COPY } from "../../pages/worker/Worker.copy";
 import CatalogMenu from "../customer/CatalogMenu";
+import MobileMenu from "../MobileMenu";
 import SearchBox from "../customer/SearchBox";
 import NotificationsMenu from "../../shared/NotificationsMenu";
 import { useLongPress } from "../../../hooks/useLongPress";
@@ -97,13 +98,23 @@ export default function WorkerLayout() {
             {/* Каталог лишається: майстер дивиться, що саме за виріб він
                 везе, і характеристики йому потрібні не менше, ніж
                 менеджеру. Змінювати каталог він усе одно не може. */}
-            <CatalogMenu
-              triggerClassName={shared.catalogBtn}
-              iconClassName={shared.svgIcon}
-              label={CATALOG_COPY[language].pageTitle}
-            />
+            <span className={shared.desktopOnly}>
+              <CatalogMenu
+                triggerClassName={shared.catalogBtn}
+                iconClassName={shared.svgIcon}
+                label={CATALOG_COPY[language].pageTitle}
+              />
+            </span>
 
-            <SearchBox />
+            <span className={shared.desktopOnly}>
+              <SearchBox />
+            </span>
+
+            <MobileMenu
+              triggerClassName={shared.iconBtn}
+              iconClassName={shared.svgIcon}
+              notificationsCopy={notifications}
+            />
           </div>
 
           <div className={shared.rightSection}>

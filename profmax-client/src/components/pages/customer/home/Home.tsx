@@ -69,10 +69,16 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           <div className={styles.headingBlock}>
             <h1 className={styles.title}>
               <span className={styles.greetingLead}>{greeting}</span>{' '}
-              <span className={styles.greetingRest}>
-                {user?.name && <span className={styles.userName}>{user.name}, </span>}
-                {t.greetingQuestion}
-              </span>
+              {/* Ім'я — окремим шматком ПОРУЧ із вітанням, а не на
+                  початку питання: на телефоні «Доброго дня, Артем,» стоїть
+                  одним рядком, а довге ім'я, що туди не влізло, саме
+                  переноситься рядком нижче. */}
+              {user?.name && (
+                <>
+                  <span className={styles.userName}>{user.name},</span>{' '}
+                </>
+              )}
+              <span className={styles.greetingRest}>{t.greetingQuestion}</span>
             </h1>
           </div>
         </div>

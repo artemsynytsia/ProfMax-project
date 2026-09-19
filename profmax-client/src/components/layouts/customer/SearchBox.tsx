@@ -58,7 +58,18 @@ function isMac(): boolean {
   return /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
 }
 
-export default function SearchBox() {
+interface Props {
+  /**
+   * Вигляд кнопки на телефоні. У шапці це значок-лупа, а в бічному меню
+   * — рядок зі значком і підписом, як решта пунктів меню.
+   */
+  phoneTriggerClassName?: string;
+  phoneTriggerLabel?: string;
+  /** Кнопку натиснули: бічне меню цим себе закриває, щоб пошук був зверху. */
+  onPhoneOpen?: () => void;
+}
+
+export default function SearchBox({ phoneTriggerClassName, phoneTriggerLabel, onPhoneOpen }: Props = {}) {
   const navigate = useNavigate();
   const { language } = useLanguage();
   const nav = NAV_COPY[language];
@@ -389,11 +400,15 @@ export default function SearchBox() {
       <>
         <button
           type="button"
-          className={styles.phoneTrigger}
-          aria-label={nav.search}
-          onClick={() => setPhoneOpen(true)}
+          className={phoneTriggerClassName ?? styles.phoneTrigger}
+          aria-label={phoneTriggerLabel ? undefined : nav.search}
+          onClick={() => {
+            setPhoneOpen(true);
+            onPhoneOpen?.();
+          }}
         >
           <SearchIcon className={styles.phoneTriggerIcon} />
+          {phoneTriggerLabel && <span>{phoneTriggerLabel}</span>}
         </button>
 
         {phoneOpen &&

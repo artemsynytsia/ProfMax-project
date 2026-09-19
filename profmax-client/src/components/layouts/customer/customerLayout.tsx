@@ -15,6 +15,7 @@ import { NAV_COPY } from "./customerLayout.copy";
 import CatalogMenu from "./CatalogMenu";
 import NotificationsMenu from "../../shared/NotificationsMenu";
 import SearchBox from "./SearchBox";
+import MobileMenu from "../MobileMenu";
 import PullToRefresh from "../../shared/PullToRefresh";
 import SiteFooter from "../../shared/SiteFooter";
 
@@ -114,31 +115,33 @@ function CustomerLayout() {
               )}
             </button>
 
-            <CatalogMenu
-              triggerClassName={styles.catalogBtn}
-              iconClassName={styles.svgIcon}
-              label={CATALOG_COPY[language].pageTitle}
-            />
-
-            <SearchBox />
-
-            {/* Другий примірник — тільки для телефона. Права секція
-                шапки там ховається цілком, а нижня навігація в клієнта
-                зайнята кошиком, чатом і кабінетом. Тому сповіщення
-                лишаються ЗГОРИ, поруч із пошуком. */}
-            <span className={styles.mobileOnly}>
-              <NotificationsMenu
-                copy={{
-                  title: nav.notifications,
-                  empty: nav.notificationsEmpty,
-                  clear: nav.notificationsClear,
-                  close: nav.notificationsClose,
-                }}
-                triggerClassName={styles.iconBtn}
+            {/* На телефоні «Каталог», пошук і сповіщення переїхали в
+                бічне меню: шапка там — лише лого й гамбургер. .desktopOnly
+                на ширших екранах — display: contents, тобто обгортки для
+                верстки ніби й немає, і поле пошуку далі тягнеться на весь
+                залишок рядка. */}
+            <span className={styles.desktopOnly}>
+              <CatalogMenu
+                triggerClassName={styles.catalogBtn}
                 iconClassName={styles.svgIcon}
-                showLabel={false}
+                label={CATALOG_COPY[language].pageTitle}
               />
             </span>
+
+            <span className={styles.desktopOnly}>
+              <SearchBox />
+            </span>
+
+            <MobileMenu
+              triggerClassName={styles.iconBtn}
+              iconClassName={styles.svgIcon}
+              notificationsCopy={{
+                title: nav.notifications,
+                empty: nav.notificationsEmpty,
+                clear: nav.notificationsClear,
+                close: nav.notificationsClose,
+              }}
+            />
           </div>
 
           {/* Права частина: Замовлення, Чат, Кабінет (десктоп/планшет).

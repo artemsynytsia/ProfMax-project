@@ -8,6 +8,7 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { MANAGER_COPY } from "../../pages/manager/Manager.copy";
 import CatalogMenu from "../customer/CatalogMenu";
+import MobileMenu from "../MobileMenu";
 import { useTheme } from "../../../hooks/useTheme";
 import SearchBox from "../customer/SearchBox";
 import { useLongPress } from "../../../hooks/useLongPress";
@@ -91,31 +92,57 @@ function ManagerLayout() {
                 24px, і колір іконок, і правило темної теми. У шапці
                 менеджера вона через це виходила меншою за сусідні й
                 брала колір тексту кнопки замість кольору іконки. */}
-            <CatalogMenu
-              triggerClassName={shared.catalogBtn}
-              iconClassName={shared.svgIcon}
-              label={CATALOG_COPY[language].pageTitle}
-            />
-
-            <button
-              className={shared.iconBtn}
-              type="button"
-              onClick={() => {
-                setIsSpinning(true);
-                setIsImportOpen(true);
-              }}
-              aria-label={copy.uploadPrices}
-              title={copy.uploadPrices}
-            >
-              <UpdateIcon
-                className={`${shared.svgIcon} ${styles.updateIcon} ${isSpinning ? styles.updateIconSpin : ''}`}
-                // Знімаємо клас після завершення, інакше повторне
-                // натискання не програло б анімацію вдруге
-                onAnimationEnd={() => setIsSpinning(false)}
+            {/* На телефоні каталог, оновлення прайсів і пошук — у бічному
+                меню (див. MobileMenu); у шапці там лише лого й гамбургер. */}
+            <span className={shared.desktopOnly}>
+              <CatalogMenu
+                triggerClassName={shared.catalogBtn}
+                iconClassName={shared.svgIcon}
+                label={CATALOG_COPY[language].pageTitle}
               />
-            </button>
+            </span>
 
-            <SearchBox />
+            <span className={shared.desktopOnly}>
+              <button
+                className={shared.iconBtn}
+                type="button"
+                onClick={() => {
+                  setIsSpinning(true);
+                  setIsImportOpen(true);
+                }}
+                aria-label={copy.uploadPrices}
+                title={copy.uploadPrices}
+              >
+                <UpdateIcon
+                  className={`${shared.svgIcon} ${styles.updateIcon} ${isSpinning ? styles.updateIconSpin : ''}`}
+                  // Знімаємо клас після завершення, інакше повторне
+                  // натискання не програло б анімацію вдруге
+                  onAnimationEnd={() => setIsSpinning(false)}
+                />
+              </button>
+            </span>
+
+            <span className={shared.desktopOnly}>
+              <SearchBox />
+            </span>
+
+            <MobileMenu
+              triggerClassName={shared.iconBtn}
+              iconClassName={shared.svgIcon}
+              notificationsCopy={{
+                title: copy.notifications,
+                empty: copy.notificationsEmpty,
+                clear: copy.notificationsClear,
+                close: copy.notificationsClose,
+              }}
+              extra={[
+                {
+                  label: copy.uploadPrices,
+                  icon: <UpdateIcon className={shared.svgIcon} aria-hidden="true" />,
+                  onClick: () => setIsImportOpen(true),
+                },
+              ]}
+            />
           </div>
 
           {/* Сповіщення стоять поруч із профілем — у правій секції, як і

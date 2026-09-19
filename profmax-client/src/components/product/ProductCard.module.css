@@ -1800,3 +1800,23 @@
 .specsDescEditing {
   display: block;
 }
+
+/* ── «Купити» внизу аркуша характеристик ──
+   sticky, а не fixed: кнопка належить аркушу й їде разом із ним, коли
+   його тягнуть донизу, але поки аркуш відкритий — стоїть біля нижнього
+   краю незалежно від прокрутки. Тло успадковане від аркуша, тож рядки,
+   що пропливають під кнопкою, не просвічують. */
+.specsBuy {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: auto;
+  padding: 12px 0 4px;
+  background: inherit;
+}
+
+.specsBuy .cartBtn {
+  max-width: none;
+  height: 52px;
+  font-size: 18px;
+}

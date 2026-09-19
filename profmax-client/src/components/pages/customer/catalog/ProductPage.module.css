@@ -23,7 +23,9 @@
   width: min(100%, 1240px);
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 28px clamp(20px, 5vw, 64px) 48px;
+  /* Знизу місце під закріплену кнопку «Купити», щоб вона не лягала
+     на останні рядки характеристик. */
+  padding: 28px clamp(20px, 5vw, 64px) 132px;
   /* Колонкою: верхній рядок згори, а сама секція бере рештку висоти й
      стоїть у ній по центру. */
   display: flex;
@@ -502,4 +504,106 @@
   width: 100%;
   margin-top: 18px;
   text-align: left;
+}
+
+/* ── Закріплена кнопка «Купити» ──
+   Скляна смуга внизу вікна: ціна ліворуч, кнопка праворуч. Та сама
+   золота кнопка, що й у картці каталогу. */
+.buyBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  padding: 14px clamp(20px, 5vw, 64px) calc(14px + env(safe-area-inset-bottom, 0px));
+  background: rgba(249, 247, 244, 0.78);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-top: 1px solid var(--pp-border);
+  animation: buyBarIn 520ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
+}
+
+:global(:root[data-theme='dark']) .buyBar {
+  background: rgba(24, 25, 26, 0.78);
+}
+
+@keyframes buyBarIn {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.buyInner {
+  width: min(100%, 1112px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.buyPrice {
+  font-family: "Playfair Display", serif;
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+  font-weight: 600;
+  color: var(--pp-text);
+}
+
+.buyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 220px;
+  height: 52px;
+  padding: 0 28px;
+  border: none;
+  border-radius: 999px;
+  background: #c8a96e;
+  color: #f9f7f4;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(200, 169, 110, 0.32);
+  transition: background-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+}
+
+.buyButton:disabled {
+  background: #d8cfc0;
+  color: #a09080;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .buyButton:hover:not(:disabled) {
+    background: #d4b97e;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(200, 169, 110, 0.4);
+  }
+}
+
+.buyIcon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .buyButton {
+    min-width: 0;
+    flex: 1;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buyBar {
+    animation: none;
+  }
 }

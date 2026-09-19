@@ -10,6 +10,12 @@ import DeleteIcon from '../../../../assets/icons/delete.svg?react';
 import PhotoViewer from '../../../shared/PhotoViewer';
 import ConfirmDialog from '../../../shared/ConfirmDialog';
 import InspectorPeek from '../../../animations/InspectorPeek';
+import OrderPickerModal from '../../manager/OrderPickerModal';
+import CartIcon from '../../../../assets/icons/cart.svg?react';
+import PeopleAddIcon from '../../../../assets/icons/peopleaddsomething.svg?react';
+import ApprovedIcon from '../../../../assets/icons/approved.svg?react';
+import { useCart } from '../../../../context/CartContext';
+import { CATALOG_COPY } from './Catalog.copy';
 import InlineField from '../../../product/InlineField';
 import ColorsEditor from '../../../product/ColorsEditor';
 import {
@@ -130,6 +136,13 @@ export default function ProductPage() {
   const { notify } = useNotifications();
   const { user } = useUser();
   const canEdit = user?.role === 'MANAGER';
+  // Майстер нічого не замовляє — кнопки в нього немає зовсім, як і в
+  // картці каталогу. Менеджер не купує, а докладає позицію в чужу заявку.
+  const canOrder = user?.role !== 'WORKER';
+  const { add } = useCart();
+  const catalogCopy = CATALOG_COPY[language];
+  const [pickFor, setPickFor] = useState<Product | null>(null);
+  const [added, setAdded] = useState(false);
 
   const passed = (location.state as { product?: Product } | null)?.product ?? null;
   const [product, setProduct] = useState<Product | null>(passed);
@@ -192,6 +205,19 @@ export default function ProductPage() {
   };
 
   const groupOf = (p: Product) => ({ name: p.name, imageUrl: p.imagePath });
+
+  /** Та сама дія, що й кнопка в картці каталогу. */
+  const buy = () => {
+    if (!product) return;
+    if (canEdit) {
+      setPickFor(product);
+      return;
+    }
+    add(product);
+    notify(catalogCopy.addedToOrder);
+    setAdded(true);
+    window.setTimeout(() => setAdded(false), 1800);
+  };
 
   const saveField = async (field: EditField, value: string) => {
     if (!product) return;
@@ -584,6 +610,44 @@ export default function ProductPage() {
           виріб влаштований, і хтось, хто його розглядає, тут доречний.
           На телефоні й планшеті його немає — там аркуш, а не сторінка. */}
       <InspectorPeek />
+
+      {/* ── Закріплена кнопка «Купити» ──
+          Стоїть унизу вікна весь час, скільки б характеристик не було:
+          дочитавши до кінця довгого списку, людина не мусить гортати
+          назад, щоб знайти, як замовити. */}
+      {product && canOrder && (
+        <div className={styles.buyBar}>
+          <div className={styles.buyInner}>
+            <span className={styles.buyPrice}>
+              {product.priceFrom && (language === 'en' ? 'from ' : 'від ')}
+              {product.price.toLocaleString('uk-UA')} ₴
+            </span>
+            <button
+              type="button"
+              className={styles.buyButton}
+              onClick={buy}
+              disabled={!product.inStock}
+            >
+              {added ? (
+                <ApprovedIcon className={styles.buyIcon} aria-hidden="true" />
+              ) : canEdit ? (
+                <PeopleAddIcon className={styles.buyIcon} aria-hidden="true" />
+              ) : (
+                <CartIcon className={styles.buyIcon} aria-hidden="true" />
+              )}
+              {added
+                ? 'Додано!'
+                : !product.inStock
+                  ? 'Немає в наявності'
+                  : canEdit
+                    ? catalogCopy.addForClient
+                    : 'Купити'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {pickFor && <OrderPickerModal product={pickFor} onClose={() => setPickFor(null)} />}
 
       {confirmDelete && product && (
         <ConfirmDialog
