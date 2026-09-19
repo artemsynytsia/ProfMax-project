@@ -28,9 +28,11 @@ interface Props {
   /** Клас іконки, той самий, що в решти розділів шапки. */
   iconClassName?: string;
   label: string;
+  /** false — лише підпис, без значка (шапка ПК). */
+  showIcon?: boolean;
 }
 
-export default function CatalogMenu({ triggerClassName, iconClassName, label }: Props) {
+export default function CatalogMenu({ triggerClassName, iconClassName, label, showIcon = true }: Props) {
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const location = useLocation();
@@ -89,7 +91,7 @@ export default function CatalogMenu({ triggerClassName, iconClassName, label }: 
           каталогу адреса має ще категорію й підрозділ
           (/catalog/doors/interior), і на них розділ теж активний. */}
       <Link to="/catalog" className={triggerClassName}>
-        {location.pathname.startsWith('/catalog') ? (
+        {!showIcon ? null : location.pathname.startsWith('/catalog') ? (
           <CatalogActiveIcon className={iconClassName} />
         ) : (
           <CatalogIcon className={iconClassName} />

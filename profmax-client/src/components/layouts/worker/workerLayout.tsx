@@ -7,6 +7,8 @@ import { useChatSocket } from "../../../context/ChatSocketContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import { WORKER_COPY } from "../../pages/worker/Worker.copy";
 import MobileMenu from "../MobileMenu";
+import CatalogMenu from "../customer/CatalogMenu";
+import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import SearchBox from "../customer/SearchBox";
 import NotificationsMenu from "../../shared/NotificationsMenu";
 import { useLongPress } from "../../../hooks/useLongPress";
@@ -97,6 +99,15 @@ export default function WorkerLayout() {
             {/* Каталог лишається: майстер дивиться, що саме за виріб він
                 везе, і характеристики йому потрібні не менше, ніж
                 менеджеру. Змінювати каталог він усе одно не може. */}
+            {/* На ПК «Каталог» — просто підпис у шапці, як було до
+                гамбургера; на планшеті й телефоні каталог у бічному меню. */}
+            <span className={shared.pcOnly}>
+              <CatalogMenu
+                triggerClassName={shared.catalogBtn}
+                label={CATALOG_COPY[language].pageTitle}
+                showIcon={false}
+              />
+            </span>
 
             <span className={shared.desktopOnly}>
               <SearchBox />
@@ -105,7 +116,14 @@ export default function WorkerLayout() {
           </div>
 
           <div className={shared.rightSection}>
-
+            <span className={shared.pcOnly}>
+              <NotificationsMenu
+                copy={notifications}
+                triggerClassName={shared.navItem}
+                iconClassName={shared.svgIcon}
+                labelClassName={shared.navLabel}
+              />
+            </span>
 
             <NavLink to="/chat" className={shared.navItem}>
               {({ isActive }) => (
@@ -138,14 +156,15 @@ export default function WorkerLayout() {
 
           </div>
 
-          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення
-              переїхали в меню; у шапці на ПК лишився
-              чат, на телефоні — нічого, крім лого. */}
-          <MobileMenu
-            triggerClassName={shared.iconBtn}
-            iconClassName={shared.svgIcon}
-            notificationsCopy={notifications}
-          />
+          {/* Гамбургер — лише на планшеті й телефоні (.burgerOnly). На ПК
+              шапка звична: каталог, пошук, сповіщення, профіль. */}
+          <span className={shared.burgerOnly}>
+            <MobileMenu
+              triggerClassName={shared.iconBtn}
+              iconClassName={shared.svgIcon}
+              notificationsCopy={notifications}
+            />
+          </span>
         </div>
       </header>
 

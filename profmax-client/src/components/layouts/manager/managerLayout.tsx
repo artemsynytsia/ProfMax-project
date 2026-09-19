@@ -7,6 +7,8 @@ import { useChatSocket } from "../../../context/ChatSocketContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import { MANAGER_COPY } from "../../pages/manager/Manager.copy";
 import MobileMenu from "../MobileMenu";
+import CatalogMenu from "../customer/CatalogMenu";
+import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import { useTheme } from "../../../hooks/useTheme";
 import SearchBox from "../customer/SearchBox";
 import { useLongPress } from "../../../hooks/useLongPress";
@@ -86,14 +88,18 @@ function ManagerLayout() {
             </button>
 
 
-            {/* iconClassName не позначений обов'язковим, але без нього
-                іконка каталогу лишається поза .svgIcon — а це і розмір
-                24px, і колір іконок, і правило темної теми. У шапці
-                менеджера вона через це виходила меншою за сусідні й
-                брала колір тексту кнопки замість кольору іконки. */}
-            {/* На телефоні каталог, оновлення прайсів і пошук — у бічному
-                меню (див. MobileMenu); у шапці там лише лого й гамбургер. */}
 
+            {/* На ПК «Каталог» — просто підпис у шапці, як було до
+                гамбургера; на планшеті й телефоні каталог у бічному меню. */}
+            <span className={shared.pcOnly}>
+              <CatalogMenu
+                triggerClassName={shared.catalogBtn}
+                label={CATALOG_COPY[language].pageTitle}
+                showIcon={false}
+              />
+            </span>
+
+            {/* На телефоні оновлення прайсів і пошук — у бічному меню. */}
             <span className={shared.desktopOnly}>
               <button
                 className={shared.iconBtn}
@@ -131,7 +137,19 @@ function ManagerLayout() {
             {/* Кнопка стояла disabled із підписом «скоро», хоча
                 показувати їй було що: NotificationContext веде історію
                 з першого дня, просто її ніде не було видно. */}
-
+            <span className={shared.pcOnly}>
+              <NotificationsMenu
+                copy={{
+                  title: copy.notifications,
+                  empty: copy.notificationsEmpty,
+                  clear: copy.notificationsClear,
+                  close: copy.notificationsClose,
+                }}
+                triggerClassName={shared.navItem}
+                iconClassName={shared.svgIcon}
+                labelClassName={shared.navLabel}
+              />
+            </span>
 
             <NavLink to="/chat" className={shared.navItem}>
               {({ isActive }) => (
@@ -164,26 +182,27 @@ function ManagerLayout() {
 
           </div>
 
-          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення
-              переїхали в меню; у шапці на ПК лишився
-              чат, на телефоні — нічого, крім лого. */}
-          <MobileMenu
-            triggerClassName={shared.iconBtn}
-            iconClassName={shared.svgIcon}
-            notificationsCopy={{
-              title: copy.notifications,
-              empty: copy.notificationsEmpty,
-              clear: copy.notificationsClear,
-              close: copy.notificationsClose,
-            }}
-            extra={[
-              {
-                label: copy.uploadPrices,
-                icon: <UpdateIcon className={shared.svgIcon} aria-hidden="true" />,
-                onClick: () => setIsImportOpen(true),
-              },
-            ]}
-          />
+          {/* Гамбургер — лише на планшеті й телефоні (.burgerOnly). На ПК
+              шапка звична: каталог, пошук, сповіщення, профіль. */}
+          <span className={shared.burgerOnly}>
+            <MobileMenu
+              triggerClassName={shared.iconBtn}
+              iconClassName={shared.svgIcon}
+              notificationsCopy={{
+                title: copy.notifications,
+                empty: copy.notificationsEmpty,
+                clear: copy.notificationsClear,
+                close: copy.notificationsClose,
+              }}
+              extra={[
+                {
+                  label: copy.uploadPrices,
+                  icon: <UpdateIcon className={shared.svgIcon} aria-hidden="true" />,
+                  onClick: () => setIsImportOpen(true),
+                },
+              ]}
+            />
+          </span>
         </div>
       </header>
 

@@ -815,3 +815,25 @@
     display: none;
   }
 }
+
+/* ── Що де показується ──
+   ПК (ширше 1024px) — звична шапка: «Каталог», пошук, сповіщення,
+   профіль; гамбургера немає. Планшет і телефон — гамбургер із бічним
+   меню. display: contents — обгортка не заважає верстці рядка. */
+.pcOnly {
+  display: contents;
+}
+
+.burgerOnly {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .pcOnly {
+    display: none;
+  }
+
+  .burgerOnly {
+    display: contents;
+  }
+}

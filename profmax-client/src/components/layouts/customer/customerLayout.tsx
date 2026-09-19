@@ -13,6 +13,9 @@ import { useTheme } from "../../../hooks/useTheme";
 import { NAV_COPY } from "./customerLayout.copy";
 import SearchBox from "./SearchBox";
 import MobileMenu from "../MobileMenu";
+import CatalogMenu from "./CatalogMenu";
+import NotificationsMenu from "../../shared/NotificationsMenu";
+import { CATALOG_COPY } from "../../pages/customer/catalog/Catalog.copy";
 import PullToRefresh from "../../shared/PullToRefresh";
 import SiteFooter from "../../shared/SiteFooter";
 
@@ -112,12 +115,19 @@ function CustomerLayout() {
               )}
             </button>
 
+            {/* На ПК «Каталог» — просто підпис у шапці, як було до
+                гамбургера; на планшеті й телефоні каталог у бічному меню. */}
+            <span className={styles.pcOnly}>
+              <CatalogMenu
+                triggerClassName={styles.catalogBtn}
+                label={CATALOG_COPY[language].pageTitle}
+                showIcon={false}
+              />
+            </span>
 
-            {/* На телефоні «Каталог», пошук і сповіщення переїхали в
-                бічне меню: шапка там — лише лого й гамбургер. .desktopOnly
-                на ширших екранах — display: contents, тобто обгортки для
-                верстки ніби й немає, і поле пошуку далі тягнеться на весь
-                залишок рядка. */}
+            {/* На телефоні пошук у бічному меню. .desktopOnly на ширших
+                екранах — display: contents, і поле пошуку тягнеться на
+                весь залишок рядка. */}
 
             <span className={styles.desktopOnly}>
               <SearchBox />
@@ -169,6 +179,20 @@ function CustomerLayout() {
               )}
             </NavLink>
 
+            <span className={styles.pcOnly}>
+              <NotificationsMenu
+                copy={{
+                  title: nav.notifications,
+                  empty: nav.notificationsEmpty,
+                  clear: nav.notificationsClear,
+                  close: nav.notificationsClose,
+                }}
+                triggerClassName={styles.navItem}
+                iconClassName={styles.svgIcon}
+                labelClassName={styles.navLabel}
+              />
+            </span>
+
             <NavLink to="/profile" className={styles.navItem} {...profileLongPress}>
               {({ isActive }) => (
                 <>
@@ -184,19 +208,20 @@ function CustomerLayout() {
 
           </div>
 
-          {/* Гамбургер — у правому куті на всіх екранах. Сповіщення
-              переїхали в меню; у шапці на ПК лишилися замовлення й
-              чат, на телефоні — нічого, крім лого. */}
-          <MobileMenu
-            triggerClassName={styles.iconBtn}
-            iconClassName={styles.svgIcon}
-            notificationsCopy={{
-              title: nav.notifications,
-              empty: nav.notificationsEmpty,
-              clear: nav.notificationsClear,
-              close: nav.notificationsClose,
-            }}
-          />
+          {/* Гамбургер — лише на планшеті й телефоні (.burgerOnly). На ПК
+              шапка звична: каталог, пошук, сповіщення, профіль. */}
+          <span className={styles.burgerOnly}>
+            <MobileMenu
+              triggerClassName={styles.iconBtn}
+              iconClassName={styles.svgIcon}
+              notificationsCopy={{
+                title: nav.notifications,
+                empty: nav.notificationsEmpty,
+                clear: nav.notificationsClear,
+                close: nav.notificationsClose,
+              }}
+            />
+          </span>
 
         </div>
       </header>
