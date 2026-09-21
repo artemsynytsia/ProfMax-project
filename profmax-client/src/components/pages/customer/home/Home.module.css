@@ -1075,33 +1075,43 @@
   height: 64.44%;
 }
 
-/* Окремий знімок. Шар на весь блок фото; кліків не ловить — під ним
-   лишаються зони, і наведення на сусідню частину одразу міняє знімок.
-   transform-origin — центр зони на загальному фото: звідти знімок і
-   виростає, і туди ж згортається. */
+/* Окремий знімок лежить РІВНО на місці свого виробу на загальному фото
+   і збільшується в його ж межах — від власного центру, не виїжджаючи
+   на середину блоку. Кліків не ловить: під ним лишаються зони, і
+   наведення на сусідню частину одразу міняє знімок.
+     Двері: та сама коробка, що й зона (пропорції знімка 381×863 і
+       дверей на фото 382×862 збігаються).
+     Вікно: на окремому знімку розчинені обидві стулки, тож воно ширше
+       (685×627). Висота — як у зони, ширина — за пропорцією; правий
+       край притиснутий до краю фото, щоб не вилазити за блок. */
 .solo {
   position: absolute;
-  inset: 0;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
   pointer-events: none;
   opacity: 0;
-  transform: scale(0.62);
+  transform: scale(1);
   transition:
-    opacity 520ms var(--zone-ease),
+    opacity 480ms var(--zone-ease),
     transform 760ms var(--zone-ease);
 }
 
+/* Точка збільшення — там, де виріб упирається в край фото: у дверей
+   низ, у вікна правий край. Так навіть на ×1.1 обидва лишаються в
+   межах блоку фото. */
 .soloDoor {
-  transform-origin: 31.45% 54.46%;
+  transform-origin: 50% 100%;
+  left: 14.48%;
+  top: 10.17%;
+  width: 33.93%;
+  height: 88.59%;
 }
 
 .soloWindow {
-  transform-origin: 72.29% 59.76%;
+  transform-origin: 100% 50%;
+  left: 39.17%;
+  top: 27.54%;
+  width: 60.83%;
+  height: 64.44%;
 }
 
 /* Рамка обрізає прозорі поля файлів — лишається тільки сам виріб.
@@ -1109,11 +1119,10 @@
    Вікно: видиме 685×627 у файлі 770×744, від точки 42,58.
    Відступи в %, а % у margin рахуються від ширини рамки. */
 .soloFrame {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: block;
   overflow: hidden;
-  /* Разом із підписом під ним знімок має вміститися у блок фото. */
-  height: 80%;
 }
 
 .soloFrame img {
@@ -1121,17 +1130,8 @@
   height: auto;
 }
 
-.soloDoor .soloFrame {
-  aspect-ratio: 381 / 863;
-}
-
 .soloDoor .soloFrame img {
   width: 171.39%;
-}
-
-.soloWindow .soloFrame {
-  height: 72%;
-  aspect-ratio: 685 / 627;
 }
 
 .soloWindow .soloFrame img {
@@ -1140,9 +1140,13 @@
   margin-top: -8.47%;
 }
 
-/* Підпис — просто текст, без пігулки: шрифт привітання (Playfair
-   Display), більший, щоб читався як назва, а не як кнопка. */
+/* Підпис — просто текст шрифтом привітання, над виробом. */
 .soloLabel {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  white-space: nowrap;
   font-family: "Playfair Display", serif;
   font-optical-sizing: auto;
   font-weight: 700;
@@ -1157,7 +1161,7 @@
 .photoMap:has(.photoZoneDoor:focus-visible) .soloDoor,
 .photoMap:has(.photoZoneWindow:focus-visible) .soloWindow {
   opacity: 1;
-  transform: none;
+  transform: scale(1.06);
 }
 
 .photoMapChosen .photoImg,
@@ -1170,7 +1174,7 @@
   .photoMap:has(.photoZoneDoor:hover) .soloDoor,
   .photoMap:has(.photoZoneWindow:hover) .soloWindow {
     opacity: 1;
-    transform: none;
+    transform: scale(1.06);
   }
 
   .photoMap:has(.photoZone:hover) .photoImg {
@@ -1181,7 +1185,7 @@
 
 /* Клік: знімок підростає ще трохи — і відкривається каталог. */
 .photoMapChosen .soloChosen {
-  transform: scale(1.05);
+  transform: scale(1.1);
 }
 
 /* ── Плавна зміна сторінки (View Transitions) ──
