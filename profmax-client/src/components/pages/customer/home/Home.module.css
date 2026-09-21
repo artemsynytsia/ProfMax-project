@@ -1140,16 +1140,16 @@
   margin-top: -8.47%;
 }
 
+/* Підпис — просто текст, без пігулки: шрифт привітання (Playfair
+   Display), більший, щоб читався як назва, а не як кнопка. */
 .soloLabel {
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: rgba(24, 25, 26, 0.6);
-  color: #f9f7f4;
-  font-family: "DM Sans", sans-serif;
-  font-size: 15px;
-  letter-spacing: 0.01em;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  font-family: "Playfair Display", serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.1;
+  color: var(--text);
+  letter-spacing: 0;
 }
 
 /* Показ знімка: клік (обидва типи пристроїв) і наведення (миша). */
