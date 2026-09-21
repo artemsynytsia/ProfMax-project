@@ -1,5 +1,7 @@
-/* Руде коло з білою стрілкою, навколо — світле кільце того ж кольору,
-   щоб кнопка читалася і на світлих картках, і на темному тлі. */
+/* Скляна кнопка — те саме скло, що в шапки й нижньої навігації: крізь
+   неї видно картки, що проїжджають під нею. Колір — золотавий кнопки
+   «Купити»: кільце й стрілка. Тіней немає: скло й так відділяє кнопку
+   від сторінки, а тінь робила її важчою за решту інтерфейсу. */
 .button {
   position: fixed;
   right: 32px;
@@ -11,21 +13,37 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: none;
+  border: 1.5px solid #c8a96e;
   border-radius: 50%;
-  background: #e0954a;
-  color: #ffffff;
-  box-shadow:
-    0 0 0 5px rgba(224, 149, 74, 0.22),
-    0 6px 18px rgba(26, 18, 8, 0.22);
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  color: #c8a96e;
   cursor: pointer;
   opacity: 0;
-  transform: translateY(16px) scale(0.9);
+  transform: translateY(18px) scale(0.92);
   pointer-events: none;
   transition:
-    opacity 220ms ease,
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 300ms ease;
   -webkit-tap-highlight-color: transparent;
+}
+
+:global(:root[data-theme='dark']) .button {
+  background: rgba(36, 37, 38, 0.72);
+  border-color: #d4b07a;
+  color: #d4b07a;
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .button {
+    background: #ffffff;
+  }
+
+  :global(:root[data-theme='dark']) .button {
+    background: #242526;
+  }
 }
 
 .visible {
@@ -47,6 +65,7 @@
 @media (hover: hover) and (pointer: fine) {
   .visible:hover {
     transform: translateY(-2px);
+    background: rgba(200, 169, 110, 0.14);
   }
 }
 
@@ -55,8 +74,8 @@
 }
 
 .button:focus-visible {
-  outline: 2px solid #e0954a;
-  outline-offset: 6px;
+  outline: 2px solid #c8a96e;
+  outline-offset: 4px;
 }
 
 /* До 1024px знизу острівець нижньої навігації (64px + 16px від краю) —

@@ -1029,34 +1029,59 @@
    .heroPhoto тепер на обгортці (розмір і зсув), а картинка всередині
    просто заповнює її. Зони — прямокутники видимих дверей і вікна у
    відсотках від файлу 1126×973:
-     двері x 163–545, y 99–961; вікно x 545–1083, y 268–895. */
+     двері x 163–545, y 99–961; вікно x 545–1083, y 268–895.
+
+   Кожна зона несе у ::before свій шматок ТОГО Ж фото (--photo задає
+   розмітка): background-size і position підібрані так, що шматок лягає
+   рівно поверх оригіналу. Тому обрана частина може збільшитися окремо,
+   а решта малюнка під нею — потемніти. */
 .photoMap {
   position: relative;
+  --zone-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .photoImg {
   display: block;
   width: 100%;
   height: auto;
-  transition: filter 260ms ease;
+  transition: filter 700ms var(--zone-ease);
 }
 
 .photoZone {
   position: absolute;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  border-radius: 6px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   outline: none;
 }
 
+.photoZone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--photo);
+  background-repeat: no-repeat;
+  transform-origin: 50% 55%;
+  transition:
+    transform 700ms var(--zone-ease),
+    filter 700ms var(--zone-ease);
+  will-change: transform;
+}
+
+/* розмір = 100 / частка зони; позиція = відступ / (100 − частка) */
 .photoZoneDoor {
   left: 14.48%;
   top: 10.17%;
   width: 33.93%;
   height: 88.59%;
+}
+
+.photoZoneDoor::before {
+  background-size: 294.72% 112.88%;
+  background-position: 21.92% 89.13%;
 }
 
 .photoZoneWindow {
@@ -1066,10 +1091,14 @@
   height: 64.44%;
 }
 
-/* Підпис-пігулка знизу зони: з'являється на наведенні чи фокусі й
-   підказує, куди поведе клік. На дотику ховеру немає — там клік одразу
-   веде в каталог. */
+.photoZoneWindow::before {
+  background-size: 209.29% 155.18%;
+  background-position: 92.68% 77.45%;
+}
+
+/* Підпис-пігулка знизу зони: з'являється разом із наближенням. */
 .photoZoneLabel {
+  position: relative;
   margin-bottom: 14%;
   padding: 7px 16px;
   border-radius: 999px;
@@ -1081,46 +1110,89 @@
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 220ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(8px);
+  transition:
+    opacity 500ms var(--zone-ease),
+    transform 700ms var(--zone-ease);
   pointer-events: none;
 }
 
-.photoZone:focus-visible {
-  box-shadow: 0 0 0 2px var(--accent);
+/* Обрана частина — наближена й повністю яскрава; все інше — у тіні. */
+.photoZone:focus-visible::before,
+.photoZoneChosen::before {
+  transform: scale(1.06);
 }
 
-.photoZone:focus-visible .photoZoneLabel {
+.photoZone:focus-visible .photoZoneLabel,
+.photoZoneChosen .photoZoneLabel {
   opacity: 1;
   transform: none;
 }
 
+.photoMap:has(.photoZone:focus-visible) .photoImg,
+.photoMapChosen .photoImg {
+  filter: brightness(0.45);
+}
+
+.photoMap:has(.photoZone:focus-visible) .photoZone:not(:focus-visible)::before,
+.photoMapChosen .photoZone:not(.photoZoneChosen)::before {
+  filter: brightness(0.45);
+}
+
 @media (hover: hover) and (pointer: fine) {
+  .photoZone:hover::before {
+    transform: scale(1.06);
+  }
+
   .photoZone:hover .photoZoneLabel {
     opacity: 1;
     transform: none;
   }
 
-  /* Решта малюнка ледь пригасає — видно, яку саме частину обрано. */
-  .photoMap:has(.photoZone:hover) .photoImg {
-    filter: brightness(0.93);
+  .photoMap:has(.photoZone:hover) .photoImg,
+  .photoMap:has(.photoZone:hover) .photoZone:not(:hover)::before {
+    filter: brightness(0.45);
   }
 }
 
-/* На натискання зона трохи «вдавлюється» — відгук ще до переходу. */
-.photoZone:active {
-  background: rgba(255, 255, 255, 0.08);
+/* Клік: частина наближається ще трохи — і тоді відкривається каталог. */
+.photoMapChosen .photoZoneChosen::before {
+  transform: scale(1.12);
 }
 
-/* Плавна зміна сторінки при переході з фото (View Transitions). */
-::view-transition-old(root),
+.photoMapChosen .photoImg,
+.photoMapChosen .photoZone:not(.photoZoneChosen)::before {
+  filter: brightness(0.3);
+}
+
+/* ── Плавна зміна сторінки (View Transitions) ──
+   Стара сторінка тане й ледь віддаляється, нова проявляється з легким
+   наближенням — продовження того самого руху, що й на фото. */
+::view-transition-old(root) {
+  animation: pageOut 460ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
 ::view-transition-new(root) {
-  animation-duration: 380ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation: pageIn 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageOut {
+  to {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+}
+
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .photoImg,
+  .photoZone::before,
   .photoZoneLabel {
     transition: none;
   }
