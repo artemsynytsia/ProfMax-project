@@ -82,6 +82,9 @@ const COPY = {
     removeAction: 'Так, видалити',
     cancel: 'Скасувати',
     saved: 'Збережено:',
+    save: 'Зберегти',
+    saving: 'Зберігаю…',
+    specBoth: 'Впишіть і назву, і значення',
   },
   en: {
     back: 'Back',
@@ -109,6 +112,9 @@ const COPY = {
     removeAction: 'Yes, delete',
     cancel: 'Cancel',
     saved: 'Saved:',
+    save: 'Save',
+    saving: 'Saving…',
+    specBoth: 'Fill in both the name and the value',
   },
 } as const;
 
@@ -243,11 +249,14 @@ export default function ProductPage() {
     }
   };
 
-  const saveNewSpec = async (value: string) => {
+  const saveNewSpec = async () => {
     if (!product || !newSpec) return;
     const key = newSpec.key.trim();
-    if (!key) {
-      setError(text.specKey);
+    const value = newSpec.value.trim();
+    // Обидва поля обовʼязкові: порожнє значення сервер розуміє як
+    // «прибрати характеристику», тобто додавання нічого б не додало.
+    if (!key || !value) {
+      setError(text.specBoth);
       return;
     }
     setBusy(true);
@@ -443,25 +452,66 @@ export default function ProductPage() {
                   );
                 })}
 
+                {/* Нова характеристика — два звичайні поля й дві кнопки,
+                    як у картці каталогу. Доти значення вписувалося в
+                    InlineField, а той закривається, щойно з нього йде
+                    фокус: він відкривався з курсором у значенні, і перший
+                    же клік у поле назви скасовував увесь рядок — дописати
+                    характеристику було неможливо. */}
                 {newSpec && (
-                  <div className={styles.specRowEditing}>
+                  <div
+                    className={styles.newSpec}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void saveNewSpec();
+                      }
+                      if (e.key === 'Escape') setNewSpec(null);
+                    }}
+                  >
                     <input
                       className={styles.newSpecKey}
                       value={newSpec.key}
                       onChange={(e) => setNewSpec({ ...newSpec, key: e.target.value })}
                       placeholder={text.specKey}
                       aria-label={text.specKey}
+                      disabled={busy}
+                      autoFocus
                     />
-                    <InlineField
+                    <input
+                      className={styles.newSpecKey}
                       value={newSpec.value}
-                      kind="text"
-                      busy={busy}
-                      error={error}
-                      label={text.specValue}
-                      compact
-                      onSave={saveNewSpec}
-                      onCancel={() => setNewSpec(null)}
+                      onChange={(e) => setNewSpec({ ...newSpec, value: e.target.value })}
+                      placeholder={text.specValue}
+                      aria-label={text.specValue}
+                      disabled={busy}
                     />
+                    {error && (
+                      <p className={styles.newSpecError} role="alert">
+                        {error}
+                      </p>
+                    )}
+                    <div className={styles.newSpecActions}>
+                      <button
+                        type="button"
+                        className={styles.managerBtn}
+                        onClick={() => {
+                          setNewSpec(null);
+                          setError(null);
+                        }}
+                        disabled={busy}
+                      >
+                        {text.cancel}
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.managerBtn} ${styles.managerPrimary}`}
+                        onClick={() => void saveNewSpec()}
+                        disabled={busy}
+                      >
+                        {busy ? text.saving : text.save}
+                      </button>
+                    </div>
                   </div>
                 )}
               </dl>

@@ -613,3 +613,52 @@
     padding-bottom: 96px;
   }
 }
+
+/* ── Нова характеристика (менеджер) ──
+   Назва й значення одне під одним на всю ширину списку, під ними
+   «Скасувати» й «Зберегти». */
+.newSpec {
+  /* Та сама ширина, що в рядків характеристик над формою. */
+  width: min(100%, 520px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0 4px;
+  text-align: left;
+}
+
+.newSpec .newSpecKey {
+  flex: none;
+  width: 100%;
+}
+
+.newSpecError {
+  margin: 0;
+  color: #a4442f;
+  font-size: 0.84rem;
+}
+
+.newSpecActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.managerPrimary {
+  border-color: #c8a96e;
+  background: #c8a96e;
+  color: #f9f7f4;
+}
+
+.managerPrimary:disabled,
+.newSpecActions .managerBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .managerPrimary:hover {
+    border-color: #b8975c;
+    background: #b8975c;
+  }
+}
