@@ -1820,3 +1820,15 @@
   height: 52px;
   font-size: 18px;
 }
+
+/* Мініатюра фото кольору в кнопці перемикача. contain, а не cover: двері
+   високі, і обрізаний квадрат показав би лише шматок полотна. */
+.specsColorThumb {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid rgba(44, 42, 38, 0.12);
+}

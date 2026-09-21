@@ -631,7 +631,9 @@ export default function ProductPage() {
               </div>
             )}
 
-            {colors.length > 1 && !editingColors && (
+            {/* Перемикач — навіть для одного кольору: менеджер додав колір
+                із фото, і його мають побачити, а не лише назву в редакторі. */}
+            {colors.length > 0 && !editingColors && (
               <div className={styles.colors}>
                 <span className={styles.colorsTitle}>{text.colors}</span>
                 <div className={styles.colorList}>
@@ -643,8 +645,20 @@ export default function ProductPage() {
                       onClick={() => setActiveColor(index)}
                       aria-pressed={index === activeColor}
                     >
-                      {color.hex && (
-                        <span className={styles.colorDot} style={{ background: color.hex }} aria-hidden="true" />
+                      {/* Є фото кольору — мініатюра саме його; інакше кружечок
+                          відтінку. */}
+                      {color.imageUrl ? (
+                        <img
+                          className={styles.colorThumb}
+                          src={color.imageUrl}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        color.hex && (
+                          <span className={styles.colorDot} style={{ background: color.hex }} aria-hidden="true" />
+                        )
                       )}
                       {color.name}
                     </button>

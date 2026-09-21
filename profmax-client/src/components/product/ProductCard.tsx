@@ -698,11 +698,24 @@ export default function ProductCard({
                           onClick={() => setActiveColor(i)}
                           aria-pressed={i === activeColor}
                         >
-                          <span
-                            className={styles.specsColorDot}
-                            style={c.hex ? { background: c.hex } : undefined}
-                            aria-hidden="true"
-                          />
+                          {/* Є фото кольору — у кнопці мініатюра саме його, а не
+                              лише кружечок відтінку: «Горіх» і «Венге» за
+                              кружечком майже не відрізнити, за фото — одразу. */}
+                          {c.imageUrl ? (
+                            <img
+                              className={styles.specsColorThumb}
+                              src={c.imageUrl}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            <span
+                              className={styles.specsColorDot}
+                              style={c.hex ? { background: c.hex } : undefined}
+                              aria-hidden="true"
+                            />
+                          )}
                           <span className={styles.specsColorName}>{c.name}</span>
                         </button>
                       ))}

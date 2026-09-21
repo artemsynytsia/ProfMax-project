@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import ImportModal from "../../pages/manager/ImportModal";
 import shared from "../header.shared.module.css";
 import styles from "./managerLayout.module.css";
@@ -46,6 +46,8 @@ function ManagerLayout() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const isChatPage = location.pathname.startsWith("/chat");
 
   // Утримання (або права кнопка) на кабінеті відкриває перемикач між
   // профілями цього пристрою. Звичайний тап працює як раніше.
@@ -67,7 +69,10 @@ function ManagerLayout() {
       {/* Знак оновлення. Першим у розмітці, бо він і за змістом
           перший: тягнуть за верх сторінки. Малюється все одно
           порталом у body. */}
-      <PullToRefresh />
+      {/* У чаті жесту «потягни, щоб оновити» немає: розмова має власну
+          прокрутку, і тягнення вниз біля її верху перехоплювалося як
+          оновлення сторінки — гортати історію повідомлень не виходило. */}
+      {!isChatPage && <PullToRefresh />}
       <header className={shared.header}>
         <div className={shared.headerContainer}>
           <div className={shared.leftSection}>
@@ -210,11 +215,16 @@ function ManagerLayout() {
         <Outlet />
       </main>
 
-      <footer className={styles.footer}>
-        <div className={styles.footerContainer}>
-          <SiteFooter />
-        </div>
-      </footer>
+      {/* У чаті підвалу немає — так само, як у клієнта: розмова має
+          власну прокрутку, і друга зона прокрутки під нею заводила
+          замість кінця розмови в контакти магазину. */}
+      {!isChatPage && (
+        <footer className={styles.footer}>
+          <div className={styles.footerContainer}>
+            <SiteFooter />
+          </div>
+        </footer>
+      )}
 
       {/* Нижня навігація — тільки мобільні, дублює праву секцію шапки.
           Той самий приклад, що й у клієнта; різниця лише в тому, що

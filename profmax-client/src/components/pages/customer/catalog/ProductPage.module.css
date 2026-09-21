@@ -662,3 +662,15 @@
     background: #b8975c;
   }
 }
+
+/* Мініатюра фото кольору в перемикачі. contain: двері високі, і
+   квадратний обріз показав би лише шматок полотна. */
+.colorThumb {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid var(--pp-border);
+}
