@@ -173,7 +173,6 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           <span className={styles.soloFrame}>
             <img src={doorPhotoUrl} alt="" decoding="async" />
           </span>
-          <span className={styles.soloLabel}>{t.photoDoors}</span>
         </div>
         <div
           className={`${styles.solo} ${styles.soloWindow} ${chosenZone === '/catalog/windows' ? styles.soloChosen : ''}`}
@@ -182,7 +181,6 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           <span className={styles.soloFrame}>
             <img src={windowPhotoUrl} alt="" decoding="async" />
           </span>
-          <span className={styles.soloLabel}>{t.photoWindows}</span>
         </div>
       </div>
     
