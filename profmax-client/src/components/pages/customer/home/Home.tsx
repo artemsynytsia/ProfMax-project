@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import MeasurementModal from "../measurement/MeasurementModal";
 import { useIsMobile } from "../../../../hooks/useIsMobile";
 import { Link, useNavigate } from "react-router-dom";
@@ -10,6 +10,8 @@ import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
 import ProfileStepIcon from "../../../../assets/icons/profile.svg?react";
 import {useUser} from "../../../../hooks/useUser";
 import photoAreaUrl from "../../../../assets/photoarea/photoarea.png";
+import doorPhotoUrl from "../../../../assets/photoarea/doorPhotoArea.png";
+import windowPhotoUrl from "../../../../assets/photoarea/windowPhotoAreapng.png";
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import { OrderMap }from "../../../map-google-api/mapSection";
 import { useTheme } from "../../../../hooks/useTheme";
@@ -136,11 +138,12 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
       {/* Фото клікабельне: люди тиснули саме на двері й вікно, чекаючи
           переходу. Зони — прямокутники видимих дверей і вікна у відсотках
           від файлу (1126×973), тож збігаються з малюнком на будь-якому
-          розмірі. viewTransition — плавна зміна сторінки (View
-          Transitions); де браузер її не знає, це звичайний перехід. */}
+          розмірі. На наведенні (і на кліку) загальне фото ледь
+          розмивається, а поверх із місця обраної частини виростає
+          окремий знімок саме дверей чи вікна. Після кліку сторінка
+          плавно змінюється на каталог (View Transitions). */}
       <div
         className={`${styles.heroPhoto} ${styles.photoMap} ${chosenZone ? styles.photoMapChosen : ''} ${!isLoaded ? styles.hidden : ''}`}
-        style={{ '--photo': `url(${photoAreaUrl})` } as CSSProperties}
       >
         <img
           className={styles.photoImg}
@@ -154,19 +157,33 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
         <Link
           to="/catalog/doors"
           onClick={(event) => openZone(event, '/catalog/doors')}
-          className={`${styles.photoZone} ${styles.photoZoneDoor} ${chosenZone === '/catalog/doors' ? styles.photoZoneChosen : ''}`}
+          className={`${styles.photoZone} ${styles.photoZoneDoor}`}
           aria-label={t.photoDoors}
-        >
-          <span className={styles.photoZoneLabel}>{t.photoDoors}</span>
-        </Link>
+        />
         <Link
           to="/catalog/windows"
           onClick={(event) => openZone(event, '/catalog/windows')}
-          className={`${styles.photoZone} ${styles.photoZoneWindow} ${chosenZone === '/catalog/windows' ? styles.photoZoneChosen : ''}`}
+          className={`${styles.photoZone} ${styles.photoZoneWindow}`}
           aria-label={t.photoWindows}
+        />
+        <div
+          className={`${styles.solo} ${styles.soloDoor} ${chosenZone === '/catalog/doors' ? styles.soloChosen : ''}`}
+          aria-hidden="true"
         >
-          <span className={styles.photoZoneLabel}>{t.photoWindows}</span>
-        </Link>
+          <span className={styles.soloFrame}>
+            <img src={doorPhotoUrl} alt="" decoding="async" />
+          </span>
+          <span className={styles.soloLabel}>{t.photoDoors}</span>
+        </div>
+        <div
+          className={`${styles.solo} ${styles.soloWindow} ${chosenZone === '/catalog/windows' ? styles.soloChosen : ''}`}
+          aria-hidden="true"
+        >
+          <span className={styles.soloFrame}>
+            <img src={windowPhotoUrl} alt="" decoding="async" />
+          </span>
+          <span className={styles.soloLabel}>{t.photoWindows}</span>
+        </div>
       </div>
     
           </div>

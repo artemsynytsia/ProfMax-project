@@ -1026,15 +1026,14 @@
 }
 
 /* ── Клікабельне фото: двері й вікно ──
-   .heroPhoto тепер на обгортці (розмір і зсув), а картинка всередині
-   просто заповнює її. Зони — прямокутники видимих дверей і вікна у
-   відсотках від файлу 1126×973:
+   .heroPhoto — на обгортці (розмір і зсув), картинка всередині просто
+   заповнює її. Зони — прозорі прямокутники над видимими дверима й
+   вікном, у відсотках від файлу 1126×973:
      двері x 163–545, y 99–961; вікно x 545–1083, y 268–895.
 
-   Кожна зона несе у ::before свій шматок ТОГО Ж фото (--photo задає
-   розмітка): background-size і position підібрані так, що шматок лягає
-   рівно поверх оригіналу. Тому обрана частина може збільшитися окремо,
-   а решта малюнка під нею — потемніти. */
+   Наведення чи клік: загальне фото ледь розмивається (без затемнення),
+   а поверх нього виростає окремий знімок обраного виробу — з того
+   місця, де він стоїть на загальному фото. */
 .photoMap {
   position: relative;
   --zone-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1044,44 +1043,29 @@
   display: block;
   width: 100%;
   height: auto;
-  transition: filter 700ms var(--zone-ease);
+  transition:
+    filter 700ms var(--zone-ease),
+    opacity 700ms var(--zone-ease);
 }
 
 .photoZone {
   position: absolute;
   z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   outline: none;
+  border-radius: 6px;
 }
 
-.photoZone::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: var(--photo);
-  background-repeat: no-repeat;
-  transform-origin: 50% 55%;
-  transition:
-    transform 700ms var(--zone-ease),
-    filter 700ms var(--zone-ease);
-  will-change: transform;
+.photoZone:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* розмір = 100 / частка зони; позиція = відступ / (100 − частка) */
 .photoZoneDoor {
   left: 14.48%;
   top: 10.17%;
   width: 33.93%;
   height: 88.59%;
-}
-
-.photoZoneDoor::before {
-  background-size: 294.72% 112.88%;
-  background-position: 21.92% 89.13%;
 }
 
 .photoZoneWindow {
@@ -1091,83 +1075,118 @@
   height: 64.44%;
 }
 
-.photoZoneWindow::before {
-  background-size: 209.29% 155.18%;
-  background-position: 92.68% 77.45%;
+/* Окремий знімок. Шар на весь блок фото; кліків не ловить — під ним
+   лишаються зони, і наведення на сусідню частину одразу міняє знімок.
+   transform-origin — центр зони на загальному фото: звідти знімок і
+   виростає, і туди ж згортається. */
+.solo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.62);
+  transition:
+    opacity 520ms var(--zone-ease),
+    transform 760ms var(--zone-ease);
 }
 
-/* Підпис-пігулка знизу зони: з'являється разом із наближенням. */
-.photoZoneLabel {
+.soloDoor {
+  transform-origin: 31.45% 54.46%;
+}
+
+.soloWindow {
+  transform-origin: 72.29% 59.76%;
+}
+
+/* Рамка обрізає прозорі поля файлів — лишається тільки сам виріб.
+   Двері: видимі 381×863 у файлі 653×874 (з лівого верхнього кута).
+   Вікно: видиме 685×627 у файлі 770×744, від точки 42,58.
+   Відступи в %, а % у margin рахуються від ширини рамки. */
+.soloFrame {
   position: relative;
-  margin-bottom: 14%;
-  padding: 7px 16px;
+  display: block;
+  overflow: hidden;
+  /* Разом із підписом під ним знімок має вміститися у блок фото. */
+  height: 80%;
+}
+
+.soloFrame img {
+  display: block;
+  height: auto;
+}
+
+.soloDoor .soloFrame {
+  aspect-ratio: 381 / 863;
+}
+
+.soloDoor .soloFrame img {
+  width: 171.39%;
+}
+
+.soloWindow .soloFrame {
+  height: 72%;
+  aspect-ratio: 685 / 627;
+}
+
+.soloWindow .soloFrame img {
+  width: 112.41%;
+  margin-left: -6.13%;
+  margin-top: -8.47%;
+}
+
+.soloLabel {
+  padding: 6px 16px;
   border-radius: 999px;
-  background: rgba(24, 25, 26, 0.72);
+  background: rgba(24, 25, 26, 0.6);
   color: #f9f7f4;
   font-family: "DM Sans", sans-serif;
   font-size: 15px;
   letter-spacing: 0.01em;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    opacity 500ms var(--zone-ease),
-    transform 700ms var(--zone-ease);
-  pointer-events: none;
 }
 
-/* Обрана частина — наближена й повністю яскрава; все інше — у тіні. */
-.photoZone:focus-visible::before,
-.photoZoneChosen::before {
-  transform: scale(1.06);
-}
-
-.photoZone:focus-visible .photoZoneLabel,
-.photoZoneChosen .photoZoneLabel {
+/* Показ знімка: клік (обидва типи пристроїв) і наведення (миша). */
+.soloChosen,
+.photoMap:has(.photoZoneDoor:focus-visible) .soloDoor,
+.photoMap:has(.photoZoneWindow:focus-visible) .soloWindow {
   opacity: 1;
   transform: none;
 }
 
-.photoMap:has(.photoZone:focus-visible) .photoImg,
-.photoMapChosen .photoImg {
-  filter: brightness(0.45);
-}
-
-.photoMap:has(.photoZone:focus-visible) .photoZone:not(:focus-visible)::before,
-.photoMapChosen .photoZone:not(.photoZoneChosen)::before {
-  filter: brightness(0.45);
+.photoMapChosen .photoImg,
+.photoMap:has(.photoZone:focus-visible) .photoImg {
+  filter: blur(6px);
+  opacity: 0.75;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .photoZone:hover::before {
-    transform: scale(1.06);
-  }
-
-  .photoZone:hover .photoZoneLabel {
+  .photoMap:has(.photoZoneDoor:hover) .soloDoor,
+  .photoMap:has(.photoZoneWindow:hover) .soloWindow {
     opacity: 1;
     transform: none;
   }
 
-  .photoMap:has(.photoZone:hover) .photoImg,
-  .photoMap:has(.photoZone:hover) .photoZone:not(:hover)::before {
-    filter: brightness(0.45);
+  .photoMap:has(.photoZone:hover) .photoImg {
+    filter: blur(6px);
+    opacity: 0.75;
   }
 }
 
-/* Клік: частина наближається ще трохи — і тоді відкривається каталог. */
-.photoMapChosen .photoZoneChosen::before {
-  transform: scale(1.12);
-}
-
-.photoMapChosen .photoImg,
-.photoMapChosen .photoZone:not(.photoZoneChosen)::before {
-  filter: brightness(0.3);
+/* Клік: знімок підростає ще трохи — і відкривається каталог. */
+.photoMapChosen .soloChosen {
+  transform: scale(1.05);
 }
 
 /* ── Плавна зміна сторінки (View Transitions) ──
-   Стара сторінка тане й ледь віддаляється, нова проявляється з легким
-   наближенням — продовження того самого руху, що й на фото. */
+   Стара сторінка тане й ледь наближається, нова проявляється з легким
+   віддаленням — продовження того самого руху, що й на фото. */
 ::view-transition-old(root) {
   animation: pageOut 460ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
@@ -1192,9 +1211,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .photoImg,
-  .photoZone::before,
-  .photoZoneLabel {
-    transition: none;
+  .solo {
+    transition: opacity 200ms ease;
+  }
+
+  .solo {
+    transform: none;
   }
 
   ::view-transition-old(root),

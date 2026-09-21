@@ -1,7 +1,6 @@
-/* Скляна кнопка — те саме скло, що в шапки й нижньої навігації: крізь
-   неї видно картки, що проїжджають під нею. Колір — золотавий кнопки
-   «Купити»: кільце й стрілка. Тіней немає: скло й так відділяє кнопку
-   від сторінки, а тінь робила її важчою за решту інтерфейсу. */
+/* Кнопка кольору «Купити» (#c8a96e), але напівпрозора й розмита, як
+   скло шапки та нижньої панелі: крізь неї видно картки. Біла стрілка,
+   без рамки й без тіней. */
 .button {
   position: fixed;
   right: 32px;
@@ -13,12 +12,12 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1.5px solid #c8a96e;
+  border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(200, 169, 110, 0.72);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
-  color: #c8a96e;
+  color: #ffffff;
   cursor: pointer;
   opacity: 0;
   transform: translateY(18px) scale(0.92);
@@ -31,18 +30,12 @@
 }
 
 :global(:root[data-theme='dark']) .button {
-  background: rgba(36, 37, 38, 0.72);
-  border-color: #d4b07a;
-  color: #d4b07a;
+  background: rgba(212, 176, 122, 0.7);
 }
 
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .button {
-    background: #ffffff;
-  }
-
-  :global(:root[data-theme='dark']) .button {
-    background: #242526;
+    background: #c8a96e;
   }
 }
 
@@ -65,7 +58,7 @@
 @media (hover: hover) and (pointer: fine) {
   .visible:hover {
     transform: translateY(-2px);
-    background: rgba(200, 169, 110, 0.14);
+    background: rgba(200, 169, 110, 0.88);
   }
 }
 
