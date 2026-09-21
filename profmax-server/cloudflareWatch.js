@@ -14,7 +14,8 @@
 //  НАЛАШТУВАННЯ — змінні в .env (див. .env.example):
 //    CLOUDFLARE_API_TOKEN  — токен лише з правом Zone · Analytics · Read
 //    CLOUDFLARE_ZONE_ID    — Zone ID домену profmax.in.ua
-//    CF_WATCH_MINUTES      — як часто питати (за замовчуванням 5)
+//    CF_WATCH_MINUTES      — за скільки останніх хвилин рахувати події (5);
+//                            питаємо щохвилини, вікно ковзне
 //    CF_ALERT_MIN_EVENTS   — з якої кількості подій за цей час писати (20)
 //  Не задано — модуль нічого не робить.
 //
@@ -34,6 +35,9 @@ const ENDPOINT = 'https://api.cloudflare.com/client/v4/graphql';
 // закінчується трохи в минулому, щоб свіжі події не проскакували між двома
 // запитами.
 const LAG_MS = 2 * 60 * 1000;
+
+/** Як часто питати Cloudflare. Вікно ковзне — див. start(). */
+const POLL_MS = 60 * 1000;
 
 const QUERY = `query ProfmaxSecurityEvents($zoneTag: string, $filter: FirewallEventsAdaptiveFilter_InputObject) {
   viewer {
@@ -168,6 +172,18 @@ function summarize(events, { from, to }) {
 /**
  * Запустити нагляд. Повертає { tick, stop } або null, якщо не налаштовано.
  * Параметри — для тестів; у роботі викликається без аргументів.
+ *
+ * КОВЗНЕ ВІКНО. Раніше події рахувались у сусідніх нерухомих вікнах по
+ * CF_WATCH_MINUTES, і пачка, що припала на межу двох вікон, ділилася
+ * навпіл: 25 заблокованих запитів за 20 секунд дали 12 + 13, обидва
+ * нижче порога 20, і сповіщення не прийшло зовсім (перевірено наживо
+ * 21.09.2026). Тепер запит іде щохвилини й щоразу охоплює ОСТАННІ
+ * CF_WATCH_MINUTES хвилин: будь-яка пачка, коротша за вікно, колись
+ * опиниться в ньому цілою. Той самий перекрив ловить і події, які
+ * Cloudflare показує в аналітиці із запізненням довшим за LAG_MS.
+ *
+ * Щоб одну атаку не повідомляти щохвилини, після сповіщення рахуємо
+ * лише події, новіші за вже повідомлені (reportedUntil).
  */
 function start({
   env = process.env,
@@ -185,26 +201,32 @@ function start({
 
   const minutes = clampInt(env.CF_WATCH_MINUTES, 5, 1, 60);
   const threshold = clampInt(env.CF_ALERT_MIN_EVENTS, 20, 1, 1_000_000);
-  const DAY_MS = 24 * 60 * 60 * 1000;
+  const windowMs = minutes * 60 * 1000;
 
-  let windowStart = now() - LAG_MS;
+  // Усе до цього моменту вже повідомлено (або було до запуску).
+  let reportedUntil = now() - LAG_MS - windowMs;
 
   async function tick() {
     const windowEnd = now() - LAG_MS;
+    const windowStart = Math.max(windowEnd - windowMs, reportedUntil);
     if (windowEnd <= windowStart) return;
 
     try {
-      const events = await fetchEvents({
-        since: new Date(windowStart),
-        until: new Date(windowEnd),
-        token: env.CLOUDFLARE_API_TOKEN,
-        zoneTag: env.CLOUDFLARE_ZONE_ID,
-        http,
-      });
-      const from = windowStart;
-      windowStart = windowEnd;
+      const events = (
+        await fetchEvents({
+          since: new Date(windowStart),
+          until: new Date(windowEnd),
+          token: env.CLOUDFLARE_API_TOKEN,
+          zoneTag: env.CLOUDFLARE_ZONE_ID,
+          http,
+        })
+      ).filter((e) => Date.parse(e.datetime) > reportedUntil);
+
       if (events.length >= threshold) {
-        await alert(`cloudflare:${from}`, summarize(events, { from, to: windowEnd }));
+        const latest = Math.max(...events.map((e) => Date.parse(e.datetime)));
+        const from = Math.min(...events.map((e) => Date.parse(e.datetime)));
+        await alert(`cloudflare:${latest}`, summarize(events, { from, to: latest }));
+        reportedUntil = latest;
       }
     } catch (err) {
       // Ні токена, ні тіла відповіді в текст не беремо — лише причину.
@@ -220,17 +242,14 @@ function start({
           'Перевірте CLOUDFLARE_API_TOKEN (право Zone · Analytics · Read) і CLOUDFLARE_ZONE_ID. ' +
           'Якщо Cloudflare пише про відсутність доступу — на цьому плані ці дані недоступні.',
       );
-      // Вікно не зсуваємо: наступний запит забере й пропущене. Але не
-      // довше за добу — інакше після тривалого збою запит був би величезним.
-      if (now() - windowStart > DAY_MS) windowStart = now() - LAG_MS - minutes * 60 * 1000;
     }
   }
 
   let timer = null;
   if (schedule) {
-    timer = setInterval(tick, minutes * 60 * 1000);
+    timer = setInterval(tick, POLL_MS);
     timer.unref();
-    console.log(`🛡 Cloudflare-нагляд: кожні ${minutes} хв, сповіщення від ${threshold} подій`);
+    console.log(`🛡 Cloudflare-нагляд: щохвилини за останні ${minutes} хв, сповіщення від ${threshold} подій`);
   }
 
   return {
@@ -239,4 +258,4 @@ function start({
   };
 }
 
-module.exports = { start, fetchEvents, summarize, isConfigured, ENDPOINT, LAG_MS };
+module.exports = { start, fetchEvents, summarize, isConfigured, ENDPOINT, LAG_MS, POLL_MS };

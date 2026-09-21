@@ -71,56 +71,107 @@ test('без токена чи зони нагляд не запускаєтьс
   assert.equal(start({ env: { CLOUDFLARE_API_TOKEN: 't' }, requireTelegram: false, schedule: false }), null);
 });
 
-test('від порога — сповіщення, нижче порога — тиша; вікно зсувається після успіху', async () => {
-  let clock = Date.parse('2026-09-14T18:00:00Z');
-  const alerts = [];
-  const windows = [];
-  let batch = [event(), event(), event()];
-  const http = {
+/** Фальшивий Cloudflare: віддає лише ті події, що потрапили в запитане вікно. */
+function fakeCloudflare(store, windows = []) {
+  return {
     post: async (url, body) => {
-      windows.push(body.variables.filter);
-      return { data: { data: { viewer: { zones: [{ firewallEventsAdaptive: batch }] } } } };
+      const { datetime_geq: geq, datetime_leq: leq } = body.variables.filter;
+      windows.push({ geq, leq });
+      const events = store.filter((e) => e.datetime >= geq && e.datetime <= leq);
+      return { data: { data: { viewer: { zones: [{ firewallEventsAdaptive: events }] } } } };
     },
   };
+}
 
+const at = (iso) => event({ datetime: new Date(iso).toISOString() });
+
+test('пачка на межі старих 5-хвилинних вікон не губиться (ковзне вікно)', async () => {
+  // Той самий випадок, що наживо 21.09.2026: 25 блокувань за 20 секунд.
+  // У нерухомих вікнах 18:50–18:55 і 18:55–19:00 вони ділилися 12 + 13
+  // і не досягали порога 20 жодного разу.
+  const store = [];
+  for (let i = 0; i < 25; i++) store.push(at(Date.parse('2026-09-21T18:54:58Z') + i * 800));
+  let clock = Date.parse('2026-09-21T18:50:00Z');
+  const alerts = [];
   const watch = start({
-    env: ENV,
+    env: { ...ENV, CF_ALERT_MIN_EVENTS: '20' },
     now: () => clock,
-    http,
+    http: fakeCloudflare(store),
     alert: async (key, text) => alerts.push({ key, text }),
     requireTelegram: false,
     schedule: false,
   });
 
-  clock += 5 * 60000;
-  await watch.tick();
+  // Щохвилинні запити протягом 15 хвилин.
+  for (let i = 0; i < 15; i++) {
+    clock += 60 * 1000;
+    await watch.tick();
+  }
+  assert.equal(alerts.length, 1, 'рівно одне сповіщення на всю пачку');
+  assert.match(alerts[0].text, /^Cloudflare: 25 подій безпеки/);
+});
+
+test('одну атаку не повідомляємо щохвилини, а нову — повідомляємо', async () => {
+  const store = [];
+  for (let i = 0; i < 5; i++) store.push(at(Date.parse('2026-09-14T18:00:10Z') + i * 1000));
+  let clock = Date.parse('2026-09-14T18:00:00Z');
+  const alerts = [];
+  const watch = start({
+    env: ENV, // поріг 3
+    now: () => clock,
+    http: fakeCloudflare(store),
+    alert: async (key, text) => alerts.push({ key, text }),
+    requireTelegram: false,
+    schedule: false,
+  });
+
+  for (let i = 0; i < 6; i++) {
+    clock += 60 * 1000;
+    await watch.tick();
+  }
   assert.equal(alerts.length, 1);
   assert.match(alerts[0].key, /^cloudflare:\d+$/);
 
-  batch = [event()];
-  clock += 5 * 60000;
-  await watch.tick();
-  assert.equal(alerts.length, 1, 'одна подія — нижче порога 3');
-
-  // Друге вікно починається там, де закінчилось перше.
-  assert.equal(windows[1].datetime_geq, windows[0].datetime_leq);
-  assert.equal(Date.parse(windows[0].datetime_leq), clock - 5 * 60000 - LAG_MS);
+  // Нова хвиля — нове сповіщення, лише з новими подіями.
+  for (let i = 0; i < 4; i++) store.push(at(Date.parse('2026-09-14T18:07:00Z') + i * 1000));
+  for (let i = 0; i < 6; i++) {
+    clock += 60 * 1000;
+    await watch.tick();
+  }
+  assert.equal(alerts.length, 2);
+  assert.match(alerts[1].text, /^Cloudflare: 4 подій безпеки/);
 });
 
-test('збій запиту: сповіщення з причиною, і вікно не губиться', async () => {
+test('нижче порога — тиша; запит охоплює останні CF_WATCH_MINUTES хвилин до LAG', async () => {
+  const store = [at('2026-09-14T18:01:00Z'), at('2026-09-14T18:02:00Z')];
   let clock = Date.parse('2026-09-14T18:00:00Z');
   const alerts = [];
   const windows = [];
-  let fail = true;
+  const watch = start({
+    env: ENV,
+    now: () => clock,
+    http: fakeCloudflare(store, windows),
+    alert: async (key, text) => alerts.push({ key, text }),
+    requireTelegram: false,
+    schedule: false,
+  });
+
+  clock += 10 * 60 * 1000;
+  await watch.tick();
+  assert.equal(alerts.length, 0);
+  const last = windows.at(-1);
+  assert.equal(Date.parse(last.leq), clock - LAG_MS);
+  assert.equal(Date.parse(last.leq) - Date.parse(last.geq), 5 * 60 * 1000);
+});
+
+test('збій запиту: сповіщення з причиною, без токена в тексті', async () => {
+  let clock = Date.parse('2026-09-14T18:00:00Z');
+  const alerts = [];
   const http = {
-    post: async (url, body) => {
-      windows.push(body.variables.filter);
-      if (fail) {
-        const err = new Error('Request failed with status code 403');
-        err.response = { status: 403 };
-        throw err;
-      }
-      return { data: { data: { viewer: { zones: [{ firewallEventsAdaptive: [] }] } } } };
+    post: async () => {
+      const err = new Error('Request failed with status code 403');
+      err.response = { status: 403 };
+      throw err;
     },
   };
   const originalWarn = console.warn;
@@ -134,17 +185,10 @@ test('збій запиту: сповіщення з причиною, і вік
       requireTelegram: false,
       schedule: false,
     });
-
-    clock += 5 * 60000;
+    clock += 60 * 1000;
     await watch.tick();
     assert.equal(alerts[0].key, 'cloudflare-error:HTTP 403');
     assert.doesNotMatch(alerts[0].text, /secret-token/);
-
-    fail = false;
-    clock += 5 * 60000;
-    await watch.tick();
-    // Після збою наступний запит починається з того самого місця.
-    assert.equal(windows[1].datetime_geq, windows[0].datetime_geq);
   } finally {
     console.warn = originalWarn;
   }
