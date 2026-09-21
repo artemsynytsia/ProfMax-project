@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { searchProducts } from '../lib/catalog.api';
 import { PAGE_SIZE } from '../type/catalog';
 import type { CategorySlug, SortOption } from '../type/catalog';
@@ -11,12 +11,38 @@ import type { Product } from '../type/product';
 //  кожен рендер сторінки й ганяв би ефект по колу.
 // ============================================================
 
+/**
+ * Знімок зрізу каталогу: що вже завантажено і де стояла прокрутка.
+ *
+ * Сторінка каталогу розмонтовується, щойно відкривають характеристики
+ * товару, і після «назад» монтувалась наново — з першою сторінкою
+ * товарів і прокруткою нагорі, хоч людина відкривала товар з кінця
+ * нагортаного списку. Знімок живе в модулі (тобто до перезавантаження
+ * вкладки) і повертає все як було.
+ */
+interface Snapshot {
+  products: Product[];
+  total: number;
+  offset: number;
+  scrollY: number;
+  at: number;
+}
+
+const snapshots = new Map<string, Snapshot>();
+/** Старіший знімок не відновлюємо: ціни й наявність могли змінитися. */
+const SNAPSHOT_TTL = 10 * 60 * 1000;
+
 interface Params {
   category?: CategorySlug;
   subcategory?: string;
   /** Текст із поля пошуку; порожній рядок означає «без пошуку». */
   q?: string;
   sort: SortOption;
+  /**
+   * true — повернулися «назад» (POP): беремо знімок зрізу, якщо він є,
+   * замість нового запиту, і ставимо прокрутку туди, де вона була.
+   */
+  restore?: boolean;
 }
 
 interface Result {
@@ -46,11 +72,21 @@ interface Result {
   refresh: () => void;
 }
 
-export function useCatalogSearch({ category, subcategory, q, sort }: Params): Result {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(0);
-  const [loading, setLoading] = useState(true);
+export function useCatalogSearch({ category, subcategory, q, sort, restore = false }: Params): Result {
+  const sliceKey = `${category ?? ''}/${subcategory ?? ''}/${q ?? ''}/${sort}`;
+  // Знімок читаємо один раз — при монтуванні.
+  const [initial] = useState<Snapshot | undefined>(() => {
+    if (!restore) return undefined;
+    const snapshot = snapshots.get(sliceKey);
+    return snapshot && Date.now() - snapshot.at < SNAPSHOT_TTL ? snapshot : undefined;
+  });
+  const [products, setProducts] = useState<Product[]>(initial?.products ?? []);
+  const [total, setTotal] = useState(initial?.total ?? 0);
+  const [offset, setOffset] = useState(initial?.offset ?? 0);
+  const [loading, setLoading] = useState(!initial);
+  // Перший прогін ефекту завантаження пропускаємо: список уже зі знімка,
+  // а запит за поточним offset дописав би в кінець наступну сторінку.
+  const skipFetch = useRef(Boolean(initial));
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
   // Змінюється на кнопці «Спробувати ще раз» — інших причин перезапустити
@@ -64,7 +100,6 @@ export function useCatalogSearch({ category, subcategory, q, sort }: Params): Re
   // Запит входить у ключ нарівні з категорією: новий текст пошуку — це
   // інший зріз каталогу, і показувати його з offset попереднього
   // означало б відкрити результати з другої сторінки.
-  const sliceKey = `${category ?? ''}/${subcategory ?? ''}/${q ?? ''}/${sort}`;
   const [renderedSlice, setRenderedSlice] = useState(sliceKey);
   if (renderedSlice !== sliceKey) {
     setRenderedSlice(sliceKey);
@@ -72,6 +107,10 @@ export function useCatalogSearch({ category, subcategory, q, sort }: Params): Re
   }
 
   useEffect(() => {
+    if (skipFetch.current) {
+      skipFetch.current = false;
+      return;
+    }
     const controller = new AbortController();
     const isFirstPage = offset === 0;
 
@@ -110,6 +149,36 @@ export function useCatalogSearch({ category, subcategory, q, sort }: Params): Re
 
     return () => controller.abort();
   }, [category, subcategory, q, sort, offset, attempt]);
+
+  // Прокрутка — туди, де людина була, ще до першого малювання: інакше
+  // сторінка блимнула б верхом і тільки тоді стрибнула вниз.
+  useLayoutEffect(() => {
+    if (initial) window.scrollTo(0, initial.scrollY);
+  }, [initial]);
+
+  // Знімок оновлюється після кожного завантаження…
+  useEffect(() => {
+    if (loading) return;
+    snapshots.set(sliceKey, {
+      products,
+      total,
+      offset,
+      scrollY: snapshots.get(sliceKey)?.scrollY ?? window.scrollY,
+      at: Date.now(),
+    });
+  }, [sliceKey, products, total, offset, loading]);
+
+  // …а прокрутка — на кожен рух. Читати scrollY в момент ухода зі сторінки
+  // пізно: DOM уже замінено коротшою сторінкою, і браузер встигає
+  // обрізати прокрутку до її висоти.
+  useEffect(() => {
+    const onScroll = () => {
+      const snapshot = snapshots.get(sliceKey);
+      if (snapshot) snapshot.scrollY = window.scrollY;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [sliceKey]);
 
   const loadMore = useCallback(() => {
     setOffset((previous) => previous + PAGE_SIZE);

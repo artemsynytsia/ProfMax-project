@@ -1785,3 +1785,15 @@ button.sendErrorLink {
   font: inherit;
   cursor: pointer;
 }
+
+/* Планшет і повернутий телефон: оболонка тут телефонна — знизу острівець
+   нижньої навігації, тож висоту рахуємо, як на телефоні (див. блок
+   «Мобільні» вище), лише з вищою шапкою (лого 48px). */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .chatPage {
+    margin: 0 auto -16px;
+    height: calc(100vh - 150px);
+    height: calc(100dvh - 150px);
+    min-height: 0;
+  }
+}

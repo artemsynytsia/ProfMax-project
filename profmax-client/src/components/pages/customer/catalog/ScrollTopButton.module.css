@@ -1,0 +1,78 @@
+/* Руде коло з білою стрілкою, навколо — світле кільце того ж кольору,
+   щоб кнопка читалася і на світлих картках, і на темному тлі. */
+.button {
+  position: fixed;
+  right: 32px;
+  bottom: 32px;
+  z-index: 40;
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #e0954a;
+  color: #ffffff;
+  box-shadow:
+    0 0 0 5px rgba(224, 149, 74, 0.22),
+    0 6px 18px rgba(26, 18, 8, 0.22);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(16px) scale(0.9);
+  pointer-events: none;
+  transition:
+    opacity 220ms ease,
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .visible:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.visible:active {
+  transform: scale(0.94);
+}
+
+.button:focus-visible {
+  outline: 2px solid #e0954a;
+  outline-offset: 6px;
+}
+
+/* До 1024px знизу острівець нижньої навігації (64px + 16px від краю) —
+   кнопка стоїть над ним. */
+@media (max-width: 1024px) {
+  .button {
+    right: 16px;
+    bottom: 96px;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: opacity 150ms ease;
+    transform: none;
+  }
+}

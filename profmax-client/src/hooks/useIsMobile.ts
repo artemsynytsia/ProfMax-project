@@ -16,20 +16,28 @@ import { useEffect, useState } from 'react';
 /** Той самий поріг, що @media (max-width: 640px) по всьому проєкту. */
 export const MOBILE_QUERY = '(max-width: 640px)';
 
-export function useIsMobile(): boolean {
+/**
+ * Компактна оболонка: шапка з лого й гамбургером і нижня навігація.
+ * Ширше за телефон — планшети й повернутий телефон теж: там рядок шапки
+ * ПК не вміщається, а змішана «планшетна» шапка плутала.
+ * Той самий поріг, що @media (max-width: 1024px) у стилях оболонок.
+ */
+export const COMPACT_QUERY = '(max-width: 1024px)';
+
+export function useIsMobile(mediaQuery: string = MOBILE_QUERY): boolean {
   const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches,
+    () => typeof window !== 'undefined' && window.matchMedia(mediaQuery).matches,
   );
 
   useEffect(() => {
-    const query = window.matchMedia(MOBILE_QUERY);
+    const query = window.matchMedia(mediaQuery);
     const onChange = () => setIsMobile(query.matches);
     query.addEventListener('change', onChange);
     // Ширина могла змінитися між першим рендером і підпискою — поворот
     // телефона встигає статися й за менший час.
     onChange();
     return () => query.removeEventListener('change', onChange);
-  }, []);
+  }, [mediaQuery]);
 
   return isMobile;
 }

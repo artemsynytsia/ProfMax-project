@@ -11,6 +11,8 @@ import type { CategorySlug, SortOption } from '../../../../type/catalog';
 
 export interface CatalogCopy {
   pageTitle: string;
+  /** Кнопка «вгору» внизу довгого списку. */
+  scrollTop: string;
   allCategories: string;
   sortLabel: string;
 
@@ -76,6 +78,7 @@ export interface CatalogCopy {
 export const CATALOG_COPY = {
   uk: {
     pageTitle: 'Каталог',
+    scrollTop: 'Нагору',
     allCategories: 'Усі товари',
     sortLabel: 'Сортування',
 
@@ -172,6 +175,7 @@ export const CATALOG_COPY = {
   },
   en: {
     pageTitle: 'Catalogue',
+    scrollTop: 'Back to top',
     allCategories: 'All products',
     sortLabel: 'Sorting',
 

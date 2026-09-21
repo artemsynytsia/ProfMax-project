@@ -31,7 +31,9 @@ import HandymanCharacter from '../../animations/Handymancharacter';
 // ============================================================
 
 /** Нижче цієї ширини пошук відкривається окремим вікном. */
-const PHONE_QUERY = '(max-width: 640px)';
+// До 1024px пошук відкривається з бічного меню аркушем на весь екран —
+// поля в шапці там немає (див. COMPACT_QUERY у useIsMobile).
+const PHONE_QUERY = '(max-width: 1024px)';
 
 /** Як довго тримається кожен приклад запиту в порожньому полі. */
 const EXAMPLE_MS = 3200;

@@ -8,7 +8,7 @@ import NotificationsMenu, { type NotificationsMenuCopy } from '../shared/Notific
 import { CATEGORIES, findCategory } from '../pages/customer/catalog/catalog.taxonomy';
 import { CATALOG_COPY, subcategoryLabel } from '../pages/customer/catalog/Catalog.copy';
 import { useLanguage } from '../../context/LanguageContext';
-import { useIsMobile } from '../../hooks/useIsMobile';
+import { COMPACT_QUERY, useIsMobile } from '../../hooks/useIsMobile';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useNotifications } from '../../context/NotificationContext';
 
@@ -102,7 +102,9 @@ export default function MobileMenu({
   const { language } = useLanguage();
   const t = COPY[language];
   const catalog = CATALOG_COPY[language];
-  const isPhone = useIsMobile();
+  // «Телефон» тут — уся компактна оболонка (до 1024px): там пошук і дії
+  // ролі живуть у меню, а не в шапці.
+  const isPhone = useIsMobile(COMPACT_QUERY);
   // Сповіщення тепер у меню, тож про нові має казати сам гамбургер —
   // інакше з шапки їх не видно зовсім.
   const { unreadCount } = useNotifications();

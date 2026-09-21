@@ -23,6 +23,8 @@ export const HOME_COPY = {
     // природний перенос не можна, бо місце розриву гуляло б із шириною
     // екрана й мовою.
     subtitleLead: "Двері, вікна.",
+    photoDoors: "Двері",
+    photoWindows: "Вікна",
     subtitleRest: "Від заміру до встановлення.",
     ctaPrimary: "Заявка на замір",
     ctaSecondary: "Написати нам",
@@ -55,6 +57,8 @@ export const HOME_COPY = {
     greetingQuestion: "would you like to place an order?",
 
     subtitleLead: "Doors, windows.",
+    photoDoors: "Doors",
+    photoWindows: "Windows",
     subtitleRest: "From measuring to installation.",
     ctaPrimary: "Request a measurement",
     ctaSecondary: "Message us",

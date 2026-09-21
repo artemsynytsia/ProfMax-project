@@ -1024,3 +1024,109 @@
     padding-bottom: calc(var(--photo-w) * 0.0098);
   }
 }
+
+/* ── Клікабельне фото: двері й вікно ──
+   .heroPhoto тепер на обгортці (розмір і зсув), а картинка всередині
+   просто заповнює її. Зони — прямокутники видимих дверей і вікна у
+   відсотках від файлу 1126×973:
+     двері x 163–545, y 99–961; вікно x 545–1083, y 268–895. */
+.photoMap {
+  position: relative;
+}
+
+.photoImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: filter 260ms ease;
+}
+
+.photoZone {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.photoZoneDoor {
+  left: 14.48%;
+  top: 10.17%;
+  width: 33.93%;
+  height: 88.59%;
+}
+
+.photoZoneWindow {
+  left: 48.4%;
+  top: 27.54%;
+  width: 47.78%;
+  height: 64.44%;
+}
+
+/* Підпис-пігулка знизу зони: з'являється на наведенні чи фокусі й
+   підказує, куди поведе клік. На дотику ховеру немає — там клік одразу
+   веде в каталог. */
+.photoZoneLabel {
+  margin-bottom: 14%;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(24, 25, 26, 0.72);
+  color: #f9f7f4;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 220ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.photoZone:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.photoZone:focus-visible .photoZoneLabel {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .photoZone:hover .photoZoneLabel {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Решта малюнка ледь пригасає — видно, яку саме частину обрано. */
+  .photoMap:has(.photoZone:hover) .photoImg {
+    filter: brightness(0.93);
+  }
+}
+
+/* На натискання зона трохи «вдавлюється» — відгук ще до переходу. */
+.photoZone:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Плавна зміна сторінки при переході з фото (View Transitions). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photoImg,
+  .photoZoneLabel {
+    transition: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

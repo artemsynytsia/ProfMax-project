@@ -385,40 +385,23 @@
 /* Точка непрочитаних сповіщень — та сама, що була на дзвіночку. */
 button.trigger {
   position: relative;
+  /* У кнопок шапки (.iconBtn) overflow: hidden — кулька в куті
+     обрізалася навпіл. */
+  overflow: visible;
 }
 
-/* Та сама позначка, що в «Замовлення» й «Чат»: колір, обвідка й
-   легке пульсування — щоб усі «сюди варто зайти» в шапці були однакові. */
+/* Та сама кулька, що біля «Сповіщення» у самому меню (NotificationsMenu
+   .dot): 8px, той самий золотавий колір, без обвідки й без пульсу —
+   позначка на гамбургері означає рівно те саме, тож і виглядає так само. */
 .triggerDot {
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 9px;
-  height: 9px;
+  top: 8px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: #e0954a;
-  box-shadow: 0 0 0 2px var(--dot-ring, #f9f7f4);
-  animation: triggerDotPulse 1.6s ease-in-out infinite;
-}
-
-@keyframes triggerDotPulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(0.86);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .triggerDot {
-    animation: none;
-  }
-}
-
-:global(:root[data-theme='dark']) .triggerDot {
-  --dot-ring: #18191a;
+  background: #c8a96e;
+  pointer-events: none;
 }
 
 /* ── Копія кнопки над панеллю ── */
@@ -503,21 +486,5 @@ button.trigger {
   .chevron {
     width: 16px;
     height: 16px;
-  }
-}
-
-/* ── Гамбургер на комп'ютері ──
-   Риски займають лише середину квадрата 24×24 (y 7…17), тож на 30px
-   значок виходив нижчим за сусідні «Замовлення», «Чат», «Профіль».
-   38px — риски 25×16, на висоту тих значків. */
-@media (min-width: 641px) {
-  .triggerIcon.triggerIcon,
-  .toggleIcon {
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    min-height: 38px !important;
-    max-width: 38px !important;
-    max-height: 38px !important;
   }
 }

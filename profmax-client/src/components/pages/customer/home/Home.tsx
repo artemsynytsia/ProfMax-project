@@ -115,15 +115,38 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
      
       {!isLoaded && <PhotoAreaSkeleton />}
 
-      <img
-        className={`${styles.heroPhoto} ${!isLoaded ? styles.hidden : ''}`}
-        src={photoAreaUrl}
-        alt="Двері та вікно Profmax"
-        width={1126}
-        height={973}
-        decoding="async"
-        onLoad={() => setIsLoaded(true)}
-      />
+      {/* Фото клікабельне: люди тиснули саме на двері й вікно, чекаючи
+          переходу. Зони — прямокутники видимих дверей і вікна у відсотках
+          від файлу (1126×973), тож збігаються з малюнком на будь-якому
+          розмірі. viewTransition — плавна зміна сторінки (View
+          Transitions); де браузер її не знає, це звичайний перехід. */}
+      <div className={`${styles.heroPhoto} ${styles.photoMap} ${!isLoaded ? styles.hidden : ''}`}>
+        <img
+          className={styles.photoImg}
+          src={photoAreaUrl}
+          alt="Двері та вікно Profmax"
+          width={1126}
+          height={973}
+          decoding="async"
+          onLoad={() => setIsLoaded(true)}
+        />
+        <Link
+          to="/catalog/doors"
+          viewTransition
+          className={`${styles.photoZone} ${styles.photoZoneDoor}`}
+          aria-label={t.photoDoors}
+        >
+          <span className={styles.photoZoneLabel}>{t.photoDoors}</span>
+        </Link>
+        <Link
+          to="/catalog/windows"
+          viewTransition
+          className={`${styles.photoZone} ${styles.photoZoneWindow}`}
+          aria-label={t.photoWindows}
+        >
+          <span className={styles.photoZoneLabel}>{t.photoWindows}</span>
+        </Link>
+      </div>
     
           </div>
         </div>

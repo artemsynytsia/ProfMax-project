@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
 import ProductCreateModal from '../../../product/ProductCreateModal';
@@ -18,6 +18,7 @@ import SubcategoryTabs from './SubcategoryTabs';
 import SortSelect from './SortSelect';
 import ProductGrid from './ProductGrid';
 import { CATALOG_COPY } from './Catalog.copy';
+import ScrollTopButton from './ScrollTopButton';
 import { CATEGORIES, findCategory, hasSubcategory, SORT_OPTIONS } from './catalog.taxonomy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useCatalogSearch } from '../../../../hooks/useCatalogSearch';
@@ -50,6 +51,9 @@ export default function CatalogPage() {
   const { notify } = useNotifications();
   const { user } = useUser();
   const navigate = useNavigate();
+  // POP — повернулися «назад» (наприклад, зі сторінки характеристик):
+  // тоді список і прокрутка відновлюються зі знімка, а не з нуля.
+  const navigationType = useNavigationType();
   // На телефоні форма нового товару лишається аркушем, на великому
   // екрані відкривається окремою сторінкою — як вхід і заявка.
   const isPhone = useIsMobile();
@@ -118,6 +122,7 @@ export default function CatalogPage() {
     subcategory: subcategorySlug,
     q: query,
     sort,
+    restore: navigationType === 'POP',
   });
 
   /**
@@ -322,6 +327,8 @@ export default function CatalogPage() {
             : undefined
         }
       />
+
+      <ScrollTopButton label={copy.scrollTop} />
 
       {pickFor && (
         <OrderPickerModal product={pickFor} onClose={() => setPickFor(null)} />
