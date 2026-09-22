@@ -1428,6 +1428,7 @@
 }
 
 .colorsEditorPhoto {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1454,8 +1455,14 @@
 }
 
 /* Поле файлу ховаємо: його роль грає сам квадратик із фото. */
+/* Не display: none: у Safari на iPhone підпис до прихованого так поля
+   файлу подекуди не відкриває вибір фото. Візуально сховане, але живе. */
 .colorsEditorFile {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .colorsEditorRemove {
@@ -1831,4 +1838,11 @@
   border-radius: 6px;
   background: #ffffff;
   border: 1px solid rgba(44, 42, 38, 0.12);
+}
+
+/* Рядок кольору без назви при спробі зберегти. */
+.colorsEditorFieldInvalid,
+:global(:root[data-theme='dark']) .colorsEditorFieldInvalid {
+  border-color: #c0573f;
+  box-shadow: 0 0 0 4px rgba(192, 87, 63, 0.16);
 }

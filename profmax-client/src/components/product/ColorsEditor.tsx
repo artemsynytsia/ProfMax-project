@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 // Стилі беремо з ProductCard.module.css навмисно, а не копією: редактор
 // стоїть то в аркуші картки, то на сторінці характеристик, і вигляд у
 // нього має бути ОДИН. Дві копії правил розійшлися б із першої ж правки —
@@ -82,9 +82,28 @@ export default function ColorsEditor({ product, colors, onSave, onClose }: Props
   const [draft, setDraft] = useState<ColorDraft[]>(() => firstDraft(product, colors));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Рядки, яким бракує назви, — підсвічуються, доки її не впишуть.
+  const [missingName, setMissingName] = useState<Set<number>>(new Set());
+  // Щойно доданий рядок отримує фокус у полі назви: саме назву менеджери
+  // пропускали, і без курсора в ній поле легко не помітити.
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const nameRefs = useRef(new Map<number, HTMLInputElement>());
+  useEffect(() => {
+    if (focusId === null) return;
+    nameRefs.current.get(focusId)?.focus();
+  }, [focusId]);
 
-  const change = (id: number, patch: Partial<ColorDraft>) =>
+  const change = (id: number, patch: Partial<ColorDraft>) => {
     setDraft((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    if (patch.name?.trim()) {
+      setMissingName((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
 
   /**
    * Фото рядка.
@@ -112,14 +131,45 @@ export default function ColorsEditor({ product, colors, onSave, onClose }: Props
 
   const save = async () => {
     if (saving) return;
+
+    /*
+     * Рядок без назви більше НЕ відкидається мовчки.
+     *
+     * Доти порожні назви просто вилітали зі списку разом із фото, яке
+     * до них уже прикріпили. Менеджер на телефоні обирав фото, назви не
+     * вписував, тиснув «Зберегти» — і на сервер ішов порожній список:
+     * товар лишався зовсім без кольорів, а на екрані писало «Кольори
+     * збережено». Так і сталося на проді 22.09.2026 — тричі поспіль.
+     *
+     * Тепер мовчки прибираємо лише справді порожній рядок: без назви,
+     * без нового фото й з незміненим сірим зразком. Решта без назви —
+     * помилка з підсвіткою поля.
+     */
+    const untouched = (r: ColorDraft) =>
+      !r.name.trim() && !r.photo && r.hex.toLowerCase() === "#cccccc";
+    const kept = draft.filter((r) => !untouched(r));
+    const nameless = kept.filter((r) => !r.name.trim()).map((r) => r.id);
+    if (nameless.length) {
+      setMissingName(new Set(nameless));
+      setError("Впишіть назву кольору — без неї колір і його фото не збережуться");
+      nameRefs.current.get(nameless[0])?.focus();
+      return;
+    }
+    // Усі рядки лишилися порожніми, хоча менеджер їх не прибирав — це
+    // не «прибрати кольори», а незаповнена форма. Стерти наявні кольори
+    // можна лише явно: хрестиком на кожному рядку.
+    if (!kept.length && draft.length > 0) {
+      setError("Впишіть назву й оберіть фото кольору");
+      if (draft[0]) nameRefs.current.get(draft[0].id)?.focus();
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
       await onSave(
         product,
-        // Порожні рядки не шлемо: людина додала колір і передумала.
-        draft
-          .filter((r) => r.name.trim())
+        kept
           .map((r) => ({
             name: r.name.trim(),
             hex: r.hex,
@@ -144,7 +194,11 @@ export default function ColorsEditor({ product, colors, onSave, onClose }: Props
         <div key={r.id} className={styles.colorsEditorRow}>
           {/* Зразок і назва — в ОДНІЙ коробці: квадратик кольору стоїть
               усередині подовгуватого поля, де пишеться сама назва. */}
-          <div className={styles.colorsEditorField}>
+          <div
+            className={`${styles.colorsEditorField} ${
+              missingName.has(r.id) ? styles.colorsEditorFieldInvalid : ""
+            }`}
+          >
             <label className={styles.colorsEditorSwatch} style={{ background: r.hex }}>
               <input
                 type="color"
@@ -156,7 +210,12 @@ export default function ColorsEditor({ product, colors, onSave, onClose }: Props
             </label>
 
             <input
+              ref={(el) => {
+                if (el) nameRefs.current.set(r.id, el);
+                else nameRefs.current.delete(r.id);
+              }}
               className={styles.colorsEditorName}
+              aria-invalid={missingName.has(r.id) || undefined}
               value={r.name}
               onChange={(e) => change(r.id, { name: e.target.value })}
               placeholder="Назва кольору"
@@ -192,17 +251,14 @@ export default function ColorsEditor({ product, colors, onSave, onClose }: Props
       <button
         type="button"
         className={styles.colorsEditorAdd}
-        onClick={() =>
+        onClick={() => {
+          const id = draft.reduce((max, r) => Math.max(max, r.id), 0) + 1;
           setDraft((prev) => [
             ...prev,
-            {
-              id: prev.reduce((max, r) => Math.max(max, r.id), 0) + 1,
-              name: "",
-              hex: "#cccccc",
-              ...inheritedPhoto(product),
-            },
-          ])
-        }
+            { id, name: "", hex: "#cccccc", ...inheritedPhoto(product) },
+          ]);
+          setFocusId(id);
+        }}
       >
         <PaletteIcon className={styles.colorsEditorAddIcon} aria-hidden="true" />
         Додати колір

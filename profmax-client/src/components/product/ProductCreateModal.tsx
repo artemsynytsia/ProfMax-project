@@ -219,6 +219,16 @@ export default function ProductCreateModal({
     e.preventDefault();
     if (saving) return;
 
+    // Колір без назви, але з фото чи обраним зразком, не відкидаємо
+    // мовчки — інакше фото зникало разом із ним (див. ColorsEditor).
+    const namelessColor = colors.some(
+      (c) => !c.name.trim() && (c.photo || c.hex.toLowerCase() !== '#cccccc'),
+    );
+    if (namelessColor) {
+      setError('Впишіть назву кольору — без неї колір і його фото не збережуться');
+      return;
+    }
+
     setError(null);
     setSaving(true);
     try {
@@ -239,7 +249,8 @@ export default function ProductCreateModal({
         description,
         priceUnit: unit,
         extra,
-        // Порожні рядки не шлемо: людина додала колір і передумала.
+        // Справді порожні рядки (без назви, фото й зразка) не шлемо:
+        // людина додала колір і передумала.
         colors: colors
           .filter((c) => c.name.trim())
           .map((c) => ({ name: c.name.trim(), hex: c.hex, photo: c.photo })),
