@@ -258,8 +258,12 @@
   /* Проявляється після завантаження: інакше на місці знімка спершу
      стоїть порожнеча, а потім він з'являється ривком. */
   opacity: 0;
-  transform: scale(0.985);
-  transition: opacity 460ms ease, transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scale(0.97);
+  filter: blur(6px);
+  transition:
+    opacity 480ms ease,
+    transform 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 480ms ease;
   /* Знімок ніколи не вищий за екран: вертикальні фото дверей інакше
      тягли сторінку вниз і не вміщалися цілком. */
   max-height: min(72dvh, 660px);
@@ -272,6 +276,7 @@
 .photoReady {
   opacity: 1;
   transform: none;
+  filter: none;
 }
 
 .photoEmpty {
@@ -375,6 +380,7 @@
   .photo {
     opacity: 1;
     transform: none;
+    filter: none;
     transition: none;
   }
 }

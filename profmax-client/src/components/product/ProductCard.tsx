@@ -623,7 +623,10 @@ export default function ProductCard({
                     onClick={() => openViewer(heroViewerIndex)}
                     aria-label={copy.photoOpen}
                   >
+                    {/* key — адреса: новий колір — нова картинка з м'яким
+                        проявом (specsHeroIn), а не миттєва підміна. */}
                     <img
+                      key={shownImage}
                       src={shownImage}
                       alt={colors[activeColor]?.name ?? name}
                       className={styles.specsHeroImg}

@@ -566,7 +566,11 @@ export default function ProductPage() {
                 onClick={() => setViewerOpen(true)}
                 aria-label={text.openPhoto}
               >
+                {/* key — адреса знімка: при перемиканні кольору це НОВА
+                    картинка, яка проявляється з нуля, а не стара, що
+                    згасає й раптом підміняється іншою. */}
                 <img
+                  key={shownImage}
                   className={`${styles.photo} ${loadedSrc === shownImage ? styles.photoReady : ''}`}
                   src={shownImage}
                   alt={colors[activeColor]?.name ?? product.name}
