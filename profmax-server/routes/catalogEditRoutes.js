@@ -19,6 +19,7 @@ const uploadPhoto = require('../middleware/uploadPhoto');
 const { saveImage } = require('../importers/sheetImages');
 const {
   maxPriceFor,
+  MAX_MANUAL_PRICE,
   markupFromPrice,
   normalizeEdit,
   normalizeNewProduct,
@@ -85,7 +86,7 @@ router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
     // FOR UPDATE: між читанням групи й записом сюди може прийти імпорт,
     // і половина рядків поїхала б за прайсом, а половина за правкою.
     const { rows: group } = await client.query(
-      `SELECT p.id, p.sale_price, p.description,
+      `SELECT p.id, p.sale_price, p.description, p.is_manual,
               (SELECT MIN(sp.cost_price) FROM supplier_product sp
                 WHERE sp.product_id = p.id AND sp.is_available) AS cost
          FROM product p
@@ -122,40 +123,65 @@ router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
       // Собівартість беремо НАЙМЕНШУ по групі — рівно ту, з якої
       // recalc_sale_price рахує ціну картки.
       const costs = group.map((r) => Number(r.cost)).filter((c) => Number.isFinite(c) && c > 0);
-      if (!costs.length) {
+
+      // Товар, заведений руками: постачальника в нього немає, і ціну
+      // веде сам менеджер — будь-яку додатну до стелі поля в базі.
+      // recalc_sale_price такі товари не чіпає (міграція 018), тож
+      // вписана ціна не злетить при наступному перерахунку. Доти тут
+      // була та сама відмова, що й для товару з прайсу без постачальника,
+      // і ціну ручного товару після створення змінити було неможливо.
+      if (!costs.length && group.every((r) => r.is_manual)) {
+        if (edit.value > MAX_MANUAL_PRICE) {
+          await client.query('ROLLBACK');
+          return res.status(400).json({
+            error: `Ціна не може бути більшою за ${MAX_MANUAL_PRICE.toLocaleString('uk-UA')} ₴`,
+          });
+        }
+        const wasManual = group
+          .map((r) => r.sale_price)
+          .filter((v) => v !== null)
+          .map(Number)
+          .sort((a, b) => a - b)[0];
+        journal.push(['price', wasManual === undefined ? null : String(wasManual), String(edit.value)]);
+        await client.query(
+          'UPDATE product SET sale_price = $1, updated_at = NOW() WHERE id = ANY($2::int[])',
+          [edit.value, ids],
+        );
+      } else if (!costs.length) {
         await client.query('ROLLBACK');
         return res.status(409).json({
           error: 'У цього товару немає доступного постачальника, тому ціну нема від чого рахувати',
         });
-      }
-      const minCost = Math.min(...costs);
-      const ceiling = maxPriceFor(minCost);
-      if (edit.value > ceiling) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({
-          error: `Ціна не може бути більшою за ${ceiling.toLocaleString('uk-UA')} ₴ — це межа націнки в базі`,
-        });
-      }
+      } else {
+        const minCost = Math.min(...costs);
+        const ceiling = maxPriceFor(minCost);
+        if (edit.value > ceiling) {
+          await client.query('ROLLBACK');
+          return res.status(400).json({
+            error: `Ціна не може бути більшою за ${ceiling.toLocaleString('uk-UA')} ₴ — це межа націнки в базі`,
+          });
+        }
 
-      // ОДНАКОВА НАЦІНКА на всі рядки, а не однакова ціна. Собівартість
-      // декорів різна, і рівна ціна знищила б розкид: приставка «від»
-      // на картці стала б неправдою, а дорожчий декор продавався б за
-      // ціною дешевого.
-      const markup = markupFromPrice(edit.value, minCost);
-      // Старою ціною записуємо ту, що показувала картка, — найдешевшу в
-      // групі. Журнал, у якому old_value завжди null, не дав би зробити
-      // відкат, заради якого колонку й заводили.
-      const wasPrice = group
-        .map((r) => r.sale_price)
-        .filter((v) => v !== null)
-        .map(Number)
-        .sort((a, b) => a - b)[0];
-      journal.push(['price', wasPrice === undefined ? null : String(wasPrice), String(edit.value)]);
-      // markup_percent мусить бути в списку колонок: тригер
-      // trg_product_markup оголошений як UPDATE OF markup_percent, і без
-      // цієї колонки він просто не спрацює.
-      await client.query('UPDATE product SET markup_percent = $1 WHERE id = ANY($2::int[])',
-        [markup, ids]);
+        // ОДНАКОВА НАЦІНКА на всі рядки, а не однакова ціна. Собівартість
+        // декорів різна, і рівна ціна знищила б розкид: приставка «від»
+        // на картці стала б неправдою, а дорожчий декор продавався б за
+        // ціною дешевого.
+        const markup = markupFromPrice(edit.value, minCost);
+        // Старою ціною записуємо ту, що показувала картка, — найдешевшу в
+        // групі. Журнал, у якому old_value завжди null, не дав би зробити
+        // відкат, заради якого колонку й заводили.
+        const wasPrice = group
+          .map((r) => r.sale_price)
+          .filter((v) => v !== null)
+          .map(Number)
+          .sort((a, b) => a - b)[0];
+        journal.push(['price', wasPrice === undefined ? null : String(wasPrice), String(edit.value)]);
+        // markup_percent мусить бути в списку колонок: тригер
+        // trg_product_markup оголошений як UPDATE OF markup_percent, і без
+        // цієї колонки він просто не спрацює.
+        await client.query('UPDATE product SET markup_percent = $1 WHERE id = ANY($2::int[])',
+          [markup, ids]);
+      }
 
     } else if (edit.field === 'photo' && edit.remove) {
       // Файл на диску НЕ чіпаємо: saveImage іменує файли хешем вмісту, тож
