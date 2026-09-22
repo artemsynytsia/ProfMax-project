@@ -2,7 +2,9 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
+  /* Місце під риску вибраного кольору. */
+  padding-bottom: 10px;
 }
 
 /* Квадратик без рамки: колір показує саме фото фактури. */
@@ -38,10 +40,37 @@
   object-fit: contain;
 }
 
-/* Вибраний — яскравий і трохи піднятий; обводки немає. */
+/* Вибраний — яскравий, трохи піднятий і з золотавою рискою під собою:
+   так видно, який колір зараз на фото, без обводки навколо квадратика. */
+.swatch {
+  position: relative;
+  overflow: visible;
+}
+
+.swatch img {
+  border-radius: inherit;
+}
+
+.swatch::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: #c8a96e;
+  transform: translateX(-50%);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .active {
   opacity: 1;
   transform: translateY(-3px);
+}
+
+.active::after {
+  width: 60%;
 }
 
 @media (hover: hover) and (pointer: fine) {

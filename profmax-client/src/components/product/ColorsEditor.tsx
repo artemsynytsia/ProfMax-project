@@ -39,7 +39,13 @@ const fromSaved = (colors: ProductColor[]): VariantDraft[] =>
   );
 
 export default function ColorsEditor({ product, colors, onSave, onClose }: Props) {
-  const [draft, setDraft] = useState<VariantDraft[]>(() => fromSaved(colors));
+  // Кольорів ще немає — одразу перший рядок із наявним фото товару:
+  // менеджер бачить обидва поля й не шукає, куди їх додавати.
+  const [draft, setDraft] = useState<VariantDraft[]>(() =>
+    colors.length
+      ? fromSaved(colors)
+      : [newVariant({ photoPath: product.imagePath || null, photoPreview: product.imageUrl || null })],
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +64,7 @@ export default function ColorsEditor({ product, colors, onSave, onClose }: Props
     // затирала кольори товару (прод, 22.09.2026).
     const kept = draft.filter((v) => !isEmptyVariant(v));
     if (!kept.length && draft.length > 0) {
-      setError("Додайте фото кольору: квадратик — фактура, велике — товар у цьому кольорі");
+      setError("Додайте фото товару й фото кольору хоча б для одного кольору");
       return;
     }
 
@@ -92,7 +98,6 @@ export default function ColorsEditor({ product, colors, onSave, onClose }: Props
       <ColorVariantsField
         value={draft}
         onChange={setDraft}
-        fallbackPhoto={product.imageUrl || null}
         inherit={{ photoPath: product.imagePath || null, photoPreview: product.imageUrl || null }}
       />
 

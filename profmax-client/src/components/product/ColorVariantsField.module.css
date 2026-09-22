@@ -1,9 +1,6 @@
-/* ── Кольори двома фото ──
-   Зверху велике фото товару для вибраного кольору, під ним ряд
-   квадратиків фактур і квадратик «+». Той самий порядок, що бачить
-   покупець: спершу виріб, під ним — з чого обирати. */
+/* ── Кольори двома фото: рядок на колір ──
+   [Фото товару] [Фото кольору] [×] — з підписами під кожним полем. */
 .root {
-  position: relative;
   --cv-border: #ede8e0;
   --cv-surface: #f4f1ec;
   --cv-text: #2c2a26;
@@ -11,7 +8,7 @@
   --cv-accent: #c8a96e;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
 }
 
@@ -23,112 +20,74 @@
   --cv-accent: #d4b07a;
 }
 
-/* Велике фото. contain, не cover: двері високі, і обріз показав би
-   лише шматок полотна. */
-.big {
-  position: relative;
+.row {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  max-height: 420px;
-  padding: 0;
-  border: 1px dashed var(--cv-border);
-  border-radius: 16px;
-  background: var(--cv-surface);
-  overflow: hidden;
-  cursor: pointer;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--cv-border);
+  border-radius: 14px;
 }
 
-.bigImg {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.rowTitle {
+  font-size: 13px;
+  color: var(--cv-muted);
 }
 
-.bigEmpty {
+.tiles {
+  display: flex;
+  /* По низу: підписи обох полів — на одній лінії, хоч поля й різної висоти. */
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  color: var(--cv-muted);
-  font-size: 14px;
+  gap: 6px;
+  cursor: pointer;
 }
 
-.bigIcon {
-  width: 40px;
-  height: 40px;
-}
-
-/* Підказка знизу фото — видно, що по ньому можна клікнути. */
-.bigHint {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(24, 25, 26, 0.6);
-  color: #f9f7f4;
-  font-size: 13px;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 180ms ease;
-  pointer-events: none;
-}
-
-.big:focus-visible .bigHint {
-  opacity: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .big:hover .bigHint {
-    opacity: 1;
-  }
-}
-
-@media (hover: none) {
-  .bigHint {
-    opacity: 1;
-  }
-}
-
-/* ── Ряд квадратиків ── */
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.swatchCell {
-  position: relative;
-}
-
-.swatch,
-.add {
+.frame {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  border: none;
-  border-radius: 10px;
+  border: 1px dashed var(--cv-border);
   background: var(--cv-surface);
   overflow: hidden;
-  cursor: pointer;
-  transition: transform 160ms ease, opacity 160ms ease;
+  transition: border-color 160ms ease;
 }
 
-.swatch {
-  opacity: 0.6;
+/* Фото товару вище за ширину — двері й вікна здебільшого вертикальні. */
+.framePhoto {
+  width: 84px;
+  height: 104px;
+  border-radius: 12px;
 }
 
-/* Вибраний — повністю яскравий і трохи піднятий; рамок немає. */
-.swatchSelected {
-  opacity: 1;
-  transform: translateY(-3px);
+/* Фото кольору — квадрат, як і в перемикачі в покупця. */
+.frameSwatch {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover .frame {
+    border-color: var(--cv-accent);
+  }
+}
+
+.tile:focus-within .frame {
+  border-color: var(--cv-accent);
+}
+
+.photoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .swatchImg {
@@ -137,43 +96,32 @@
   object-fit: cover;
 }
 
-/* Фактури ще немає — показуємо знімок товару цілим, а не обрізаним. */
-.swatchNoTexture .swatchImg {
-  object-fit: contain;
-}
-
-.swatchIcon {
-  width: 22px;
-  height: 22px;
+.emptyIcon {
+  width: 24px;
+  height: 24px;
   color: var(--cv-muted);
 }
 
-.add {
-  border: 1.5px dashed var(--cv-accent);
-  background: transparent;
-  color: var(--cv-accent);
+.caption {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--cv-text);
+  white-space: nowrap;
 }
 
-.addIcon {
-  width: 22px;
-  height: 22px;
-}
-
-/* Хрестик прибрати — у куті вибраного квадратика. */
 .remove {
-  position: absolute;
-  top: -8px;
-  right: -8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 3px;
-  border: none;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  align-self: center;
+  padding: 6px;
+  border: 1px solid var(--cv-border);
   border-radius: 50%;
-  background: #c0573f;
-  color: #ffffff;
+  background: transparent;
+  color: var(--cv-muted);
   cursor: pointer;
 }
 
@@ -186,34 +134,15 @@
   stroke: currentColor;
 }
 
-.selectedRow {
-  display: flex;
+.add {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-}
-
-.name {
-  flex: 1;
-  min-width: 0;
-  padding: 9px 14px;
-  /* 16px: менший розмір змушує iOS наближати сторінку при фокусі. */
-  font-size: 16px;
-  font-family: inherit;
-  color: var(--cv-text);
-  border: 1px solid var(--cv-border);
+  justify-content: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 9px 16px;
+  border: 1.5px dashed var(--cv-accent);
   border-radius: 999px;
-  background: transparent;
-}
-
-.name:focus {
-  outline: none;
-  border-color: var(--cv-accent);
-}
-
-.textBtn {
-  flex-shrink: 0;
-  padding: 8px 12px;
-  border: none;
   background: transparent;
   color: var(--cv-accent);
   font: inherit;
@@ -221,27 +150,18 @@
   cursor: pointer;
 }
 
-.hint {
-  margin: 0;
-  color: var(--cv-muted);
-  font-size: 13px;
-  line-height: 1.4;
+.addIcon {
+  width: 18px;
+  height: 18px;
 }
 
-/* Не display: none: у Safari на iPhone клік по такому полю подекуди не
-   відкриває вибір фото. */
+/* Поле файлу живе всередині <label> — тап по полю відкриває вибір фото.
+   Не display: none: у Safari на iPhone таке поле подекуди не відкривається. */
 .file {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   opacity: 0;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .swatch,
-  .add,
-  .bigHint {
-    transition: none;
-  }
+  cursor: pointer;
 }
