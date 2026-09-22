@@ -23,6 +23,7 @@ const {
   normalizeEdit,
   normalizeNewProduct,
   normalizeColors,
+  colorFileIndexesOf,
   normalizeGroup,
   applyExtra,
 } = require('./catalogEdit');
@@ -69,12 +70,7 @@ router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
     const files = new Map((req.files ?? []).map((f) => [f.fieldname, f]));
     const photoFile = files.get('photo');
     // Індекси кольорів, для яких надіслано файл (color-N або swatch-N).
-    const colorFileIndexes = new Set(
-      [...files.keys()]
-        .map((name) => /^(?:color|swatch)-(d+)$/.exec(name)?.[1])
-        .filter(Boolean)
-        .map(Number),
-    );
+    const colorFileIndexes = colorFileIndexesOf(files);
 
     const edit = normalizeEdit(body);
     if (edit.error) return res.status(400).json({ error: edit.error });
@@ -333,12 +329,7 @@ router.post('/product', uploadPhoto.any(), async (req, res, next) => {
 
     const files = new Map((req.files ?? []).map((f) => [f.fieldname, f]));
     // Індекси кольорів, для яких надіслано файл (color-N або swatch-N).
-    const colorFileIndexes = new Set(
-      [...files.keys()]
-        .map((name) => /^(?:color|swatch)-(d+)$/.exec(name)?.[1])
-        .filter(Boolean)
-        .map(Number),
-    );
+    const colorFileIndexes = colorFileIndexesOf(files);
     const palette = normalizeColors(req.body.colors, undefined, colorFileIndexes);
     if (palette.error) return res.status(400).json({ error: palette.error });
 

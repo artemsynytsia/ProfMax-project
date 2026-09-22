@@ -364,6 +364,25 @@ function normalizeColors(raw, max = MAX_COLORS, fileIndexes = new Set()) {
 }
 
 /**
+ * Для яких кольорів у запиті є файл: імена полів color-N (фото товару) і
+ * swatch-N (фото кольору). Потрібно normalizeColors, щоб колір, у якого
+ * поки лише щойно обрані файли, не вважався порожнім.
+ *
+ * Окремою функцією з тестом навмисно: цей вираз уже раз зламався при
+ * вставці (зворотна скісна риска перед d загубилася), і нові кольори з
+ * фото мовчки не зберігалися — сервер відповідав «збережено» (прод,
+ * 22.09.2026).
+ */
+function colorFileIndexesOf(files) {
+  const indexes = new Set();
+  for (const name of files.keys()) {
+    const match = /^(?:color|swatch)-(\d+)$/.exec(name);
+    if (match) indexes.add(Number(match[1]));
+  }
+  return indexes;
+}
+
+/**
  * Адреса групи для видалення: { group: { name, imageUrl } }.
  *
  * Та сама, що в правці. Картка каталогу — це DISTINCT ON (name, image_url)
@@ -395,6 +414,7 @@ module.exports = {
   normalizeEdit,
   normalizeNewProduct,
   normalizeColors,
+  colorFileIndexesOf,
   MAX_COLORS,
   normalizeGroup,
   applyExtra,

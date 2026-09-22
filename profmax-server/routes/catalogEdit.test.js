@@ -7,6 +7,7 @@ const {
   normalizeEdit,
   normalizeNewProduct,
   normalizeColors,
+  colorFileIndexesOf,
   normalizeGroup,
   applyExtra,
 } = require('./catalogEdit');
@@ -348,4 +349,30 @@ test('фото фактури — лише наш шлях', () => {
     normalizeColors(JSON.stringify([{ swatch_url: 'http://evil.example/x.jpg' }])).error,
     /фото/,
   );
+});
+
+test('файли кольорів розпізнаються за іменем поля', () => {
+  const files = new Map([
+    ['photo', {}],
+    ['color-1', {}],
+    ['swatch-1', {}],
+    ['swatch-12', {}],
+    ['colour-3', {}],
+  ]);
+  assert.deepEqual([...colorFileIndexesOf(files)].sort((a, b) => a - b), [1, 12]);
+});
+
+test('новий колір лише з файлами (без шляхів і назви) зберігається', () => {
+  // Точно той запит, що йшов із редактора на проді: перший колір —
+  // шляхами, другий — порожній текст і файли color-1 / swatch-1.
+  const files = new Map([['color-1', {}], ['swatch-1', {}]]);
+  const r = normalizeColors(
+    JSON.stringify([
+      { name: '', hex: null, image_url: '/uploads/catalog/a.png', swatch_url: '/uploads/catalog/b.webp' },
+      { name: '', hex: null, image_url: null, swatch_url: null },
+    ]),
+    undefined,
+    colorFileIndexesOf(files),
+  );
+  assert.deepEqual(r.colors.map((c) => c.index), [0, 1]);
 });
