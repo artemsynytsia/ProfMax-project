@@ -33,6 +33,13 @@ export interface ProductColor {
    * рівно те, що сам і видав. Адреса з API_BASE туди не пройшла б.
    */
   path: string | null;
+  /**
+   * Фото фактури для квадратика в перемикачі (з префіксом API_BASE) і
+   * той самий шлях, як його зберігає база. Кольори з прайсу й старі
+   * кольори його не мають — тоді квадратик показує фото товару.
+   */
+  swatchUrl: string | null;
+  swatchPath: string | null;
 }
 
 export interface Product {

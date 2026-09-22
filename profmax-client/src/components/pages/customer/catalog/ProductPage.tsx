@@ -18,6 +18,7 @@ import { useCart } from '../../../../context/CartContext';
 import { CATALOG_COPY } from './Catalog.copy';
 import InlineField from '../../../product/InlineField';
 import ColorsEditor from '../../../product/ColorsEditor';
+import ColorSwatches from '../../../product/ColorSwatches';
 import {
   deleteProduct,
   editProduct,
@@ -636,34 +637,8 @@ export default function ProductPage() {
             {colors.length > 0 && !editingColors && (
               <div className={styles.colors}>
                 <span className={styles.colorsTitle}>{text.colors}</span>
-                <div className={styles.colorList}>
-                  {colors.map((color, index) => (
-                    <button
-                      key={color.name + index}
-                      type="button"
-                      className={`${styles.color} ${index === activeColor ? styles.colorActive : ''}`}
-                      onClick={() => setActiveColor(index)}
-                      aria-pressed={index === activeColor}
-                    >
-                      {/* Є фото кольору — мініатюра саме його; інакше кружечок
-                          відтінку. */}
-                      {color.imageUrl ? (
-                        <img
-                          className={styles.colorThumb}
-                          src={color.imageUrl}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      ) : (
-                        color.hex && (
-                          <span className={styles.colorDot} style={{ background: color.hex }} aria-hidden="true" />
-                        )
-                      )}
-                      {color.name}
-                    </button>
-                  ))}
-                </div>
+                {/* Квадратики з фото фактури, без підпису й без обводки. */}
+                <ColorSwatches colors={colors} active={activeColor} onSelect={setActiveColor} />
               </div>
             )}
           </div>

@@ -1,0 +1,247 @@
+/* ── Кольори двома фото ──
+   Зверху велике фото товару для вибраного кольору, під ним ряд
+   квадратиків фактур і квадратик «+». Той самий порядок, що бачить
+   покупець: спершу виріб, під ним — з чого обирати. */
+.root {
+  position: relative;
+  --cv-border: #ede8e0;
+  --cv-surface: #f4f1ec;
+  --cv-text: #2c2a26;
+  --cv-muted: #8a857c;
+  --cv-accent: #c8a96e;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+:global(:root[data-theme='dark']) .root {
+  --cv-border: #3a3b3c;
+  --cv-surface: #1e1f20;
+  --cv-text: #e8e6e1;
+  --cv-muted: #9a9790;
+  --cv-accent: #d4b07a;
+}
+
+/* Велике фото. contain, не cover: двері високі, і обріз показав би
+   лише шматок полотна. */
+.big {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 420px;
+  padding: 0;
+  border: 1px dashed var(--cv-border);
+  border-radius: 16px;
+  background: var(--cv-surface);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.bigImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.bigEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--cv-muted);
+  font-size: 14px;
+}
+
+.bigIcon {
+  width: 40px;
+  height: 40px;
+}
+
+/* Підказка знизу фото — видно, що по ньому можна клікнути. */
+.bigHint {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(24, 25, 26, 0.6);
+  color: #f9f7f4;
+  font-size: 13px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+.big:focus-visible .bigHint {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .big:hover .bigHint {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .bigHint {
+    opacity: 1;
+  }
+}
+
+/* ── Ряд квадратиків ── */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.swatchCell {
+  position: relative;
+}
+
+.swatch,
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: var(--cv-surface);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+
+.swatch {
+  opacity: 0.6;
+}
+
+/* Вибраний — повністю яскравий і трохи піднятий; рамок немає. */
+.swatchSelected {
+  opacity: 1;
+  transform: translateY(-3px);
+}
+
+.swatchImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Фактури ще немає — показуємо знімок товару цілим, а не обрізаним. */
+.swatchNoTexture .swatchImg {
+  object-fit: contain;
+}
+
+.swatchIcon {
+  width: 22px;
+  height: 22px;
+  color: var(--cv-muted);
+}
+
+.add {
+  border: 1.5px dashed var(--cv-accent);
+  background: transparent;
+  color: var(--cv-accent);
+}
+
+.addIcon {
+  width: 22px;
+  height: 22px;
+}
+
+/* Хрестик прибрати — у куті вибраного квадратика. */
+.remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border: none;
+  border-radius: 50%;
+  background: #c0573f;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.remove svg {
+  width: 100%;
+  height: 100%;
+}
+
+.remove svg * {
+  stroke: currentColor;
+}
+
+.selectedRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 14px;
+  /* 16px: менший розмір змушує iOS наближати сторінку при фокусі. */
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--cv-text);
+  border: 1px solid var(--cv-border);
+  border-radius: 999px;
+  background: transparent;
+}
+
+.name:focus {
+  outline: none;
+  border-color: var(--cv-accent);
+}
+
+.textBtn {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--cv-accent);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.hint {
+  margin: 0;
+  color: var(--cv-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Не display: none: у Safari на iPhone клік по такому полю подекуди не
+   відкриває вибір фото. */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swatch,
+  .add,
+  .bigHint {
+    transition: none;
+  }
+}

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./ProductCreateModal.module.css";
 import { createProduct } from "../../lib/catalog.api";
+import ColorVariantsField from "./ColorVariantsField";
+import { isEmptyVariant, newVariant, type VariantDraft } from "./colorVariants";
 import type { CreatedProduct } from "../../lib/catalog.api";
 import { ApiError } from "../../lib/api";
-import ImageIcon from "../../assets/icons/noimage.svg?react";
 import CloseIcon from "../../assets/icons/cancel.svg?react";
 import AddIcon from "../../assets/icons/add.svg?react";
 import PaletteIcon from "../../assets/icons/color-palette.svg?react";
@@ -69,18 +70,6 @@ const UNITS = [
   { value: "m", label: "за метр" },
 ] as const;
 
-/** Рядок кольору. Своє фото в кожного — саме заради цього все й робиться. */
-interface ColorRow {
-  id: number;
-  name: string;
-  /** Зразок для кружечка. Обирають палітрою, а не вгадують із назви:
-      «горіх», «антрацит» і «мокко» не вгадуються ніяк. */
-  hex: string;
-  photo: File | null;
-  /** Адреса для попереднього перегляду; звільняється при заміні. */
-  preview: string | null;
-}
-
 /** Рядок характеристики. id потрібен ключем React — назва ще порожня. */
 interface SpecRow {
   id: number;
@@ -132,7 +121,8 @@ export default function ProductCreateModal({
   const [unit, setUnit] = useState<"item" | "m2" | "m">("item");
   const [description, setDescription] = useState("");
   const [specs, setSpecs] = useState<SpecRow[]>([]);
-  const [colors, setColors] = useState<ColorRow[]>([]);
+  // Кольори — двома фото кожен (див. ColorVariantsField).
+  const [colors, setColors] = useState<VariantDraft[]>([]);
   const [saving, setSaving] = useState(false);
 
   // Аркуш закривається протягуванням за пігулку — той самий хук, що в
@@ -178,56 +168,9 @@ export default function ProductCreateModal({
 
   const removeSpec = (id: number) => setSpecs((prev) => prev.filter((s) => s.id !== id));
 
-  // ── Кольори ──
-  //
-  // Зразок нового рядка беремо світло-сірим, а не чорним: чорний кружечок
-  // виглядає як уже зроблений вибір, і людина його просто не помічає.
-  const addColor = () =>
-    setColors((prev) => [
-      ...prev,
-      { id: nextSpecId++, name: '', hex: '#cccccc', photo: null, preview: null },
-    ]);
-
-  const changeColor = (id: number, patch: Partial<ColorRow>) =>
-    setColors((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-
-  /**
-   * Фото кольору.
-   *
-   * Стару адресу перегляду звільняємо ТУТ, а не в useEffect: рядків
-   * може бути двадцять, і ефект на кожен означав би двадцять окремих
-   * підписок заради однієї заміни файлу.
-   */
-  const setColorPhoto = (id: number, file: File | null) =>
-    setColors((prev) =>
-      prev.map((c) => {
-        if (c.id !== id) return c;
-        if (c.preview) URL.revokeObjectURL(c.preview);
-        return { ...c, photo: file, preview: file ? URL.createObjectURL(file) : null };
-      }),
-    );
-
-  const removeColor = (id: number) =>
-    setColors((prev) =>
-      prev.filter((c) => {
-        if (c.id === id && c.preview) URL.revokeObjectURL(c.preview);
-        return c.id !== id;
-      }),
-    );
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
-
-    // Колір без назви, але з фото чи обраним зразком, не відкидаємо
-    // мовчки — інакше фото зникало разом із ним (див. ColorsEditor).
-    const namelessColor = colors.some(
-      (c) => !c.name.trim() && (c.photo || c.hex.toLowerCase() !== '#cccccc'),
-    );
-    if (namelessColor) {
-      setError('Впишіть назву кольору — без неї колір і його фото не збережуться');
-      return;
-    }
 
     setError(null);
     setSaving(true);
@@ -249,11 +192,10 @@ export default function ProductCreateModal({
         description,
         priceUnit: unit,
         extra,
-        // Справді порожні рядки (без назви, фото й зразка) не шлемо:
-        // людина додала колір і передумала.
+        // Порожній колір (ні назви, ні фото) — людина додала й передумала.
         colors: colors
-          .filter((c) => c.name.trim())
-          .map((c) => ({ name: c.name.trim(), hex: c.hex, photo: c.photo })),
+          .filter((c) => !isEmptyVariant(c))
+          .map((c) => ({ name: c.name.trim(), hex: null, photo: c.photo, swatch: c.swatch })),
       });
       onCreated(created);
       onClose();
@@ -278,72 +220,12 @@ export default function ProductCreateModal({
   const colorsBlock = (
             <div className={styles.specs}>
               <span className={styles.specsTitle}>Кольори</span>
-
-              {colors.map((c) => (
-                <div key={c.id} className={styles.colorRow}>
-                  {/* Зразок і назва — в ОДНІЙ коробці: квадратик кольору
-                      стоїть усередині подовгуватого поля, де пишеться сама
-                      назва. Доти це були два окремі елементи поруч, і рядок
-                      читався як «кружечок і ще якесь поле». */}
-                  <div className={styles.colorField}>
-                    <label className={styles.swatch} style={{ background: c.hex }}>
-                      <input
-                        type="color"
-                        className={styles.swatchInput}
-                        value={c.hex}
-                        onChange={(e) => changeColor(c.id, { hex: e.target.value })}
-                        aria-label="Зразок кольору"
-                      />
-                    </label>
-
-                    <input
-                      className={styles.colorName}
-                      value={c.name}
-                      onChange={(e) => changeColor(c.id, { name: e.target.value })}
-                      placeholder="Назва кольору"
-                      aria-label="Назва кольору"
-                    />
-                  </div>
-
-                  <label className={styles.colorPhoto}>
-                    {c.preview ? (
-                      <img src={c.preview} alt="" className={styles.colorPhotoImg} />
-                    ) : (
-                      <ImageIcon className={styles.colorPhotoIcon} aria-hidden="true" />
-                    )}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className={styles.file}
-                      onChange={(e) => setColorPhoto(c.id, e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-
-                  <button
-                    type="button"
-                    className={styles.specRemove}
-                    onClick={() => removeColor(c.id)}
-                    aria-label="Прибрати колір"
-                  >
-                    <CloseIcon className={styles.specRemoveIcon} aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-
-              <button type="button" className={styles.specAdd} onClick={addColor}>
-                {/* Палітра, а не плюс: плюс однаковий на всіх «додати», і
-                    кнопка кольорів не відрізнялася від кнопки
-                    характеристик нічим, крім підпису. */}
-                <PaletteIcon className={styles.specAddIcon} aria-hidden="true" />
-                Додати колір
-              </button>
+              <ColorVariantsField value={colors} onChange={setColors} />
             </div>
   );
 
   /** Права колонка потрібна лише тоді, коли є що в ній показувати. */
   const showSide = colors.length > 0;
-  /** Перший знімок, який менеджер уже прикріпив, — він і на показ. */
-  const sidePhoto = colors.find((c) => c.preview)?.preview ?? null;
 
   return (
     <div
@@ -523,7 +405,11 @@ export default function ProductCreateModal({
                 немає: саме нею вона й відкривається. */}
             {isPage ? (
               !showSide && (
-                <button type="button" className={styles.specAdd} onClick={addColor}>
+                <button
+                  type="button"
+                  className={styles.specAdd}
+                  onClick={() => setColors([newVariant()])}
+                >
                   <PaletteIcon className={styles.specAddIcon} aria-hidden="true" />
                   Додати колір
                 </button>
@@ -540,13 +426,8 @@ export default function ProductCreateModal({
               ліворуч сама собою, без жодного окремого зсуву. */}
           {isPage && (
             <aside className={styles.pageSide} aria-hidden={!showSide}>
-              <div className={styles.sidePhoto}>
-                {sidePhoto ? (
-                  <img src={sidePhoto} alt="" className={styles.sidePhotoImg} />
-                ) : (
-                  <ImageIcon className={styles.sidePhotoIcon} aria-hidden="true" />
-                )}
-              </div>
+              {/* Велике фото товару й квадратики кольорів — усе в самому
+                  полі кольорів: фото тепер у кожного кольору своє. */}
               {colorsBlock}
             </aside>
           )}

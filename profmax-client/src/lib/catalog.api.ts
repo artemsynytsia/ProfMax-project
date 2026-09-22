@@ -114,8 +114,11 @@ function toColors(extra: Record<string, unknown> | null | undefined) {
       // відносний, а роздає його бекенд.
       imageUrl: typeof c.image_url === 'string' ? `${API_BASE}${c.image_url}` : null,
       path: typeof c.image_url === 'string' ? c.image_url : null,
+      swatchUrl: typeof c.swatch_url === 'string' ? `${API_BASE}${c.swatch_url}` : null,
+      swatchPath: typeof c.swatch_url === 'string' ? c.swatch_url : null,
     }))
-    .filter((c) => c.name);
+    // Назва тепер необов'язкова: колір задають фото фактури й товару.
+    .filter((c) => c.name || c.imageUrl || c.swatchUrl);
 
   return colors.length ? colors : undefined;
 }
@@ -258,7 +261,10 @@ export interface NewColor {
   name: string;
   /** Зразок у вигляді #rrggbb — те, що віддає <input type="color">. */
   hex: string | null;
+  /** Фото товару в цьому кольорі. */
   photo: File | null;
+  /** Фото фактури для квадратика. */
+  swatch: File | null;
 }
 
 export interface CreatedProduct {
@@ -303,6 +309,7 @@ export async function createProduct(data: NewProduct): Promise<CreatedProduct> {
     ));
     data.colors.forEach((c, i) => {
       if (c.photo) form.append(`color-${i}`, c.photo);
+      if (c.swatch) form.append(`swatch-${i}`, c.swatch);
     });
   }
 
@@ -337,6 +344,9 @@ export interface ColorEdit {
   path: string | null;
   /** Новий файл; якщо він є, то заміщає path. */
   photo: File | null;
+  /** Фото фактури: збережений шлях або новий файл (файл заміщає шлях). */
+  swatchPath: string | null;
+  swatch: File | null;
 }
 
 /**
@@ -358,12 +368,15 @@ export async function editProductColors(
   form.append('group', JSON.stringify(group));
   form.append(
     'colors',
-    JSON.stringify(colors.map((c) => ({ name: c.name, hex: c.hex, image_url: c.path }))),
+    JSON.stringify(
+      colors.map((c) => ({ name: c.name, hex: c.hex, image_url: c.path, swatch_url: c.swatchPath })),
+    ),
   );
   // Файли — за ІНДЕКСОМ у надісланому списку, а не за назвою кольору:
   // назва може мати пробіли, кирилицю й лапки.
   colors.forEach((c, i) => {
     if (c.photo) form.append(`color-${i}`, c.photo);
+    if (c.swatch) form.append(`swatch-${i}`, c.swatch);
   });
 
   return apiFetch<EditResult>('/api/manager/catalog/product', {

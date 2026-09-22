@@ -284,9 +284,15 @@ const UPLOAD_PATH = new RegExp('^/uploads/[A-Za-z0-9._/-]{1,200}$');
 /**
  * Перевірка списку кольорів товару.
  *
- * Кожен колір — це назва, зразок кольору й, необов'язково, своє фото.
- * Фото приходять окремими файлами, тож тут перевіряється лише текстова
- * частина; прив'язку файлів робить роутер, бо тільки він їх бачить.
+ * Кожен колір — це ДВА фото: квадратик фактури (swatch_url) і знімок
+ * товару в цьому кольорі (image_url). Назва й зразок #hex — необов'язкові:
+ * підбирати відтінок і вписувати назву менеджерам виходило задовго, а
+ * фото фактури показує колір точніше за будь-який кружечок.
+ *
+ * Фото приходять окремими файлами (swatch-N, color-N), тож тут
+ * перевіряється лише текстова частина; самі файли бачить роутер — він
+ * передає сюди, для яких індексів вони є (fileIndexes), щоб колір, у
+ * якого поки лише щойно обраний файл, не вважався порожнім.
  *
  * ЧОМУ ЗРАЗОК ОБИРАЮТЬ, А НЕ ВГАДУЮТЬ ІЗ НАЗВИ. Спокусливо взяти
  * «чорний» і намалювати чорний кружечок, але список кольорів у дверях
@@ -294,7 +300,7 @@ const UPLOAD_PATH = new RegExp('^/uploads/[A-Za-z0-9._/-]{1,200}$');
  * для десятка слів і мовчки не працює для решти, а мовчазна помилка
  * тут гірша за зайве поле: кружечок не той, і ніхто не знає чому.
  */
-function normalizeColors(raw, max = MAX_COLORS) {
+function normalizeColors(raw, max = MAX_COLORS, fileIndexes = new Set()) {
   if (raw === undefined || raw === null || raw === '') return { colors: [] };
 
   const parsed = typeof raw === 'string' ? safeParse(raw) : raw;
@@ -307,23 +313,28 @@ function normalizeColors(raw, max = MAX_COLORS) {
   const colors = [];
   const seen = new Set();
 
-  for (const item of parsed) {
+  for (const [index, item] of parsed.entries()) {
     if (!item || typeof item !== 'object') continue;
 
     const name = String(item.name ?? '').trim();
-    // Порожній рядок — це спосіб передумати, а не помилка: людина
-    // додала рядок і лишила його незаповненим.
-    if (!name) continue;
+    const label = name || `№${index + 1}`;
+    const image = String(item.image_url ?? '').trim();
+    const swatch = String(item.swatch_url ?? '').trim();
+    // Порожній рядок — ні назви, ні жодного фото — це спосіб передумати,
+    // а не помилка: людина додала колір і лишила його незаповненим.
+    if (!name && !image && !swatch && !fileIndexes.has(index)) continue;
 
-    const key = name.toLowerCase();
-    if (seen.has(key)) {
-      return { error: `Колір «${name}» вказано двічі` };
+    if (name) {
+      const key = name.toLowerCase();
+      if (seen.has(key)) {
+        return { error: `Колір «${name}» вказано двічі` };
+      }
+      seen.add(key);
     }
-    seen.add(key);
 
     const hex = String(item.hex ?? '').trim();
     if (hex && !HEX.test(hex)) {
-      return { error: `Незрозумілий зразок кольору в «${name}»` };
+      return { error: `Незрозумілий зразок кольору в «${label}»` };
     }
 
     // Фото, яке в кольору ВЖЕ є: при правці клієнт повертає його шляхом,
@@ -331,18 +342,21 @@ function normalizeColors(raw, max = MAX_COLORS) {
     // знімки заново — і байтами, і руками. Приймаємо рівно те, що ми самі
     // й видали: чужий URL тут став би способом підставити сторонню
     // картинку в наш каталог.
-    const image = String(item.image_url ?? '').trim();
     if (image && !UPLOAD_PATH.test(image)) {
-      return { error: `Незрозуміле фото кольору в «${name}»` };
+      return { error: `Незрозуміле фото кольору в «${label}»` };
+    }
+    if (swatch && !UPLOAD_PATH.test(swatch)) {
+      return { error: `Незрозуміле фото кольору в «${label}»` };
     }
 
     colors.push({
       name,
       hex: hex ? hex.toLowerCase() : null,
       image_url: image || null,
-      // Індекс потрібен роутеру, щоб знайти файл цього кольору серед
-      // надісланих: імена полів мають вигляд color-0, color-1…
-      index: parsed.indexOf(item),
+      swatch_url: swatch || null,
+      // Індекс потрібен роутеру, щоб знайти файли цього кольору серед
+      // надісланих: імена полів мають вигляд color-0 / swatch-0, …
+      index,
     });
   }
 

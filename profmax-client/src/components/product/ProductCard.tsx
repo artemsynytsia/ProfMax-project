@@ -26,6 +26,7 @@ import PhotoField from "./PhotoField";
 import PhotoViewer from "../shared/PhotoViewer";
 import InspectorPeek from "../animations/InspectorPeek";
 import ColorsEditor from "./ColorsEditor";
+import ColorSwatches from "./ColorSwatches";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 import type { ColorEdit } from "../../lib/catalog.api";
 
@@ -679,47 +680,8 @@ export default function ProductCard({
                 {colors.length > 0 && !editingColors && (
                   <section className={styles.specsColors} aria-label="Кольори">
                     <span className={styles.specsColorsTitle}>Кольори</span>
-                    <div className={styles.specsColorRow}>
-                      {colors.map((c, i) => (
-                        <button
-                          key={c.name}
-                          type="button"
-                          className={`${styles.specsColorChip} ${
-                            i === activeColor ? styles.specsColorChipActive : ""
-                          }`}
-                          style={
-                            // Колір зразка їде в CSS-змінну, а не готовою
-                            // тінню: із неї стилі збирають і обводку, і
-                            // тонке контрастне кільце навколо неї. Інакше
-                            // білий зразок обводився б білим по білому —
-                            // тобто не обводився б ніяк.
-                            c.hex ? ({ "--ring": c.hex } as React.CSSProperties) : undefined
-                          }
-                          onClick={() => setActiveColor(i)}
-                          aria-pressed={i === activeColor}
-                        >
-                          {/* Є фото кольору — у кнопці мініатюра саме його, а не
-                              лише кружечок відтінку: «Горіх» і «Венге» за
-                              кружечком майже не відрізнити, за фото — одразу. */}
-                          {c.imageUrl ? (
-                            <img
-                              className={styles.specsColorThumb}
-                              src={c.imageUrl}
-                              alt=""
-                              loading="lazy"
-                              decoding="async"
-                            />
-                          ) : (
-                            <span
-                              className={styles.specsColorDot}
-                              style={c.hex ? { background: c.hex } : undefined}
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span className={styles.specsColorName}>{c.name}</span>
-                        </button>
-                      ))}
-                    </div>
+                    {/* Квадратики з фото фактури, без підпису й без обводки. */}
+                    <ColorSwatches colors={colors} active={activeColor} onSelect={setActiveColor} />
                   </section>
                 )}
 

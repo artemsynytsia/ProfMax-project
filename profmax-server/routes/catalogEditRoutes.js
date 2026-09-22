@@ -68,6 +68,13 @@ router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
     // головне фото шукаємо в списку за іменем поля, а не в req.file.
     const files = new Map((req.files ?? []).map((f) => [f.fieldname, f]));
     const photoFile = files.get('photo');
+    // Індекси кольорів, для яких надіслано файл (color-N або swatch-N).
+    const colorFileIndexes = new Set(
+      [...files.keys()]
+        .map((name) => /^(?:color|swatch)-(d+)$/.exec(name)?.[1])
+        .filter(Boolean)
+        .map(Number),
+    );
 
     const edit = normalizeEdit(body);
     if (edit.error) return res.status(400).json({ error: edit.error });
@@ -183,7 +190,7 @@ router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
        * ІНДЕКСОМ у надісланому списку. Колір, у якого фото вже є,
        * повертається шляхом і не перезавантажується.
        */
-      const palette = normalizeColors(req.body.colors);
+      const palette = normalizeColors(req.body.colors, undefined, colorFileIndexes);
       if (palette.error) {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: palette.error });
@@ -191,10 +198,12 @@ router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
 
       const colors = palette.colors.map((c) => {
         const file = files.get(`color-${c.index}`);
+        const swatch = files.get(`swatch-${c.index}`);
         return {
           name: c.name,
           hex: c.hex,
           image_url: file ? saveImage(file.buffer, file.originalname) : c.image_url,
+          swatch_url: swatch ? saveImage(swatch.buffer, swatch.originalname) : c.swatch_url,
         };
       });
 
@@ -322,7 +331,15 @@ router.post('/product', uploadPhoto.any(), async (req, res, next) => {
     const data = normalizeNewProduct(req.body);
     if (data.error) return res.status(400).json({ error: data.error });
 
-    const palette = normalizeColors(req.body.colors);
+    const files = new Map((req.files ?? []).map((f) => [f.fieldname, f]));
+    // Індекси кольорів, для яких надіслано файл (color-N або swatch-N).
+    const colorFileIndexes = new Set(
+      [...files.keys()]
+        .map((name) => /^(?:color|swatch)-(d+)$/.exec(name)?.[1])
+        .filter(Boolean)
+        .map(Number),
+    );
+    const palette = normalizeColors(req.body.colors, undefined, colorFileIndexes);
     if (palette.error) return res.status(400).json({ error: palette.error });
 
     // .any() віддає ПЛОСКИЙ список файлів, тож розкладаємо їх за іменем
@@ -330,7 +347,6 @@ router.post('/product', uploadPhoto.any(), async (req, res, next) => {
     // під 'color-0', 'color-1' і так далі. Іменований словник, а не
     // масив за порядком: колір без фото не надсилає файла зовсім, і
     // будь-яке зіставлення «за позицією» тут з'їхало б на один.
-    const files = new Map((req.files ?? []).map((f) => [f.fieldname, f]));
     const mainFile = files.get('photo');
 
     await client.query('BEGIN');
@@ -349,10 +365,12 @@ router.post('/product', uploadPhoto.any(), async (req, res, next) => {
     // хешем вмісту, тож однакове фото не дублюється на диску.
     const colors = palette.colors.map((c) => {
       const file = files.get(`color-${c.index}`);
+      const swatch = files.get(`swatch-${c.index}`);
       return {
         name: c.name,
         hex: c.hex,
         image_url: file ? saveImage(file.buffer, file.originalname) : null,
+        swatch_url: swatch ? saveImage(swatch.buffer, swatch.originalname) : null,
       };
     });
 

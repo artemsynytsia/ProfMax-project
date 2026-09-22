@@ -325,3 +325,27 @@ test('чужа адреса замість нашого фото не прийм
     /фото/,
   );
 });
+
+test('колір без назви, але з фото — зберігається; зовсім порожній — ні', () => {
+  // Назва тепер необов'язкова: колір задають два фото.
+  const r = normalizeColors(
+    JSON.stringify([
+      { name: '', swatch_url: '/uploads/catalog/s.jpg' },
+      { name: '' },
+      { name: '' },
+    ]),
+    undefined,
+    new Set([2]), // для третього щойно обрано файл
+  );
+  assert.equal(r.error, undefined);
+  assert.deepEqual(r.colors.map((c) => c.index), [0, 2]);
+  assert.equal(r.colors[0].swatch_url, '/uploads/catalog/s.jpg');
+  assert.equal(r.colors[1].swatch_url, null);
+});
+
+test('фото фактури — лише наш шлях', () => {
+  assert.match(
+    normalizeColors(JSON.stringify([{ swatch_url: 'http://evil.example/x.jpg' }])).error,
+    /фото/,
+  );
+});

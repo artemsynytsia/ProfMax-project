@@ -29,7 +29,9 @@ const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp']);
  * правляться тим самим PATCH, і в кожного кольору своє фото. Саме тому
  * там більше не .single('photo'), а .any() з пошуком поля за іменем.
  */
-const MAX_FILES = 20;
+// Тепер у кожного кольору ДВА фото — квадратик фактури й знімок товару:
+// 20 кольорів × 2 + головне фото товару.
+const MAX_FILES = 41;
 
 const uploadPhoto = multer({
   storage: multer.memoryStorage(),
