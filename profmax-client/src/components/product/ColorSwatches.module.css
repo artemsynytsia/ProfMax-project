@@ -17,9 +17,9 @@
   background: #ede8e0;
   overflow: hidden;
   cursor: pointer;
-  opacity: 0.55;
+  /* Невибрані НЕ приглушуються: приглушення виглядало як гірша якість
+     самого фото. Вибраний видно за рискою й підйомом. */
   transition:
-    opacity 220ms ease,
     transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   -webkit-tap-highlight-color: transparent;
 }
@@ -40,7 +40,7 @@
   object-fit: contain;
 }
 
-/* Вибраний — яскравий, трохи піднятий і з золотавою рискою під собою:
+/* Вибраний — трохи піднятий і з золотавою рискою під собою:
    так видно, який колір зараз на фото, без обводки навколо квадратика. */
 .swatch {
   position: relative;
@@ -65,7 +65,6 @@
 }
 
 .active {
-  opacity: 1;
   transform: translateY(-3px);
 }
 
@@ -75,11 +74,11 @@
 
 @media (hover: hover) and (pointer: fine) {
   .swatch:hover {
-    opacity: 0.85;
+    transform: translateY(-2px);
   }
 
   .active:hover {
-    opacity: 1;
+    transform: translateY(-3px);
   }
 }
 
