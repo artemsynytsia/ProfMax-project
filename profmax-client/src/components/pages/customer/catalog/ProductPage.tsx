@@ -19,6 +19,7 @@ import { CATALOG_COPY } from './Catalog.copy';
 import InlineField from '../../../product/InlineField';
 import ColorsEditor from '../../../product/ColorsEditor';
 import ColorSwatches from '../../../product/ColorSwatches';
+import SlidePhoto from '../../../product/SlidePhoto';
 import {
   deleteProduct,
   editProduct,
@@ -156,10 +157,6 @@ export default function ProductPage() {
   const [failed, setFailed] = useState(false);
   const [activeColor, setActiveColor] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
-  // Знімок проявляється, а не з'являється разом із половиною сторінки.
-  // Тримаємо саме адресу завантаженого файлу: при зміні кольору фото
-  // інше, і поява має повторитися.
-  const [loadedSrc, setLoadedSrc] = useState('');
 
   // ── Правка: лише менеджер ──
   const [editing, setEditing] = useState<EditField | null>(null);
@@ -282,7 +279,6 @@ export default function ProductPage() {
       // null означає «зняти фото» — це окремий запит, не завантаження.
       const result = file ? await editProductPhoto(group, file) : await removeProductPhoto(group);
       notify(`${text.saved} ${result.updated}`);
-      setLoadedSrc('');
       await reload();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Не вдалося зберегти фото');
@@ -295,7 +291,6 @@ export default function ProductPage() {
     const result = await editProductColors(groupOf(target), colors);
     notify(`Кольори збережено: ${result.updated}`);
     setActiveColor(0);
-    setLoadedSrc('');
     await reload();
   };
 
@@ -470,23 +465,27 @@ export default function ProductPage() {
                       if (e.key === 'Escape') setNewSpec(null);
                     }}
                   >
-                    <input
-                      className={styles.newSpecKey}
-                      value={newSpec.key}
-                      onChange={(e) => setNewSpec({ ...newSpec, key: e.target.value })}
-                      placeholder={text.specKey}
-                      aria-label={text.specKey}
-                      disabled={busy}
-                      autoFocus
-                    />
-                    <input
-                      className={styles.newSpecKey}
-                      value={newSpec.value}
-                      onChange={(e) => setNewSpec({ ...newSpec, value: e.target.value })}
-                      placeholder={text.specValue}
-                      aria-label={text.specValue}
-                      disabled={busy}
-                    />
+                    {/* Назва й значення — в один рядок, як у формі нового
+                        товару: так вони й читаються парою «що — яке». */}
+                    <div className={styles.newSpecRow}>
+                      <input
+                        className={styles.newSpecKey}
+                        value={newSpec.key}
+                        onChange={(e) => setNewSpec({ ...newSpec, key: e.target.value })}
+                        placeholder={text.specKey}
+                        aria-label={text.specKey}
+                        disabled={busy}
+                        autoFocus
+                      />
+                      <input
+                        className={styles.newSpecKey}
+                        value={newSpec.value}
+                        onChange={(e) => setNewSpec({ ...newSpec, value: e.target.value })}
+                        placeholder={text.specValue}
+                        aria-label={text.specValue}
+                        disabled={busy}
+                      />
+                    </div>
                     {error && (
                       <p className={styles.newSpecError} role="alert">
                         {error}
@@ -566,16 +565,14 @@ export default function ProductPage() {
                 onClick={() => setViewerOpen(true)}
                 aria-label={text.openPhoto}
               >
-                {/* key — адреса знімка: при перемиканні кольору це НОВА
-                    картинка, яка проявляється з нуля, а не стара, що
-                    згасає й раптом підміняється іншою. */}
-                <img
-                  key={shownImage}
-                  className={`${styles.photo} ${loadedSrc === shownImage ? styles.photoReady : ''}`}
+                {/* Гортання в бік вибраного кольору (SlidePhoto): старе фото
+                    стоїть, доки нове не завантажиться, — без порожнього кадру. */}
+                <SlidePhoto
                   src={shownImage}
-                  alt={colors[activeColor]?.name ?? product.name}
-                  onLoad={() => setLoadedSrc(shownImage)}
-                  onError={() => setLoadedSrc(shownImage)}
+                  alt={colors[activeColor]?.name || product.name}
+                  index={activeColor}
+                  imgClassName={styles.photoImg}
+                  preload={colors.map((c) => c.imageUrl).filter((u): u is string => !!u)}
                 />
               </button>
             ) : (

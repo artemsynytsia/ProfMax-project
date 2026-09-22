@@ -27,6 +27,7 @@ import PhotoViewer from "../shared/PhotoViewer";
 import InspectorPeek from "../animations/InspectorPeek";
 import ColorsEditor from "./ColorsEditor";
 import ColorSwatches from "./ColorSwatches";
+import SlidePhoto from "./SlidePhoto";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 import type { ColorEdit } from "../../lib/catalog.api";
 
@@ -623,13 +624,13 @@ export default function ProductCard({
                     onClick={() => openViewer(heroViewerIndex)}
                     aria-label={copy.photoOpen}
                   >
-                    {/* key — адреса: новий колір — нова картинка з м'яким
-                        проявом (specsHeroIn), а не миттєва підміна. */}
-                    <img
-                      key={shownImage}
+                    {/* Гортання в бік вибраного кольору — як на сторінці товару. */}
+                    <SlidePhoto
                       src={shownImage}
-                      alt={colors[activeColor]?.name ?? name}
-                      className={styles.specsHeroImg}
+                      alt={colors[activeColor]?.name || name}
+                      index={activeColor}
+                      imgClassName={styles.specsHeroImg}
+                      preload={colors.map((c) => c.imageUrl).filter((u): u is string => !!u)}
                     />
                   </button>
                 ) : (
@@ -823,20 +824,25 @@ export default function ProductCard({
                     дивилися. */}
                 {specDraft && (
                   <section className={styles.specAdd} aria-label="Нова характеристика">
-                    <input
-                      className={styles.specAddInput}
-                      value={specDraft.key}
-                      onChange={(e) => setSpecDraft({ ...specDraft, key: e.target.value })}
-                      placeholder="Назва — напр. Клас шумоізоляції"
-                      aria-label="Назва характеристики"
-                    />
-                    <input
-                      className={styles.specAddInput}
-                      value={specDraft.value}
-                      onChange={(e) => setSpecDraft({ ...specDraft, value: e.target.value })}
-                      placeholder="Значення — напр. Rw 32 дБ"
-                      aria-label="Значення характеристики"
-                    />
+                    {/* Назва й значення — в один рядок, як у формі нового
+                        товару. */}
+                    <div className={styles.specAddRow}>
+                      <input
+                        className={styles.specAddInput}
+                        value={specDraft.key}
+                        onChange={(e) => setSpecDraft({ ...specDraft, key: e.target.value })}
+                        placeholder="Назва"
+                        aria-label="Назва характеристики"
+                        autoFocus
+                      />
+                      <input
+                        className={styles.specAddInput}
+                        value={specDraft.value}
+                        onChange={(e) => setSpecDraft({ ...specDraft, value: e.target.value })}
+                        placeholder="Значення"
+                        aria-label="Значення характеристики"
+                      />
+                    </div>
 
                     {specError && (
                       <p className={styles.specAddError} role="alert">{specError}</p>

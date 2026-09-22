@@ -1,0 +1,88 @@
+/* Сцена: вхідне фото стоїть у потоці й задає розмір, вихідне — поверх
+   нього абсолютно, по центру. overflow: hidden — гортання не вилазить
+   за межі блоку фото. */
+.stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  overflow: hidden;
+}
+
+.img {
+  display: block;
+  will-change: transform, opacity;
+}
+
+.leaving {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+}
+
+.appear {
+  animation: appear 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.inRight {
+  animation: inRight 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.inLeft {
+  animation: inLeft 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.outLeft {
+  animation: outLeft 460ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.outRight {
+  animation: outRight 460ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes inRight {
+  from {
+    opacity: 0;
+    transform: translateX(28%);
+  }
+}
+
+@keyframes inLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-28%);
+  }
+}
+
+@keyframes outLeft {
+  to {
+    opacity: 0;
+    transform: translateX(-28%);
+  }
+}
+
+@keyframes outRight {
+  to {
+    opacity: 0;
+    transform: translateX(28%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appear,
+  .inRight,
+  .inLeft,
+  .outLeft,
+  .outRight {
+    animation: none;
+  }
+}
