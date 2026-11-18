@@ -1862,3 +1862,87 @@
   min-height: 44px;
   padding: 10px 16px;
 }
+
+/* Door models retain the supplier photo proportions and readable prices. */
+.doorCard .name { overflow-wrap: anywhere; font-size: 24px; padding-top: 10px; padding-bottom: 14px; }
+.doorCard .cardImage { align-self: center; height: 300px; flex: 0 1 132px; min-width: 104px; }
+.doorCard .cardImage img { object-fit: contain; }
+.doorCard .cartBtn { height: auto; min-height: 52px; font-size: 17px; line-height: 1.3; padding: 12px 16px; }
+.doorCard .cartBtn:focus-visible, .photoOpen:focus-visible, .specsToggle:focus-visible { outline: 3px solid #3b4a3f; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .doorCard .cardImage { flex: 0 0 92px; min-width: 0; height: 220px; }
+  .doorCard .name { font-size: 22px; }
+  .doorCard .cartBtn { font-size: 15px; gap: 8px; padding: 10px; }
+}
+
+/* Shared card geometry: content never changes the image column width. */
+.card { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 20px; padding: 20px; min-height: 392px; box-sizing: border-box; }
+.card .cardLeft { gap: 12px; padding-bottom: 0; }
+.card .name { font-size: 24px; line-height: 1.25; padding: 0 0 12px; min-height: 72px; box-sizing: border-box; overflow-wrap: anywhere; }
+.card .priceRegion { min-height: 112px; display: flex; flex-direction: column; justify-content: flex-start; }
+.card .priceRegion > * { margin-top: 0; }
+.card .price { font-size: 24px; line-height: 1.3; padding: 0; margin: 0; font-variant-numeric: tabular-nums; }
+.card .cardImage { width: 128px; min-width: 0; height: 272px; margin: 0; align-self: center; border-radius: 12px; overflow: hidden; }
+.card .photoOpen { width: 100%; height: 100%; }
+.card .cardImage img, .card .cardImage svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.card .cartBtn { width: 100%; max-width: none; min-height: 52px; height: auto; margin-top: auto; padding: 12px; font-size: 16px; line-height: 1.3; gap: 8px; }
+.card .specsToggle { font-size: 15px; gap: 8px; min-height: 40px; }
+.card .badge { font-size: 13px; padding: 3px 10px; }
+@media (max-width: 1024px) {
+  .card { grid-template-columns: minmax(0, 1fr) 112px; gap: 16px; padding: 18px; }
+  .card .cardImage { width: 112px; height: 240px; }
+  .card .name { font-size: 22px; min-height: 68px; }
+}
+@media (max-width: 640px) {
+  .card { grid-template-columns: minmax(0, 1fr) 104px; gap: 14px; padding: 16px; min-height: 344px; }
+  .card .cardImage { width: 104px; height: 224px; }
+  .card .name { font-size: 22px; }
+  .card .priceRegion { min-height: 100px; }
+  .card .price { font-size: 22px; }
+  .card .cartBtn { font-size: 15px; min-height: 48px; }
+}
+@media (max-width: 360px) {
+  .card { grid-template-columns: minmax(0, 1fr) 88px; gap: 12px; padding: 14px; }
+  .card .cardImage { width: 88px; height: 200px; }
+}
+
+.card .cartBtnSkeleton { width: 100%; max-width: none; height: 52px; margin-top: auto; }
+@media (max-width: 640px) { .card .cartBtnSkeleton { height: 48px; } }
+
+/* Reserve title rows so comparable prices start on the same baseline. Full text remains accessible. */
+.card .name { height: 90px; min-height: 90px; max-height: 90px; padding: 0; border-bottom: 0; box-shadow: inset 0 -1px #e8e4dc; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@media (max-width: 1024px) { .card .name { height: 82.5px; min-height: 82.5px; max-height: 82.5px; } }
+@media (max-width: 640px) { .card .name { height: 110px; min-height: 110px; max-height: 110px; -webkit-line-clamp: 4; } }
+
+:global(:root[data-theme='dark']) .card .name { box-shadow: inset 0 -1px #2e2f30; }
+/* Give each door photo 25% more room on both axes at its existing breakpoint. */
+.card.doorCard {
+  --door-photo-width: 160px;
+  --door-photo-height: 340px;
+  grid-template-columns: minmax(0, 1fr) var(--door-photo-width);
+}
+.card.doorCard .cardImage {
+  width: var(--door-photo-width);
+  height: var(--door-photo-height);
+}
+@media (max-width: 1024px) {
+  .card.doorCard { --door-photo-width: 140px; --door-photo-height: 300px; }
+}
+@media (max-width: 640px) {
+  .card.doorCard { --door-photo-width: 130px; --door-photo-height: 280px; }
+}
+@media (max-width: 360px) {
+  .card.doorCard { --door-photo-width: 110px; --door-photo-height: 250px; }
+}
+.card.handleCard { --handle-frame: 160px; grid-template-columns: minmax(0, 1fr) var(--handle-frame); }
+.card.handleCard .cardImage { width: var(--handle-frame); height: var(--handle-frame); }
+@media (max-width: 1024px) { .card.handleCard { --handle-frame: 140px; } }
+@media (max-width: 640px) { .card.handleCard { --handle-frame: 128px; } }
+@media (max-width: 360px) { .card.handleCard { --handle-frame: 106px; } }
+
+/* Keep the text and controls together alongside the full-height door photo. */
+.card.doorCard { min-height: 0; }
+.card.doorCard .cardLeft { align-self: center; gap: 12px; }
+.card.doorCard .name { height: auto; min-height: 0; max-height: none; padding-bottom: 10px; display: block; }
+.card.doorCard .priceRegion { min-height: 0; }
+.card.doorCard .cartBtn { margin-top: 4px; }

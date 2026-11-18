@@ -1,3 +1,6 @@
+import {isPublicProductSpec,publicProductText} from '../../lib/publicProductContent';
+import { doorPriceBasis } from '../../lib/doorPriceBasis';
+import { formatMoney } from '../../lib/money';
 // components/ProductCard/ProductCard.tsx
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -16,7 +19,7 @@ import CheckIcon from "../../assets/icons/check.svg?react";
 import AddIcon from "../../assets/icons/add.svg?react";
 import { useSwipeReveal } from "../../hooks/useSwipeReveal";
 import { useSheetSwipe } from "../../hooks/useSheetSwipe";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useDismissAnimation } from "../../hooks/useDismissAnimation";
 import { useScrollLock } from "../../hooks/useScrollLock";
@@ -30,6 +33,10 @@ import ColorSwatches from "./ColorSwatches";
 import SlidePhoto from "./SlidePhoto";
 import type { Product, ProductBadge, ProductSpec, EditField } from "../../type/product";
 import type { ColorEdit } from "../../lib/catalog.api";
+import DoorPriceSummary from './DoorPriceSummary';
+import DoorPhoto from './DoorPhoto';
+import HandlePhoto from './HandlePhoto';
+import { doorOffer } from '../../lib/doorOffer';
 
 interface Props {
   product: Product;
@@ -113,7 +120,17 @@ export default function ProductCard({
   const copy = CATALOG_COPY[language];
 
   const navigate = useNavigate();
-  const [specsOpen, setSpecsOpen] = useState(false);
+  const location = useLocation();
+  const specsOpen = location.state?.catalogSpecsId === product.id;
+  const closeSpecs = () => {
+    if (specsOpen) navigate(-1);
+  };
+  const openSpecs = () => {
+    if (specsOpen) return;
+    navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
+      state: { ...location.state, catalogSpecsId: product.id }, preventScrollReset: true
+    });
+  };
 
   /**
    * Який колір зараз обраний.
@@ -139,17 +156,17 @@ export default function ProductCard({
    * той самий товар. Обличчя товару має бути одне й те саме, за яким
    * його впізнають у списку.
    *
-   * Перший колір, а не якийсь обраний: порядок задає менеджер, тож
-   * перший у списку — це і є той, який він поставив головним. Кольорів
-   * немає зовсім (товар із прайсу) — лишається фото з імпорту.
+   * Основне фото моделі має пріоритет. Фото першого кольору — запасний
+   * варіант, коли в моделі немає власного знімка.
    */
-  const cardImage = colors[0]?.imageUrl ?? product.imageUrl;
+  const cardImage = product.imageUrl || colors.find(color => color.imageUrl)?.imageUrl;
+  const [failedImage, setFailedImage] = useState<string | null>(null);
 
   // А ось у вікні характеристик фото ЙДЕ за кольором: саме там кольори
   // й перемикають, і побачити вибраний — увесь сенс дії. Якщо в кольору
   // свого фото немає, лишається загальне: краще показати модель, ніж
   // порожнє місце.
-  const shownImage = colors[activeColor]?.imageUrl ?? product.imageUrl;
+  const shownImage = colors[activeColor]?.imageUrl || product.imageUrl;
 
   // ── Видалення ──
   //
@@ -160,12 +177,12 @@ export default function ProductCard({
   // самим хуком, що й решта нижніх аркушів застосунку. На комп'ютері
   // це вікно по центру, тягнути його нікуди, тому жест вимкнено.
   const isPhone = useIsMobile();
-  const specsSwipe = useSheetSwipe({ onClose: () => setSpecsOpen(false), enabled: isPhone });
+  const specsSwipe = useSheetSwipe({ onClose: closeSpecs, enabled: isPhone });
 
   // Закриття вікна характеристик теж із рухом: тап повз аркуш відправляє
   // його вниз, а не гасить миттєво. Протягування пальцем закриває
   // напряму — аркуш уже й так їде за пальцем.
-  const specsDismiss = useDismissAnimation(() => setSpecsOpen(false));
+  const specsDismiss = useDismissAnimation(closeSpecs);
 
   /**
    * Чи відкрита правка кольорів.
@@ -327,6 +344,10 @@ export default function ProductCard({
   // якого потрібен Translate API — статичні надписи кнопок беруться зі
   // словників. Поки переклад їде, показуємо оригінал.
   const [name, priceNote] = useTranslated([product.name, product.priceNote ?? ""]);
+  const doorBasis = doorPriceBasis(product, language === 'en');
+  const cardTitle = product.categoryId === 'doors' || product.doorOptions
+    ? name.replace(/^Міжкімнатні двері\s+/iu, '')
+    : name;
 
   // Характеристики показуємо ВІКНОМ, а не попапом біля кнопки.
   //
@@ -342,6 +363,10 @@ export default function ProductCard({
   // згори й знизу, а сам список усе одно доводилося б прокручувати.
 
   const handleAddToCart = () => {
+    if (product.doorOptions || product.filmDecorOptions) {
+      navigate(`/product/${product.id}`, { state: { product } });
+      return;
+    }
     onAddToCart(product);
     if (!flashAdded) return;
     setAdded(true);
@@ -355,7 +380,7 @@ export default function ProductCard({
   const priceInner = (
     <>
       {product.priceFrom && "від "}
-      {product.price.toLocaleString("uk-UA")} ₴
+      {formatMoney(product.price, product.currency)}
     </>
   );
 
@@ -386,9 +411,10 @@ export default function ProductCard({
 
   // Товар без жодного фото кольору, але з власним знімком: показуємо
   // хоч його, інакше клік по фото картки відкривав би порожній шар.
-  const viewerFallback = viewerItems.length === 0 && shownImage
-    ? [{ url: shownImage, alt: name }]
+  const viewerFallback = cardImage && !viewerItems.some(item => item.url === cardImage)
+    ? [{ url: cardImage, alt: name }, ...viewerItems]
     : viewerItems;
+  const cardViewerIndex = Math.max(viewerFallback.findIndex(item => item.url === cardImage), 0);
 
   /** Котрий знімок відкрито зараз. */
   const [viewerIndex, setViewerIndex] = useState(0);
@@ -400,25 +426,24 @@ export default function ProductCard({
    * номери розходяться щойно в списку трапиться колір без знімка —
    * і вікно відкривало б чужий.
    */
-  const heroViewerIndex = colors.length
-    ? Math.max(colors.filter((c) => c.imageUrl).indexOf(colors[activeColor]), 0)
-    : 0;
+  const heroViewerIndex = Math.max(viewerFallback.findIndex(item => item.url === shownImage), 0);
 
   const openViewer = (from: number) => {
     setViewerIndex(Math.min(Math.max(from, 0), Math.max(viewerFallback.length - 1, 0)));
     setPhotoOpen(true);
   };
 
-  const photoInner = cardImage ? (
+  const reviewedHandle = product.categoryId === 'handles' && product.imagePath?.startsWith('/uploads/handles-reviewed-20261102/');
+  const photoInner = cardImage && failedImage !== cardImage ? (
     // Кнопка, а не просто img з onClick: розгортання фото — дія, і
     // до неї має бути доступ із клавіатури, як до будь-якої іншої.
     <button
       type="button"
       className={styles.photoOpen}
-      onClick={() => openViewer(0)}
+      onClick={() => openViewer(cardViewerIndex)}
       aria-label={copy.photoOpen}
     >
-      <img src={cardImage} alt={name} loading="lazy" />
+      {product.categoryId === 'doors' || product.doorOptions ? <DoorPhoto src={cardImage} alt={name} onError={() => setFailedImage(cardImage)} /> : reviewedHandle ? <HandlePhoto src={cardImage} alt={name} onError={() => setFailedImage(cardImage)} /> : <img src={cardImage} alt={name} loading="lazy" onError={() => setFailedImage(cardImage)} />}
     </button>
   ) : (
     <div className={styles.imagePlaceholder} aria-label="Фото ще не додано">
@@ -438,7 +463,7 @@ export default function ProductCard({
     ) : null;
   const cardEl = (
     <div
-      className={styles.card}
+      className={`${styles.card} ${product.categoryId === 'doors' || product.doorOptions ? styles.doorCard : reviewedHandle ? styles.handleCard : ''}`}
       onContextMenu={handleCardContextMenu}
       {...swipe.bind}
       style={swipe.style}
@@ -492,7 +517,7 @@ export default function ProductCard({
             {name}
           </EditablePart>
         ) : (
-          <h3 className={styles.name}>{name}</h3>
+          <h3 className={styles.name} title={name} aria-label={name}>{cardTitle}</h3>
         )}
 
         {/* Ціна стоїть на лицьовій стороні: раніше вона ховалась у попапі,
@@ -501,7 +526,8 @@ export default function ProductCard({
         {/* «від» — коли картка згортає кілька варіантів однієї моделі й
             серед них є дорожчі. Якщо всі коштують однаково, приставка
             була б неправдою, тому вона не безумовна. */}
-        {isEditing({ kind: "price" }) ? (
+        <div className={styles.priceRegion}>
+        {product.doorOptions ? <DoorPriceSummary product={product} /> : isEditing({ kind: "price" }) ? (
           <span className={styles.inlineSlot}>
             <p className={`${styles.price} ${styles.inlineGhost}`} aria-hidden="true">
               {priceInner}
@@ -519,7 +545,7 @@ export default function ProductCard({
               />
             </span>
           </span>
-        ) : canEdit ? (
+        ) : canEdit && product.currency !== 'USD' ? (
           <EditablePart
             as="p"
             active={false}
@@ -530,9 +556,10 @@ export default function ProductCard({
             {priceInner}
           </EditablePart>
         ) : (
-          <p className={styles.price}>{priceInner}</p>
+          doorOffer(product) ? <DoorPriceSummary product={product} /> : <><p className={styles.price}>{priceInner}</p>{doorBasis && <span className={styles.specsPriceUnit}>{doorBasis}</span>}</>
         )}
 
+        </div>
         {/* Характеристики — розгортка */}
         {/* Кружечків кольорів тут БІЛЬШЕ НЕМАЄ.
 
@@ -549,7 +576,7 @@ export default function ProductCard({
               // На великому екрані характеристики — окрема сторінка:
               // там є місце і під фото, і під список. Товар передаємо
               // разом із переходом, щоб сторінка не питала його вдруге.
-              if (!isPhone) {
+              if (!isPhone || product.doorOptions || product.filmDecorOptions) {
                 navigate(`/product/${product.id}`, { state: { product } });
                 return;
               }
@@ -557,7 +584,7 @@ export default function ProductCard({
               // setState всередині ефекту дає зайвий кадр з аркушем,
               // що вже поїхав униз із минулого разу.
               specsSwipe.reset();
-              setSpecsOpen((v) => !v);
+              openSpecs();
             }}
             type="button"
             aria-expanded={specsOpen}
@@ -646,12 +673,12 @@ export default function ProductCard({
                     досі цього не бачив: у картці підпис був лише в
                     площі й погонних метрів, а поштучна ціна лишалася
                     просто числом. */}
-                <p className={styles.specsPrice}>
+                {product.doorOptions || (!canEdit && doorOffer(product)) ? <DoorPriceSummary product={product} detailed /> : <p className={styles.specsPrice}>
                   <span className={styles.specsPriceValue}>
                     {product.priceFrom && "від "}
-                    {product.price.toLocaleString("uk-UA")} ₴
+                    {formatMoney(product.price, product.currency)}
                   </span>
-                  <span className={styles.specsPriceUnit}>{priceNote || "за одиницю"}</span>
+                  <span className={styles.specsPriceUnit}>{doorBasis || priceNote || "за одиницю"}</span>
                   {(product.variants ?? 0) > 1 && (
                     <span className={styles.specsPriceUnit}>
                       {variantsLabel(product.variants as number)}
@@ -674,6 +701,7 @@ export default function ProductCard({
                   )}
                 </p>
 
+                }
                 {/* ── Кнопки кольорів ──
 
                     Обраний обводиться ВЛАСНИМ кольором: обводка того ж
@@ -732,10 +760,10 @@ export default function ProductCard({
                       className={styles.specsDesc}
                       onEdit={() => startEdit({ kind: "description" })}
                     >
-                      {product.description}
+                      {publicProductText(product.description)}
                     </EditablePart>
                   ) : (
-                    <p className={styles.specsDesc}>{product.description}</p>
+                    <p className={styles.specsDesc}>{publicProductText(product.description)}</p>
                   )
                 ) : null}
 
@@ -744,7 +772,7 @@ export default function ProductCard({
                     поля, і порожній <ul> лишав би під ними зайвий проміжок. */}
                 {product.specs.length > 0 && (
                 <ul className={styles.specsList}>
-                  {product.specs.map((s) =>
+                  {product.specs.filter(isPublicProductSpec).map((s) =>
                     // Правити можна лише те, що лежить в extra: у такого
                     // значення є ключ. Висота, матеріал і фурнітура
                     // приходять окремими колонками таблиці, і змінювати
@@ -893,7 +921,7 @@ export default function ProductCard({
                       ) : (
                         <CartIcon className={styles.cartIcon} />
                       )}
-                      {added ? "Додано!" : product.inStock ? (addLabel ?? "Купити") : "Немає в наявності"}
+                      {added ? "Додано!" : product.inStock ? (product.filmDecorOptions ? "Обрати декор" : product.doorOptions ? "Обрати комплектацію" : (addLabel ?? "Додати до заявки")) : "Немає в наявності"}
                     </button>
                   </div>
                 )}
@@ -933,7 +961,7 @@ export default function ProductCard({
             ) : (
               <CartIcon className={styles.cartIcon} />
             )}
-            {added ? "Додано!" : product.inStock ? (addLabel ?? "Купити") : "Немає в наявності"}
+            {added ? "Додано!" : product.inStock ? (product.filmDecorOptions ? "Обрати декор" : product.doorOptions ? "Обрати комплектацію" : (addLabel ?? "Додати до заявки")) : "Немає в наявності"}
           </button>
         )}
       </div>
@@ -1010,3 +1038,4 @@ export default function ProductCard({
     </div>
   );
 }
+

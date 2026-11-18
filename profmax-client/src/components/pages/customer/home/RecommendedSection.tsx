@@ -1,3 +1,4 @@
+import { formatMoney } from '../../../../lib/money';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './RecommendedSection.module.css';
@@ -107,7 +108,7 @@ export default function RecommendedSection() {
       <span className={styles.name}>{product.name}</span>
       <span className={styles.price}>
         {product.priceFrom && (language === 'en' ? 'from ' : 'від ')}
-        {product.price.toLocaleString('uk-UA')} ₴
+        {formatMoney(product.price, product.currency)}
       </span>
     </Link>
   ));

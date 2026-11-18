@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import styles from './SiteFooter.module.css';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Language } from '../../context/LanguageContext';
-import { CATEGORIES } from '../pages/customer/catalog/catalog.taxonomy';
+import { useVisibleCatalog } from '../pages/customer/catalog/useVisibleCatalog';
 import { CATALOG_COPY } from '../pages/customer/catalog/Catalog.copy';
 import { CONTACT_PHONE, SHOP_ADDRESS, SHOP_MAPS_URL, SOCIAL_LINKS } from '../../lib/company';
 import type { SocialLink } from '../../lib/company';
@@ -44,6 +44,7 @@ export default function SiteFooter() {
   const { language, setLanguage } = useLanguage();
   const t = SITE_FOOTER_COPY[language];
   const categoryLabels = CATALOG_COPY[language].categories;
+  const categories = useVisibleCatalog();
   const socials = SOCIAL_LINKS.filter((link) => link.href);
 
   const columns = [
@@ -68,7 +69,7 @@ export default function SiteFooter() {
     {
       id: 'catalog',
       title: t.catalogTitle,
-      links: CATEGORIES.map((category) => ({
+      links: categories.map((category) => ({
         to: `/catalog/${category.slug}`,
         label: categoryLabels[category.slug],
       })),

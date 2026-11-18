@@ -1,4 +1,23 @@
+import type { Currency } from '../lib/money';
 export type ProductBadge = 'hit' | 'new' | 'sale';
+
+export interface DoorOptions {
+  source: { brand?: string; filename: string; date: string; sheet: string; sha256: string; priceBasis: 'supplier-retail' };
+  model: string;
+  variantLabel?: string;
+  widths: number[];
+  height: number;
+  glass: string[];
+  decors: { name: string; leaf: number; set: number; sourceRow: number }[];
+  configurations?: { id: number; productId: number; kind: 'leaf' | 'set'; decor: string; glass: string; width: number; height: number; price: number; composition: string }[];
+}
+
+export interface DoorSelection {
+  kind: 'leaf' | 'set';
+  decor: string;
+  glass: string;
+  width: number;
+}
 
 export interface ProductSpec {
   label: string;   // "Профіль"
@@ -20,6 +39,9 @@ export interface ProductSpec {
 }
 
 export interface ProductColor {
+  photoGlass?: string;
+  visualization?: boolean;
+  photoVariant?: string;
   name: string;
   /** Зразок #rrggbb для кружечка; може не бути, якщо його не обрали. */
   hex: string | null;
@@ -42,7 +64,22 @@ export interface ProductColor {
   swatchPath: string | null;
 }
 
+export interface FilmDecorOption { id:string; name:string; decor:string; coating:string; glass:string; price:number; image:string; swatch:string|null; sourceRow:number; }
+
 export interface Product {
+  nsdModelKey?: string;
+  nsdPrices?: { leaf:number; block:number };
+  fabricShutter?: import('../lib/fabricShutterSelection').FabricShutterSelection;
+  windowsillDecor?: string;
+  filmDecorOptions?: FilmDecorOption[];
+  filmDecor?: string;
+  filmSwatchUrl?: string | null;
+  configurationId?: number;
+  orderProductId?: number;
+  /** Local pilot; not a production product ID or a confirmed shop quotation. */
+  doorOptions?: DoorOptions;
+  doorSelection?: DoorSelection;
+  previewOnly?: boolean;
   id: string;
   name: string;                  // "Вікно WDS 600"
   badge?: ProductBadge;          // "hit" | "new" | "sale"
@@ -65,7 +102,9 @@ export interface Product {
    * може дописати його будь-якому товару, зокрема з прайсу.
    */
   description?: string;
-  price: number;                 // базова ціна, грн
+  price: number;                 // сума у currency
+  currency?: Currency;          // старі записи кошика — UAH
+  priceUnavailable?: boolean;
   priceNote?: string;            // "від 4 200 грн / м²"
   inStock: boolean;
   categoryId: string;

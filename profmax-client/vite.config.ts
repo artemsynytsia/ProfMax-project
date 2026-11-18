@@ -2,10 +2,12 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
 import { VitePWA } from 'vite-plugin-pwa';
+import { indexingPolicy } from './tooling/indexingPolicy.ts';
 
 export default defineConfig({
   
   plugins: [
+    indexingPolicy(),
     react(),
     svgr({
       
@@ -15,11 +17,7 @@ export default defineConfig({
       },
     }),
     VitePWA({
-      // Власний service worker (src/sw.ts) замість згенерованого:
-      // generateSW обов'язково прекешує index.html, через що після
-      // перезбірки віддавалася стара сторінка. А ще лише у власному SW
-      // можна тримати обробники web push.
-      
+      // Custom SW keeps a versioned SPA shell and handles web push.
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
@@ -29,9 +27,11 @@ export default defineConfig({
       devOptions: { enabled: true, type: 'module' },
       includeAssets: ['favicon.svg'],
       injectManifest: {
-        // HTML у прекеш НЕ потрапляє — сторінки віддає NetworkFirst
-        // у src/sw.ts, тому застаріла версія не може "застрягнути".
-        globPatterns: ['**/*.{js,css,svg,png,woff,woff2}'],
+        // HTML and hashed JS/CSS belong to the same atomic app-shell revision.
+        // Decorative PNGs load on demand; root PWA icons remain available offline.
+        globPatterns: ['index.html', '**/*.{js,css,svg,woff,woff2}', '*.png'],
+        globIgnores: ['**/windows/**'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {
         // Стала тотожність застосунку. Без id Chrome бере за нього

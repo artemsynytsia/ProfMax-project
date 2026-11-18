@@ -19,24 +19,27 @@ export default function InfoPage({ slug }: { slug: InfoSlug }) {
   const doc = INFO_DOCS[slug];
   const { language } = useLanguage();
 
+  const english = language === 'en' ? doc.english : undefined;
+  const title = english?.title ?? doc.title;
+
   useEffect(() => {
     // Посилання на ці сторінки стоять у футері, тобто внизу. Без цього
     // нова сторінка відкривалася б прокрученою до самого кінця.
     window.scrollTo(0, 0);
-    document.title = `${doc.title} — ProfMax`;
+    document.title = `${title} — ProfMax`;
     return () => {
       document.title = DEFAULT_TITLE;
     };
-  }, [doc]);
+  }, [title]);
 
   return (
     <article className={styles.page}>
-      <h1 className={styles.title}>{doc.title}</h1>
-      {doc.legal && <p className={styles.updated}>Редакція від {INFO_UPDATED}</p>}
-      {language === 'en' && (
+      <h1 className={styles.title}>{title}</h1>
+      {doc.legal && <p className={styles.updated}>Редакція від {doc.updated ?? INFO_UPDATED}</p>}
+      {language === 'en' && !english && (
         <p className={styles.notice}>This page is available in Ukrainian only.</p>
       )}
-      <div className={styles.body}>{doc.body()}</div>
+      <div className={styles.body}>{(english?.body ?? doc.body)()}</div>
     </article>
   );
 }

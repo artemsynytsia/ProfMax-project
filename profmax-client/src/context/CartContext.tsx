@@ -1,5 +1,9 @@
+import { fetchProduct } from '../lib/catalog.api';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { totalsByCurrency, type CurrencyTotals, currencyOf } from '../lib/money';
+import { refreshCartPrices } from '../lib/cartPricing';
 import type { Product } from "../type/product";
+import { MAX_CART_QUANTITY, updateCartQuantity } from '../lib/cartQuantity';
 
 // ============================================================
 //  CartContext — товари, які покупець відклав до заявки
@@ -39,8 +43,9 @@ interface CartContextValue {
   items: CartItem[];
   /** Скільки штук усього — для позначки на «Замовленнях». */
   count: number;
-  totalPrice: number;
+  totalsByCurrency: CurrencyTotals;
   add: (product: Product) => void;
+  setQuantity: (productId: string, quantity: number) => void;
   remove: (productId: string) => void;
   clear: () => void;
 }
@@ -53,7 +58,7 @@ const STORAGE_KEY = "profmax-cart";
 const NEWS_KEY = "profmax-orders-news";
 
 /** Стеля на одну позицію — та сама, що на сервері в orderItems.js. */
-const MAX_QUANTITY = 99;
+const MAX_QUANTITY = MAX_CART_QUANTITY;
 
 const CartContext = createContext<CartContextValue | null>(null);
 
@@ -62,7 +67,7 @@ const readStored = (): CartItem[] => {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((item) => item?.product?.id) : [];
+    return Array.isArray(parsed) ? parsed.filter((item) => item?.product?.id && Number.isFinite(item.product.price) && item.product.price >= 0 && Number.isSafeInteger(item.quantity) && item.quantity > 0 && item.quantity <= MAX_QUANTITY && (!item.product.currency || ['UAH', 'USD', 'EUR'].includes(item.product.currency))).map(item => ({ ...item, product: { ...item.product, currency: currencyOf(item.product.currency) } })) : [];
   } catch {
     return [];
   }
@@ -79,6 +84,17 @@ const readNews = () => {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(readStored);
   const [hasNews, setHasNews] = useState(readNews);
+  useEffect(() => {
+    let active = true;
+    const stored = readStored();
+    if (stored.length) refreshCartPrices(stored, fetchProduct).then(refreshed => {
+      if (active) setItems(current => current.map(item => {
+        const fresh = refreshed.find(row => row.product.id === item.product.id);
+        return fresh ? { ...item, product: fresh.product } : item;
+      }));
+    }).catch(() => { /* Submit refreshes again and preserves contacts on failure. */ });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try {
@@ -94,10 +110,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!existing) return [...prev, { product, quantity: 1 }];
       return prev.map((item) =>
         item.product.id === product.id
-          ? { ...item, quantity: Math.min(item.quantity + 1, MAX_QUANTITY) }
+          ? { ...item, product, quantity: Math.min(item.quantity + 1, MAX_QUANTITY) }
           : item,
       );
     });
+  }, []);
+
+  const setQuantity = useCallback((productId: string, quantity: number) => {
+    setItems((prev) => updateCartQuantity(prev, productId, quantity));
   }, []);
 
   const remove = useCallback((productId: string) => {
@@ -133,12 +153,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       hasNews,
       markOrderPlaced,
       markOrdersSeen,
-      totalPrice: items.reduce((sum, item) => sum + item.product.price * item.quantity, 0),
+      totalsByCurrency: totalsByCurrency(items.map(item => ({ price: item.product.price, currency: item.product.currency, quantity: item.quantity }))),
       add,
+      setQuantity,
       remove,
       clear,
     }),
-    [items, add, remove, clear, hasNews, markOrderPlaced, markOrdersSeen],
+    [items, add, setQuantity, remove, clear, hasNews, markOrderPlaced, markOrdersSeen],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -366,6 +366,10 @@
     order: -1;
   }
 
+  .configurationPage .media {
+    order: 0;
+  }
+
   .info {
     max-width: none;
   }
@@ -617,13 +621,7 @@
   }
 }
 
-/* До 1024px знизу стоїть острівець нижньої навігації (64px заввишки й
-   16px від краю) — кнопка піднімається над ним, а не лягає зверху. */
-@media (max-width: 1024px) {
-  .buyBar {
-    padding-bottom: 96px;
-  }
-}
+/* ProductPage is a standalone route without the catalogue's bottom navigation. */
 
 /* ── Нова характеристика (менеджер) ──
    Назва й значення одне під одним на всю ширину списку, під ними
@@ -711,3 +709,28 @@
   height: auto;
   object-fit: contain;
 }
+
+.title { overflow-wrap: anywhere; }
+.configurationPage .grid { align-items: start; }
+.configurationPage .info { text-align: left; align-items: stretch; }
+.configurationPage .media { position: sticky; top: 100px; }
+.imageNote { color: var(--pp-muted); font-size: 13px; line-height: 1.5; max-width: 320px; text-align: center; margin: 0; }
+.back, .state button { min-height: 44px; }
+.buyButton:focus-visible, .back:focus-visible, .photoButton:focus-visible { outline: 3px solid var(--pp-accent); outline-offset: 4px; }
+@media (max-width: 900px) {
+  .configurationPage .media { position: static; order: -1; }
+  .configurationPage .photoImg { max-height: 260px; }
+}
+@media (max-width: 420px) { .configurationPage { padding-left: 12px; padding-right: 12px; } }
+
+/* Door previews use one frame across suppliers, independent of source resolution. */
+.doorPhotoStage { display: block; width: min(100%, 320px); height: min(72dvh, 660px); }
+.doorPhotoStage > .photoImg { display: block; width: 100%; height: 100%; max-width: 100%; max-height: none; object-fit: contain; }
+@media (max-width: 900px) { .doorPhotoStage { height: 260px; } }
+
+/* Desktop media begins alongside the title; long specifications must not push it down. */
+@media(min-width:901px){.media{justify-content:flex-start}}
+
+/* Bulat originals use the same proportional stage; keep the leaf large beside the photo rail on smaller screens too. */
+@media(min-width:541px) and (max-width:900px){.bulatPage .doorPhotoStage{height:min(66dvh,500px)}}
+@media(max-width:540px){.bulatPage .doorPhotoStage{height:360px}}

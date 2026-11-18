@@ -30,7 +30,7 @@
 //     товар-привид із чужою ціною.
 // ============================================================
 
-const { clean, isNum, shortenSku } = require('../shared');
+const { clean, shortenSku } = require('../shared');
 const { pickPrice, findPriceColumns } = require('./cell');
 
 /** Написи в колонці моделі, які моделлю не є. */
@@ -113,15 +113,15 @@ function readSizeSpecs(grid, meta, from, to) {
 
 /**
  * Ціна групи декорів із протягуванням униз.
- * Явний нуль СКАСОВУЄ успадковану ціну: він означає «ціни немає», а не
- * «стільки ж, скільки вище».
+ * Непорожнє значення без валідної роздрібної ціни скасовує успадкування:
+ * нуль, текст «уточнюйте» або лише гуртова ціна не означають «як вище».
  */
 function carryPrice(row, cols, previous) {
   const dealer = cols.dealer === null ? null : row[cols.dealer];
   const retail = cols.retail === null ? null : row[cols.retail];
   const picked = pickPrice(dealer, retail);
   if (picked) return picked;
-  return isNum(dealer) || isNum(retail) ? null : previous;
+  return clean(dealer) || clean(retail) ? null : previous;
 }
 
 function readDoorList(grid, meta, sheetName, out) {

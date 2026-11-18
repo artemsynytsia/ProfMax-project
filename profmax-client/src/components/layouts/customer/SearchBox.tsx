@@ -1,3 +1,4 @@
+import { formatMoney } from '../../../lib/money';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -384,7 +385,7 @@ export default function SearchBox({ phoneTriggerClassName, phoneTriggerLabel, on
               </span>
             ))}
           </span>
-          <span className={styles.resultPrice}>{product.price.toLocaleString('uk-UA')} ₴</span>
+          <span className={styles.resultPrice}>{formatMoney(product.price, product.currency)}</span>
         </button>
       ))}
 

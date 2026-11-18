@@ -5,7 +5,7 @@ import styles from './MobileMenu.module.css';
 import ChevronIcon from '../../assets/icons/chevron.svg?react';
 import SearchBox from './customer/SearchBox';
 import NotificationsMenu, { type NotificationsMenuCopy } from '../shared/NotificationsMenu';
-import { CATEGORIES, findCategory } from '../pages/customer/catalog/catalog.taxonomy';
+import { useVisibleCatalog } from '../pages/customer/catalog/useVisibleCatalog';
 import { CATALOG_COPY, subcategoryLabel } from '../pages/customer/catalog/Catalog.copy';
 import { useLanguage } from '../../context/LanguageContext';
 import { COMPACT_QUERY, useIsMobile } from '../../hooks/useIsMobile';
@@ -100,6 +100,7 @@ export default function MobileMenu({
   extra,
 }: Props) {
   const { language } = useLanguage();
+  const categories = useVisibleCatalog();
   const t = COPY[language];
   const catalog = CATALOG_COPY[language];
   // «Телефон» тут — уся компактна оболонка (до 1024px): там пошук і дії
@@ -118,10 +119,9 @@ export default function MobileMenu({
 
   // Де людина зараз: /catalog/<розділ>/<підрозділ>
   const [, section, catSlug, subSlug] = location.pathname.split('/');
-  const activeCategory = section === 'catalog' ? findCategory(catSlug)?.slug : undefined;
-  const activeSub = activeCategory
-    ? subSlug ?? findCategory(activeCategory)?.subcategories[0]
-    : undefined;
+  const current = section === 'catalog' ? categories.find(item => item.slug === catSlug) : undefined;
+  const activeCategory = current?.slug;
+  const activeSub = current ? subSlug ?? current.subcategories[0] : undefined;
 
   useScrollLock(open);
 
@@ -249,7 +249,7 @@ export default function MobileMenu({
               </p>
 
               <ul className={styles.list}>
-                {CATEGORIES.map(({ slug, Icon, subcategories }, i) => {
+                {categories.map(({ slug, Icon, subcategories }, i) => {
                   const isOpen = expanded === slug;
                   const isActive = activeCategory === slug;
                   return (

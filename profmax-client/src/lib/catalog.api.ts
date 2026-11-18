@@ -1,6 +1,16 @@
+import { fetchQdoorsProduct } from './qdoors.catalog';
+import { fetchBulatProduct } from './bulat.catalog';
+import {withFrezatoDecor} from './frezatoDecor';
+import {withModernDecor} from './modernDecor';
+import {withClassicDecor} from './classicDecor';
+import { withCaroDecor } from './caroDecor';
+import terminusFilmPublished from '../data/terminusFilm.published.json';
+import { withFilmDecor } from './terminusFilm';
+import { currencyOf } from './money';
 import { apiFetch, API_BASE } from './api';
 import type { CatalogQuery, CatalogResult } from '../type/catalog';
-import type { Product, ProductSpec } from '../type/product';
+import type { DoorOptions, Product, ProductSpec } from '../type/product';
+import { gorganiaBeskydPreview } from '../data/gorganiaBeskyd.preview';
 
 // ============================================================
 //  catalog.api.ts — єдиний шлях, яким каталог дістає товари
@@ -23,10 +33,17 @@ const SPEC_LABELS = {
 } as const;
 
 interface ServerProductRow {
+  configurations?: {
+    configuration_id: number; product_id: number; kind: 'leaf' | 'set'; decor: string; glass: string;
+    width_mm: number; height_mm: number; sale_price: number | string; catalog_price_amount?: number | string | null; catalog_price_currency?: string | null; composition: string;
+    source: DoorOptions['source'] & { model?: string; variantLabel?: string };
+  }[];
   id: number | string;
   name: string;
   description?: string | null;
   sale_price: number | string;
+  catalog_price_amount?: number | string | null;
+  catalog_price_currency?: string | null;
   image_url?: string | null;
   category_type?: string | null;
   price_unit?: string | null;
@@ -108,6 +125,9 @@ function toColors(extra: Record<string, unknown> | null | undefined) {
   const colors = raw
     .filter((c): c is Record<string, unknown> => !!c && typeof c === 'object')
     .map((c) => ({
+      photoGlass: typeof c.photo_glass === 'string' ? c.photo_glass : undefined,
+      visualization: c.visualization === true,
+      photoVariant: typeof c.photo_variant === 'string' ? c.photo_variant : undefined,
       name: String(c.name ?? '').trim(),
       hex: typeof c.hex === 'string' ? c.hex : null,
       // Той самий префікс, що й у головного фото: шлях у базі
@@ -126,7 +146,7 @@ function toColors(extra: Record<string, unknown> | null | undefined) {
 function toProduct(row: ServerProductRow): Product {
   const subcategory = row.extra?.subcategory;
 
-  return {
+  const product: Product = {
     id: String(row.id),
     name: row.name,
     // Порожній рядок, а не заглушка: чи малювати щось замість фото —
@@ -138,7 +158,8 @@ function toProduct(row: ServerProductRow): Product {
     imagePath: row.image_url ?? '',
     specs: toSpecs(row),
     description: row.description ?? undefined,
-    price: Number(row.sale_price) || 0,
+    price: Number(row.catalog_price_amount ?? row.sale_price) || 0,
+    currency: currencyOf(row.catalog_price_currency),
     priceNote: priceNoteFor(row.price_unit),
     // Наявність і бейджі бекенд поки не віддає — колонок під них немає.
     // До їх появи вважаємо товар доступним і бейдж не ставимо.
@@ -150,8 +171,47 @@ function toProduct(row: ServerProductRow): Product {
     variants: row.variants ?? undefined,
     // «від» ставимо лише коли в групі справді є дорожчі варіанти.
     // Одна модель у п'ятнадцяти декорах за однією ціною — це не «від».
-    priceFrom: Number(row.price_max ?? 0) > (Number(row.sale_price) || 0),
+    priceFrom: row.catalog_price_amount == null && Number(row.price_max ?? 0) > (Number(row.sale_price) || 0),
   };
+  if (import.meta.env.VITE_GORGANIA_PILOT === 'true' && product.id === '6814') {
+    product.doorOptions = gorganiaBeskydPreview;
+    product.previewOnly = true;
+    product.categoryId = 'doors';
+    product.subcategoryId = 'interior';
+    product.name = 'Міжкімнатні двері Gorgania Бескид';
+    product.description = 'Модель зі скляними вставками. Оберіть декор, скло, ширину та комплектацію. Фото показує модель; вигляд обраного декору уточнюйте за зразком.';
+    product.price = Math.min(...gorganiaBeskydPreview.decors.map((decor) => decor.set));
+    product.priceFrom = true;
+  }
+  if (row.configurations?.length) {
+    const configurations = row.configurations.map((item) => ({ id: item.configuration_id, productId: item.product_id, kind: item.kind, decor: item.decor, glass: item.glass, width: item.width_mm, height: item.height_mm, price: Number(item.catalog_price_amount ?? item.sale_price), composition: item.composition }));
+    const names = [...new Set(configurations.map((item) => item.decor))];
+    const decors = names.map((name) => ({ name,
+      leaf: Math.min(...configurations.filter((item) => item.decor === name && item.kind === 'leaf').map((item) => item.price)),
+      set: Math.min(...configurations.filter((item) => item.decor === name && item.kind === 'set').map((item) => item.price)),
+      sourceRow: 0,
+    })).filter((item) => Number.isFinite(item.leaf) || Number.isFinite(item.set));
+    if (decors.length) product.doorOptions = {
+      source: row.configurations[0].source,
+      model: row.configurations[0].source.model ?? product.name,
+      variantLabel: row.configurations[0].source.variantLabel ?? 'Скло',
+      widths: [...new Set(configurations.map((item) => item.width))].sort((a,b) => a-b),
+      height: configurations[0].height,
+      glass: [...new Set(configurations.map((item) => item.glass))],
+      decors, configurations,
+    };
+  }
+  const frezatoProduct=withFrezatoDecor(product,API_BASE);
+  if(frezatoProduct!==product)return frezatoProduct;
+  const modernProduct=withModernDecor(product,API_BASE);
+  if(modernProduct!==product)return modernProduct;
+  const classicProduct=withClassicDecor(product,API_BASE);
+  if(classicProduct!==product)return classicProduct;
+  const caroProduct = withCaroDecor(product, API_BASE);
+  if (caroProduct !== product) return caroProduct;
+  const filmGroup = terminusFilmPublished.groups.find(group => group.options.some(option => option.id === product.id));
+  if (filmGroup) return withFilmDecor(product, filmGroup.options, API_BASE);
+  return product;
 }
 
 export async function searchProducts(
@@ -189,7 +249,11 @@ export async function searchProducts(
  * картка його вже має.
  */
 export async function fetchProduct(id: string, signal?: AbortSignal): Promise<Product> {
+  if (id.startsWith('qdoors-')) return fetchQdoorsProduct(id);
+  if (id.startsWith('bulat-')) return fetchBulatProduct(id);
   const row = await apiFetch<ServerProductRow>(`/api/products/${id}`, { signal });
+  if (row.extra?.['Виробник']==='Bulat Doors') return fetchBulatProduct(String(row.id));
+  if (row.extra?.['Виробник']==='Qdoors') return fetchQdoorsProduct(String(row.id));
   return toProduct(row);
 }
 

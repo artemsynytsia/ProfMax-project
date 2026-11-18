@@ -21,6 +21,8 @@ const bcrypt = require('bcrypt');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
+const { resolveOrderItems, insertOrderItems } = require('./configuredItems');
+const { requireUahOrder } = require('./currency');
 const { emitRequestUpdated } = require('../sockets/chat');
 const { sendToUser } = require('../push');
 const { requestUpdated, installationCreated } = require('../pushPayloads');
@@ -48,9 +50,12 @@ const ORDER_ITEMS_JSON = `
            SELECT json_agg(
                     json_build_object(
                       'product_id', oi.product_id,
-                      'name',       p.name,
+                      'name',       COALESCE(oi.configuration_snapshot->>'name', p.name),
+                      'configuration_id', oi.configuration_id,
+                      'configuration', oi.configuration_snapshot,
                       'quantity',   oi.quantity,
-                      'price',      oi.price
+                      'price',      oi.price,
+                      'price_currency', oi.price_currency
                     ) ORDER BY oi.id
                   )
              FROM order_item oi
@@ -110,7 +115,7 @@ router.get('/orders', async (req, res, next) => {
       `SELECT
          o.id,
          o.status,
-         o.total_amount,
+         o.total_amount, o.totals_by_currency, o.pricing_requires_conversion,
          -- Суми після заміру. Каталожна total_amount — це орієнтир до
          -- візиту, quoted_* — те, що назвала жива людина після нього.
          -- Картці потрібні обидві, і таймлайн менеджера відповідає на
@@ -188,7 +193,9 @@ router.get('/orders/:id', async (req, res, next) => {
         [req.params.id]
       ),
       pool.query(
-        `SELECT oi.quantity, oi.price, p.id AS product_id, p.name, p.image_url
+        `SELECT oi.id AS order_item_id, oi.quantity, oi.price, oi.price_currency, p.id AS product_id,
+                COALESCE(oi.configuration_snapshot->>'name', p.name) AS name, p.image_url,
+                oi.configuration_id, oi.configuration_snapshot AS configuration
          FROM order_item oi
          JOIN product p ON p.id = oi.product_id
          WHERE oi.order_id = $1`,
@@ -211,6 +218,7 @@ router.get('/orders/:id', async (req, res, next) => {
 router.put('/orders/:id/status', async (req, res, next) => {
   try {
     const { status } = req.body;
+
     const validStatuses = ['confirmed','in_production','ready','delivered','cancelled'];
 
     if (!validStatuses.includes(status)) {
@@ -330,7 +338,7 @@ router.get('/installations', async (req, res, next) => {
       `SELECT
          o.id,
          o.status,
-         o.total_amount,
+         o.total_amount, o.totals_by_currency, o.pricing_requires_conversion,
          -- Суми після заміру. Каталожна total_amount — це орієнтир до
          -- візиту, quoted_* — те, що назвала жива людина після нього.
          -- Картці потрібні обидві, і таймлайн менеджера відповідає на
@@ -572,7 +580,7 @@ router.post('/orders/:id/items', async (req, res, next) => {
     }
 
     const { rows: order } = await client.query(
-      'SELECT id FROM "order" WHERE id = $1',
+      'SELECT id FROM "order" WHERE id = $1 FOR UPDATE',
       [req.params.id],
     );
     if (!order.length) {
@@ -580,20 +588,16 @@ router.post('/orders/:id/items', async (req, res, next) => {
       return res.status(404).json({ error: 'Замовлення не знайдено' });
     }
 
-    const { rows: product } = await client.query(
-      'SELECT id, sale_price FROM product WHERE id = $1 AND is_active = TRUE',
-      [productId],
-    );
-    if (!product.length) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Товар недоступний' });
-    }
+    const [item] = await resolveOrderItems(client, [{ product_id: productId, quantity,
+      ...(req.body?.configuration_id != null ? { configuration_id: req.body.configuration_id } : {}) }]);
 
     // Той самий товар удруге НЕ дублюємо рядком, а додаємо кількість:
     // дві однакові позиції в замовленні читаються як помилка обліку.
     const { rows: existing } = await client.query(
-      'SELECT id, quantity FROM order_item WHERE order_id = $1 AND product_id = $2',
-      [req.params.id, productId],
+      `SELECT id, quantity FROM order_item WHERE order_id=$1 AND product_id=$2
+       AND configuration_id IS NOT DISTINCT FROM $3 AND price=$4
+       AND configuration_snapshot IS NOT DISTINCT FROM $5::jsonb AND price_currency=$6`,
+      [req.params.id, productId, item.configuration_id ?? null, item.price, item.snapshot, item.price_currency],
     );
 
     if (existing.length) {
@@ -602,25 +606,14 @@ router.post('/orders/:id/items', async (req, res, next) => {
         [existing[0].quantity + quantity, existing[0].id],
       );
     } else {
-      await client.query(
-        `INSERT INTO order_item (order_id, product_id, quantity, price)
-         VALUES ($1, $2, $3, $4)`,
-        [req.params.id, productId, quantity, product[0].sale_price],
-      );
+      await insertOrderItems(client, req.params.id, [item]);
     }
 
     // Суму перераховуємо із самих позицій, а не додаванням до старої:
     // так вона не розійдеться з рядками, хоч би скільки разів її
     // правили.
     const { rows: total } = await client.query(
-      `UPDATE "order" o
-          SET total_amount = COALESCE((
-                SELECT SUM(oi.price * oi.quantity) FROM order_item oi
-                 WHERE oi.order_id = o.id
-              ), 0),
-              updated_at = NOW()
-        WHERE o.id = $1
-    RETURNING id, total_amount`,
+      `SELECT id,total_amount,totals_by_currency,pricing_requires_conversion FROM "order" WHERE id=$1`,
       [req.params.id],
     );
 
@@ -779,6 +772,7 @@ router.patch('/orders/:id/worker', async (req, res, next) => {
 // і тримати спосіб окремо означало б два джерела правди про одну оплату.
 router.patch('/orders/:id/payment', async (req, res, next) => {
   try {
+    await requireUahOrder(pool, req.params.id);
     const { payment_system } = req.body || {};
     const allowed = ['cash', 'liqpay', 'fondy', 'wayforpay', 'bank_transfer'];
     if (!allowed.includes(payment_system)) {

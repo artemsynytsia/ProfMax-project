@@ -18,7 +18,7 @@ export default function ProductCardSkeleton() {
           <Skeleton height="1em" width="70%" />
         </div>
 
-        <div className={styles.price}>
+        <div className={styles.priceRegion}>
           <Skeleton height="1em" width="45%" />
         </div>
 

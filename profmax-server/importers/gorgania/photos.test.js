@@ -12,6 +12,14 @@ const rows = [
   { sku: 'брус', sheet: 'прайс Горганія', photo: null },
 ];
 
+test('EMF ніколи не витісняє браузерне фото, а без альтернативи пропускається', () => {
+  const emf=img(9,90000,'model.emf'),png=img(10,10000,'model.png');
+  assert.equal(matchPhotos(rows,{'прайс Горганія':[emf]}).photos.size,0);
+  assert.equal(matchPhotos(rows,{'прайс Горганія':[emf,png]}).photos.get('бескид/полотно').file,'model.png');
+  assert.equal(matchPhotos(rows,{'прайс Горганія':[emf,png]},{includeUnsupported:true}).photos.get('бескид/полотно').file,'model.png');
+  assert.equal(matchPhotos(rows,{'прайс Горганія':[emf]},{includeUnsupported:true}).photos.get('бескид/полотно').file,'model.emf');
+});
+
 test('фото всередині блоку дістається всім товарам моделі', () => {
   const { photos } = matchPhotos(rows, { 'прайс Горганія': [img(9, 40000)] });
   assert.equal(photos.get('бескид/полотно').file, 'image9.png');

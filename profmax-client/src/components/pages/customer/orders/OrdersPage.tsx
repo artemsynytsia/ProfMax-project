@@ -1,3 +1,5 @@
+import DecorSample from '../../../product/DecorSample';
+import { formatMoney, formatCurrencyTotals, totalsByCurrency, type Currency, type CurrencyTotals } from '../../../../lib/money';
 import { useCallback, useEffect, useState } from 'react';
 import MeasurementModal from "../measurement/MeasurementModal";
 import { useIsMobile } from "../../../../hooks/useIsMobile";
@@ -6,6 +8,7 @@ import styles from './OrdersPage.module.css';
 import { ORDERS_COPY } from './Orders.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useCart } from '../../../../context/CartContext';
+import { MAX_CART_QUANTITY } from '../../../../lib/cartQuantity';
 import { useSearchSuggestions } from '../../../../hooks/useSearchSuggestions';
 import { apiFetch, API_BASE } from '../../../../lib/api';
 import HandymanCharacter from '../../../animations/Handymancharacter';
@@ -19,6 +22,7 @@ import AddIcon from '../../../../assets/icons/add.svg?react';
 import DeleteIcon from '../../../../assets/icons/delete.svg?react';
 import SearchIcon from '../../../../assets/icons/search.svg?react';
 import ClearIcon from '../../../../assets/icons/clear.svg?react';
+import NoImageIcon from '../../../../assets/icons/noimage.svg?react';
 
 // ============================================================
 //  OrdersPage — «Мої замовлення»
@@ -39,17 +43,22 @@ import ClearIcon from '../../../../assets/icons/clear.svg?react';
 // ============================================================
 
 interface OrderItem {
+  configuration_id?: number | null;
+  configuration?: { composition?: string; decor?: string; swatch_url?: string | null; selection_key?: string; kind?: string; price_unit?: string } | null;
   product_id: number;
   name: string;
   quantity: number;
   price: number | string;
+  price_currency?: Currency;
   image_url: string | null;
 }
 
 interface Order {
   id: number;
   status: string;
-  total_amount: number | string;
+  total_amount: number | string | null;
+  totals_by_currency?: CurrencyTotals;
+  pricing_requires_conversion?: boolean;
   /** Суми прорахунку після заміру; null, поки майстер не приїхав. */
   quoted_goods: number | string | null;
   quoted_service: number | string | null;
@@ -86,6 +95,13 @@ interface Order {
  */
 type Tone = 'wait' | 'done' | 'stop';
 
+function ItemPhoto({ src }: { src?: string | null }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  return src && failed !== src
+    ? <img className={styles.itemPhoto} src={src} alt="" loading="lazy" onError={() => setFailed(src)} />
+    : <span className={`${styles.itemPhoto} ${styles.itemPhotoEmpty}`} role="img" aria-label="Фото недоступне"><NoImageIcon aria-hidden="true" /></span>;
+}
+
 const ORDER_TONE: Record<string, Tone> = {
   new: 'wait',
   confirmed: 'done',
@@ -105,7 +121,7 @@ const REQUEST_TONE: Record<string, Tone> = {
 export default function OrdersPage() {
   const { language } = useLanguage();
   const copy = ORDERS_COPY[language];
-  const { items: cart, add, remove, totalPrice, markOrdersSeen } = useCart();
+  const { items: cart, add, setQuantity, remove, totalsByCurrency: cartTotals, markOrdersSeen } = useCart();
 
   const navigate = useNavigate();
   // Вікно заявки лишилося ТІЛЬКИ для телефона.
@@ -144,7 +160,7 @@ export default function OrdersPage() {
   const date = (value: string | null) =>
     value ? new Date(value).toLocaleDateString(language === 'uk' ? 'uk-UA' : 'en-GB') : null;
 
-  const money = (value: number | string) => `${Number(value).toLocaleString('uk-UA')} ₴`;
+  const money = formatMoney;
 
   /** Час візиту — з ГОДИНОЮ, а не самою датою: менеджер призначає
       конкретну годину, і показувати саме день означало б викинути
@@ -176,18 +192,20 @@ export default function OrdersPage() {
       {cart.length > 0 && (
         <section className={styles.cart}>
           <h2 className={styles.cartTitle}>{copy.cartTitle}</h2>
+          {cart.some((item) => item.product.previewOnly) && <p className={styles.cartHint}>Локальна перевірка: вибрана комплектація збережена лише в цьому браузері. Надсилання бойової заявки вимкнено.</p>}
 
           <ul className={styles.items}>
             {cart.map(({ product, quantity }) => (
               <li key={product.id} className={styles.item}>
-                {product.imageUrl ? (
-                  <img className={styles.itemPhoto} src={product.imageUrl} alt="" loading="lazy" />
-                ) : (
-                  <span className={styles.itemPhoto} aria-hidden="true" />
-                )}
-                <span className={styles.itemName}>{product.name}</span>
-                <span className={styles.itemQty}>× {quantity}</span>
-                <span className={styles.itemPrice}>{money(product.price * quantity)}</span>
+                <ItemPhoto src={product.imageUrl} />
+                <span className={styles.itemName}>{product.name}<DecorSample src={product.filmSwatchUrl} decor={product.filmDecor} />{(quantity > 1 || product.windowsillDecor || product.fabricShutter) && <small className={styles.itemComposition}>{product.windowsillDecor ? 'За пог. м: ' : language === 'en' ? 'Per item: ' : 'За одиницю: '}{money(product.price, product.currency)}</small>}</span>
+                <label className={styles.quantityControl}>
+                  <span>{product.windowsillDecor ? (language === 'en' ? 'Metres' : 'Кількість, м') : language === 'en' ? 'Quantity' : 'Кількість'}</span>
+                  <select aria-label={`${language === 'en' ? 'Quantity' : 'Кількість'}: ${product.name}`} value={quantity} onChange={(event) => setQuantity(product.id, Number(event.target.value))}>
+                    {Array.from({ length: MAX_CART_QUANTITY }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <span className={styles.itemPrice}>{money(product.price * quantity, product.currency)}</span>
                 <button
                   type="button"
                   className={styles.itemRemove}
@@ -201,8 +219,9 @@ export default function OrdersPage() {
             ))}
           </ul>
 
-          <p className={styles.total}>
-            {copy.total}: <strong>{money(totalPrice)}</strong>
+          <p className={styles.total} role="status" aria-live="polite">
+            {copy.total}: <strong>{formatCurrencyTotals(cartTotals)}</strong>
+            {(cartTotals.USD != null || cartTotals.EUR != null) && <small style={{display: 'block'}}>Суми у різних валютах не конвертуються. Остаточний розрахунок погодить менеджер.</small>}
           </p>
 
           {/* ── Додати ще один товар ── */}
@@ -247,12 +266,16 @@ export default function OrdersPage() {
                   type="button"
                   className={styles.result}
                   onClick={() => {
+                    if (product.doorOptions && !product.doorSelection) {
+                      navigate(`/product/${product.id}`, { state: { product } });
+                      return;
+                    }
                     add(product);
                     setQuery('');
                   }}
                 >
                   <span className={styles.resultName}>{product.name}</span>
-                  <span className={styles.resultPrice}>{money(product.price)}</span>
+                  <span className={styles.resultPrice}>{product.doorOptions ? (language === 'en' ? 'Choose options' : 'Обрати комплектацію') : money(product.price, product.currency)}</span>
                 </button>
               ))}
             </div>
@@ -260,9 +283,9 @@ export default function OrdersPage() {
 
           {/* Підказка стоїть НАД кнопкою, а не під нею: інакше її читають
               уже після натискання, коли пояснювати нема чого. */}
-          <p className={styles.cartHint}>{copy.cartHint}</p>
+          <p className={styles.cartHint}>{cart.some((item) => item.product.previewOnly) ? 'Вибір можна переглянути та змінити локально. Надсилання стане доступним після підключення комплектацій до тестової бази.' : copy.cartHint}</p>
 
-          <button type="button" className={styles.primary} onClick={() => (isMobile ? setAskMeasurement(true) : navigate('/measurement'))}>
+          <button type="button" className={styles.primary} disabled={cart.some((item) => item.product.previewOnly)} onClick={() => (isMobile ? setAskMeasurement(true) : navigate('/measurement'))}>
             <MeasurementIcon className={styles.primaryIcon} aria-hidden="true" />
             {copy.emptyAction}
           </button>
@@ -327,6 +350,7 @@ export default function OrdersPage() {
                   {copy.orderStatus[order.status] ?? order.status}
                 </span>
               </header>
+              {order.pricing_requires_conversion ? <p role="status">Суми збережені у валютах прайсу. Підсумок для оплати погодить менеджер.</p> : null}
 
               {/* Етапи. Компонент той самий, що в менеджера й майстра, а
                   ось перелік — власний, і це навмисно.
@@ -422,29 +446,20 @@ export default function OrdersPage() {
                   <p className={styles.itemsLabel}>{copy.items}</p>
                   <ul className={styles.items}>
                     {order.items.map((item) => (
-                      <li key={item.product_id} className={styles.item}>
-                        {item.image_url ? (
-                          <img
-                            className={styles.itemPhoto}
-                            src={`${API_BASE}${item.image_url}`}
-                            alt=""
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className={styles.itemPhoto} aria-hidden="true" />
-                        )}
-                        <span className={styles.itemName}>{item.name}</span>
-                        <span className={styles.itemQty}>× {item.quantity}</span>
-                        <span className={styles.itemPrice}>{money(item.price)}</span>
+                      <li key={`${item.product_id}:${item.configuration_id ?? ''}:${item.configuration?.selection_key ?? (item.configuration?.kind === 'windowsill' ? item.configuration.decor : '')}`} className={styles.item}>
+                        <ItemPhoto src={item.image_url ? (/^https?:\/\//i.test(item.image_url) ? item.image_url : `${API_BASE}${item.image_url}`) : null} />
+                        <span className={styles.itemName}>{item.name}<DecorSample src={item.configuration?.swatch_url ? API_BASE + item.configuration.swatch_url : null} decor={item.configuration?.decor} />{item.configuration?.composition && <small className={styles.itemComposition}>{item.configuration.composition}</small>}{(item.quantity > 1 || item.configuration?.kind === 'windowsill') && <small className={styles.itemComposition}>{item.configuration?.kind === 'windowsill' ? 'За пог. м: ' : language === 'en' ? 'Per item: ' : 'За одиницю: '}{money(item.price, item.price_currency)}</small>}</span>
+                        <span className={styles.itemQty}>× {item.quantity}{item.configuration?.kind === 'windowsill' ? ' м' : ''}</span>
+                        <span className={styles.itemPrice}>{money(Math.round(Number(item.price) * item.quantity * 100) / 100, item.price_currency)}</span>
                       </li>
                     ))}
                   </ul>
                   {/* До заміру сума КАТАЛОЖНА й майже завжди не
                       остаточна: розмір нестандартний, і ціна після
                       візиту інша. Тому підпис прямо це називає. */}
-                  {order.quoted_goods === null && (
+                  {(order.quoted_goods === null || order.pricing_requires_conversion) && (
                     <p className={styles.total}>
-                      {copy.totalPreliminary}: <strong>{money(order.total_amount)}</strong>
+                      {copy.totalPreliminary}: <strong>{formatCurrencyTotals(order.totals_by_currency ?? totalsByCurrency(order.items.map(item => ({ ...item, currency: item.price_currency }))))}</strong>
                     </p>
                   )}
                 </>
@@ -461,7 +476,7 @@ export default function OrdersPage() {
                   Раніше «Разом» стояло першим і дорівнювало самій
                   вартості виробів: монтаж дописувався під ним дрібним
                   рядком і в підсумок не входив. */}
-              {order.quoted_goods !== null && (
+              {order.quoted_goods !== null && !order.pricing_requires_conversion && (
                 <div className={styles.priceBlock}>
                   <p className={styles.priceRow}>
                     <span>{copy.goodsLabel}</span>

@@ -46,15 +46,15 @@ test('кожен колір фурнітури стає окремим това�
   assert.deepEqual(rows.map((r) => r.specs['Колір фурнітури']).sort(), ['Матовий хром', 'Чорний']);
 });
 
-test('собівартість береться з ОПТ, а не з РРЦ', () => {
+test('база продажної ціни береться з РРЦ, а не з ОПТ', () => {
   const { rows } = parse();
-  assert.equal(byColour(rows, 'Матовий хром').costOriginal, 13140);
-  assert.equal(byColour(rows, 'Чорний').costOriginal, 14265);
+  assert.equal(byColour(rows, 'Матовий хром').costOriginal, 17800);
+  assert.equal(byColour(rows, 'Чорний').costOriginal, 19315);
 });
 
-test('за наявності ОПТ націнка звичайна', () => {
+test('за наявності ОПТ до РРЦ не додається націнка', () => {
   const { rows } = parse();
-  assert.ok(rows.every((r) => r.markupPercent === null));
+  assert.ok(rows.every((r) => r.markupPercent === 0));
 });
 
 test('колонки другого кольору не змішуються з першим', () => {
@@ -114,6 +114,17 @@ test('без ціни колір рахується пропуском', () => {
   g[6] = [null, null, 'Загальна сума за блок', 13140, 17800, null, null, null];
   const out = parse(g);
   assert.equal(out.rows.length, 1);
+  assert.deepEqual(out.skipped(), [
+    { sheet: 'ДППМ Внутрішнього відкриван (2', reason: 'ціна відсутня або ≤ 0', count: 1 },
+  ]);
+});
+
+test('лише ОПТ без РРЦ пропускається з повідомленням, а не продається за гуртом', () => {
+  const g = grid();
+  g[6][4] = null;
+  const out = parse(g);
+  assert.equal(byColour(out.rows, 'Матовий хром'), undefined);
+  assert.equal(byColour(out.rows, 'Чорний').costOriginal, 19315);
   assert.deepEqual(out.skipped(), [
     { sheet: 'ДППМ Внутрішнього відкриван (2', reason: 'ціна відсутня або ≤ 0', count: 1 },
   ]);

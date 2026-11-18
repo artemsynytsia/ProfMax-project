@@ -3,12 +3,18 @@ const assert = require('node:assert');
 const { pickPrice, findPriceColumns, readTrimHeader } = require('./cell');
 
 // ── pickPrice ───────────────────────────────────────────────
-test('гуртова ціна стає собівартістю зі звичайною націнкою', () => {
-  assert.deepEqual(pickPrice(3690, 4990), { cost: 3690, markupPercent: null });
+test('роздрібна ціна має пріоритет над гуртовою без додаткової націнки', () => {
+  assert.deepEqual(pickPrice(3690, 4990), { cost: 4990, markupPercent: 0 });
 });
 
-test('без гуртової береться роздрібна, і націнка лишається за категорією', () => {
-  assert.deepEqual(pickPrice(null, 4990), { cost: 4990, markupPercent: null });
+test('роздрібний прайс не успадковує націнку категорії', () => {
+  assert.deepEqual(pickPrice(null, 4990), { cost: 4990, markupPercent: 0 });
+});
+
+test('без дійсної роздрібної ціни гуртова не видається за продажну', () => {
+  for (const retail of [null, undefined, 0, -1, '4990', 'уточнюйте']) {
+    assert.equal(pickPrice(3690, retail), null);
+  }
 });
 
 test('нуль і від’ємне — це відсутність ціни, а не безкоштовно', () => {

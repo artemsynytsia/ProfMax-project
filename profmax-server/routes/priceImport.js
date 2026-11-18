@@ -1,15 +1,16 @@
 // ============================================================
 //  routes/priceImport.js — завантаження прайсів постачальників
 //
-//  POST   /api/manager/import/:supplierId          — завантажити файл
+//  POST   /api/manager/import/:supplierId/preview  — перевірити без запису
+//  POST   /api/manager/import/:supplierId          — виконати підтверджений план
 //  DELETE /api/manager/import/:supplierId/products — прибрати все від постачальника
 //  GET    /api/manager/import/:supplierId/log      — журнал завантажень
 //
 //  Режими завантаження:
-//    replace (за замовчуванням) — позиції з файлу оновлюються, а ті, яких
+//    replace — позиції з файлу оновлюються, а ті, яких
 //                у новому файлі немає, позначаються недоступними. Історія
 //                цін лишається, але товар зникає з продажу.
-//    add     — лише додає й оновлює, нічого не приховує. Для випадку,
+//    add (за замовчуванням) — лише додає й оновлює, нічого не приховує. Для випадку,
 //              коли постачальник шле прайс частинами.
 //
 //  Усе робиться однією транзакцією: наполовину завантажений прайс гірший
@@ -17,6 +18,7 @@
 // ============================================================
 
 const router = require('express').Router();
+const crypto = require('node:crypto');
 const pool = require('../db');
 const auth = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
@@ -24,48 +26,20 @@ const uploadPrice = require('../middleware/uploadPrice');
 const { getAdapter } = require('../importers');
 const { extractImages, createPhotoSaver } = require('../importers/sheetImages');
 const { matchPhotos } = require('../importers/photoMatch');
+const { readSnapshot, buildPlan, planIdentity, issueToken, verifyToken } = require('./priceImportPlan');
 
 router.use(auth, requireRole('manager'));
 
-/** Яке налаштування тримає курс для кожної валюти прайсу. */
-const RATE_SETTING = { EUR: 'eur_rate', USD: 'usd_rate' };
-
-/** Людські назви валют для повідомлення про помилку. */
-const CURRENCY_NAME = { EUR: 'євро', USD: 'долара' };
-
-/**
- * Курси валют із налаштувань магазину — усі одразу.
- *
- * Доти тут була getEurRate, і множник брався один на весь файл. Поки
- * постачальники давали ціни в євро чи гривні, це працювало; щойно
- * з'явився доларовий прайс, той самий множник перевів би долари за
- * курсом євро — тобто мовчки завищив би кожну ціну.
- */
-async function getRates(client) {
-  const { rows } = await client.query(`SELECT key, value FROM shop_setting WHERE key = ANY($1)`, [
-    Object.values(RATE_SETTING),
-  ]);
-
-  const byKey = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-  const rates = {};
-
-  for (const [currency, key] of Object.entries(RATE_SETTING)) {
-    const raw = byKey[key];
-    const rate = raw === null || raw === undefined || raw === '' ? null : Number(raw);
-    rates[currency] = Number.isFinite(rate) && rate > 0 ? rate : null;
-  }
-
-  return rates;
-}
-
 // ─── ЗАВАНТАЖИТИ ПРАЙС ──────────────────────────────────────
-router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) => {
+router.post(['/:supplierId', '/:supplierId/preview'], uploadPrice.single('file'), async (req, res, next) => {
   const client = await pool.connect();
   let logId = null;
+  let transactionOpen = false;
 
   try {
     const supplierId = Number(req.params.supplierId);
-    const mode = req.body?.mode === 'add' ? 'add' : 'replace';
+    const mode = req.body?.mode === 'replace' ? 'replace' : 'add';
+    const preview = req.path.endsWith('/preview');
 
     if (!req.file) return res.status(400).json({ error: 'Файл не надіслано' });
 
@@ -79,31 +53,6 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
       });
     }
 
-    // Живі ручні правки цього постачальника. Перевіряємо ДО розбору
-    // файлу: питати підтвердження після півхвилини парсингу означало б
-    // змусити чекати двічі.
-    //
-    // Перевірка стоїть у самому POST, а не окремим передзапитом,
-    // навмисно: клієнт, який забув спитати, інакше тихо затер би
-    // роботу менеджера.
-    if (req.body?.confirmEdits !== 'true' && req.body?.confirmEdits !== true) {
-      const { rows: edited } = await client.query(
-        `SELECT 1
-           FROM product_edit pe
-           JOIN supplier_product sp ON sp.product_id = pe.product_id
-          WHERE sp.supplier_id = $1 AND pe.overwritten_at IS NULL
-          LIMIT 1`,
-        [supplierId],
-      );
-      if (edited.length) {
-        // Скільки саме й яких — навмисно не кажемо. Задача цієї
-        // відповіді зупинити руку, а не відзвітувати: перелік із
-        // дванадцяти назв читають рівно нуль разів, а вирішувати все
-        // одно доведеться так само.
-        return res.status(409).json({ needsConfirm: true });
-      }
-    }
-
     // Скільки коштує кожен етап. Без цих чисел питання «чому імпорт
     // довгий» вирішується здогадами, а здогади тут уже двічі виявилися
     // хибними: і база, і розпакування картинок на перевірці показали
@@ -112,13 +61,53 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
 
     // Розбираємо ДО транзакції: якщо файл не той, немає сенсу відкривати її
     const tParse = Date.now();
-    const parsed = adapter.parse(req.file.buffer);
+    let parsed;
+    try { parsed = adapter.parse(req.file.buffer); }
+    catch (error) { error.status = 422; throw error; }
     t.parse = Date.now() - tParse;
-    if (!parsed.rows.length) {
-      return res.status(422).json({ error: 'У файлі не знайдено жодної позиції з ціною' });
+    // Preview reads a consistent snapshot and never creates logs or image files.
+    await client.query(preview ? 'BEGIN ISOLATION LEVEL REPEATABLE READ' : 'BEGIN');
+    transactionOpen = true;
+    if (!preview) await client.query('SELECT id FROM supplier WHERE id = $1 FOR UPDATE', [supplierId]);
+    const snapshot = await readSnapshot(client, supplierId);
+    const plan = buildPlan(parsed, snapshot, mode);
+    const identity = planIdentity({ supplierId, employeeId: req.user.id, mode, buffer: req.file.buffer, snapshot, parsed });
+    if (preview) {
+      await client.query('ROLLBACK');
+      transactionOpen = false;
+      const { rates: ignoredRates, ...publicPlan } = plan;
+      return res.json({ ...publicPlan, preview: true, supplier: sup[0].name, mode,
+        ...issueToken(identity), perSheet: parsed.perSheet, skippedSheets: parsed.skippedSheets, skipped: parsed.skipped ?? [] });
+    }
+    if (!verifyToken(req.body?.previewToken, identity)) {
+      await client.query('ROLLBACK'); transactionOpen = false;
+      return res.status(409).json({ needsPreview: true, error: 'План імпорту відсутній, застарів або дані змінилися. Перевірте файл ще раз.' });
+    }
+    if (!plan.canCommit) {
+      await client.query('ROLLBACK'); transactionOpen = false;
+      return res.status(422).json({ error: 'Імпорт заблоковано через помилки у плані', errors: plan.errors });
+    }
+    if (plan.counts.manualEdits && req.body?.confirmEdits !== 'true' && req.body?.confirmEdits !== true) {
+      await client.query('ROLLBACK'); transactionOpen = false;
+      return res.status(409).json({ needsConfirm: true, error: 'Підтвердьте перезапис ручних правок товарів із цього файлу.' });
+    }
+    // This journal entry must survive rollback of the actual import.
+    await client.query('COMMIT'); transactionOpen = false;
+    const { rows: durableLog } = await client.query(
+      `INSERT INTO price_import_log (supplier_id, employee_id, file_name, status, rows_total, started_at)
+       VALUES ($1, $2, $3, 'processing', $4, clock_timestamp()) RETURNING id`,
+      [supplierId, req.user.id, req.file.originalname, parsed.rows.length]);
+    logId = durableLog[0].id;
+    await client.query('BEGIN'); transactionOpen = true;
+    await client.query('SELECT id FROM supplier WHERE id = $1 FOR UPDATE', [supplierId]);
+    await client.query(`SELECT p.id FROM product p JOIN supplier_product sp ON sp.product_id = p.id
+      WHERE sp.supplier_id = $1 ORDER BY p.id FOR UPDATE OF p, sp`, [supplierId]);
+    const lockedSnapshot = await readSnapshot(client, supplierId);
+    if (planIdentity({ supplierId, employeeId: req.user.id, mode, buffer: req.file.buffer, snapshot: lockedSnapshot, parsed }) !== identity) {
+      const error = new Error('Дані змінилися після перевірки. Побудуйте новий план імпорту.'); error.status = 409; error.needsPreview = true; throw error;
     }
 
-    // Зображення дістаємо ДО транзакції: розбір zip бази не чіпає, а
+    // Зображення читаємо лише після перевірки підтвердженого плану;
     // впасти він може на будь-якому нестандартному файлі. Невдача тут не
     // має зривати завантаження цін — товар без фото кращий за жоден.
     let photos = new Map();
@@ -145,41 +134,14 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     t.images = Date.now() - tImages;
     t.photosFound = photos.size;
 
-    await client.query('BEGIN');
-
-    const rates = await getRates(client);
-
-    // Перевіряємо КОЖНУ валюту, яка справді трапилась у файлі, а не
-    // «чи є хоч якийсь курс»: прайс у доларах із заданим лише євро
-    // раніше проходив перевірку й перераховувався не тим множником.
-    const used = [...new Set(parsed.rows.map((r) => r.currency).filter((c) => c && c !== 'UAH'))];
-    const missing = used.filter((currency) => !rates[currency]);
-
-    if (missing.length) {
-      await client.query('ROLLBACK');
-      return res.status(409).json({
-        error:
-          `Не задано курс ${missing.map((c) => CURRENCY_NAME[c] ?? c).join(' і ')}. ` +
-          `Впишіть його в налаштуваннях (${missing.map((c) => RATE_SETTING[c] ?? c).join(', ')}) — ` +
-          'без нього ціни неможливо перевести в гривні',
-      });
-    }
-
-    const { rows: logRow } = await client.query(
-      `INSERT INTO price_import_log (supplier_id, employee_id, file_name, status, rows_total, started_at)
-       VALUES ($1, $2, $3, 'processing', $4, NOW()) RETURNING id`,
-      [supplierId, req.user.id, req.file.originalname, parsed.rows.length],
-    );
-    logId = logRow[0].id;
-
-    // Категорії каталогу за слагом
-    const { rows: cats } = await client.query('SELECT id, type FROM category');
-    const categoryId = Object.fromEntries(cats.map((c) => [c.type, c.id]));
+    const rates = plan.rates;
+    const categoryId = Object.fromEntries(lockedSnapshot.categories.map((c) => [c.type, c.id]));
 
     let created = 0;
     let updated = 0;
     const failures = [];
     const seenSkus = [];
+    const updatedProductIds = [];
 
     const tRows = Date.now();
     for (const row of parsed.rows) {
@@ -232,14 +194,13 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
                  max_width_mm = COALESCE($4, max_width_mm),
                  max_height_mm = COALESCE($5, max_height_mm),
                  max_area_m2 = COALESCE($6, max_area_m2),
-                 image_url = COALESCE($8, image_url),
+                 image_url = CASE WHEN image_url LIKE '/uploads/terminus-photos%' THEN image_url ELSE COALESCE($8, image_url) END,
                  markup_percent = $9,
                  is_active = TRUE, updated_at = NOW()
              WHERE id = $7`,
             [row.name, catId, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2, productId, photoUrl,
              markupPercent],
           );
-          updated++;
         } else {
           const { rows: pr } = await client.query(
             `INSERT INTO product (category_id, name, price_unit, max_width_mm, max_height_mm, max_area_m2, image_url, markup_percent, is_active)
@@ -247,7 +208,6 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
             [catId, row.name, row.priceUnit, row.maxWidthMm, row.maxHeightMm, row.maxAreaM2, photoUrl, markupPercent],
           );
           productId = pr[0].id;
-          created++;
         }
 
         // Характеристики: службову підкатегорію кладемо в extra поруч із
@@ -286,9 +246,11 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
         );
 
         await client.query('RELEASE SAVEPOINT row_sp');
+        if (existing.length) { updated++; updatedProductIds.push(productId); } else created++;
         seenSkus.push(row.sku);
       } catch (err) {
         await client.query('ROLLBACK TO SAVEPOINT row_sp');
+        await client.query('RELEASE SAVEPOINT row_sp');
         failures.push({ sku: row.sku, error: err.message });
       }
     }
@@ -297,6 +259,10 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     // продаються. Не видаляємо — історія цін лишається, а тригер сам
     // прибере sale_price, бо доступних постачальників не лишиться.
     let hidden = 0;
+    if (mode === 'replace' && (failures.length || !seenSkus.length)) {
+      const error = new Error('Заміна скасована: не всі позиції вдалося зберегти. Каталог залишився без змін.');
+      error.status = 422; error.failures = failures; throw error;
+    }
     if (mode === 'replace') {
       const { rowCount } = await client.query(
         `UPDATE supplier_product SET is_available = FALSE
@@ -327,16 +293,18 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
     await client.query(
       `UPDATE product_edit pe
           SET overwritten_at = NOW()
-         FROM supplier_product sp
-        WHERE sp.product_id = pe.product_id
-          AND sp.supplier_id = $1
+        WHERE pe.product_id = ANY($1::int[])
           AND pe.overwritten_at IS NULL`,
-      [supplierId],
+      [updatedProductIds],
     );
+
+    if (adapter.reconcile) await adapter.reconcile(client, { supplierId, successfulSkus: seenSkus, rows: parsed.rows,
+      source: { filename: req.file.originalname, sha256: crypto.createHash('sha256').update(req.file.buffer).digest('hex') }, mode });
 
     t.rows = Date.now() - tRows;
 
     await client.query('COMMIT');
+    transactionOpen = false;
     t.total = Date.now() - t.received;
 
     // У журнал сервера — там його видно через docker compose logs, і
@@ -364,16 +332,17 @@ router.post('/:supplierId', uploadPrice.single('file'), async (req, res, next) =
       errors: failures.slice(0, 10),
     });
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
+    if (transactionOpen) await client.query('ROLLBACK').catch(() => {});
     if (logId) {
       // Журнал пишемо поза відкоченою транзакцією, інакше запис про
       // невдачу зник би разом із нею
-      await pool.query(
-        `UPDATE price_import_log SET status = 'failed', error_log = $1, finished_at = NOW() WHERE id = $2`,
-        [String(err.message).slice(0, 2000), logId],
+      await client.query(
+        `UPDATE price_import_log SET status = 'failed', rows_created = 0, rows_updated = 0,
+           rows_failed = $3, error_log = $1, finished_at = clock_timestamp() WHERE id = $2`,
+        [JSON.stringify(err.failures ?? [{ error: String(err.message).slice(0, 2000) }]), logId, err.failures?.length ?? 1],
       ).catch(() => {});
     }
-    if (err.status) return res.status(err.status).json({ error: err.message });
+    if (err.status) return res.status(err.status).json({ error: err.message, ...(err.needsPreview ? { needsPreview: true } : {}), ...(err.failures ? { errors: err.failures.slice(0, 10) } : {}) });
     next(err);
   } finally {
     client.release();
@@ -389,23 +358,27 @@ router.delete('/:supplierId/products', async (req, res, next) => {
     const supplierId = Number(req.params.supplierId);
     await client.query('BEGIN');
 
-    const { rowCount: removedLinks } = await client.query(
-      'DELETE FROM supplier_product WHERE supplier_id = $1', [supplierId],
+    const { rowCount: removedLinks, rows: removed } = await client.query(
+      'DELETE FROM supplier_product WHERE supplier_id = $1 RETURNING product_id', [supplierId],
     );
+    const affectedIds = [...new Set(removed.map((row) => row.product_id))];
 
     // Товари, що лишилися без жодного постачальника, у каталозі не
     // потрібні. Але ті, що вже фігурують у замовленнях, не чіпаємо —
     // видалити їх означало б зіпсувати історію покупок.
     const { rows: orphans } = await client.query(
       `DELETE FROM product p
-       WHERE NOT EXISTS (SELECT 1 FROM supplier_product sp WHERE sp.product_id = p.id)
+       WHERE p.id = ANY($1::int[])
+         AND NOT EXISTS (SELECT 1 FROM supplier_product sp WHERE sp.product_id = p.id)
          AND NOT EXISTS (SELECT 1 FROM order_item oi WHERE oi.product_id = p.id)
-       RETURNING p.id`,
+         AND NOT EXISTS (SELECT 1 FROM measurement_result mr WHERE mr.product_id = p.id)
+         AND NOT EXISTS (SELECT 1 FROM product_configuration pc WHERE pc.product_id = p.id OR pc.model_product_id = p.id)
+       RETURNING p.id`, [affectedIds],
     );
 
     const { rows: kept } = await client.query(
       `SELECT count(*)::int n FROM product p
-       WHERE NOT EXISTS (SELECT 1 FROM supplier_product sp WHERE sp.product_id = p.id)`,
+       WHERE p.id = ANY($1::int[]) AND NOT EXISTS (SELECT 1 FROM supplier_product sp WHERE sp.product_id = p.id)`, [affectedIds],
     );
 
     await client.query('COMMIT');
@@ -413,6 +386,7 @@ router.delete('/:supplierId/products', async (req, res, next) => {
       removedSupplierLinks: removedLinks,
       deletedProducts: orphans.length,
       keptBecauseOrdered: kept[0].n,
+      keptBecauseReferenced: kept[0].n,
     });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});

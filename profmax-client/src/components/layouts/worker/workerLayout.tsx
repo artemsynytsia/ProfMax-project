@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import shared from "../header.shared.module.css";
 import { useTheme } from "../../../hooks/useTheme";
 import styles from "../manager/managerLayout.module.css";
@@ -46,7 +46,6 @@ export default function WorkerLayout() {
   const { language } = useLanguage();
   const copy = WORKER_COPY[language];
   const theme = useTheme();
-  const navigate = useNavigate();
   const location = useLocation();
   const isChatPage = location.pathname.startsWith("/chat");
 
@@ -86,10 +85,9 @@ export default function WorkerLayout() {
           <div className={shared.leftSection}>
             {/* Знак магазину стоїть у шапці ЗАВЖДИ і завжди веде додому:
                 людині не треба гадати, чи буде він на цій сторінці. */}
-            <button
+            <Link
               className={shared.logoBtn}
-              type="button"
-              onClick={() => navigate("/worker")}
+              to="/worker"
               aria-label={copy.toPanel}
               title={copy.toPanel}
             >
@@ -98,7 +96,7 @@ export default function WorkerLayout() {
               ) : (
                 <LogoLightIcon className={shared.headerLogo} preserveAspectRatio="none" />
               )}
-            </button>
+            </Link>
 
 
             {/* Каталог лишається: майстер дивиться, що саме за виріб він

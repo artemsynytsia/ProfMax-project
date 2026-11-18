@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useScrollLock } from "../../../../hooks/useScrollLock";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import EditIcon from "../../../../assets/icons/edit.svg?react";
 import DeleteIcon from "../../../../assets/icons/delete.svg?react";
 import CancelIcon from "../../../../assets/icons/cancel.svg?react";
@@ -83,6 +83,8 @@ type Section = "manager" | "worker";
 export default function ChatPage() {
   const { user } = useUser();
   const navigate = useNavigate();
+  const inquiry = useLocation().state?.grandInquiry;
+  const grandInquiry = typeof inquiry === "string" ? inquiry.slice(0, 600) : "";
   const { onMessage, onMessageUpdated, onMessageDeleted, onThreadRead, markThreadRead } =
     useChatSocket();
   const isMobile = useIsMobile();
@@ -105,7 +107,7 @@ export default function ChatPage() {
   const chatManager =
     supportThread?.manager ?? allThreads.find((t) => t.manager)?.manager ?? publicManager;
   const [messages, setMessages] = useState<Record<number, ChatMessage[]>>({});
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(() => user?.role === "MANAGER" || user?.role === "WORKER" ? "" : grandInquiry);
   const [attachment, setAttachment] = useState<File | null>(null);
 
   // ── Перегляд надісланих файлів ──
@@ -557,7 +559,7 @@ export default function ChatPage() {
       // назад у чат. Лише 401: 403 це заблокований клієнт, вхід йому не
       // допоможе.
       if (status === 401) {
-        if (isMobile) setLoginOpen(true);
+        if (isMobile || grandInquiry) setLoginOpen(true);
         else navigate("/login?next=/chat");
       }
     } finally {
@@ -1274,7 +1276,7 @@ if (!list.length) {
             setSendError(null);
             await loadThreads();
             // Набране нікуди не ділося — надсилаємо його одразу.
-            composerRef.current?.requestSubmit();
+            if (!grandInquiry) composerRef.current?.requestSubmit();
           }}
         />
 
@@ -1286,7 +1288,7 @@ if (!list.length) {
                 <button
                   type="button"
                   className={styles.sendErrorLink}
-                  onClick={() => (isMobile ? setLoginOpen(true) : navigate("/login?next=/chat"))}
+                  onClick={() => ((isMobile || grandInquiry) ? setLoginOpen(true) : navigate("/login?next=/chat"))}
                 >
                   Увійти
                 </button>

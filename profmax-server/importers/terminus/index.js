@@ -116,9 +116,20 @@ function parse(buffer) {
   for (const name of known) {
     const meta = SHEETS[name];
     const grid = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, blankrows: false, defval: null });
+    // Readers deliberately keep their compact grid for price parsing. Drawing
+    // anchors, however, refer to absolute worksheet rows, including empty rows.
+    const dense = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, blankrows: true, defval: null });
+    const firstRow = XLSX.utils.decode_range(wb.Sheets[name]['!ref'] || 'A1').s.r;
+    const worksheetRows = dense.flatMap((row, index) => row.some(value => value !== null && value !== undefined) ? [firstRow + index] : []);
+    if (worksheetRows.length !== grid.length) throw new Error(`Cannot align image anchors for sheet ${name}`);
     const before = out.rows.length;
 
     for (const kind of meta.kinds) READERS[kind](grid, meta, name, out);
+    for (const row of out.rows.slice(before)) {
+      if (!row.photo) continue;
+      row.photo.modelRow = worksheetRows[row.photo.modelRow];
+      if (row.photo.modelEndRow !== undefined) row.photo.modelEndRow = worksheetRows[row.photo.modelEndRow];
+    }
 
     perSheet[name] = out.rows.length - before;
   }

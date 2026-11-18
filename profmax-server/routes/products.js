@@ -10,7 +10,8 @@
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
-const { buildSearchQuery } = require('./catalogQuery');
+const { buildSearchQuery, buildAvailabilityQuery } = require('./catalogQuery');
+const { listConfigurations } = require('./configuredItems');
 
 // ─── КАТЕГОРІЇ ───────────────────────────────────────────────
 router.get('/categories', async (req, res, next) => {
@@ -41,6 +42,16 @@ router.get('/categories', async (req, res, next) => {
 //   limit: 12,               // скільки на сторінці
 //   offset: 0,               // пропустити (для пагінації: стор.2 = offset 12)
 // }
+router.get('/availability', async (req, res, next) => {
+  try {
+    const { sql, params } = buildAvailabilityQuery();
+    const { rows } = await pool.query(sql, params);
+    res.set('Cache-Control', 'public, max-age=30').json({ categories: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/search', async (req, res, next) => {
   try {
     const { sql, countSql, params, countParams } = buildSearchQuery(req.body);
@@ -51,7 +62,8 @@ router.post('/search', async (req, res, next) => {
     ]);
 
     res.json({
-      products: productsResult.rows,
+      products: await Promise.all(productsResult.rows.map(async (row) => row.has_configurations && !row.extra?.nsd_model_key
+        ? { ...row, configurations: await listConfigurations(pool, row.id) } : row)),
       total:    parseInt(countResult.rows[0].total),
       limit:    Number(req.body?.limit ?? 12),
       offset:   Number(req.body?.offset ?? 0),
@@ -62,12 +74,21 @@ router.post('/search', async (req, res, next) => {
 });
 
 // ─── КАРТКА ТОВАРУ ───────────────────────────────────────────
+router.get('/:id/configurations', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'Некоректний товар' });
+    res.json(await listConfigurations(pool, id));
+  } catch (err) { next(err); }
+});
+
 router.get('/:id', async (req, res, next) => {
   try {
     const { rows } = await pool.query(
       `SELECT
-         p.id, p.name, p.description, p.sale_price, p.image_url,
-         c.id AS category_id, c.display_name AS category_name,
+         p.id, p.name, p.description, p.sale_price, p.catalog_price_amount, p.catalog_price_currency, p.image_url,
+         CASE WHEN p.id IN (3298,3299) OR (c.type='windowsills' AND pc.extra->>'subcategory'='pvc') THEN p.price_unit END AS price_unit,
+         c.id AS category_id, c.type AS category_type, c.display_name AS category_name,
          pc.height_mm, pc.width_mm, pc.material,
          pc.color, pc.fittings, pc.extra
        FROM product p
@@ -81,7 +102,7 @@ router.get('/:id', async (req, res, next) => {
       return res.status(404).json({ error: 'Товар не знайдено' });
     }
 
-    res.json(rows[0]);
+    res.json({ ...rows[0], configurations: await listConfigurations(pool, rows[0].id) });
   } catch (err) {
     next(err);
   }
@@ -98,7 +119,7 @@ router.get('/:id/similar', async (req, res, next) => {
     if (!current.length) return res.json([]);
 
     const { rows } = await pool.query(
-      `SELECT p.id, p.name, p.sale_price, p.image_url
+      `SELECT p.id, p.name, p.sale_price, p.catalog_price_amount, p.catalog_price_currency, p.image_url
        FROM product p
        WHERE p.category_id = $1
          AND p.id != $2

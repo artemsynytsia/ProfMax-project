@@ -3,6 +3,7 @@ import styles from './SubcategoryTabs.module.css';
 import { CATALOG_COPY, subcategoryLabel } from './Catalog.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useKeepActiveVisible } from '../../../../hooks/useKeepActiveVisible';
+import { useVisibleCatalog } from './useVisibleCatalog';
 import type { CatalogCategory } from './catalog.taxonomy';
 
 // ============================================================
@@ -22,6 +23,7 @@ interface Props {
 export default function SubcategoryTabs({ category, activeSubcategory }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
+  const visibleCategory = useVisibleCatalog().find(item => item.slug === category.slug);
 
   // Те саме, що в ряді категорій: обраний підрозділ має бути видним
   // одразу, а не ховатися за краєм після переходу.
@@ -31,7 +33,7 @@ export default function SubcategoryTabs({ category, activeSubcategory }: Props) 
 
   return (
     <ul ref={listRef} className={styles.list}>
-      {category.subcategories.map((slug) => {
+      {visibleCategory?.subcategories.map((slug) => {
         const isActive = slug === activeSubcategory;
 
         return (

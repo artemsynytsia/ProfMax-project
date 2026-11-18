@@ -1,0 +1,3 @@
+import {classicGroup} from '../../lib/classicDecor';
+import {API_BASE} from '../../lib/api';
+export default function ClassicDoorPreview({productId,decor,alt,className,onError}:{productId:string;decor?:string;alt:string;className?:string;onError:()=>void}){const group=classicGroup(productId);const o=group?.options.find(o=>o.decor===decor)??group?.options[0];if(!o||!group)return null;return <svg role="img" aria-label={alt} className={className} data-classic-model={group.key} data-classic-decor={o.decor} width="100%" height="100%" viewBox="0 0 240 500" style={{display:'block',opacity:1,filter:'none',boxShadow:'none'}}><image href={API_BASE+o.photo} width="240" height="500" preserveAspectRatio="xMidYMid meet" onError={onError}/></svg>;}

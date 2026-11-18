@@ -40,7 +40,7 @@ function groupModels(rows) {
   return bySheet;
 }
 
-function matchPhotos(rows, imagesBySheet = {}) {
+function matchPhotos(rows, imagesBySheet = {}, { includeUnsupported = false } = {}) {
   const bySheet = groupModels(rows);
 
   const photos = new Map();
@@ -59,6 +59,10 @@ function matchPhotos(rows, imagesBySheet = {}) {
     const best = new Map();
 
     for (const image of images) {
+      // Excel also embeds EMF: browsers cannot display these bytes. Normal
+      // imports retain the previous photo when no browser-supported candidate exists.
+      const supported = /\.(png|jpe?g|webp|gif)$/i.test(image.file || '');
+      if (!supported && !includeUnsupported) continue;
       const model = models.find(
         (m) => image.row >= m.start - TOLERANCE_ABOVE && image.row <= m.end,
       );
@@ -66,7 +70,8 @@ function matchPhotos(rows, imagesBySheet = {}) {
 
       const key = String(model.modelRow);
       const current = best.get(key);
-      if (!current || imageSize(image) > imageSize(current.image)) {
+      const currentSupported = /\.(png|jpe?g|webp|gif)$/i.test(current?.image.file || '');
+      if (!current || (supported && !currentSupported) || (supported === currentSupported && imageSize(image) > imageSize(current.image))) {
         best.set(key, { model, image });
       }
     }

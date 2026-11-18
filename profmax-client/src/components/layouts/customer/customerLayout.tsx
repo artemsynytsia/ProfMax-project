@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import styles from "./customerLayout.module.css";
 import { useChatSocket } from "../../../context/ChatSocketContext";
 import { useLongPress } from "../../../hooks/useLongPress";
@@ -7,7 +7,6 @@ import { useNavPill } from "../../../hooks/useNavPill";
 import { useShrinkOnScroll } from '../../../hooks/useShrinkOnScroll';
 import ProfileSwitcher from "../../shared/ProfileSwitcher";
 import { useCart } from "../../../context/CartContext";
-import { useUser } from "../../../hooks/useUser";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useTheme } from "../../../hooks/useTheme";
 import { NAV_COPY } from "./customerLayout.copy";
@@ -31,14 +30,12 @@ import ProfileActiveIcon from "../../../assets/icons/profile-active.svg?react";
 
 function CustomerLayout() {
   const location = useLocation();
-  const navigate = useNavigate();
   const { hasUnread } = useChatSocket();
   // Позначка світиться і від відкладених товарів, і від щойно
   // оформленої заявки: обидва означають «сюди варто зайти».
   const { count: cartCount, hasNews } = useCart();
   const ordersBadge = cartCount > 0 || hasNews;
   const { language } = useLanguage();
-  const { user } = useUser();
   const nav = NAV_COPY[language];
   // Лого в шапці малюється двома файлами, а не перефарбовується: у ньому
   // свої кольори, і в темній темі потрібен інший, а не той самий світліше.
@@ -60,11 +57,6 @@ function CustomerLayout() {
   // вгору — знову повний. Обидва стани однаково натискаються.
   const navCompact = useShrinkOnScroll();
 
-  // Для менеджера «додому» — це його панель, а не вітрина для покупців.
-  // Раніше кнопка вела всіх на /, і менеджер потрапляв на клієнтську
-  // головну з привітанням «бажаєте щось замовити?» — виглядало так,
-  // ніби його викинуло з системи, хоча сесія була ціла.
-  const homePath = user?.role === "MANAGER" ? "/manager" : "/";
 
 
   /**
@@ -104,10 +96,10 @@ function CustomerLayout() {
           <div className={styles.leftSection}>
             {/* Знак магазину стоїть у шапці ЗАВЖДИ і завжди веде додому:
                 людині не треба гадати, чи буде він на цій сторінці. */}
-            <button
+            <Link
               className={styles.logoBtn}
-              type="button"
-              onClick={() => navigate(homePath)}
+              to="/"
+              state={{ storefrontHome: true }}
               aria-label={nav.home}
               title={nav.home}
             >
@@ -116,7 +108,7 @@ function CustomerLayout() {
               ) : (
                 <LogoLightIcon className={styles.headerLogo} preserveAspectRatio="none" />
               )}
-            </button>
+            </Link>
 
             {/* На ПК «Каталог» — просто підпис у шапці, як було до
                 гамбургера; на планшеті й телефоні каталог у бічному меню. */}

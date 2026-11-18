@@ -2,6 +2,7 @@
 <html lang="uk">
   <head>
     <meta charset="UTF-8" />
+    <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <!-- PNG — для браузерів, які SVG у вкладці не показують (Safari до
          недавнього часу). apple-touch-icon — окремо: iOS не читає іконки
@@ -215,7 +216,8 @@
         }
       }
     </style>
-  </head>
+  <link rel="stylesheet" href="/home-design/fonts.css" />
+</head>
   <body>
     <!-- Тема — ДО першого кадру.
 
@@ -294,6 +296,7 @@
     <!-- Для роботів, які не виконують JavaScript: без цього блоку вони
          бачили б порожню сторінку. Людина з увімкненим JS його не бачить. -->
     <noscript>
+      <style>.boot { display: none; }</style>
       <h1>ProfMax — вікна, двері, ролети в Чернівцях</h1>
       <p>
         Каталог вікон, дверей, ролет, москітних сіток, ручок і підвіконь з

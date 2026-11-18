@@ -38,7 +38,7 @@ function groupModels(rows) {
 
     const key = `${row.photo.panelCol}|${row.photo.modelRow}`;
     const model = models.get(key)
-      ?? { panelCol: row.photo.panelCol, modelRow: row.photo.modelRow, rows: [] };
+      ?? { ...row.photo, rows: [] };
     model.rows.push(row);
     models.set(key, model);
   }
@@ -71,7 +71,10 @@ function matchPhotos(rows, imagesBySheet = {}) {
       if (panelCol === undefined) continue;
 
       const candidates = models.filter(
-        (m) => m.panelCol === panelCol && m.modelRow <= image.row + TOLERANCE_ABOVE,
+        (m) => m.panelCol === panelCol
+          && (!m.exactColumn || image.col === m.panelCol)
+          && m.modelRow <= image.row + (m.exactColumn ? 0 : TOLERANCE_ABOVE)
+          && (m.modelEndRow === undefined || image.row <= m.modelEndRow),
       );
       const model = candidates[candidates.length - 1];
       if (!model) continue;

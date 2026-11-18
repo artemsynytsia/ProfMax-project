@@ -60,8 +60,9 @@ export const App = () => (
             він, а notify живе в NotificationProvider. */}
         <CartProvider>
           <ChatSocketProvider>
+            {import.meta.env.VITE_LOCAL_TEST === 'true' && <div role="status" style={{ padding: '8px 16px', background: '#edf2ed', color: '#24382a', textAlign: 'center', fontSize: 13 }}>Тестовий сайт · окрема локальна база · бойові замовлення не змінюються</div>}
             <AppRoutes />
-            <PushPrompt />
+            {import.meta.env.VITE_LOCAL_TEST !== 'true' && <PushPrompt />}
           </ChatSocketProvider>
         </CartProvider>
       </NotificationProvider>

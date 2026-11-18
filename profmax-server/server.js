@@ -32,6 +32,12 @@ const catalogEditRoutes = require('./routes/catalogEditRoutes');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
+if (process.env.PROFMAX_LOCAL_TEST === '1') {
+  if (process.env.HOST !== '127.0.0.1' || process.env.DB_HOST !== '127.0.0.1' || !['55432', '55434'].includes(process.env.DB_PORT)) {
+    throw new Error('Local test mode requires the isolated loopback database.');
+  }
+  app.get('/api/local-test/health', (_req, res) => res.json({ environment: 'profmax-local-test' }));
+}
 
 // ─── ЧИЯ АДРЕСА ВВАЖАЄТЬСЯ АДРЕСОЮ ВІДВІДУВАЧА ───────────────
 //
@@ -115,6 +121,8 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
 // Кожен router обробляє свою групу URL
 
 app.use('/api/auth',     authRoutes);     // реєстрація, вхід, вихід
+app.use('/api/nsd', require('./routes/nsd'));
+app.use('/nsd/images', express.static(path.join(__dirname,'public/nsd/images')));
 app.use('/api/products', productRoutes);  // каталог, пошук, картка товару
 app.use('/api/orders',   orderRoutes);    // замовлення, заміри, монтаж
 app.use('/api/chat',     chatRoutes);     // чат між покупцем і робітником
@@ -139,6 +147,10 @@ app.get('/', (req, res) => res.json({ status: 'ProfMax сервер працює
 // Якщо в будь-якому route трапиться throw або next(err) — потрапить сюди
 app.use((err, req, res, next) => {
   console.error('❌ Помилка сервера:', err.message);
+
+  if (err.code === '23514' && /^(Currency conversion required|Cannot add foreign currency)/.test(err.message || '')) {
+    return res.status(409).json({ error: require('./routes/currency').CONVERSION_REQUIRED });
+  }
 
   // Multer не ставить status у своїх помилках, тож завелике фото
   // діставало 500 і напис «Внутрішня помилка сервера». Людина при
@@ -179,6 +191,6 @@ startVisitReminders({ pool });
 // CLOUDFLARE_API_TOKEN і CLOUDFLARE_ZONE_ID нічого не робить.
 require('./cloudflareWatch').start();
 
-httpServer.listen(PORT, () => {
+httpServer.listen(PORT, process.env.HOST || '0.0.0.0', () => {
   console.log(`✅ ProfMax сервер запущений: http://localhost:${PORT}`);
 });

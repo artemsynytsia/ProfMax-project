@@ -6,8 +6,10 @@ const router = require('express').Router();
 const jwt    = require('jsonwebtoken');
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
+
 const { isCustomerBlocked, requireUnblockedCustomer, BLOCKED_MESSAGE } = require('./customerAccess');
-const { normalizeItems } = require('./orderItems');
+const { resolveOrderItems, insertOrderItems } = require('./configuredItems');
+const { summarizeMoney, requireUahOrder } = require('./currency');
 const { normalizeSize, INVALID_SIZE } = require('./openingSize');
 const { sendToManagers } = require('../push');
 const { emitRequestCreated } = require('../sockets/chat');
@@ -56,7 +58,7 @@ router.get('/', auth, async (req, res, next) => {
       `SELECT
          o.id,
          o.status,
-         o.total_amount,
+         o.total_amount, o.totals_by_currency, o.pricing_requires_conversion,
          -- Каталожна сума лишається орієнтиром ДО заміру, quoted_* —
          -- те, що назвала жива людина після візиту. Клієнт має бачити
          -- «попередньо» до заміру й точну суму після, тож обидві.
@@ -86,10 +88,13 @@ router.get('/', auth, async (req, res, next) => {
            json_agg(
              json_build_object(
                'product_id', oi.product_id,
-               'name',       p.name,
+               'name',       COALESCE(oi.configuration_snapshot->>'name', p.name),
+               'configuration_id', oi.configuration_id,
+               'configuration', oi.configuration_snapshot,
                'quantity',   oi.quantity,
                'price',      oi.price,
-               'image_url',  p.image_url
+               'price_currency', oi.price_currency,
+               'image_url',  CASE WHEN oi.configuration_snapshot->>'kind' IN ('windowsill','fabric_shutter') THEN COALESCE(oi.configuration_snapshot->>'image_url',p.image_url) ELSE p.image_url END
              ) ORDER BY oi.id
            ) FILTER (WHERE oi.id IS NOT NULL),
            '[]'
@@ -117,24 +122,14 @@ router.post('/', auth, requireUnblockedCustomer, async (req, res, next) => {
   try {
     await client.query('BEGIN');
 
-    const { items, notes } = req.body;
-    if (!items?.length) {
+    const { notes } = req.body;
+    const items = await resolveOrderItems(client, req.body.items);
+    if (!items.length) {
+      await client.query('ROLLBACK');
       return res.status(400).json({ error: 'Кошик порожній' });
     }
-
-    const ids = items.map(i => i.product_id);
-    const { rows: products } = await client.query(
-      'SELECT id, sale_price, name FROM product WHERE id = ANY($1) AND is_active = TRUE',
-      [ids]
-    );
-
-    if (products.length !== ids.length) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Деякі товари недоступні' });
-    }
-
-    const priceMap = Object.fromEntries(products.map(p => [p.id, p.sale_price]));
-    const total    = items.reduce((sum, i) => sum + priceMap[i.product_id] * i.quantity, 0);
+    const money = summarizeMoney(items);
+    const total = money.total_amount;
 
     const { rows: orderRows } = await client.query(
       `INSERT INTO "order" (customer_id, status, total_amount, notes)
@@ -144,16 +139,10 @@ router.post('/', auth, requireUnblockedCustomer, async (req, res, next) => {
     );
     const orderId = orderRows[0].id;
 
-    for (const item of items) {
-      await client.query(
-        `INSERT INTO order_item (order_id, product_id, quantity, price)
-         VALUES ($1, $2, $3, $4)`,
-        [orderId, item.product_id, item.quantity, priceMap[item.product_id]]
-      );
-    }
+    await insertOrderItems(client, orderId, items);
 
     await client.query('COMMIT');
-    res.status(201).json({ order_id: orderId, total });
+    res.status(201).json({ order_id: orderId, total, ...money });
   } catch (err) {
     await client.query('ROLLBACK');
     next(err);
@@ -279,6 +268,7 @@ router.post('/measurement', measurementPerIp, async (req, res, next) => {
     // = 11, тобто зовсім сторонній людині. Заявку від співробітника
     // приймаємо як від гостя: далі його впізнає номер телефону.
     const token = req.cookies?.token;
+    let invalidGuestToken = false;
     if (token) {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -288,6 +278,7 @@ router.post('/measurement', measurementPerIp, async (req, res, next) => {
           customerName = decoded.first_name;
         }
       } catch (e) {
+        invalidGuestToken = true;
         // Протухлий чи підроблений токен — просто вважаємо гостем.
       }
     }
@@ -425,7 +416,7 @@ router.post('/measurement', measurementPerIp, async (req, res, next) => {
     //
     // Блокування не приховуємо за мовчазною відмовою: людина має
     // розуміти, що це рішення, а не збій, і кому дзвонити.
-    if (await isCustomerBlocked(customerId)) {
+    if (await isCustomerBlocked(customerId, client)) {
       await client.query('ROLLBACK');
       return res.status(403).json({ error: BLOCKED_MESSAGE });
     }
@@ -484,32 +475,11 @@ router.post('/measurement', measurementPerIp, async (req, res, next) => {
     // всю заявку: людина щойно заповнила три кроки, і втратити їх через
     // одну позицію гірше, ніж прийняти заявку без неї. Менеджер
     // однаково прив'язує товари сам — тому крок і не обовʼязковий.
-    const items = normalizeItems(req.body.items);
-    let total = 0;
-
-    if (items.length) {
-      const { rows: priced } = await client.query(
-        'SELECT id, sale_price FROM product WHERE id = ANY($1) AND is_active = TRUE',
-        [items.map((item) => item.product_id)],
-      );
-      const priceById = new Map(priced.map((row) => [row.id, Number(row.sale_price) || 0]));
-
-      for (const item of items) {
-        const price = priceById.get(item.product_id);
-        if (price === undefined) continue;
-
-        await client.query(
-          `INSERT INTO order_item (order_id, product_id, quantity, price)
-           VALUES ($1, $2, $3, $4)`,
-          [orderId, item.product_id, item.quantity, price],
-        );
-        total += price * item.quantity;
-      }
-
-      if (total > 0) {
-        await client.query('UPDATE "order" SET total_amount = $1 WHERE id = $2', [total, orderId]);
-      }
-    }
+    const items = await resolveOrderItems(client, req.body.items, { skipUnavailable: true });
+    const money = summarizeMoney(items);
+    const total = money.total_amount;
+    await insertOrderItems(client, orderId, items);
+    if (items.length) await client.query('UPDATE "order" SET total_amount = $1 WHERE id = $2', [total, orderId]);
 
     // 5. СТВОРЕННЯ ЗАЯВКИ — ЗАМІР АБО ВІДРАЗУ МОНТАЖ
     //
@@ -561,7 +531,7 @@ router.post('/measurement', measurementPerIp, async (req, res, next) => {
         : measurementCreated({
             customerName,
             address,
-            itemsCount: total > 0 ? items.length : 0,
+            itemsCount: items.length,
           }),
     ).catch((err) => console.error('❌ Сповіщення про заявку не пішло:', err.message));
 
@@ -590,7 +560,7 @@ router.post('/measurement', measurementPerIp, async (req, res, next) => {
     // акаунт тієї людини: її замовлення, адреси, листування. Заявка й
     // тепер прив'язується до знайденого клієнта, але увійти від його імені
     // вже не можна.
-    const issueSession = !token && isNewGuest;
+    const issueSession = (!token || (invalidGuestToken && items.some(item => item.windowsill_decor || item.fabric_shutter))) && isNewGuest;
     if (issueSession) {
       setTokenCookie(res, { id: customerId, role: 'customer', first_name: customerName });
     }
@@ -601,8 +571,10 @@ router.post('/measurement', measurementPerIp, async (req, res, next) => {
       // Скільки позицій справді записалося: клієнт міг надіслати товар,
       // який щойно вимкнули, і мовчазна різниця тут була б неприємною
       // несподіванкою в картці замовлення.
-      items_added: total > 0 ? items.length : 0,
+      items_added: items.length,
       total_amount: total,
+      totals_by_currency: money.totals_by_currency,
+      pricing_requires_conversion: money.pricing_requires_conversion,
       // Одне з двох завжди null: клієнт лишив або замір, або монтаж.
       measurement,
       installation,
@@ -643,13 +615,14 @@ router.post('/:id/payment', auth, requireRole('manager'), async (req, res, next)
     const orderId = req.params.id;
 
     const { rows: orderRows } = await client.query(
-      'SELECT * FROM "order" WHERE id = $1', [orderId]
+      'SELECT * FROM "order" WHERE id = $1 FOR UPDATE', [orderId]
     );
     if (!orderRows.length) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Замовлення не знайдено' });
     }
 
+    await requireUahOrder(client, orderId);
     const order = orderRows[0];
 
     await client.query(

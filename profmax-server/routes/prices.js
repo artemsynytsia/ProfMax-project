@@ -4,6 +4,7 @@
 const router = require('express').Router();
 const pool   = require('../db');
 const auth   = require('../middleware/auth');
+const { requireUahOrder } = require('./currency');
 
 // ─── РОЗРАХУНОК ЦІНИ ПІСЛЯ ЗАМІРУ (Для Менеджера/Робітника) ────
 // Тіло запиту: 
@@ -24,6 +25,8 @@ router.put('/:orderId/calculate', auth, async (req, res, next) => {
 
     await client.query('BEGIN');
     const { orderId } = req.params;
+    await client.query('SELECT id FROM "order" WHERE id=$1 FOR UPDATE', [orderId]);
+    await requireUahOrder(client, orderId);
     const { service_cost, items_calculations } = req.body; 
 
     // 1. Отримуємо товари в замовленні разом із їхніми базовими цінами за м2/шт з таблиці product

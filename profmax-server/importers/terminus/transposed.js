@@ -103,7 +103,9 @@ function readTransposed(grid, meta, sheetName, out) {
         maxWidthMm: null,
         maxHeightMm: null,
         maxAreaM2: null,
-        photo: { modelRow: headerRow, panelCol: model.col },
+        // A transposed table has one model per exact column. Adjacent note
+        // illustrations must never compete with the model's portrait.
+        photo: { modelRow: headerRow, modelEndRow: end - 1, panelCol: model.col, exactColumn: true },
         sourceRow: dealerRow === -1 ? retailRow : dealerRow,
       });
     }

@@ -1,3 +1,7 @@
+import NsdModel from '../pages/customer/catalog/NsdModel';
+import { lazy, Suspense } from 'react';
+const WindowsCatalog = lazy(() => import('../pages/customer/catalog/WindowsCatalog'));
+import ShuttersShowroom from '../pages/customer/catalog/ShuttersShowroom';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 // Імпортуємо наш Layout
@@ -7,6 +11,8 @@ import RoleLayout from '../layouts/RoleLayout';
 import HomeForRole from './HomeForRole';
 import ChatPage from '../pages/customer/chat/ChatPage';
 import CatalogPage from '../pages/customer/catalog/CatalogPage';
+import VPorteCollection from '../pages/customer/catalog/VPorteCollection';
+import GrandPreview from '../pages/customer/catalog/GrandPreview';
 import OrdersPage from '../pages/customer/orders/OrdersPage';
 import {ProfilePage} from '../pages/shared/ProfilePage';
 import ManagerLayout from '../layouts/manager/managerLayout';
@@ -40,7 +46,19 @@ export default function AppRoutes() {
         {/* Категорія й підрозділ — сегменти шляху, тому посилання на
             /catalog/doors/interior можна надіслати клієнту як є.
             Невідомі слаги сторінка сама зводить на рівень вище. */}
+        <Route path="/catalog/shutters" element={<ShuttersShowroom />} />
+        <Route path="/catalog/shutters/all" element={<Navigate to="/catalog/shutters" replace />} />
+        <Route path="/catalog/shutters/day-night" element={<Navigate to="/catalog/shutters?type=day-night#fabrics" replace />} />
+        <Route path="/catalog/shutters/roller" element={<Navigate to="/catalog/shutters?type=roller#fabrics" replace />} />
+        <Route path="/catalog/shutters/blackout" element={<Navigate to="/catalog/shutters?type=blackout#fabrics" replace />} />
+        <Route path="/catalog/shutters/screen" element={<Navigate to="/catalog/shutters?type=screen#fabrics" replace />} />
+        <Route path="/catalog/shutters/protective" element={<Navigate to="/catalog/shutters?type=screen#fabrics" replace />} />
+        <Route path="/catalog/shutters/blinds" element={<Navigate to="/catalog/shutters" replace />} />
         <Route path="/catalog" element={<CatalogPage />} />
+        <Route path="/catalog/collections/vporte" element={<VPorteCollection />} />
+        <Route path="/catalog/collections/nsd" element={<NsdModel />} />
+        <Route path="/catalog/collections/grand" element={<GrandPreview />} />
+        <Route path="/catalog/windows/*" element={<Suspense fallback={<p role="status">ProfMax…</p>}><WindowsCatalog /></Suspense>} />
         <Route path="/catalog/:category" element={<CatalogPage />} />
         <Route path="/catalog/:category/:subcategory" element={<CatalogPage />} />
 

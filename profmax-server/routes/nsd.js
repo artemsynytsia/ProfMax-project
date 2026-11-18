@@ -1,0 +1,4 @@
+const router=require('express').Router(),pool=require('../db'),{listConfigurations}=require('./configuredItems');
+router.get('/models',async(req,res,next)=>{try{const {rows}=await pool.query("SELECT b.model_key,b.product_id FROM nsd_product_binding b JOIN product p ON p.id=b.product_id WHERE b.role='model' AND p.is_active ORDER BY b.key");res.json({models:rows});}catch(e){next(e);}});
+router.get('/models/:key',async(req,res,next)=>{try{const {rows}=await pool.query("SELECT b.product_id FROM nsd_product_binding b JOIN product p ON p.id=b.product_id WHERE b.key=$1 AND b.role='model' AND p.is_active",[req.params.key]);if(!rows.length)return res.status(404).json({error:'Модель НСД не знайдено'});res.json({modelId:rows[0].product_id,configurations:await listConfigurations(pool,rows[0].product_id)});}catch(e){next(e);}});
+module.exports=router;

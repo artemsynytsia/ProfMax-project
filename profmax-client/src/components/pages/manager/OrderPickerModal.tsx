@@ -1,12 +1,14 @@
+import { formatMoney } from '../../../lib/money';
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./OrderPickerModal.module.css";
-import { apiFetch, ApiError } from "../../../lib/api";
+import { apiFetch } from "../../../lib/api";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useNotifications } from "../../../context/NotificationContext";
 import { MANAGER_COPY } from "./Manager.copy";
 import type { ManagerRequest } from "../../../hooks/useManagerRequests";
 import type { Product } from "../../../type/product";
+import { managerOrderItem } from "../../../lib/managerOrderItem";
 import { useSheetSwipe } from "../../../hooks/useSheetSwipe";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { useDismissAnimation } from "../../../hooks/useDismissAnimation";
@@ -119,12 +121,13 @@ export default function OrderPickerModal({ product, onClose }: Props) {
   }, [rows, query]);
 
   const attach = async (row: PickRow) => {
+    if (sendingId !== null) return;
     setSendingId(row.id);
     setError(null);
     try {
       await apiFetch(`/api/manager/orders/${row.id}/items`, {
         method: "POST",
-        body: JSON.stringify({ product_id: Number(product.id), quantity: 1 }),
+        body: JSON.stringify(managerOrderItem(product)),
       });
       notify(`${copy.pickOrderAdded}: ${row.customer_name ?? copy.requestsNoName}`);
       onClose();
@@ -132,7 +135,7 @@ export default function OrderPickerModal({ product, onClose }: Props) {
       // Показуємо ПРИЧИНУ з сервера, а не «щось пішло не так»: 400 про
       // недоступний товар і 404 про видалену заявку вимагають різних
       // дій, а спільний текст ховав обидві.
-      setError(err instanceof ApiError ? err.message : copy.pickOrderFailed);
+      setError(err instanceof Error ? err.message : copy.pickOrderFailed);
     } finally {
       setSendingId(null);
     }
@@ -178,6 +181,7 @@ export default function OrderPickerModal({ product, onClose }: Props) {
             заявки минає час, і згадувати, який саме товар кладемо, не
             має бути роботою менеджера. */}
         <p className={styles.product}>{product.name}</p>
+        {product.configurationId && <p className={styles.hint}>{product.specs[0]?.value} · {formatMoney(product.price, product.currency)}</p>}
         <p className={styles.hint}>{copy.pickOrderHint}</p>
 
         <div className={styles.search}>

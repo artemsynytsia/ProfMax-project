@@ -31,6 +31,11 @@ export interface ViewerItem {
   /** Відео теж буває вкладенням чату — там, де його немає, це просто фото. */
   type?: 'image' | 'video';
   alt?: string;
+  /** Finish label shown independently of the image description. */
+  caption?: string;
+  /** Match a selected finish preview on the product page. */
+  filter?: string;
+  renderImage?: (className: string) => import('react').ReactNode;
 }
 
 interface Props {
@@ -48,7 +53,60 @@ const COMMIT_PX = 60;
 
 export default function PhotoViewer({ items, index, onIndexChange, onClose, label }: Props) {
   // Зникання плавне, як і поява: миттєво зникає лише те, що зламалося.
-  const { closing, requestClose } = useDismissAnimation(onClose, 200);
+  const { closing, requestClose: animateClose } = useDismissAnimation(onClose, 200);
+  const animateCloseRef = useRef(animateClose);
+  animateCloseRef.current = animateClose;
+  const historyEntry = useRef<string | null>(null);
+  const backPending = useRef(false);
+
+  useEffect(() => {
+    const marker = `photo-${Date.now()}-${Math.random()}`;
+    const previousState = window.history.state;
+    const previousRestoration = window.history.scrollRestoration;
+    const { scrollX, scrollY } = window;
+    const openedUrl = window.location.href;
+    // Delay registration so React StrictMode's setup/cleanup probe cannot
+    // leave an extra history entry. Preserve the router's key and index.
+    const timer = window.setTimeout(() => {
+      window.history.pushState({ ...previousState, photoViewer: marker }, '');
+      window.history.scrollRestoration = 'manual';
+      historyEntry.current = marker;
+    }, 0);
+    const onBack = (event: PopStateEvent) => {
+      if (historyEntry.current !== marker) return;
+      // Consume the viewer entry before the router handles this Back.
+      // The route, filters and mounted catalog therefore stay in place.
+      event.stopImmediatePropagation();
+      historyEntry.current = null;
+      animateCloseRef.current();
+    };
+    window.addEventListener('popstate', onBack, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('popstate', onBack, true);
+      if (window.history.state?.photoViewer === marker) {
+        window.history.replaceState(previousState, '');
+      }
+      historyEntry.current = null;
+      window.history.scrollRestoration = previousRestoration;
+      // Scroll locking is released during the same unmount.
+      window.requestAnimationFrame(() => {
+        if (window.location.href === openedUrl) {
+          window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
+        }
+      });
+    };
+  }, []);
+
+  const requestClose = useCallback(() => {
+    if (backPending.current) return;
+    backPending.current = true;
+    if (historyEntry.current && window.history.state?.photoViewer === historyEntry.current) {
+      window.history.back();
+    } else {
+      animateCloseRef.current();
+    }
+  }, []);
 
   // Зсув стрічки під пальцем, у пікселях. Нуль — палець не тягне.
   const [drag, setDrag] = useState(0);
@@ -158,11 +216,18 @@ export default function PhotoViewer({ items, index, onIndexChange, onClose, labe
                 autoPlay={i === index}
                 onClick={(event) => event.stopPropagation()}
               />
+            ) : item.renderImage ? (
+              Math.abs(i - index) <= 1 && (
+                <div style={{ display: 'contents' }} onClick={event => event.stopPropagation()}>
+                  {item.renderImage(styles.media)}
+                </div>
+              )
             ) : (
               <img
                 className={styles.media}
                 src={item.url}
                 alt={item.alt ?? ''}
+                style={item.filter ? { filter: item.filter } : undefined}
                 /* Сусідів вантажимо теж — інакше наступний знімок
                    з'являвся б порожнім саме в русі. */
                 loading={Math.abs(i - index) <= 1 ? 'eager' : 'lazy'}
@@ -176,8 +241,9 @@ export default function PhotoViewer({ items, index, onIndexChange, onClose, labe
         ))}
       </div>
 
-      {/* Стрілки — лише там, де є миша: на телефоні гортають пальцем, і
-          дві кнопки поверх знімка тільки закривали б його. */}
+      {items[index]?.caption && <p className={styles.caption} aria-live="polite" onClick={event=>event.stopPropagation()}>{items[index].caption}</p>}
+
+      {/* Стрілки видимі на всіх пристроях; свайп і клавіші також доступні. */}
       {many && (
         <>
           <button

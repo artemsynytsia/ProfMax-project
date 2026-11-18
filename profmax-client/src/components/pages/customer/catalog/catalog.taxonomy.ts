@@ -34,12 +34,12 @@ export const CATEGORIES: readonly CatalogCategory[] = [
   {
     slug: 'windows',
     Icon: WindowsIcon,
-    subcategories: ['pvc', 'aluminium', 'wood', 'panoramic', 'roof'],
+    subcategories: ['pvc', 'aluminium', 'hybrid', 'wood', 'panoramic', 'roof'],
   },
   {
     slug: 'shutters',
     Icon: ShuttersIcon,
-    subcategories: ['protective', 'day-night', 'roller', 'blinds'],
+    subcategories: ['all', 'day-night', 'roller', 'blackout', 'screen', 'components'],
   },
   {
     slug: 'nets',

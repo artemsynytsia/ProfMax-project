@@ -122,7 +122,7 @@
   top: 50%;
   transform: translateY(-50%);
   z-index: 2;
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 44px;
@@ -140,12 +140,12 @@
   cursor: default;
 }
 
-/* Кнопки лише там, де є курсор: на телефоні гортають пальцем. */
-@media (hover: hover) and (pointer: fine) {
-  .arrow {
-    display: inline-flex;
-  }
+/* Кнопки доступні і з мишею, і на сенсорному екрані. */
+.arrow {
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.45);
 }
+.arrow:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 .arrowPrev {
   left: 16px;
@@ -195,4 +195,20 @@
   .track {
     transition: none;
   }
+}
+
+.caption {
+  position: absolute;
+  bottom: max(62px, calc(env(safe-area-inset-bottom, 0px) + 42px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 48px);
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .72);
+  color: #fff;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
 }

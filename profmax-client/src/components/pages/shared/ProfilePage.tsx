@@ -1,3 +1,4 @@
+import NextCatalogPage from '../customer/catalog/NextCatalogPage';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useScrollLock } from '../../../hooks/useScrollLock';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -277,7 +278,7 @@ export const ProfilePage = ({
     () => setIsLogoutConfirmOpen(false),
     240,
   );
-  const [notificationsExpanded, setNotificationsExpanded] = useState(false);
+  const [noticeLimit, setNoticeLimit] = useState(5);
   const [localUser, setLocalUser] = useState<UserProfile | null>(readStoredProfile);
   // Мова тепер спільна для всього застосунку (LanguageContext), а не
   // локальний стан цієї сторінки — інакше перемикач змінював текст лише тут.
@@ -634,7 +635,7 @@ export const ProfilePage = ({
                     <p className={styles.emptyState}>{text.notificationsEmpty}</p>
                   ) : (
                     <ul className={styles.notificationsList}>
-                      {(notificationsExpanded ? notificationHistory.slice(0, 5) : notificationHistory.slice(0, 1)).map(
+                      {notificationHistory.slice(0, noticeLimit).map(
                         (item) => (
                           <li key={item.id} className={styles.notificationItem}>
                             <NotificationIcon className={styles.notificationItemIcon} />
@@ -654,18 +655,9 @@ export const ProfilePage = ({
                       )}
                     </ul>
                   )}
-                  {notificationHistory.length > 1 && (
-                    <button
-                      type="button"
-                      className={styles.notificationsToggle}
-                      onClick={() => setNotificationsExpanded((v) => !v)}
-                      aria-expanded={notificationsExpanded}
-                    >
-                      <span>{notificationsExpanded ? text.notificationsCollapse : text.notificationsExpand}</span>
-                      <ChevronIcon
-                        className={`${styles.notificationsChevron} ${notificationsExpanded ? styles.notificationsChevronOpen : ''}`}
-                      />
-                    </button>
+                  {notificationHistory.length > noticeLimit && (
+                    <NextCatalogPage key={noticeLimit} className={styles.notificationsToggle}
+                      onMore={() => setNoticeLimit(limit => limit + 5)}>{text.notificationsExpand}</NextCatalogPage>
                   )}
                 </section>
 

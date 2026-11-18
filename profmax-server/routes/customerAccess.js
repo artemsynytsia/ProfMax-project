@@ -28,10 +28,10 @@ const BLOCKED_MESSAGE =
  * @param {number|string} customerId
  * @returns {Promise<boolean>} true, якщо клієнта заблоковано
  */
-async function isCustomerBlocked(customerId) {
+async function isCustomerBlocked(customerId, queryRunner = pool) {
   if (!customerId) return false;
 
-  const { rows } = await pool.query(
+  const { rows } = await queryRunner.query(
     'SELECT blocked_at FROM customer WHERE id = $1',
     [customerId],
   );

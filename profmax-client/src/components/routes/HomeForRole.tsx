@@ -1,4 +1,5 @@
-import { Navigate } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { useLocation, Navigate } from 'react-router-dom';
 import { useUser } from '../../hooks/useUser';
 import Home from '../pages/customer/home/Home';
 
@@ -27,6 +28,13 @@ import Home from '../pages/customer/home/Home';
 
 export default function HomeForRole() {
   const { user } = useUser();
+
+  const location = useLocation();
+  const storefront = location.state?.storefrontHome === true;
+  useLayoutEffect(() => {
+    if (storefront) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [storefront, location.key]);
+
 
   if (user?.role === 'MANAGER') return <Navigate to="/manager" replace />;
   if (user?.role === 'WORKER') return <Navigate to="/worker" replace />;

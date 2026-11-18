@@ -1,3 +1,4 @@
+import { formatMoney, formatCurrencyTotals, totalsByCurrency } from '../../../lib/money';
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSearchSuggestions } from "../../../hooks/useSearchSuggestions";
@@ -182,7 +183,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
   const hasPoint = request.lat != null && request.lng != null;
 
   /** Той самий формат, що й на сторінці замовлень клієнта. */
-  const money = (value: number | string) => `${Number(value).toLocaleString("uk-UA")} ₴`;
+  const money = formatMoney;
 
   /** Позиції замовлення. Поле спільне з майстром, у чиїй відповіді його
    *  немає, тому підстраховка порожнім масивом. */
@@ -445,6 +446,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           )}
         </span>
       </header>
+      {request.pricing_requires_conversion ? <p role="status">Заявка містить USD. Валютні суми збережені окремо; оплату й гривневий прорахунок потрібно погодити перед фінансовими діями.</p> : null}
 
       <div className={styles.body}>
         {/* Карта тими самими налаштуваннями, що на головній клієнта:
@@ -546,18 +548,18 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                 <>
                   <ul className={styles.itemsList}>
                     {items.map((item) => (
-                      <li key={item.product_id} className={styles.itemsRow}>
-                        <span className={styles.itemsName}>{item.name}</span>
+                      <li key={`${item.product_id}:${item.configuration_id ?? ''}`} className={styles.itemsRow}>
+                        <span className={`${styles.itemsName} ${item.configuration ? styles.configuredItemName : ''}`}>{item.name}{item.configuration && <small className={styles.configurationComposition}>{item.configuration.composition}</small>}</span>
                         <span className={styles.itemsQty}>
                           {item.quantity > 1 && `× ${item.quantity} `}
-                          {money(Number(item.price) * item.quantity)}
+                          {money(Number(item.price) * item.quantity, item.price_currency)}
                         </span>
                       </li>
                     ))}
                   </ul>
                   <p className={styles.itemsTotal}>
                     <span>{copy.itemsTotal}</span>
-                    <span>{money(request.total_amount ?? 0)}</span>
+                    <span>{formatCurrencyTotals(request.totals_by_currency ?? totalsByCurrency(items.map(item => ({ ...item, currency: item.price_currency }))))}</span>
                   </p>
                 </>
               )}
@@ -609,7 +611,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
           {confirmed && (
             <div className={styles.items}>
               <p className={styles.itemsTitle}>{copy.quoteTitle}</p>
-              {request.quoted_goods === null ? (
+              {request.quoted_goods === null || request.pricing_requires_conversion ? (
                 <p className={styles.itemsEmpty}>{copy.quoteEmpty}</p>
               ) : (
                 <>
@@ -641,7 +643,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                   ref={quoteRef}
                 type="button"
                 className={styles.quoteBtn}
-                disabled={busy}
+                disabled={busy || request.pricing_requires_conversion}
                 aria-expanded={quoteOpen}
                 onClick={() => setQuoteOpen((open) => !open)}
               >
@@ -758,7 +760,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                   ref={payRef}
                   type="button"
                   className={styles.ghost}
-                  disabled={busy}
+                  disabled={busy || request.pricing_requires_conversion}
                   aria-expanded={payOpen}
                   onClick={() => setPayOpen((open) => !open)}
                 >
@@ -851,7 +853,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                   <button
                     type="button"
                     className={`${styles.payOption} ${chosenPay === system ? styles.payOptionActive : ""}`}
-                    disabled={busy || !ready}
+                    disabled={busy || !ready || request.pricing_requires_conversion}
                     aria-pressed={chosenPay === system}
                     onClick={() => {
                       if (!ready) return;
@@ -915,7 +917,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
                         onAction(request.id, "items", { product_id: Number(product.id), quantity: 1 });
                       }}
                     >
-                      {product.name}
+                      {product.name} · {money(product.price, product.currency)}
                     </button>
                   </li>
                 ))}
@@ -1031,7 +1033,7 @@ export default function RequestCard({ request, workers, copy, onAction, busy, wh
             <button
               type="button"
               className={styles.saveBtn}
-              disabled={busy || (!goods.trim() && !service.trim())}
+              disabled={busy || request.pricing_requires_conversion || (!goods.trim() && !service.trim())}
               onClick={() => {
                 setQuoteOpen(false);
                 // Порожнє поле НЕ надсилаємо: на сервері це означає

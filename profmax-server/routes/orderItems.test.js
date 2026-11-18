@@ -76,3 +76,19 @@ test('кількість позицій обмежена — заявка не �
   const many = Array.from({ length: 200 }, (_, i) => ({ product_id: i + 1 }));
   assert.ok(normalizeItems(many).length <= 50, `дозволило ${normalizeItems(many).length} позицій`);
 });
+
+test('різні комплектації того самого товару не зливаються', () => {
+  assert.deepEqual(normalizeItems([
+    { product_id:7, configuration_id:1 },
+    { product_id:7, configuration_id:2 },
+    { product_id:7, configuration_id:1 },
+  ]), [
+    { product_id:7, configuration_id:1, quantity:2 },
+    { product_id:7, configuration_id:2, quantity:1 },
+  ]);
+});
+
+test('некоректну комплектацію не можна мовчки відкинути', () => {
+  for (const bad of [{product_id:7,configuration_id:'bad'}, {product_id:0,configuration_id:1}, {product_id:7,configuration_id:1,quantity:0}])
+    assert.throws(()=>normalizeItems([bad]), {status:400});
+});

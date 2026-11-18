@@ -1,21 +1,13 @@
 /// <reference lib="webworker" />
 
-// ============================================================
-//  sw.ts — власний service worker застосунку
-//
-//  Чому власний, а не згенерований (generateSW):
-//  1. generateSW обов'язково прекешує index.html. Після перезбірки
-//     браузер отримував стару сторінку з посиланнями на вже видалені
-//     JS-файли — застосунок "не бачив" сервер. Тут HTML беремо з мережі
-//     першим (NetworkFirst), тому застрягнути на старій версії неможливо.
-//  2. Web push вимагає власних обробників 'push' і 'notificationclick' —
-//     їх можна додати лише у власний SW (місце для них внизу файлу).
-// ============================================================
+// The versioned HTML shell and JS/CSS install atomically in the same precache.
+// Navigation always uses the active SW's shell; a retired HTML cache must never
+// reference assets removed by an update. The browser checks registration for updates.
 
 import { clientsClaim } from 'workbox-core';
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
-import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
+import { CacheFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 
@@ -27,45 +19,61 @@ declare const self: ServiceWorkerGlobalScope & {
 self.skipWaiting();
 clientsClaim();
 
-// Прекеш статики (JS/CSS/іконки). HTML сюди не входить — див. globPatterns
-// у vite.config.ts. Старі версії кешів прибираються самі.
 cleanupOutdatedCaches();
-precacheAndRoute(self.__WB_MANIFEST);
+const manifest = self.__WB_MANIFEST;
+precacheAndRoute(manifest);
 
-// ─── Сторінки: спершу мережа ──────────────────────────────────
-// Онлайн — завжди свіжий HTML. Офлайн — остання збережена сторінка,
-// завдяки чому застосунок все одно відкривається як додаток.
-registerRoute(
-  ({ request }) => request.mode === 'navigate',
-  new NetworkFirst({
-    cacheName: 'profmax-pages',
-    networkTimeoutSeconds: 3,
-    plugins: [new CacheableResponsePlugin({ statuses: [200] })],
-  }),
-);
+// Dev SW has no production shell in its manifest: leave dev navigations to Vite.
+const hasAppShell = manifest.some((entry) => {
+  const url = typeof entry === 'string' ? entry : entry.url;
+  return url === 'index.html' || url === '/index.html';
+});
+if (hasAppShell) {
+  registerRoute(
+    ({ request, url }) => request.mode === 'navigate' &&
+      url.origin === self.location.origin &&
+      url.pathname !== '/api' && !url.pathname.startsWith('/api/') &&
+      !url.pathname.startsWith('/uploads/') &&
+      !/\/[^/]*\.[^/]+$/.test(url.pathname) &&
+      !url.pathname.startsWith('/__'),
+    createHandlerBoundToURL('/index.html'),
+  );
+}
 
-// ─── Каталог і ціни: з кешу одразу, свіже у фоні ──────────────
-// Авторизацію і чат навмисно не кешуємо: показати стару сесію або
-// застарілу переписку гірше, ніж трохи почекати.
+// API responses must never replay stale prices or private data.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(Promise.all([
+    caches.delete('profmax-catalog'),
+    caches.delete('profmax-pages'),
+  ]));
+});
 registerRoute(
-  ({ url }) => /\/api\/(products|prices)/.test(url.pathname),
-  new StaleWhileRevalidate({
-    cacheName: 'profmax-catalog',
-    plugins: [
-      new CacheableResponsePlugin({ statuses: [200] }),
-      new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 }),
-    ],
-  }),
+  ({ url }) => url.pathname === '/api' || url.pathname.startsWith('/api/'),
+  new NetworkOnly({ fetchOptions: { cache: 'no-store' } }),
 );
 
 // ─── Завантажені файли: незмінні, тому кеш надовго ────────────
 registerRoute(
-  ({ url }) => url.pathname.startsWith('/uploads/'),
+  ({ url, request }) => url.origin === self.location.origin &&
+    url.pathname.startsWith('/uploads/') && request.destination === 'image',
   new CacheFirst({
     cacheName: 'profmax-uploads',
     plugins: [
       new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 }),
+    ],
+  }),
+);
+
+// Window catalogue images are optional; never block app-shell installation on them.
+registerRoute(
+  ({ url, request }) => url.origin === self.location.origin &&
+    url.pathname.startsWith('/windows/') && request.destination === 'image',
+  new StaleWhileRevalidate({
+    cacheName: 'profmax-window-images',
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [200] }),
+      new ExpirationPlugin({ maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 }),
     ],
   }),
 );
@@ -83,7 +91,7 @@ interface PushPayload {
 }
 
 self.addEventListener('push', (event) => {
-  let payload: PushPayload = {};
+  let payload: PushPayload;
   try {
     payload = event.data ? (event.data.json() as PushPayload) : {};
   } catch {

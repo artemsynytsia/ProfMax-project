@@ -50,8 +50,6 @@ interface Props {
   icon?: ReactNode;
 }
 
-/** Скільки записів показуємо. Далі це вже не «сповіщення», а журнал. */
-const VISIBLE = 12;
 
 /** Та сама межа, що в шапці й нижній навігації. */
 const MOBILE = "(max-width: 640px)";
@@ -143,7 +141,6 @@ export default function NotificationsMenu({
       minute: "2-digit",
     });
 
-  const shown = history.slice(0, VISIBLE);
 
   /** Нутрощі однакові в обох виглядах — різна лише коробка навколо. */
   const panel = (
@@ -170,7 +167,7 @@ export default function NotificationsMenu({
         </div>
       </header>
 
-      {shown.length === 0 ? (
+      {history.length === 0 ? (
         // Порожньо — це стан, а не помилка, тому картинка й спокійний
         // рядок, а не сухий текст у кутку.
         <div className={styles.empty}>
@@ -179,7 +176,7 @@ export default function NotificationsMenu({
         </div>
       ) : (
         <ul className={styles.list}>
-          {shown.map((item) => (
+          {history.map((item) => (
             <li key={item.id} className={styles.item}>
               <p className={styles.message}>{item.message}</p>
               <span className={styles.time}>{stamp(item.createdAt)}</span>

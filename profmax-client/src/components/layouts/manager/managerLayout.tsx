@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import ImportModal from "../../pages/manager/ImportModal";
 import shared from "../header.shared.module.css";
 import styles from "./managerLayout.module.css";
@@ -45,7 +45,6 @@ function ManagerLayout() {
   const theme = useTheme();
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
-  const navigate = useNavigate();
   const location = useLocation();
   const isChatPage = location.pathname.startsWith("/chat");
 
@@ -78,10 +77,9 @@ function ManagerLayout() {
           <div className={shared.leftSection}>
             {/* Знак магазину стоїть у шапці ЗАВЖДИ і завжди веде додому:
                 людині не треба гадати, чи буде він на цій сторінці. */}
-            <button
+            <Link
               className={shared.logoBtn}
-              type="button"
-              onClick={() => navigate('/manager')}
+              to="/manager"
               aria-label={copy.toPanel}
               title={copy.toPanel}
             >
@@ -90,7 +88,7 @@ function ManagerLayout() {
               ) : (
                 <LogoLightIcon className={shared.headerLogo} preserveAspectRatio="none" />
               )}
-            </button>
+            </Link>
 
 
 

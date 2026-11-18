@@ -5,17 +5,7 @@ import App from "./App.tsx";
 import "./index.css";
 import { applyTheme, readStoredPreference, resolveTheme, watchSystemTheme } from "./lib/theme";
 
-// Одноразове прибирання кешів, які встиг створити попередній service
-// worker: він прекешував index.html і після перезбірки віддавав стару
-// сторінку. Новий SW (src/sw.ts) HTML не прекешує, тому досить почистити
-// залишки — сам воркер знімати не треба, він оновиться через skipWaiting.
-if ("caches" in window) {
-  caches.keys().then((names) => {
-    names
-      .filter((name) => name.startsWith("workbox-precache"))
-      .forEach((name) => caches.delete(name));
-  });
-}
+// Service worker owns precache lifecycle; never delete its active resources here.
 
 // ── Тема з минулого разу — ДО першої відмальовки ──
 //

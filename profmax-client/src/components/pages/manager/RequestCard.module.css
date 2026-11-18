@@ -240,6 +240,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.configuredItemName {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.configurationComposition {
+  display: block;
+  margin-top: 4px;
+}
+
 .itemsTotal {
   display: flex;
   align-items: baseline;

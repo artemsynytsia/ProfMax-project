@@ -1,3 +1,4 @@
+import NextCatalogPage from '../customer/catalog/NextCatalogPage';
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import styles from "./ImportModal.module.css";
 import { MANAGER_COPY } from "./Manager.copy";
@@ -68,8 +69,23 @@ interface Props {
 
 /** Приймаємо і сучасний xlsx, і застарілий xls: прайси постачальників
  *  часто досі приходять у другому — саме такий надіслав VALKO. */
-const ACCEPT = ".xls,.xlsx";
+const ACCEPT = ".xls,.xlsx,.xlsm";
 const MAX_BYTES = 25 * 1024 * 1024;
+
+interface ImportPreview {
+  previewToken: string;
+  canCommit: boolean;
+  expiresAt: string;
+  counts: { total: number; created: number; updated: number; hidden: number; failed: number; manualEdits: number; zeroPrices?: number; duplicates?: number };
+  errors: Array<{ sku?: string; error: string }>;
+  warnings: string[];
+  priceChanges: Array<{ sku: string; name: string; currentCost: number | null; nextCost: number }>;
+}
+
+const SAFE_COPY = {
+  uk: { check: 'Перевірити прайс', checking: 'Перевіряємо…', title: 'Попередній перегляд', hint: 'Каталог ще не змінено. Перевірте план перед підтвердженням.', total: 'Позицій', manual: 'Ручні ціни', zero: 'Нульові ціни', duplicates: 'Дублікати', errors: 'Помилки', prices: 'Зміни закупівельних цін', before: 'Було', after: 'Стане', confirm: 'Підтвердити цей імпорт', edits: 'Дозволяю перезаписати ручні ціни в цьому плані', blocked: 'Імпорт заблоковано. Виправте прайс і перевірте його повторно.', expires: 'План чинний до', replace: 'Повна заміна приховає позиції постачальника, яких немає у файлі.', empty: 'Ціни наявних позицій не змінюються.', network: 'Не вдалося з’єднатися із сервером.', more: 'Показано перші 100 змін.' },
+  en: { check: 'Preview price list', checking: 'Checking…', title: 'Import preview', hint: 'The catalog has not changed. Review the plan before confirming.', total: 'Items', manual: 'Manual prices', zero: 'Zero prices', duplicates: 'Duplicates', errors: 'Errors', prices: 'Purchase price changes', before: 'Before', after: 'After', confirm: 'Confirm this import', edits: 'Allow overwriting manual prices in this plan', blocked: 'Import blocked. Fix the file and preview it again.', expires: 'Plan valid until', replace: 'Full replacement hides supplier items absent from this file.', empty: 'Existing purchase prices do not change.', network: 'Unable to connect to the server.', more: 'Showing the first 100 changes.' },
+};
 
 function isSpreadsheet(file: File): boolean {
   return /\.(xlsx?|xlsm)$/i.test(file.name);
@@ -83,6 +99,7 @@ export default function ImportModal({ onClose }: Props) {
 
   const { language } = useLanguage();
   const copy = MANAGER_COPY[language];
+  const safe = SAFE_COPY[language];
   const isMobile = useIsMobile();
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -91,12 +108,22 @@ export default function ImportModal({ onClose }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<'replace' | 'add'>('replace');
+  const [mode, setMode] = useState<'replace' | 'add'>('add');
   const [isBusy, setIsBusy] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  /** Сервер попросив підтвердити перезапис ручних правок. */
-  const [needsConfirm, setNeedsConfirm] = useState(false);
+  const [priceLimit, setPriceLimit] = useState(100);
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [confirmEdits, setConfirmEdits] = useState(false);
+  const revision = useRef(0);
+  const invalidatePreview = () => {
+    revision.current += 1;
+    setPreview(null);
+    setConfirmEdits(false);
+    setConfirmDelete(false);
+    setResult(null);
+    setDeleted(null);
+  };
   const [deleted, setDeleted] = useState<{ removedSupplierLinks: number; deletedProducts: number; keptBecauseOrdered: number } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -125,10 +152,12 @@ export default function ImportModal({ onClose }: Props) {
   }, [requestClose]);
 
   const accept = (next: File) => {
+    if (isBusy) return;
+    invalidatePreview();
+    setFile(null);
     if (!isSpreadsheet(next)) return setError(copy.importWrongType);
     if (next.size > MAX_BYTES) return setError(copy.importTooBig);
     setError(null);
-    setNeedsConfirm(false);
     setFile(next);
   };
 
@@ -143,8 +172,10 @@ export default function ImportModal({ onClose }: Props) {
   const selected = suppliers.find((s) => s.id === selectedId);
   const canImport = Boolean(file && selected?.code && !isBusy);
 
-  const handleImport = async (confirmEdits = false) => {
-    if (!file || !selectedId) return;
+  const handleImport = async (commit = false) => {
+    if (isBusy || !file || !selectedId) return;
+    if (commit && (!preview?.canCommit || (preview.counts.manualEdits > 0 && !confirmEdits))) return;
+    const requestRevision = revision.current;
     setIsBusy(true);
     setError(null);
     setResult(null);
@@ -152,26 +183,26 @@ export default function ImportModal({ onClose }: Props) {
     const form = new FormData();
     form.append('file', file);
     form.append('mode', mode);
-    // FormData шле все рядками — сервер порівнює саме з 'true'
-    if (confirmEdits) form.append('confirmEdits', 'true');
+    if (commit && preview) form.append('previewToken', preview.previewToken);
+    if (commit && confirmEdits) form.append('confirmEdits', 'true');
 
     try {
-      const res = await apiFetch<ImportResult>(`/api/manager/import/${selectedId}`, {
-        method: 'POST',
-        body: form,
-      });
-      setNeedsConfirm(false);
-      setResult(res);
-      setFile(null);
-    } catch (err) {
-      // 409 — не помилка, а питання. Показувати його червоним текстом
-      // помилки означало б сказати «не вийшло» там, де насправді
-      // «підтвердь».
-      if (err instanceof ApiError && err.status === 409) {
-        setNeedsConfirm(true);
+      if (commit) {
+        const res = await apiFetch<ImportResult>(`/api/manager/import/${selectedId}`, { method: 'POST', body: form });
+        if (revision.current !== requestRevision) return;
+        setPreview(null);
+        setConfirmEdits(false);
+        setResult(res);
+        setFile(null);
       } else {
-        setError(err instanceof ApiError ? err.message : "Не вдалося з'єднатися з сервером.");
+        setPreview(null);
+        setConfirmEdits(false);
+        const res = await apiFetch<ImportPreview>(`/api/manager/import/${selectedId}/preview`, { method: 'POST', body: form });
+        if (revision.current === requestRevision) { setPriceLimit(100); setPreview(res); }
       }
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 409 || err.status === 422)) setPreview(null);
+      setError(err instanceof ApiError ? err.message : safe.network);
     } finally {
       setIsBusy(false);
     }
@@ -187,6 +218,7 @@ export default function ImportModal({ onClose }: Props) {
         { method: 'DELETE' },
       );
       setResult(null);
+      invalidatePreview();
       setConfirmDelete(false);
       setError(null);
       setDeleted(res);
@@ -253,8 +285,8 @@ export default function ImportModal({ onClose }: Props) {
                       <button
                         type="button"
                         className={`${styles.supplier} ${supplier.id === selectedId ? styles.supplierActive : ""}`}
-                        onClick={() => { setSelectedId(supplier.id); setNeedsConfirm(false); }}
-                        disabled={!hasAdapter}
+                        onClick={() => { setSelectedId(supplier.id); invalidatePreview(); setError(null); }}
+                        disabled={!hasAdapter || isBusy}
                         title={hasAdapter ? undefined : copy.importNoAdapter}
                       >
                         <span className={styles.supplierName}>{supplier.name}</span>
@@ -355,16 +387,14 @@ export default function ImportModal({ onClose }: Props) {
               </p>
             )}
 
-            {/* Режим. «Замінити» стоїть за замовчуванням, бо прайс
-                зазвичай надсилають повністю: позиції, що зникли з нового
-                файлу, мають зникнути й з продажу. */}
+            {/* Додавання не приховує відсутні позиції; повна заміна потребує перегляду плану. */}
             <div className={styles.modes}>
   {(['replace', 'add'] as const).map((m) => (
     <button
       key={m}
       type="button"
       className={`${styles.mode} ${mode === m ? styles.modeActive : ''}`}
-      onClick={() => setMode(m)}
+      onClick={() => { setMode(m); invalidatePreview(); setError(null); }}
       disabled={isBusy}
     >
       {m === 'replace' ? (
@@ -387,28 +417,46 @@ export default function ImportModal({ onClose }: Props) {
               {mode === 'replace' ? copy.importModeReplaceHint : copy.importModeAddHint}
             </p>
 
-            {needsConfirm && (
-              <div className={styles.warnRow}>
-                <InfoIcon className={styles.warnIcon} aria-hidden="true" />
-                <span className={styles.warnText}>{copy.importEditsWarning}</span>
-                <button
-                  type="button"
-                  className={styles.warnBtn}
-                  onClick={() => handleImport(true)}
-                  disabled={isBusy}
-                >
-                  {copy.importEditsConfirm}
-                </button>
-              </div>
-            )}
-
+            {mode === 'replace' && <p className={styles.warnText}>{safe.replace}</p>}
             <button type="button" className={styles.submit} disabled={!canImport} onClick={() => handleImport()}
 
             >
 
               <ImportIcon className={styles.submitIcon} aria-hidden="true" />
-              {isBusy ? copy.importRunning : copy.importStart}
+              {isBusy ? safe.checking : safe.check}
             </button>
+
+            {preview && (
+              <section className={styles.preview} aria-label={safe.title} aria-live="polite">
+                <h3 className={styles.resultTitle}>{safe.title}</h3>
+                <p className={styles.resultLine}>{safe.hint}</p>
+                <dl className={styles.previewCounts}>
+                  {[
+                    [safe.total, preview.counts.total], [copy.importCreated, preview.counts.created],
+                    [copy.importUpdated, preview.counts.updated], [copy.importHidden, preview.counts.hidden],
+                    [safe.manual, preview.counts.manualEdits], [safe.errors, preview.counts.failed],
+                    [safe.zero, preview.counts.zeroPrices ?? 0], [safe.duplicates, preview.counts.duplicates ?? 0],
+                  ].map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}
+                </dl>
+                {preview.warnings?.length > 0 && <ul className={styles.previewIssues}>{preview.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
+                {preview.errors?.length > 0 && <ul className={styles.previewIssues} role="alert">{preview.errors.map((issue, i) => <li key={i}>{issue.sku && `${issue.sku}: `}{issue.error}</li>)}</ul>}
+                <details className={styles.priceDetails} open={preview.priceChanges?.length <= 10}>
+                  <summary>{safe.prices} ({preview.priceChanges?.length ?? 0})</summary>
+                  {preview.priceChanges?.length ? <>
+                    <div className={styles.priceScroll}><table className={styles.priceTable}>
+                      <thead><tr><th>SKU / {language === 'uk' ? 'Назва' : 'Name'}</th><th>{safe.before}</th><th>{safe.after}</th></tr></thead>
+                      <tbody>{preview.priceChanges.slice(0, priceLimit).map((item, i) => <tr key={`${item.sku}-${i}`}><td>{item.name}<small>{item.sku}</small></td><td>{item.currentCost == null ? '—' : Number(item.currentCost).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-US')}</td><td>{Number(item.nextCost).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-US')}</td></tr>)}</tbody>
+                    </table>
+                      {preview.priceChanges.length > priceLimit && <NextCatalogPage key={priceLimit} onMore={() => setPriceLimit(limit => limit + 100)}>{language === 'uk' ? 'Показати ще' : 'Show more'}</NextCatalogPage>}
+                    </div>
+                  </> : <p className={styles.muted}>{safe.empty}</p>}
+                </details>
+                <p className={styles.muted}>{safe.expires}: {new Date(preview.expiresAt).toLocaleTimeString(language === 'uk' ? 'uk-UA' : 'en-US')}</p>
+                {!preview.canCommit && <p className={styles.error} role="alert">{safe.blocked}</p>}
+                {preview.counts.manualEdits > 0 && <label className={styles.manualConfirmation}><input type="checkbox" checked={confirmEdits} disabled={isBusy} onChange={(event) => setConfirmEdits(event.target.checked)} />{safe.edits} ({preview.counts.manualEdits})</label>}
+                <button type="button" className={styles.submit} disabled={isBusy || !preview.canCommit || (preview.counts.manualEdits > 0 && !confirmEdits)} onClick={() => handleImport(true)}>{isBusy ? copy.importRunning : safe.confirm}</button>
+              </section>
+            )}
 
             {result && (
               <div className={styles.result} role="status">

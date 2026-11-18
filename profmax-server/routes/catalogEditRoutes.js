@@ -120,6 +120,9 @@ router.patch('/product', uploadPhoto.any(), async (req, res, next) => {
         [edit.value, ids]);
 
     } else if (edit.field === 'price') {
+      const foreign = await client.query("SELECT 1 FROM product WHERE id=ANY($1::int[]) AND catalog_price_currency<>'UAH' LIMIT 1", [ids]);
+      if (foreign.rows.length) { await client.query('ROLLBACK'); return res.status(409).json({error:'Ціна цього товару задана у USD. Гривнева правка тут недоступна.'}); }
+
       // Собівартість беремо НАЙМЕНШУ по групі — рівно ту, з якої
       // recalc_sale_price рахує ціну картки.
       const costs = group.map((r) => Number(r.cost)).filter((c) => Number.isFinite(c) && c > 0);

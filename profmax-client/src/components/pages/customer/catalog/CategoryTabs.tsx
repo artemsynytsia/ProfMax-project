@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import styles from './CategoryTabs.module.css';
-import { CATEGORIES } from './catalog.taxonomy';
+import { useVisibleCatalog } from './useVisibleCatalog';
 import { CATALOG_COPY } from './Catalog.copy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useKeepActiveVisible } from '../../../../hooks/useKeepActiveVisible';
@@ -24,6 +24,7 @@ interface Props {
 export default function CategoryTabs({ variant, activeCategory, onSelect }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
+  const categories = useVisibleCatalog();
 
   // У випадайці шапки ряд не прокручується — там утримувати нічого.
   const { listRef, activeRef } = useKeepActiveVisible<HTMLUListElement, HTMLAnchorElement>(
@@ -32,17 +33,16 @@ export default function CategoryTabs({ variant, activeCategory, onSelect }: Prop
   );
 
   return (
-    <ul ref={listRef} className={`${styles.list} ${styles[variant]}`} role={variant === 'menu' ? 'menu' : undefined}>
-      {CATEGORIES.map(({ slug, Icon }) => {
+    <ul ref={listRef} className={`${styles.list} ${styles[variant]}`}>
+      {categories.map(({ slug, Icon }) => {
         const isActive = slug === activeCategory;
 
         return (
-          <li key={slug} role={variant === 'menu' ? 'none' : undefined}>
+          <li key={slug}>
             <Link
               ref={isActive ? activeRef : undefined}
               to={`/catalog/${slug}`}
               className={`${styles.tab} ${isActive ? styles.tabActive : ''}`}
-              role={variant === 'menu' ? 'menuitem' : undefined}
               aria-current={isActive ? 'page' : undefined}
               onClick={onSelect}
             >

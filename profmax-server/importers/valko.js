@@ -26,6 +26,7 @@
 
 const XLSX = require('xlsx');
 const { clean, isNum, shortenSku } = require('./shared');
+const { componentFor, componentSpecs } = require('./valkoVerticalComponents');
 
 /** До якої категорії й підрозділу каталогу належить аркуш. */
 const SHEETS = {
@@ -40,7 +41,7 @@ const SHEETS = {
   // ── Друга лінійка VALKO (окремий файл, ціни вже в гривнях) ──
   // Аркуші тут інші, тому обидва прайси треба вантажити в режимі
   // «Додати»: у режимі «Замінити» кожен ховав би позиції іншого.
-  'підвіконня':        { category: 'windowsills', subcategory: 'pvc',   kind: 'widthGroups', title: 'Підвіконня', currency: 'UAH', unit: 'item' },
+  'підвіконня':        { category: 'windowsills', subcategory: 'pvc',   kind: 'widthGroups', title: 'Підвіконня', currency: 'UAH', unit: 'lm' },
   'водозливи':         { category: 'windowsills', subcategory: 'outer', kind: 'widthGroups', title: 'Водозлив',   currency: 'UAH', unit: 'lm' },
   'москітки ВІКОННІ':  { category: 'nets',        subcategory: 'frame', kind: 'priceColour', title: 'Москітна сітка віконна', currency: 'UAH', unit: 'lm' },
   'москітки ДВЕРНІ':   { category: 'nets',        subcategory: 'frame', kind: 'priceColour', title: 'Москітна сітка дверна',  currency: 'UAH', unit: 'm2' },
@@ -60,11 +61,19 @@ const SUBCATEGORY_RULES = [
   // Тканина з кодом DN — «день-ніч», незалежно від системи
   { when: (r) => /^dn\s/i.test(r.fabric), subcategory: 'day-night' },
   // Скрін-системи: сонцезахисна сітка, окремий тип виробу
-  { when: (r) => /скрін|screen/i.test(r.system) || /^scr\s/i.test(r.fabric), subcategory: 'protective' },
+  { when: (r) => /скрін|screen/i.test(r.system) || /^scr\s/i.test(r.fabric), subcategory: 'roller' },
   // Плісе позначені як «Тип N», жалюзі мають це слово в назві
   { when: (r) => /^тип\s|^типи\s/i.test(r.system), subcategory: 'blinds' },
   { when: (r) => /жалюзі/i.test(r.title), subcategory: 'blinds' },
 ];
+
+function screenProductName(system, fabric, title) {
+  if (!/скрін|screen/i.test(`${system} ${title}`) && !/^scr\s/i.test(fabric)) return null;
+  const label = system.replace(/^(?:screen|скрін)\s*/ig, '').trim()
+    .replace(/престиж/ig, 'Престиж').replace(/еліт/ig, 'Еліт').replace(/преміум/ig, 'Преміум');
+  const suffix = /\s+з планкою$/i.test(label) ? ' з планкою' : '';
+  return `Рулонна штора SCREEN «${label.replace(/\s+з планкою$/i, '')}»${suffix}`;
+}
 
 function pickSubcategory({ system = '', fabric = '', title = '' }, fallback) {
   const probe = { system: String(system), fabric: String(fabric), title: String(title) };
@@ -187,7 +196,7 @@ function readMatrixSheet(grid, meta, sheetName, rows) {
         const system = systems[c] || meta.title;
         rows.push({
           sku: `valko/${sheetName}/${system}/${fabric}/${colour}`.toLowerCase(),
-          name: `${meta.title} ${system}`,
+          name: screenProductName(system, fabric, meta.title) || `${meta.title} ${system}`,
           category: meta.category,
           subcategory: pickSubcategory({ system, fabric, title: meta.title }, meta.subcategory),
           costOriginal: price,
@@ -282,18 +291,19 @@ function readListSheet(grid, meta, sheetName, rows) {
     }
 
     const priceUnit = unitFromText(row[labelCol + 2]);
+    const component = componentFor(sheetName, group, label);
     const specs = { 'Тип': label };
     if (group) specs['Розмір ламелі'] = group;
 
     rows.push({
       sku: `valko/${sheetName}/${group ?? ''}/${label}`.toLowerCase(),
-      name: `${meta.title}${group ? ' ' + group : ''}`,
+      name: component ? component.name : `${meta.title}${group ? ' ' + group : ''}`,
       category: meta.category,
-      subcategory: pickSubcategory({ system: group || '', title: meta.title }, meta.subcategory),
+      subcategory: component ? 'components' : pickSubcategory({ system: group || '', title: meta.title }, meta.subcategory),
       costOriginal: price,
       currency: 'EUR',
       priceUnit,
-      specs,
+      specs: component ? componentSpecs(component) : specs,
       maxWidthMm: null,
       maxHeightMm: null,
       maxAreaM2: null,

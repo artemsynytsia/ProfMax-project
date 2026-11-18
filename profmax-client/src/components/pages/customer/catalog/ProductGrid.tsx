@@ -1,3 +1,5 @@
+import NextCatalogPage from './NextCatalogPage';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './ProductGrid.module.css';
 import ProductCard from '../../../product/ProductCard';
@@ -70,6 +72,28 @@ export default function ProductGrid({
 }: Props) {
   const { language } = useLanguage();
   const copy = CATALOG_COPY[language];
+  const grid = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(1);
+  const hasProducts = products.length > 0;
+  useLayoutEffect(() => {
+    const element = grid.current;
+    if (!element) return;
+    const measure = () => {
+      const tracks = getComputedStyle(element).gridTemplateColumns.split(' ').filter(Boolean);
+      setColumns(Math.max(1, tracks.length));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [loading, hasProducts]);
+
+  // Keep the partial row for the next page. Display every remaining item on the final page.
+  const visibleCount = hasMore && !error && products.length >= columns
+    ? products.length - products.length % columns
+    : products.length;
+
+
 
   // Заглушки живуть у ТІЙ САМІЙ сітці, що й товари, і мають форму самої
   // картки. Доти тут стояла окрема сітка з інлайновими стилями —
@@ -117,8 +141,8 @@ export default function ProductGrid({
 
   return (
     <>
-      <div className={styles.grid}>
-        {products.map((product) => (
+      <div ref={grid} className={styles.grid}>
+        {products.slice(0, visibleCount).map((product) => (
           <ProductCard
             key={product.id}
             product={product}
@@ -142,15 +166,15 @@ export default function ProductGrid({
 
       {hasMore && (
         <div className={styles.loadMoreRow}>
-          <button
+          <NextCatalogPage key={products.length} automatic={!error}
             className={styles.loadMoreButton}
             type="button"
-            onClick={onLoadMore}
+            onMore={error ? onRetry : onLoadMore}
             disabled={loadingMore}
           >
             <ReturnIcon className={styles.loadMoreIcon} aria-hidden="true" />
-            {loadingMore ? copy.loadingMore : copy.loadMore}
-          </button>
+            {error ? copy.errorAction : loadingMore ? copy.loadingMore : copy.loadMore}
+          </NextCatalogPage>
         </div>
       )}
     </>

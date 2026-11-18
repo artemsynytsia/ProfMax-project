@@ -1,0 +1,2 @@
+.preview, .preview > svg { filter:none !important; box-shadow:none !important; text-shadow:none; opacity:1; animation:none; transition:none; }
+.preview :global(svg svg) { overflow:hidden; }

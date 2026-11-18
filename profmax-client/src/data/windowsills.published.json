@@ -1,0 +1,107 @@
+[
+  {
+    "name": "Підвіконня Alber elite",
+    "shape": "Прямий, заокруглений, фігурний або без капіноса",
+    "source": "https://alber.com.ua/ua/",
+    "shapes": [
+      {
+        "name": "Без капіноса",
+        "image": "/uploads/windowsills-confirmed-20261103/88ae5c7f0e5605fd.png"
+      },
+      {
+        "name": "Прямий капінос",
+        "image": "/uploads/windowsills-confirmed-20261103/9b031ac85fb1a9a4.png"
+      },
+      {
+        "name": "Заокруглений капінос",
+        "image": "/uploads/windowsills-confirmed-20261103/95195c4cd82aefc8.png"
+      },
+      {
+        "name": "Фігурний капінос",
+        "image": "/uploads/windowsills-confirmed-20261103/cb44f8ad254ae494.png"
+      }
+    ]
+  },
+  {
+    "name": "Підвіконня Alber premium",
+    "shape": "Прямий, заокруглений, фігурний або без капіноса",
+    "source": "https://alber.com.ua/ua/",
+    "shapes": [
+      {
+        "name": "Без капіноса",
+        "image": "/uploads/windowsills-confirmed-20261103/88ae5c7f0e5605fd.png"
+      },
+      {
+        "name": "Прямий капінос",
+        "image": "/uploads/windowsills-confirmed-20261103/9b031ac85fb1a9a4.png"
+      },
+      {
+        "name": "Заокруглений капінос",
+        "image": "/uploads/windowsills-confirmed-20261103/95195c4cd82aefc8.png"
+      },
+      {
+        "name": "Фігурний капінос",
+        "image": "/uploads/windowsills-confirmed-20261103/cb44f8ad254ae494.png"
+      }
+    ]
+  },
+  {
+    "name": "Підвіконня Alber standart",
+    "shape": "Прямий, заокруглений, фігурний або без капіноса",
+    "source": "https://alber.com.ua/ua/",
+    "shapes": [
+      {
+        "name": "Без капіноса",
+        "image": "/uploads/windowsills-confirmed-20261103/88ae5c7f0e5605fd.png"
+      },
+      {
+        "name": "Прямий капінос",
+        "image": "/uploads/windowsills-confirmed-20261103/9b031ac85fb1a9a4.png"
+      },
+      {
+        "name": "Заокруглений капінос",
+        "image": "/uploads/windowsills-confirmed-20261103/95195c4cd82aefc8.png"
+      },
+      {
+        "name": "Фігурний капінос",
+        "image": "/uploads/windowsills-confirmed-20261103/cb44f8ad254ae494.png"
+      }
+    ]
+  },
+  {
+    "name": "Підвіконня GANZ",
+    "shape": "Прямокутний капінос",
+    "source": "https://vikna.ua/product/pidvikonnia-ganz",
+    "shapes": []
+  },
+  {
+    "name": "Підвіконня RONDO",
+    "shape": "Заокруглений капінос",
+    "source": "https://build.rozetka.com.ua/ua/629189531/p629189531/",
+    "shapes": []
+  },
+  {
+    "name": "Підвіконня KRAFT (колір)",
+    "shape": "Прямий капінос",
+    "source": "https://provikna.lviv.ua/pidvikonnya-lviv/pidvikonnya-kraft.html",
+    "shapes": []
+  },
+  {
+    "name": "Підвіконня KRAFT (білий)",
+    "shape": "Прямий капінос",
+    "source": "https://budservic.com.ua/ua/product/podokonniki-kraft-300-belyj/",
+    "shapes": []
+  },
+  {
+    "name": "Підвіконня MODERN",
+    "shape": "Прямий капінос",
+    "source": "https://parketshop.com.ua/категорія/підвіконня/підвіконня-modern/",
+    "shapes": []
+  },
+  {
+    "name": "Підвіконня WDS",
+    "shape": "Заокруглений капінос",
+    "source": "https://wds.ua/wp-content/uploads/2018/12/Tehkatalog_podokonnyk-WDS.pdf",
+    "shapes": []
+  }
+]

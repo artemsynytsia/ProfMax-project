@@ -102,15 +102,20 @@ export const CATALOG_COPY = {
       windows: {
         pvc: 'Металопластикові',
         aluminium: 'Алюмінієві',
+        hybrid: 'Гібридні',
         wood: "Дерев'яні",
         panoramic: 'Панорамні',
         roof: 'Мансардні',
       },
       shutters: {
+        all: 'Усі ролети',
+        blackout: 'Блекаут',
+        screen: 'Screen',
         protective: 'Захисні',
         'day-night': '«День-ніч»',
         roller: 'Рулонні штори',
         blinds: 'Жалюзі',
+        components: 'Комплектуючі',
       },
       nets: {
         frame: 'Рамкові',
@@ -199,15 +204,20 @@ export const CATALOG_COPY = {
       windows: {
         pvc: 'PVC',
         aluminium: 'Aluminium',
+        hybrid: 'Hybrid',
         wood: 'Wooden',
         panoramic: 'Panoramic',
         roof: 'Roof',
       },
       shutters: {
+        all: 'All roller blinds',
+        blackout: 'Blackout',
+        screen: 'Screen',
         protective: 'Protective',
         'day-night': '«Day-night»',
         roller: 'Roller blinds',
         blinds: 'Venetian blinds',
+        components: 'Components',
       },
       nets: {
         frame: 'Framed',

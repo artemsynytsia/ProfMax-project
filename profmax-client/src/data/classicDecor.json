@@ -1,0 +1,192 @@
+{
+  "source": {
+    "catalog": "https://terminus.ua/",
+    "photos": "https://terminus.lviv.ua/catalog/classic",
+    "filename": "Прайс Terminus гурт. роздріб 10.06.2026р.xlsx",
+    "sheet": "Classic",
+    "date": "10.06.2026",
+    "factor": 1.5,
+    "factorEvidence": "12 existing Classic trim products match source dealer cost × 1.5",
+    "status": "published supplier products"
+  },
+  "decors": [
+    {
+      "name": "Дуб Світлий",
+      "key": "light",
+      "x": 443,
+      "hex": "#c3ad72",
+      "swatch": "/classic-decors/samples/light.svg",
+      "textureConfirmed": true
+    },
+    {
+      "name": "Дуб Темний",
+      "key": "dark",
+      "x": 756,
+      "hex": "#9a613a",
+      "swatch": "/classic-decors/samples/dark.svg",
+      "textureConfirmed": true
+    },
+    {
+      "name": "Дуб Браун",
+      "key": "brown",
+      "x": 601,
+      "hex": "#745336",
+      "swatch": "/classic-decors/samples/brown.svg",
+      "textureConfirmed": true
+    }
+  ],
+  "groups": [
+    {
+      "model": "03 ПГ (глухе)",
+      "key": "03-pg",
+      "rows": [
+        22,
+        23
+      ],
+      "photos": [
+        23,
+        25
+      ],
+      "options": [
+        {
+          "id": "15110",
+          "name": "Двері CLASSIC 03 ПГ (глухе)",
+          "decor": "Дуб Світлий",
+          "coating": "Натуральний шпон дуба",
+          "glass": "Глухе полотно",
+          "price": 7845,
+          "image": "/classic-decors/models/23.jpg",
+          "photo": "/classic-decors/models/23.jpg",
+          "swatch": "/classic-decors/samples/light.svg",
+          "sourceRow": 22,
+          "cost": 5230,
+          "manufacturerRetail": 6969,
+          "photoVariant": "Міжкімнатні двері Terminus 03 дуб світлий пг",
+          "photoSource": "https://terminus.lviv.ua/catalog/classic/23-model-03-dub-23-23-23-23"
+        },
+        {
+          "id": "15111",
+          "name": "Двері CLASSIC 03 ПГ (глухе)",
+          "decor": "Дуб Темний",
+          "coating": "Натуральний шпон дуба",
+          "glass": "Глухе полотно",
+          "price": 7980,
+          "image": "/classic-decors/models/25.jpg",
+          "photo": "/classic-decors/models/25.jpg",
+          "swatch": "/classic-decors/samples/dark.svg",
+          "sourceRow": 23,
+          "cost": 5320,
+          "manufacturerRetail": 7089,
+          "photoVariant": "Міжкімнатні двері Terminus 03 дуб темний",
+          "photoSource": "https://terminus.lviv.ua/catalog/classic/25-model-03-dub-tonovanyy-25-25-25-25"
+        }
+      ],
+      "name": "Двері CLASSIC 03 ПГ (глухе)"
+    },
+    {
+      "model": "03 ПО (скло 11)",
+      "key": "03-po",
+      "rows": [
+        24,
+        25
+      ],
+      "photos": [
+        24,
+        2
+      ],
+      "options": [
+        {
+          "id": "15112",
+          "name": "Двері CLASSIC 03 ПО (скло 11)",
+          "decor": "Дуб Світлий",
+          "coating": "Натуральний шпон дуба",
+          "glass": "11/КДС; 11/КДТ",
+          "price": 7845,
+          "image": "/classic-decors/models/24.jpg",
+          "photo": "/classic-decors/models/24.jpg",
+          "swatch": "/classic-decors/samples/light.svg",
+          "sourceRow": 24,
+          "cost": 5230,
+          "manufacturerRetail": 6969,
+          "photoVariant": "Міжкімнатні двері Terminus 03 дуб світлий по",
+          "photoSource": "https://terminus.lviv.ua/catalog/classic/24-model-03-dub-24-24-24-24"
+        },
+        {
+          "id": "15113",
+          "name": "Двері CLASSIC 03 ПО (скло 11)",
+          "decor": "Дуб Темний",
+          "coating": "Натуральний шпон дуба",
+          "glass": "11/КДС; 11/КДТ",
+          "price": 7980,
+          "image": "/classic-decors/models/2.jpg",
+          "photo": "/classic-decors/models/2.jpg",
+          "swatch": "/classic-decors/samples/dark.svg",
+          "sourceRow": 25,
+          "cost": 5320,
+          "manufacturerRetail": 7089,
+          "photoVariant": "Міжкімнатні двері Terminus 03 дуб темний ПО",
+          "photoSource": "https://terminus.lviv.ua/catalog/classic/2-model-03-dub-tonovanyy-2-2-2-2"
+        }
+      ],
+      "name": "Двері CLASSIC 03 ПО (скло 11)"
+    },
+    {
+      "model": "04 ПГ (глухе)",
+      "key": "04-pg",
+      "rows": [
+        26
+      ],
+      "photos": [
+        26
+      ],
+      "options": [
+        {
+          "id": "15114",
+          "name": "Двері CLASSIC 04 ПГ (глухе)",
+          "decor": "Дуб Браун",
+          "coating": "Натуральний шпон дуба",
+          "glass": "Глухе полотно",
+          "price": 8040,
+          "image": "/classic-decors/models/26.jpg",
+          "photo": "/classic-decors/models/26.jpg",
+          "swatch": "/classic-decors/samples/brown.svg",
+          "sourceRow": 26,
+          "cost": 5360,
+          "manufacturerRetail": 7149,
+          "photoVariant": "Міжкімнатні двері Terminus 04 дуб браун пг",
+          "photoSource": "https://terminus.lviv.ua/catalog/classic/26-model-04-dub-braun-26-26-26-26"
+        }
+      ],
+      "name": "Двері CLASSIC 04 ПГ (глухе)"
+    },
+    {
+      "model": "04 ПО (скло 23)",
+      "key": "04-po",
+      "rows": [
+        27
+      ],
+      "photos": [
+        27
+      ],
+      "options": [
+        {
+          "id": "15115",
+          "name": "Двері CLASSIC 04 ПО (скло 23)",
+          "decor": "Дуб Браун",
+          "coating": "Натуральний шпон дуба",
+          "glass": "23/МТ2С; 23/МТ2Т",
+          "price": 8040,
+          "image": "/classic-decors/models/27.jpg",
+          "photo": "/classic-decors/models/27.jpg",
+          "swatch": "/classic-decors/samples/brown.svg",
+          "sourceRow": 27,
+          "cost": 5360,
+          "manufacturerRetail": 7149,
+          "photoVariant": "Міжкімнатні двері Terminus 04 дуб браун",
+          "photoSource": "https://terminus.lviv.ua/catalog/classic/27-model-04-dub-braun-27-27-27-27"
+        }
+      ],
+      "name": "Двері CLASSIC 04 ПО (скло 23)"
+    }
+  ]
+}

@@ -30,13 +30,13 @@ test('фільтри доходять і до підрахунку — інак�
 
 test('групування йде за назвою і фото', () => {
   const q = buildSearchQuery({});
-  assert.ok(q.sql.includes("PARTITION BY p.name, COALESCE(p.image_url, '')"));
-  assert.ok(q.sql.includes("DISTINCT ON (name, COALESCE(image_url, ''))"));
+  assert.ok(q.sql.includes("PARTITION BY p.name, COALESCE(p.image_url, ''), p.catalog_price_currency"));
+  assert.ok(q.sql.includes("DISTINCT ON (name, COALESCE(image_url, ''), catalog_price_currency)"));
 });
 
 test('з групи береться найдешевший варіант', () => {
   const q = buildSearchQuery({});
-  assert.match(q.sql, /ORDER BY name, COALESCE\(image_url, ''\), sale_price ASC/);
+  assert.match(q.sql, /ORDER BY name, COALESCE\(image_url, ''\), catalog_price_currency, COALESCE\(catalog_price_amount,sale_price\) ASC/);
 });
 
 test('підрахунок рахує групи, а не рядки', () => {

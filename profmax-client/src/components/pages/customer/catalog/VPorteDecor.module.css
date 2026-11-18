@@ -1,0 +1,10 @@
+.photo { grid-column:1; grid-row:1; justify-self:center; width:100%; min-width:0; overflow:hidden; border-radius:8px; }
+.photo img, .photo svg[data-vporte-preview] { display:block; height:clamp(280px,50vh,400px); width:100%; object-fit:contain; mix-blend-mode:multiply; }
+.photo .tinted { filter:grayscale(1); mix-blend-mode:luminosity; }
+.swatch { display:block; width:34px; height:34px; border:1px solid var(--line); border-radius:4px; }
+.reset { display:block; padding:4px; margin:auto; border:0; background:transparent; color:var(--ink); text-decoration:underline; cursor:pointer; font:inherit; font-size:11px; }
+@media(max-width:540px) { .photo img, .photo svg[data-vporte-preview] { height:clamp(260px,45svh,370px); } }
+.expand { display:block; width:100%; padding:0; border:0; color:inherit; background:transparent; cursor:zoom-in; }
+.expand:focus-visible { outline:3px solid #a38249; outline-offset:-3px; }
+
+.photo svg[data-vporte-preview] { mix-blend-mode:normal; }

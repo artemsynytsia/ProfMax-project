@@ -1,3 +1,4 @@
+import type { Currency, CurrencyTotals } from '../lib/money';
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import { useChatSocket } from '../context/ChatSocketContext';
@@ -22,10 +23,13 @@ import { useChatSocket } from '../context/ChatSocketContext';
 
 /** Позиція в замовленні — те, що додав менеджер або обрав сам клієнт. */
 export interface ManagerOrderItem {
+  configuration_id?: number | null;
+  configuration?: { composition: string } | null;
   product_id: number;
   name: string;
   quantity: number;
   price: number | string;
+  price_currency?: Currency;
 }
 
 export interface ManagerRequest {
@@ -35,6 +39,8 @@ export interface ManagerRequest {
       чат саме цього клієнта, а не загальний список розмов. */
   customer_id: number;
   total_amount: number | string | null;
+  totals_by_currency?: CurrencyTotals;
+  pricing_requires_conversion?: boolean;
   /** Суми після заміру: null, поки їх ніхто не назвав. */
   quoted_goods: number | string | null;
   quoted_service: number | string | null;

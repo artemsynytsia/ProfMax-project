@@ -92,11 +92,11 @@ test('полотно й комплект — два товари з різним
   assert.equal(set.specs['Комплектація'], 'Комплект: полотно, коробка 80, лиштва');
 });
 
-test('і роздрібна, і гуртова ціна лишають націнку за категорією', () => {
-  assert.equal(parse(grid()).rows[0].markupPercent, null);
+test('обидва формати прайсу продають за роздрібною ціною без націнки', () => {
+  assert.equal(parse(grid()).rows[0].markupPercent, 0);
   const dealer = parse(grid({ dealer: true }));
-  assert.equal(dealer.rows[0].markupPercent, null);
-  assert.equal(find(dealer.rows, 'БЕСКИД', 'ПВХ сосна лофт', 'blade').costOriginal, 4990);
+  assert.equal(dealer.rows[0].markupPercent, 0);
+  assert.equal(find(dealer.rows, 'БЕСКИД', 'ПВХ сосна лофт', 'blade').costOriginal, 6290);
 });
 
 test('скло тягнеться вниз, поки не зміниться', () => {
@@ -155,6 +155,17 @@ test('погонаж під власним заголовком читачем �
   g.push(['Коробочний брус 80*2060 (уп. 8 шт)', null, null, null, null, null, 780, null, 1950]);
   const { rows } = parse(g);
   assert.ok(!rows.some((r) => /брус|погонаж/i.test(r.name)), 'погонаж потрапив у двері');
+});
+
+test('текст замість роздрібної ціни скасовує успадковану ціну групи', () => {
+  const g = grid();
+  g[5][6] = 'уточнюйте';
+  g[5][8] = 'уточнюйте';
+  const out = parse(g);
+  assert.ok(!out.rows.some((r) => r.specs['Модель'] === 'БЕСКИД'
+    && ['ПВХ чарльстон світлий', 'ПВХ біле дерево'].includes(r.specs['Декор'])));
+  assert.ok(out.rows.some((r) => r.specs['Модель'] === 'БЕСКИД' && r.costOriginal === 5565));
+  assert.ok(out.skipped().some((s) => s.reason === 'ціна відсутня або ≤ 0'));
 });
 
 test('аркуш без цінової шапки не дає товарів і не падає', () => {

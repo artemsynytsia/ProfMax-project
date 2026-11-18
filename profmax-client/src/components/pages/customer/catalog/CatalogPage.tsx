@@ -1,5 +1,7 @@
+import { useVisibleCatalog } from './useVisibleCatalog';
+import DoorCatalog from './DoorCatalog';
 import { useState } from 'react';
-import { Navigate, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import styles from './CatalogPage.module.css';
 import OrderPickerModal from '../../manager/OrderPickerModal';
 import ProductCreateModal from '../../../product/ProductCreateModal';
@@ -19,7 +21,7 @@ import SortSelect from './SortSelect';
 import ProductGrid from './ProductGrid';
 import { CATALOG_COPY } from './Catalog.copy';
 import ScrollTopButton from './ScrollTopButton';
-import { CATEGORIES, findCategory, hasSubcategory, SORT_OPTIONS } from './catalog.taxonomy';
+import { findCategory, hasSubcategory, SORT_OPTIONS } from './catalog.taxonomy';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useCatalogSearch } from '../../../../hooks/useCatalogSearch';
 import { useCart } from '../../../../context/CartContext';
@@ -49,7 +51,7 @@ export default function CatalogPage() {
   const copy = CATALOG_COPY[language];
   const { add } = useCart();
   const { notify } = useNotifications();
-  const { user } = useUser();
+  const { user, isLoading: roleLoading } = useUser();
   const navigate = useNavigate();
   // POP — повернулися «назад» (наприклад, зі сторінки характеристик):
   // тоді список і прокрутка відновлюються зі знімка, а не з нуля.
@@ -101,8 +103,14 @@ export default function CatalogPage() {
     notify(copy.addedToOrder);
   };
 
-  const category = findCategory(categorySlug);
-  const sort = parseSort(searchParams.get('sort'));
+  const groups = useVisibleCatalog();
+  // Inventory starts with local door/window groups. A direct handles URL must
+  // remain valid while availability loads (or fails), rather than redirecting
+  // to doors before the API has had a chance to return the handles category.
+  const category = (groups.length ? groups.find(group => group.slug === categorySlug) : findCategory(categorySlug))
+    ?? (categorySlug === 'handles' ? findCategory(categorySlug) : undefined);
+  const defaultSort: SortOption = categorySlug === 'handles' && (subcategorySlug === 'window' || subcategorySlug === 'door' || subcategorySlug === 'locks') ? 'price_desc' : 'popular';
+  const sort = parseSort(searchParams.get('sort') ?? defaultSort);
   // Запит пошуку живе в URL нарівні із сортуванням: сторінку результатів
   // можна зберегти, надіслати в чат і повернутися до неї кнопкою «назад».
   const query = searchParams.get('q') ?? '';
@@ -146,8 +154,9 @@ export default function CatalogPage() {
   // результатів. Саме тут ламався пошук за назвою — адреса одразу
   // відлітала на /catalog/doors, запит по дорозі губився, і замість
   // знайденого товару людина бачила перший підрозділ дверей.
-  if (!categorySlug && !query && CATEGORIES.length) {
-    return <Navigate to={`/catalog/${CATEGORIES[0].slug}`} replace />;
+  if (groups.length === 0 || roleLoading) return <p role="status">{language === 'en' ? 'Loading catalogue…' : 'Завантажуємо каталог…'}</p>;
+  if (!categorySlug && !query && groups.length) {
+    return <Navigate to={`/catalog/${groups[0].slug}`} replace />;
   }
 
   // Відкрили категорію без підрозділу — одразу переходимо на перший.
@@ -172,7 +181,7 @@ export default function CatalogPage() {
     // замість знайденого.
     const params: Record<string, string> = {};
     if (query) params.q = query;
-    if (next !== 'popular') params.sort = next;
+    if (next !== defaultSort) params.sort = next;
 
     // replace, а не push: інакше кнопка «назад» ходила б по історії
     // сортувань замість того, щоб вивести з каталогу.
@@ -261,6 +270,12 @@ export default function CatalogPage() {
     }
   };
 
+  // Everyone browses the same full model catalog and filters. Managers can
+  // explicitly open the existing editing grid without changing the storefront.
+  if (category?.slug === 'doors' && subcategorySlug && ['interior','entrance'].includes(subcategorySlug) && (!isManager || searchParams.get('view') !== 'manage')) {
+    return <DoorCatalog category={category} subcategory={subcategorySlug} query={query} sort={sort} />;
+  }
+
   return (
     <div className={styles.page}>
       <nav className={styles.categoryRow} aria-label={copy.pageTitle}>
@@ -274,6 +289,7 @@ export default function CatalogPage() {
       )}
 
       <div className={styles.toolbar}>
+        {isManager && category?.slug === 'doors' && subcategorySlug && ['interior','entrance'].includes(subcategorySlug) && <Link to="/catalog/doors/interior">← Каталог із фільтрами</Link>}
         {/* Завести товар руками — тільки менеджерові.
 
             Стоїть ЛІВОРУЧ від сортування, а не в кінці ряду: це дія над

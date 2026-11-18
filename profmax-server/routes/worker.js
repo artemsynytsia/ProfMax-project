@@ -56,7 +56,7 @@ router.get('/orders', async (req, res, next) => {
     // його id іде в дії — сервер розрізняє замір і монтаж за kind.
     const { rows } = await pool.query(
       `WITH base AS (
-         SELECT o.id, o.status, o.total_amount, o.quoted_goods, o.quoted_service,
+         SELECT o.id, o.status, o.total_amount, o.totals_by_currency, o.pricing_requires_conversion, o.quoted_goods, o.quoted_service,
                 -- Розміри, зняті на місці: те саме поле, що бачить
                 -- менеджер (routes/measuredSizes.js).
                 o.measured_sizes,

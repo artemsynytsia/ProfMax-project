@@ -32,6 +32,9 @@ ENV VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY
 ARG VITE_GOOGLE_MAPS_MAP_ID=""
 ENV VITE_GOOGLE_MAPS_MAP_ID=$VITE_GOOGLE_MAPS_MAP_ID
 
+# Indexing policy must be selected explicitly by the caller.
+ARG PROFMAX_BUILD_TARGET
+ENV PROFMAX_BUILD_TARGET=$PROFMAX_BUILD_TARGET
 RUN npm run build
 
 FROM nginx:alpine
@@ -40,5 +43,6 @@ FROM nginx:alpine
 # тут клієнтські, і файлу за таким шляхом на диску немає.
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+RUN chmod -R a+rX /usr/share/nginx/html
 
 EXPOSE 80

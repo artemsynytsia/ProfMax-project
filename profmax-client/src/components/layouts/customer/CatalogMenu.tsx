@@ -33,9 +33,10 @@ interface Props {
 }
 
 export default function CatalogMenu({ triggerClassName, iconClassName, label, showIcon = true }: Props) {
-  const [open, setOpen] = useState(false);
+  const [openLocation, setOpenLocation] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const location = useLocation();
+  const open = openLocation === location.key;
 
   // Другий сегмент шляху — той самий спосіб, яким CatalogPage читає його
   // з useParams(). Тут беремо напряму з pathname: цей компонент стоїть у
@@ -51,26 +52,22 @@ export default function CatalogMenu({ triggerClassName, iconClassName, label, sh
 
   const openNow = useCallback(() => {
     cancelClose();
-    setOpen(true);
-  }, [cancelClose]);
+    setOpenLocation(location.key);
+  }, [cancelClose, location.key]);
 
   const closeSoon = useCallback(() => {
     cancelClose();
-    closeTimer.current = setTimeout(() => setOpen(false), CLOSE_DELAY_MS);
+    closeTimer.current = setTimeout(() => setOpenLocation(null), CLOSE_DELAY_MS);
   }, [cancelClose]);
 
   const closeNow = useCallback(() => {
     cancelClose();
-    setOpen(false);
+    setOpenLocation(null);
   }, [cancelClose]);
 
   useEffect(() => cancelClose, [cancelClose]);
 
-  // Перехід на іншу сторінку має прибирати панель: інакше вона висить
-  // поверх щойно відкритого розділу, поки курсор десь поруч.
-  useEffect(() => {
-    closeNow();
-  }, [location.pathname, location.search, closeNow]);
+  // The panel is visible only for the navigation entry where it was opened.
 
   return (
     <div
@@ -81,7 +78,7 @@ export default function CatalogMenu({ triggerClassName, iconClassName, label, sh
       // Фокус приходить з кнопки або з посилань усередині панелі — тому
       // слухаємо на обгортці, а не на кожному елементі окремо.
       onFocus={openNow}
-      onBlur={closeSoon}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closeSoon(); }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') closeNow();
       }}

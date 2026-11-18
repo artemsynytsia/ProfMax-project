@@ -1,3 +1,4 @@
+import "./HomeDesign.css";
 import { useState, type MouseEvent } from "react";
 import MeasurementModal from "../measurement/MeasurementModal";
 import { useIsMobile } from "../../../../hooks/useIsMobile";
@@ -10,7 +11,7 @@ import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
 import ProfileStepIcon from "../../../../assets/icons/profile.svg?react";
 import {useUser} from "../../../../hooks/useUser";
 import photoAreaUrl from "../../../../assets/photoarea/photoarea.png";
-import doorPhotoUrl from "../../../../assets/photoarea/doorPhotoArea.png";
+
 import windowPhotoUrl from "../../../../assets/photoarea/windowPhotoAreapng.png";
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import { OrderMap }from "../../../map-google-api/mapSection";
@@ -18,6 +19,7 @@ import { useTheme } from "../../../../hooks/useTheme";
 import { ErrorBoundary } from "../../../shared/ErrorBoundary";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { HOME_COPY, getGreeting } from "./Home.copy";
+import { useVisibleCatalog } from "../catalog/useVisibleCatalog";
 import PhotoAreaSkeleton from "./PhotoAreaSkeleton";
 import PhotoSection from "./PhotoSection";
 import RecommendedSection from "./RecommendedSection";
@@ -40,6 +42,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     const { user } = useUser();
     const { language } = useLanguage();
     const t = HOME_COPY[language];
+    const categories = useVisibleCatalog();
 
     // Клік по дверях чи вікну на фото: спершу обрана частина наближається,
     // а решта малюнка темніє (≈0.5с), і вже тоді сторінка плавно
@@ -75,7 +78,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     };
 
     return (
-        <div className={styles.homePage}>
+        <div className={styles.homePage} data-home-style-preview="modern">
             <div className={styles.heroSection}>
                  <div className={styles.heroTopContent}>
           {/* Лого в героя більше немає: воно стоїть у шапці на кожній
@@ -154,24 +157,25 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           decoding="async"
           onLoad={() => setIsLoaded(true)}
         />
-        <Link
+        <div className="homeTealDoorOverlay" aria-hidden="true"><img src="/home-design/door-petrol.png" alt="" /></div>
+        {categories.some(category => category.slug === "doors") && <Link
           to="/catalog/doors"
           onClick={(event) => openZone(event, '/catalog/doors')}
           className={`${styles.photoZone} ${styles.photoZoneDoor}`}
           aria-label={t.photoDoors}
-        />
-        <Link
+        />}
+        {categories.some(category => category.slug === "windows") && <Link
           to="/catalog/windows"
           onClick={(event) => openZone(event, '/catalog/windows')}
           className={`${styles.photoZone} ${styles.photoZoneWindow}`}
           aria-label={t.photoWindows}
-        />
+        />}
         <div
           className={`${styles.solo} ${styles.soloDoor} ${chosenZone === '/catalog/doors' ? styles.soloChosen : ''}`}
           aria-hidden="true"
         >
           <span className={styles.soloFrame}>
-            <img src={doorPhotoUrl} alt="" decoding="async" />
+            <img src="/home-design/door-petrol.png" alt="" decoding="async" />
           </span>
         </div>
         <div
@@ -206,7 +210,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 
        <PhotoSection />
 
-      <div className={styles.steps}> 
+      <div id="how-to-order" className={styles.steps}> 
         <div className={styles.headerSteps}>
           <h1>{t.stepsTitle}</h1>
         </div>

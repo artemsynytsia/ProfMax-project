@@ -1,3 +1,7 @@
+import { fetchProduct } from '../../../../lib/catalog.api';
+import DecorSample from '../../../product/DecorSample';
+import { formatMoney, formatCurrencyTotals, totalsByCurrency } from '../../../../lib/money';
+import { refreshCartPrices, pricesChanged } from '../../../../lib/cartPricing';
 import { useEffect, useRef, useState } from 'react';
 import styles from './MeasurementModal.module.css';
 import { MEASUREMENT_COPY } from './Measurement.copy';
@@ -27,6 +31,7 @@ import { notifyAuthChanged, useUser } from '../../../../hooks/useUser';
 import { markOrderPlaced } from '../../../shared/PushPrompt';
 import type { Product } from '../../../../type/product';
 import SearchIcon from '../../../../assets/icons/search.svg?react';
+import DoorConfigurator from '../../../product/DoorConfigurator';
 // cancel.svg, а не clear.svg. У clear.svg хрестик намальований від 8 до
 // 16 у полі 24 — тобто займає третину коробки, і на 20px від нього
 // лишається видимих ~7px. Саме тому кнопка закриття читалася як дрібний
@@ -84,6 +89,7 @@ interface Props {
    * ті самі, різна лише коробка навколо.
    */
   variant?: 'modal' | 'page';
+  initialNotes?: string;
 }
 
 interface Chosen {
@@ -91,7 +97,7 @@ interface Chosen {
   quantity: number;
 }
 
-export default function MeasurementModal({ open, onClose, variant = 'modal' }: Props) {
+export default function MeasurementModal({ open, onClose, variant = 'modal', initialNotes = '' }: Props) {
   const isPage = variant === 'page';
   const { reportRequestFlow } = useChatSocket();
   // Хто це. Потрібен, щоб не питати вдруге те, що вже є в сесії.
@@ -109,10 +115,35 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
   // біля кнопки.
   const [mapOpen, setMapOpen] = useState(false);
   const [chosen, setChosen] = useState<Chosen[]>([]);
+  const [configuringProduct, setConfiguringProduct] = useState<Product | null>(null);
+  const [configuredChoice, setConfiguredChoice] = useState<Product | null>(null);
+  const money = formatMoney;
+  const renderChosen = (editable = false) => chosen.length > 0 && (
+    <section aria-label={copy.productsChosen}>
+      <p className={styles.chosenLabel}>{copy.productsChosen}</p>
+      <ul className={styles.chosen}>
+        {chosen.map(({ product, quantity }) => (
+          <li key={product.id} className={styles.chosenItem}>
+            {(product.windowsillDecor || product.fabricShutter) && product.imageUrl && <img src={product.imageUrl} alt={`Фото: ${product.name}`} className={styles.windowsillChosenPhoto} loading="lazy" />}
+            <div className={styles.chosenDetails}>
+              <span className={styles.chosenName}>{product.name}</span><DecorSample src={product.filmSwatchUrl} decor={product.filmDecor} />
+              {(product.doorSelection || product.filmDecor) && <span className={styles.chosenComposition}>{product.specs[0]?.value}</span>}
+              <span className={styles.chosenPrice}>{quantity}{product.windowsillDecor ? ' м' : ''} × {money(product.price, product.currency)}{product.windowsillDecor ? ' за пог. м' : ''} = {money(product.price * quantity, product.currency)}</span>
+            </div>
+            {editable && <button type="button" className={styles.remove} aria-label={`${copy.productsRemove}: ${product.name}`} onClick={() => setChosen((prev) => prev.filter((item) => item.product.id !== product.id))}>
+              <CancelIcon className={styles.removeIcon} aria-hidden="true" />
+            </button>}
+          </li>
+        ))}
+      </ul>
+      <p className={styles.chosenTotal}>{language === 'en' ? 'Estimated goods total: ' : 'Попередня вартість товарів: '}<strong>{formatCurrencyTotals(totalsByCurrency(chosen.map(item => ({ price: item.product.price, currency: item.product.currency, quantity: item.quantity }))))}</strong></p>
+      <p className={styles.chosenComposition}>{language === 'en' ? 'The manager will confirm the final amount. Delivery and installation are quoted separately.' : 'Остаточну суму підтвердить менеджер. Доставка й монтаж — окремо.'}{chosen.some((item) => item.product.doorSelection) && (language === 'en' ? ' Door hardware is quoted separately.' : ' Фурнітура — окремо.')}</p>
+    </section>
+  );
   // Розміри клієнта — одне вільне поле, як у майстра й менеджера.
   // Пари «ширина / висота» тут більше немає: у кожного виробу свої
   // характеристики, і два числа їх не описують.
-  const [extra, setExtra] = useState('');
+  const [extra, setExtra] = useState(initialNotes);
 
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -219,16 +250,40 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
     // про одного: людина відкладала товари, а у вікні заявки їх не
     // було, і доводилося шукати ті самі позиції вдруге.
     setChosen(cart.map((item) => ({ product: item.product, quantity: item.quantity })));
-    setExtra('');
+    setConfiguringProduct(null);
+    setConfiguredChoice(null);
+    setExtra(initialNotes);
     setQuery('');
     setError(null);
     setSending(false);
     setDone(false);
+    if (!initialNotes && cart.some(item => item.product.windowsillDecor || item.product.fabricShutter)) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('profmax:windowsill-request-draft') || 'null');
+        if (saved && saved.signature === cart.map(i => i.product.id).sort().join('|')) {
+          setName(typeof saved.name === 'string' ? saved.name : '');
+          setPhone(typeof saved.phone === 'string' ? saved.phone : '');
+          setAddress(typeof saved.address === 'string' ? saved.address : '');
+          setExtra(typeof saved.extra === 'string' ? saved.extra : '');
+          setStep(Number.isInteger(saved.step) && saved.step >= 1 && saved.step <= TOTAL_STEPS ? saved.step : 1);
+        }
+      } catch { /* A damaged optional draft never prevents checkout. */ }
+    }
     // Аркуш відкривається з нульового зсуву: якщо минулого разу його
     // потягнули й відпустили, не довівши до закриття, зсув лишився б у
     // стані й новий аркуш виїхав би вже зміщеним.
     swipe.reset();
-  }, [open, swipe.reset]);
+  }, [open, swipe.reset, initialNotes]);
+
+  useEffect(() => {
+    if (!open || initialNotes || !chosen.some(item => item.product.windowsillDecor || item.product.fabricShutter)) return;
+    try {
+      if (done) sessionStorage.removeItem('profmax:windowsill-request-draft');
+      else sessionStorage.setItem('profmax:windowsill-request-draft', JSON.stringify({
+        signature: cart.map(i => i.product.id).sort().join('|'), name, phone, address, extra, step,
+      }));
+    } catch { /* Checkout works when session storage is unavailable. */ }
+  }, [open, done, chosen, cart, name, phone, address, extra, step, initialNotes]);
 
   // Того, хто вже увійшов, не питаємо про те, що ми й так знаємо: імʼя
   // й телефон лежать у сесії з моменту входу.
@@ -246,6 +301,13 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
     if (user?.name) setName((current) => current || user.name);
     if (user?.phone) setPhone((current) => current || user.phone || '');
   }, [open, done, user]);
+
+  // Capture the opener before autofocus, and restore it when the modal closes.
+  useEffect(() => {
+    if (!open || isPage) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+  }, [open, isPage]);
 
   // Фокус на перше поле кроку — щоб можна було одразу друкувати.
   //
@@ -301,10 +363,24 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') requestClose();
+      if (event.key !== 'Tab' || isPage || !cardRef.current) return;
+      const card = cardRef.current;
+      const activeDialog = document.activeElement?.closest('[role="dialog"]');
+      if (activeDialog && activeDialog !== card) return;
+      const fields = [...card.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      )].filter(field => field.getClientRects().length > 0 && field.tabIndex >= 0);
+      const first = fields[0], last = fields[fields.length - 1];
+      if (!first) { event.preventDefault(); card.focus(); return; }
+      const active = document.activeElement;
+      if (!card.contains(active) || (event.shiftKey ? active === first : active === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus({ preventScroll: true });
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, requestClose]);
+  }, [open, requestClose, isPage]);
 
   // Поки вікно відкрите, менеджер бачить цю людину як «оформлює
   // заявку» — четверта крапка його статистики. З адреси сторінки цього
@@ -340,11 +416,26 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
   };
 
   const submit = async () => {
+    if (chosen.some((item) => item.product.doorOptions && !item.product.doorSelection)) {
+      setStep(3);
+      setError(language === 'en' ? 'Remove the unconfigured model and choose its exact configuration.' : 'Приберіть модель без вибраної комплектації та оберіть її точний варіант.');
+      return;
+    }
+    if (chosen.some((item) => item.product.previewOnly)) {
+      setError('Це локальна перевірка комплектації. Вибір збережено у відкладених товарах; надсилання бойової заявки вимкнено.');
+      return;
+    }
     setSending(true);
     setError(null);
 
 
     try {
+      const refreshed = await refreshCartPrices(chosen, fetchProduct);
+      setChosen(refreshed);
+      if (pricesChanged(chosen, refreshed)) {
+        setError('Ціни або валюта оновилися. Перевірте суми та надішліть заявку ще раз.');
+        return;
+      }
       const created = await apiFetch<{
         customer?: { id: number; first_name: string | null; phone: string | null };
       }>('/api/orders/measurement', {
@@ -359,7 +450,10 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
           ...(pickedPoint ? { lat: pickedPoint.lat, lng: pickedPoint.lng } : {}),
           // Ціни не шлемо: сервер бере їх із бази за id.
           items: chosen.map((item) => ({
-            product_id: item.product.id,
+            product_id: item.product.orderProductId ?? item.product.id,
+            ...(item.product.configurationId ? { configuration_id: item.product.configurationId } : {}),
+            ...(item.product.windowsillDecor ? { windowsill_decor: item.product.windowsillDecor } : {}),
+            ...(item.product.fabricShutter ? {fabric_shutter:item.product.fabricShutter} : {}),
             quantity: item.quantity,
           })),
           // width_mm / height_mm більше не надсилаються: пари полів у
@@ -418,6 +512,10 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
   };
 
   const goNext = () => {
+    if (step === 3 && configuringProduct) {
+      setError(language === 'en' ? 'Add the selected configuration or cancel the selection.' : 'Додайте обрану комплектацію або скасуйте вибір.');
+      return;
+    }
     const missing = problem();
     if (missing) { setError(missing); return; }
     setError(null);
@@ -432,6 +530,12 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
   };
 
   const addProduct = (product: Product) => {
+    if (product.doorOptions && !product.doorSelection) {
+      setConfiguringProduct(product);
+      setConfiguredChoice(null);
+      setError(null);
+      return;
+    }
     setChosen((prev) => (
       prev.some((item) => item.product.id === product.id)
         ? prev
@@ -470,6 +574,7 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
         className={isPage ? styles.pageCard : `${styles.card} ${styles.cardWithArt}`}
         ref={cardRef}
         role={isPage ? undefined : 'dialog'}
+        tabIndex={isPage ? undefined : -1}
         aria-modal={isPage ? undefined : true}
         aria-label={copy.title}
         {...swipe.sheetProps}
@@ -773,33 +878,26 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
                           </span>
                           <span className={styles.resultName}>{product.name}</span>
                           <span className={styles.resultPrice}>
-                            {product.price.toLocaleString('uk-UA')} ₴
+                            {product.doorOptions ? (language === 'en' ? 'Choose options' : 'Обрати комплектацію') : formatMoney(product.price, product.currency)}
                           </span>
                         </button>
                       ))}
                     </div>
                   )}
 
-                  {chosen.length > 0 && (
-                    <>
-                      <p className={styles.chosenLabel}>{copy.productsChosen}</p>
-                      <ul className={styles.chosen}>
-                        {chosen.map((item) => (
-                          <li key={item.product.id} className={styles.chosenItem}>
-                            <span className={styles.resultName}>{item.product.name}</span>
-                            <button
-                              type="button"
-                              className={styles.remove}
-                              aria-label={copy.productsRemove}
-                              onClick={() => setChosen((prev) => prev.filter((x) => x.product.id !== item.product.id))}
-                            >
-                              <CancelIcon className={styles.removeIcon} />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
+                  {configuringProduct && <section aria-label={language === 'en' ? 'Door configuration' : 'Вибір комплектації'}>
+                    <h3 className={styles.question}>{configuringProduct.name}</h3>
+                    <DoorConfigurator key={configuringProduct.id} product={configuringProduct} onChange={setConfiguredChoice} />
+                    <button type="button" className={styles.primary} disabled={!configuredChoice} onClick={() => {
+                      if (!configuredChoice) return;
+                      addProduct(configuredChoice);
+                      setConfiguringProduct(null);
+                      setConfiguredChoice(null);
+                      setError(null);
+                    }}>{language === 'en' ? 'Add selected configuration' : 'Додати обрану комплектацію'}</button>
+                    <button type="button" className={styles.secondary} onClick={() => { setConfiguringProduct(null); setConfiguredChoice(null); setError(null); }}>{language === 'en' ? 'Cancel selection' : 'Скасувати вибір'}</button>
+                  </section>}
+                  {renderChosen(true)}
                 </>
               )}
 
@@ -807,6 +905,7 @@ export default function MeasurementModal({ open, onClose, variant = 'modal' }: P
                 <>
                   <h3 className={styles.question}>{copy.sizesTitle}</h3>
                   <p className={styles.hint}>{copy.sizesHint}</p>
+                  {renderChosen()}
 
                   {/* ОДНЕ поле замість пари «ширина / висота».
                       Те саме, що бачать майстер і менеджер у своїй

@@ -139,6 +139,7 @@ services:
     build:
       context: ./profmax-client
       args:
+        PROFMAX_BUILD_TARGET: ${PROFMAX_BUILD_TARGET:?Set production for release or local for isolated builds}
         # Порожньо — клієнт ходить на той самий хост, порт 5000. Для
         # домену з HTTPS так НЕ МОЖНА: сторінка на https, а запит на
         # http://домен:5000 — браузер таке блокує як змішаний вміст.

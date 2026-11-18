@@ -1,0 +1,12 @@
+.summary { margin: 12px 0; }
+.prices { margin: 0; display: grid; gap: 8px; }
+.prices > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; justify-content: space-between; }
+.prices dt { font-size: 14px; }
+.prices dd { margin: 0; font-size: 17px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.current { color: var(--text-primary, #2c2a26); }
+.pending { color: var(--text-secondary, #68655f); }
+.pending dd { font-size: 14px; font-weight: 400; }
+.note { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary, #68655f); }
+:global(:root[data-theme='dark']) .current { color: #f0ece5; }
+:global(:root[data-theme='dark']) .pending,
+:global(:root[data-theme='dark']) .note { color: #bcb8b0; }

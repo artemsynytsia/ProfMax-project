@@ -10,18 +10,18 @@
   розділ там — допишіть його й сюди.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://profmax.in.ua/</loc><lastmod>2026-09-14</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://profmax.in.ua/catalog</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://profmax.in.ua/catalog/doors</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://profmax.in.ua/catalog/windows</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://profmax.in.ua/catalog/shutters</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://profmax.in.ua/catalog/nets</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://profmax.in.ua/catalog/handles</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
-  <url><loc>https://profmax.in.ua/catalog/windowsills</loc><lastmod>2026-09-14</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
-  <url><loc>https://profmax.in.ua/about</loc><lastmod>2026-09-15</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://profmax.in.ua/contacts</loc><lastmod>2026-09-15</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://profmax.in.ua/payment-delivery</loc><lastmod>2026-09-15</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://profmax.in.ua/warranty-returns</loc><lastmod>2026-09-15</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://profmax.in.ua/offer</loc><lastmod>2026-09-15</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://profmax.in.ua/privacy</loc><lastmod>2026-09-15</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://profmax.in.ua/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://profmax.in.ua/catalog</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/doors</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/windows</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/shutters</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/nets</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/handles</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
+  <url><loc>https://profmax.in.ua/catalog/windowsills</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
+  <url><loc>https://profmax.in.ua/about</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://profmax.in.ua/contacts</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://profmax.in.ua/payment-delivery</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://profmax.in.ua/warranty-returns</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://profmax.in.ua/offer</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://profmax.in.ua/privacy</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
 </urlset>

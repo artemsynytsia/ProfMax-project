@@ -28,9 +28,11 @@ const COLUMNS = `
         p.name,
         p.description,
         p.sale_price,
+        p.catalog_price_amount, p.catalog_price_currency,
         p.image_url,
         p.price_unit,
         p.created_at,
+        EXISTS (SELECT 1 FROM product_configuration cfg WHERE cfg.model_product_id=p.id AND cfg.is_active) AS has_configurations,
         c.display_name AS category_name,
         c.type         AS category_type,
         pc.height_mm,
@@ -49,10 +51,41 @@ const FROM = `
 // псевдоніма «p» більше не існує, і «p.sale_price» тут впало б.
 const ORDER = {
   popular:    'id ASC',
-  price_asc:  'sale_price ASC',
-  price_desc: 'sale_price DESC',
+  price_asc:  'catalog_price_currency ASC, COALESCE(catalog_price_amount,sale_price) ASC',
+  price_desc: 'catalog_price_currency ASC, COALESCE(catalog_price_amount,sale_price) DESC, id ASC',
   new:        'created_at DESC',
 };
+
+function visibleProductConditions() {
+  const conditions = ['p.is_active = TRUE', 'COALESCE(p.catalog_price_amount,p.sale_price) >= $1', 'COALESCE(p.catalog_price_amount,p.sale_price) <= $2'];
+  conditions.push('NOT EXISTS (SELECT 1 FROM product_configuration cfg WHERE cfg.product_id=p.id AND cfg.model_product_id<>p.id)');
+  return conditions;
+}
+
+function buildAvailabilityQuery() {
+  // One pass over visible models for the menu. Use the same public-card identity
+  // as search, so decor variants are counted once and inactive SKUs never leak.
+  return {
+    sql: `
+      WITH visible AS (
+        SELECT c.type AS category,
+          CASE WHEN c.type='handles' AND pc.extra->>'subcategory' IN ('door','handles')
+            THEN 'door' ELSE LOWER(pc.extra->>'subcategory') END AS subcategory,
+          p.name, COALESCE(p.image_url, '') AS image, p.catalog_price_currency AS currency
+        ${FROM}
+        WHERE ${visibleProductConditions().join(' AND ')}
+      ), counts AS (
+        SELECT category, subcategory, GROUPING(subcategory) AS category_total,
+          COUNT(DISTINCT (name,image,currency))::int AS count
+        FROM visible GROUP BY GROUPING SETS ((category), (category,subcategory))
+      )
+      SELECT c.type AS category, COALESCE(MAX(count) FILTER (WHERE category_total=1),0)::int AS total,
+        COALESCE(jsonb_object_agg(subcategory,count) FILTER (WHERE category_total=0 AND subcategory IS NOT NULL),'{}'::jsonb) AS subcategories
+      FROM category c LEFT JOIN counts ON counts.category=c.type GROUP BY c.type ORDER BY c.type
+    `,
+    params: [0,9999999],
+  };
+}
 
 function buildSearchQuery(body = {}) {
   const {
@@ -70,7 +103,7 @@ function buildSearchQuery(body = {}) {
     offset = 0,
   } = body;
 
-  const conditions = ['p.is_active = TRUE', 'p.sale_price >= $1', 'p.sale_price <= $2'];
+  const conditions = visibleProductConditions();
   const params = [min_price, max_price];
 
   const addFilter = (value, sql) => {
@@ -80,6 +113,7 @@ function buildSearchQuery(body = {}) {
     }
   };
 
+  addFilter(body.price_currency, 'p.catalog_price_currency = ?');
   addFilter(category_id, 'p.category_id = ?');
   // Клієнт оперує слагами ('shutters'), а не числовими id: слаг видно в
   // URL каталогу, і тримати на фронтенді ще й таблицю відповідності
@@ -89,7 +123,9 @@ function buildSearchQuery(body = {}) {
   addFilter(width_mm, 'pc.width_mm = ?');
   addFilter(material, 'pc.material ILIKE ?');
 
-  if (subcategory) {
+  if (category_type === 'handles' && subcategory === 'door') {
+    conditions.push("(pc.extra->>'subcategory' IN ('door', 'handles'))");
+  } else if (subcategory) {
     params.push(`%${subcategory}%`);
     conditions.push(`(pc.extra->>'subcategory' ILIKE $${params.length})`);
   }
@@ -144,14 +180,14 @@ function buildSearchQuery(body = {}) {
     WITH matched AS (
       SELECT${COLUMNS},
         (COUNT(*) OVER w)::int   AS variants,
-        MAX(p.sale_price) OVER w AS price_max${FROM}
+        MAX(COALESCE(p.catalog_price_amount,p.sale_price)) OVER w AS price_max${FROM}
       WHERE ${where}
-      WINDOW w AS (PARTITION BY p.name, COALESCE(p.image_url, ''))
+      WINDOW w AS (PARTITION BY p.name, COALESCE(p.image_url, ''), p.catalog_price_currency)
     ),
     grouped AS (
-      SELECT DISTINCT ON (name, COALESCE(image_url, '')) *
+      SELECT DISTINCT ON (name, COALESCE(image_url, ''), catalog_price_currency) *
       FROM matched
-      ORDER BY name, COALESCE(image_url, ''), sale_price ASC, id ASC
+      ORDER BY name, COALESCE(image_url, ''), catalog_price_currency, COALESCE(catalog_price_amount,sale_price) ASC, id ASC
     )
     SELECT * FROM grouped
     ORDER BY ${ORDER[sort] || ORDER.popular}
@@ -162,7 +198,7 @@ function buildSearchQuery(body = {}) {
   // сотні порожніх сторінок.
   const countSql = `
     SELECT COUNT(*) AS total FROM (
-      SELECT DISTINCT p.name, COALESCE(p.image_url, '')${FROM}
+      SELECT DISTINCT p.name, COALESCE(p.image_url, ''), p.catalog_price_currency${FROM}
       WHERE ${where}
     ) t
   `;
@@ -170,4 +206,4 @@ function buildSearchQuery(body = {}) {
   return { sql, countSql, params, countParams };
 }
 
-module.exports = { buildSearchQuery };
+module.exports = { buildSearchQuery, buildAvailabilityQuery };

@@ -1,0 +1,2755 @@
+{
+  "checkedAt": "2026-11-04",
+  "scope": "Публічно доступні профільні системи п’яти названих виробників та додаткових офіційних каталогів. Не є підтвердженням наявності чи партнерства ProfMax.",
+  "pricesIncluded": false,
+  "companies": [
+    {
+      "id": "viknaroff",
+      "name": "Viknar’off",
+      "url": "https://viknaroff.ua/"
+    },
+    {
+      "id": "bolena",
+      "name": "Bolena",
+      "url": "https://bolena.com.ua/"
+    },
+    {
+      "id": "viknastyle",
+      "name": "Вікна Стиль",
+      "url": "https://viknastyle.com.ua/"
+    },
+    {
+      "id": "steko",
+      "name": "Steko",
+      "url": "https://steko.ua/"
+    },
+    {
+      "id": "plamet",
+      "name": "Plamet",
+      "url": "https://plamet.ua/"
+    }
+  ],
+  "openingMethods": [
+    {
+      "name": "PSK / PORTAL",
+      "source": "https://plamet.ua/portal-psk/",
+      "note": "Тип відкривання і фурнітури, не окремий профіль."
+    },
+    {
+      "name": "Складально-зсувна «Гармошка»",
+      "source": "https://bolena.com.ua/product/metaloplastykovi-rozsuvni-systemy",
+      "note": "Схема відкривання; профіль та фурнітуру обирають окремо."
+    }
+  ],
+  "rawRecordCount": 111,
+  "systems": [
+    {
+      "id": "rehau:artevo",
+      "brand": "rehau",
+      "brandName": "REHAU",
+      "slug": "artevo",
+      "name": "ARTEVO",
+      "type": "pvc",
+      "material": "composite",
+      "depth": 80,
+      "chambers": null,
+      "seals": null,
+      "glazing": "до 56 мм; 72 мм для стулок врівень",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": null,
+      "variants": [
+        {
+          "brand": "REHAU",
+          "name": "ARTEVO",
+          "slug": "artevo",
+          "type": "pvc",
+          "material": "composite",
+          "supplier": "bolena",
+          "depth": 80,
+          "chambers": null,
+          "seals": null,
+          "glazing": "до 56 мм; 72 мм для стулок врівень",
+          "source": "https://window.rehau.com/ua-uk/pryvatnym-kliyentam/ohlyad-vikonnykh-system/vikna-artevo",
+          "notes": "Система з композитного матеріалу RAU-FIPRO X. Можливості великих конструкцій перевіряємо для конкретного проєкту.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://window.rehau.com/ua-uk/pryvatnym-kliyentam/ohlyad-vikonnykh-system/vikna-artevo"
+      ],
+      "suppliers": [
+        "bolena"
+      ],
+      "image": "/windows/profiles/rehau-artevo.svg",
+      "opening": "window"
+    },
+    {
+      "id": "rehau:euro-design-60",
+      "brand": "rehau",
+      "brandName": "REHAU",
+      "slug": "euro-design-60",
+      "name": "Euro-Design 60",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 60,
+      "chambers": null,
+      "seals": "2 контури",
+      "glazing": "до 33 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": null,
+      "variants": [
+        {
+          "brand": "REHAU",
+          "name": "Euro-Design 60",
+          "slug": "euro-design-60",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "bolena",
+          "depth": 60,
+          "chambers": null,
+          "seals": "2 контури",
+          "glazing": "до 33 мм",
+          "source": "https://window.rehau.com/ua-uk/pryvatnym-kliyentam/ohlyad-vikonnykh-system/rehau-euro-design-60",
+          "notes": "Компактна система. Доцільність для опалюваного приміщення визначаємо за вимогами проєкту та комплектацією.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://window.rehau.com/ua-uk/pryvatnym-kliyentam/ohlyad-vikonnykh-system/rehau-euro-design-60"
+      ],
+      "suppliers": [
+        "bolena"
+      ],
+      "image": "/windows/profiles/rehau-euro-design-60.svg",
+      "opening": "window"
+    },
+    {
+      "id": "rehau:euro-design-70",
+      "brand": "rehau",
+      "brandName": "REHAU",
+      "slug": "euro-design-70",
+      "name": "Euro-Design 70",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 70,
+      "chambers": "5 камер",
+      "seals": "2 контури",
+      "glazing": "до 41 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": null,
+      "variants": [
+        {
+          "brand": "REHAU",
+          "name": "Euro-Design 70",
+          "slug": "euro-design-70",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "bolena",
+          "depth": 70,
+          "chambers": "5 камер",
+          "seals": "2 контури",
+          "glazing": "до 41 мм",
+          "source": "https://window.rehau.com/ua-uk/pryvatnym-kliyentam/ohlyad-vikonnykh-system/brillant-euro-design-70",
+          "notes": "Система глибиною 70 мм для повсякденного комфорту. Склопакет і фурнітуру добираємо під ваші потреби.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://window.rehau.com/ua-uk/pryvatnym-kliyentam/ohlyad-vikonnykh-system/brillant-euro-design-70"
+      ],
+      "suppliers": [
+        "bolena"
+      ],
+      "image": "/windows/profiles/rehau-euro-design-70.svg",
+      "opening": "window"
+    },
+    {
+      "id": "rehau:synego",
+      "brand": "rehau",
+      "brandName": "REHAU",
+      "slug": "synego",
+      "name": "SYNEGO",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 80,
+      "chambers": "7 у рамі / 6 у стулці",
+      "seals": "2 (AD) або 3 (MD)",
+      "glazing": "до 51 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": null,
+      "variants": [
+        {
+          "brand": "REHAU",
+          "name": "SYNEGO",
+          "slug": "synego",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "bolena",
+          "depth": 80,
+          "chambers": "7 у рамі / 6 у стулці",
+          "seals": "2 (AD) або 3 (MD)",
+          "glazing": "до 51 мм",
+          "source": "https://window.rehau.com/ua-uk/pryvatnym-kliyentam/ohlyad-vikonnykh-system/rehau-synego",
+          "notes": "Система глибиною 80 мм з варіантами ущільнення AD та MD. Тепло- й звукоізоляція залежать від обраного виконання.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://window.rehau.com/ua-uk/pryvatnym-kliyentam/ohlyad-vikonnykh-system/rehau-synego"
+      ],
+      "suppliers": [
+        "bolena"
+      ],
+      "image": "/windows/profiles/rehau-synego.svg",
+      "opening": "window"
+    },
+    {
+      "id": "wds:5s",
+      "brand": "wds",
+      "brandName": "WDS",
+      "slug": "5s",
+      "name": "5S",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 60,
+      "chambers": "5",
+      "seals": "2 контури",
+      "glazing": "до 32 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/WDS_5S-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "WDS",
+          "name": "5S",
+          "slug": "5s",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknastyle",
+          "depth": 60,
+          "chambers": "5; рама/стулка не розмежовані",
+          "seals": "2 контури",
+          "glazing": "до 32 мм у комплектації Вікна Стиль",
+          "source": "https://viknastyle.com.ua/product-wds-5s",
+          "notes": "Вікна Стиль — виробник готових вікон, WDS — бренд профілю. На сторінці призначення: квартири з центральним опаленням, балкони. Заявлений Uw до 0,79 не використано: немає умов випробування/склопакета.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "WDS",
+          "name": "5S",
+          "slug": "5s",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 60,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "24 / 32 мм",
+          "source": "https://plamet.ua/wds-5s/",
+          "notes": "Профільний бренд WDS; Plamet — виробник вікна. Житлові конструкції за вимогами проєкту; трикутник, трапеція, арка; Axor/Maco/Siegenia. Характеристики на сторінці описують комплектацію Plamet.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "WDS",
+          "name": "WDS 5S",
+          "slug": "5s",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 60,
+          "chambers": "5",
+          "seals": null,
+          "glazing": "до 32 мм",
+          "source": "https://wds.ua/window/wds-5s/",
+          "notes": "",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknastyle.com.ua/product-wds-5s",
+        "https://plamet.ua/wds-5s/",
+        "https://wds.ua/window/wds-5s/"
+      ],
+      "suppliers": [
+        "viknastyle",
+        "plamet"
+      ],
+      "image": "/windows/profiles/wds-5s.svg",
+      "opening": "window"
+    },
+    {
+      "id": "wds:6s",
+      "brand": "wds",
+      "brandName": "WDS",
+      "slug": "6s",
+      "name": "6S",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 70,
+      "chambers": "6",
+      "seals": "2",
+      "glazing": "40 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/WDS_6S-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "WDS",
+          "name": "6S",
+          "slug": "6s",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 70,
+          "chambers": "6",
+          "seals": "2",
+          "glazing": "24–40 мм",
+          "source": "https://plamet.ua/wds-6s/",
+          "notes": "Житлові вікна та балконні блоки; доступні нестандартні форми й ламінація за технічними умовами Plamet. Axor/Maco/Siegenia.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "WDS",
+          "name": "WDS 6S",
+          "slug": "6s",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 70,
+          "chambers": "6",
+          "seals": null,
+          "glazing": "40 мм",
+          "source": "https://wds.ua/window/wds-6s/",
+          "notes": "Виробник описує перехід на 76 AD; історичну серію не оголошувати знятою без підтвердження постачальника.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://plamet.ua/wds-6s/",
+        "https://wds.ua/window/wds-6s/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/wds-6s.svg",
+      "opening": "window"
+    },
+    {
+      "id": "wds:76-ad",
+      "brand": "wds",
+      "brandName": "WDS",
+      "slug": "76-ad",
+      "name": "76 AD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 76,
+      "chambers": "5",
+      "seals": "2",
+      "glazing": "40 або 48 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/11/WDS76MD_N-1024x1024.png",
+      "variants": [
+        {
+          "brand": "WDS",
+          "name": "76 AD",
+          "slug": "76-ad",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknastyle",
+          "depth": 76,
+          "chambers": "5; рама/стулка не розмежовані",
+          "seals": null,
+          "glazing": "40 мм у комплектації Вікна Стиль",
+          "source": "https://viknastyle.com.ua/product-wds-76-ad",
+          "notes": "Підвищені вимоги до теплозбереження. Не сприймати показаний склопакет 40 мм як універсальну максимальну здатність WDS76AD. Заявлений Uw без умов комплектації не перенесено.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "WDS",
+          "name": "76 AD",
+          "slug": "76-ad",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 76,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "40 / 48 мм у комплектації Plamet",
+          "source": "https://plamet.ua/wds-76-ad/",
+          "notes": "Вікна, балконні блоки та відповідні розсувні комплектації. Axor/Maco/Siegenia. На сторінці є зображення розрізу з назвою MD попри сторінку AD; у записі використана окрема верхня ілюстрація з назвою AD.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "WDS",
+          "name": "WDS 76 AD",
+          "slug": "76-ad",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 76,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "40 або 48 мм",
+          "source": "https://wds.ua/miroplast-prezentuye-2-grandiozni-novynky-profilni-systemy-wds-76-md-i-wds-76-ad/amp/",
+          "notes": "",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknastyle.com.ua/product-wds-76-ad",
+        "https://plamet.ua/wds-76-ad/",
+        "https://wds.ua/miroplast-prezentuye-2-grandiozni-novynky-profilni-systemy-wds-76-md-i-wds-76-ad/amp/"
+      ],
+      "suppliers": [
+        "viknastyle",
+        "plamet"
+      ],
+      "image": "/windows/profiles/wds-76-ad.svg",
+      "opening": "window"
+    },
+    {
+      "id": "wds:76-md",
+      "brand": "wds",
+      "brandName": "WDS",
+      "slug": "76-md",
+      "name": "76 MD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 76,
+      "chambers": "6",
+      "seals": "3",
+      "glazing": "48 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/11/WDS76AD_N-1024x1024.png",
+      "variants": [
+        {
+          "brand": "WDS",
+          "name": "76 MD",
+          "slug": "76-md",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknastyle",
+          "depth": 76,
+          "chambers": "6 у рамі та стулці",
+          "seals": "3 контури",
+          "glazing": "до 48 мм у комплектації Вікна Стиль",
+          "source": "https://viknastyle.com.ua/product-wds-76-md",
+          "notes": "Додаткове середнє ущільнення; можливі архітектурне скло й триплекс. 6 камер у рамі та стулці та третій контур підтверджені текстом сторінки. Теплотехнічні Uw різняться між блоками, тому не перенесені.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "WDS",
+          "name": "76 MD",
+          "slug": "76-md",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 76,
+          "chambers": "6",
+          "seals": "3",
+          "glazing": "40 / 48 мм у комплектації Plamet",
+          "source": "https://plamet.ua/wds-76md/",
+          "notes": "Вікна, балконні блоки та відповідні розсувні комплектації. Axor/Maco/Siegenia. Середнє ущільнення. На сторінці є розріз з назвою AD попри сторінку MD; запис використовує верхню ілюстрацію з назвою MD.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "WDS",
+          "name": "WDS 76 MD",
+          "slug": "76-md",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 76,
+          "chambers": "6",
+          "seals": "3",
+          "glazing": "48 мм",
+          "source": "https://wds.ua/miroplast-prezentuye-2-grandiozni-novynky-profilni-systemy-wds-76-md-i-wds-76-ad/amp/",
+          "notes": "",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknastyle.com.ua/product-wds-76-md",
+        "https://plamet.ua/wds-76md/",
+        "https://wds.ua/miroplast-prezentuye-2-grandiozni-novynky-profilni-systemy-wds-76-md-i-wds-76-ad/amp/"
+      ],
+      "suppliers": [
+        "viknastyle",
+        "plamet"
+      ],
+      "image": "/windows/profiles/wds-76-md.svg",
+      "opening": "window"
+    },
+    {
+      "id": "wds:flagman-70",
+      "brand": "wds",
+      "brandName": "WDS",
+      "slug": "flagman-70",
+      "name": "Flagman 70 mm",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 70,
+      "chambers": "5; рама/стулка не розмежовані",
+      "seals": null,
+      "glazing": null,
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknastyle.com.ua/storage/wds/header_section/desc_wds70.png",
+      "variants": [
+        {
+          "brand": "WDS",
+          "name": "Flagman 70 mm",
+          "slug": "flagman-70",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknastyle",
+          "depth": 70,
+          "chambers": "5; рама/стулка не розмежовані",
+          "seals": null,
+          "glazing": null,
+          "source": "https://viknastyle.com.ua/product-wds-flagman-70-mm",
+          "notes": "WDS — бренд профілю, Вікна Стиль — виробник вікна. Для квартир; базова 70-мм система.",
+          "conflict": "Перший екран сторінки вказує склопакет 40 мм, таблиця порівняння на product-wds-5s — 32 мм. Залишено непідтвердженим; потрібен паспорт WDS.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://viknastyle.com.ua/product-wds-flagman-70-mm"
+      ],
+      "suppliers": [
+        "viknastyle"
+      ],
+      "image": "/windows/profiles/wds-flagman-70.svg",
+      "opening": "window"
+    },
+    {
+      "id": "wds:sl-60",
+      "brand": "wds",
+      "brandName": "WDS",
+      "slug": "sl-60",
+      "name": "SL 60",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": null,
+      "chambers": "3",
+      "seals": "2",
+      "glazing": "18 мм",
+      "thermal": "cold",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/WDS_SL60-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "WDS",
+          "name": "SL 60",
+          "slug": "sl-60",
+          "type": "sliding",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": null,
+          "chambers": "3",
+          "seals": "2",
+          "glazing": "18 мм",
+          "source": "https://plamet.ua/wds-sl-60/",
+          "notes": "Холодна слайдингова система для лоджій, балконів, альтанок, терас і перегородок. Монтажна глибина у джерелі записана 60/106 мм без чіткого розділення рами та стулки; повний запис слід показувати як 60/106 мм.",
+          "conflict": "Розділення 60/106 мм на раму/стулку на сторінці не пояснене. Не показувати 106 як єдину ширину системи без примітки.",
+          "thermal": "cold",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://plamet.ua/wds-sl-60/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/wds-sl-60.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "wds:sl-76",
+      "brand": "wds",
+      "brandName": "WDS",
+      "slug": "sl-76",
+      "name": "SL 76",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 146,
+      "chambers": "5 у стулці",
+      "seals": "2",
+      "glazing": "48 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/WDS_SL76-1-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "WDS",
+          "name": "SL 76",
+          "slug": "sl-76",
+          "type": "sliding",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 146,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "48 мм у комплектації Plamet",
+          "source": "https://plamet.ua/wds-sl-76/",
+          "notes": "Слайдингова система для житлових об'єктів; 146 мм — опублікована монтажна глибина рами, назва 76 стосується сімейства. Фурнітура Winkhaus. Розміри та показники готової конструкції підтверджуються проєктом.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "WDS",
+          "name": "WDS SL 76",
+          "slug": "sl-76",
+          "type": "sliding",
+          "material": "pvc",
+          "supplier": null,
+          "depth": null,
+          "chambers": "5 у стулці",
+          "seals": null,
+          "glazing": "48 мм",
+          "source": "https://wds.ua/philosophy-wds-76/",
+          "notes": "76 мм — платформа/стулка; глибина розсувної рами не прирівнюється до 76 мм.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://plamet.ua/wds-sl-76/",
+        "https://wds.ua/philosophy-wds-76/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/wds-sl-76.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "gealan:hst-portal-s-9000",
+      "brand": "gealan",
+      "brandName": "GEALAN",
+      "slug": "hst-portal-s-9000",
+      "name": "HST Portal S 9000",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 190,
+      "chambers": "5; рама/стулка не розмежовані",
+      "seals": "3 контури",
+      "glazing": "до 52 мм за основною таблицею/описом",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/1.-HST.webp",
+      "variants": [
+        {
+          "brand": "GEALAN",
+          "name": "HST Portal S 9000",
+          "slug": "hst-portal-s-9000",
+          "type": "sliding",
+          "material": "pvc",
+          "supplier": "viknaroff",
+          "depth": 190,
+          "chambers": "5; рама/стулка не розмежовані",
+          "seals": "3 контури",
+          "glazing": "до 52 мм за основною таблицею/описом",
+          "source": "https://viknaroff.ua/portfolio/hst-portal/",
+          "notes": "Підйомно-розсувна ПВХ-система, Siegenia Portal HS400, поріг ECO PASS. Рама 190 мм, стулки/віконна база S9000 не мають ототожнюватися з глибиною рами. Максимальна маса стулки до 400 кг — лише для описаної комплектації.",
+          "conflict": "На сторінці є скопійований опис звичайного вікна S9000: 82,5 мм/6 камер/48 мм. Наприкінці таблиці також повторюється 32/44/48 мм, хоча головний параметр склопакета — 52 мм. Обов’язково показувати умови комплектації.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://viknaroff.ua/portfolio/hst-portal/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/gealan-hst-portal-s-9000.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "gealan:s-8000",
+      "brand": "gealan",
+      "brandName": "GEALAN",
+      "slug": "s-8000",
+      "name": "S 8000",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 74,
+      "chambers": "6/5; не зазначено, чи це рама/стулка або варіанти системи",
+      "seals": "2 контури",
+      "glazing": "24, 44 мм у комплектації Viknar’off",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/2.-Gealan-8000.webp",
+      "variants": [
+        {
+          "brand": "GEALAN",
+          "name": "S 8000",
+          "slug": "s-8000",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknaroff",
+          "depth": 74,
+          "chambers": "6/5; не зазначено, чи це рама/стулка або варіанти системи",
+          "seals": "2 контури",
+          "glazing": "24, 44 мм у комплектації Viknar’off",
+          "source": "https://viknaroff.ua/portfolio/vikna-gealan-s8000/",
+          "notes": "Віконне скління; можливі косі форми, трапеції та арки. Постачальник окремо описує STV-вклеювання склопакета. Не привласнювати камерність конкретно рамі чи стулці без креслення виробника.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "GEALAN",
+          "name": "S 8000",
+          "slug": "s-8000",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknastyle",
+          "depth": 74,
+          "chambers": "5 або 6; варіанти профілю",
+          "seals": null,
+          "glazing": "44 мм у комплектації Вікна Стиль",
+          "source": "https://viknastyle.com.ua/product-gealan",
+          "notes": "Та сама базова система GEALAN S8000, що у Viknar’off; при нормалізації об’єднати в одну систему з двома виробниками вікон. Утеплювальні показники сторінки мають неясні назви/одиниці, тому не переносити.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknaroff.ua/portfolio/vikna-gealan-s8000/",
+        "https://viknastyle.com.ua/product-gealan"
+      ],
+      "suppliers": [
+        "viknaroff",
+        "viknastyle"
+      ],
+      "image": "/windows/profiles/gealan-s-8000.svg",
+      "opening": "window"
+    },
+    {
+      "id": "gealan:s-9000",
+      "brand": "gealan",
+      "brandName": "GEALAN",
+      "slug": "s-9000",
+      "name": "S 9000",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 82.5,
+      "chambers": "6; рама/стулка не розмежовані",
+      "seals": "3 контури",
+      "glazing": "32, 44, 48 мм у комплектації Viknar’off",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/1.-Gealan-9000.webp",
+      "variants": [
+        {
+          "brand": "GEALAN",
+          "name": "S 9000",
+          "slug": "s-9000",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknaroff",
+          "depth": 82.5,
+          "chambers": "6; рама/стулка не розмежовані",
+          "seals": "3 контури",
+          "glazing": "32, 44, 48 мм у комплектації Viknar’off",
+          "source": "https://viknaroff.ua/portfolio/vikna-gealan-s9000/",
+          "notes": "Для житлового та енергоощадного скління. S9000 Acrylcolor — покриття/виконання тієї самої базової системи, не окремий профіль: https://viknaroff.ua/portfolio/vikna-gealan-s9000-acrylcolor/ . Для Acrylcolor також заявлено 82,5 мм, 6 камер, 32/44/48 мм та 3 контури.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknaroff.ua/portfolio/vikna-gealan-s9000/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/gealan-s-9000.svg",
+      "opening": "window"
+    },
+    {
+      "id": "steko:4s",
+      "brand": "steko",
+      "brandName": "Steko",
+      "slug": "4s",
+      "name": "4s",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 58,
+      "chambers": "4",
+      "seals": null,
+      "glazing": "24 / 32 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://xyz.steko.com.ua/wp-content/uploads/2025/12/4s.webp",
+      "variants": [
+        {
+          "brand": "Steko",
+          "name": "4s",
+          "slug": "4s",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "steko",
+          "depth": 58,
+          "chambers": "4",
+          "seals": null,
+          "glazing": "24 / 32 мм",
+          "source": "https://steko.ua/product/629",
+          "notes": "ПВХ-система для базового скління; виробник описує нежитлові та житлові приміщення за умовами проєкту. Окремих даних рами/стулки та кількості ущільнень немає.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://steko.ua/product/629"
+      ],
+      "suppliers": [
+        "steko"
+      ],
+      "image": "/windows/profiles/steko-4s.svg",
+      "opening": "window"
+    },
+    {
+      "id": "steko:7s",
+      "brand": "steko",
+      "brandName": "Steko",
+      "slug": "7s",
+      "name": "7S",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 71,
+      "chambers": "6",
+      "seals": null,
+      "glazing": "24 / 32 / 42 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://xyz.steko.com.ua/wp-content/uploads/2025/12/7s.png",
+      "variants": [
+        {
+          "brand": "Steko",
+          "name": "7S",
+          "slug": "7s",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "steko",
+          "depth": 71,
+          "chambers": "6",
+          "seals": null,
+          "glazing": "24 / 32 / 42 мм",
+          "source": "https://steko.ua/product/727",
+          "notes": "ПВХ-система для житлового скління; ламінація та нестандартні форми за технічною можливістю. Окремі дані для рами/стулки й ущільнень відсутні.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://steko.ua/product/727"
+      ],
+      "suppliers": [
+        "steko"
+      ],
+      "image": "/windows/profiles/steko-7s.svg",
+      "opening": "window"
+    },
+    {
+      "id": "steko:8s-ad",
+      "brand": "steko",
+      "brandName": "Steko",
+      "slug": "8s-ad",
+      "name": "8S AD NEW",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 80,
+      "chambers": "5",
+      "seals": "2 (AD, без середнього контуру)",
+      "glazing": "24 / 42 / 50 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://xyz.steko.com.ua/wp-content/uploads/2025/12/8s-ad-1.png",
+      "variants": [
+        {
+          "brand": "Steko",
+          "name": "8S AD NEW",
+          "slug": "8s-ad",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "steko",
+          "depth": 80,
+          "chambers": "5",
+          "seals": "2 (AD, без середнього контуру)",
+          "glazing": "24 / 42 / 50 мм",
+          "source": "https://steko.ua/product/741",
+          "notes": "Оновлена система 8S AD NEW. Опис прямо зазначає відсутність третього контуру. Дверні конструкції з цього профілю на сторінці позначені недоступними.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://steko.ua/product/741"
+      ],
+      "suppliers": [
+        "steko"
+      ],
+      "image": "/windows/profiles/steko-8s-ad.svg",
+      "opening": "window"
+    },
+    {
+      "id": "steko:8s-md",
+      "brand": "steko",
+      "brandName": "Steko",
+      "slug": "8s-md",
+      "name": "8S MD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 80,
+      "chambers": "7",
+      "seals": "3",
+      "glazing": "42 / 50 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://xyz.steko.com.ua/wp-content/uploads/2025/12/8s.png",
+      "variants": [
+        {
+          "brand": "Steko",
+          "name": "8S MD",
+          "slug": "8s-md",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "steko",
+          "depth": 80,
+          "chambers": "7",
+          "seals": "3",
+          "glazing": "42 / 50 мм",
+          "source": "https://steko.ua/product/737",
+          "notes": "ПВХ-система із середнім ущільненням. Кількість камер рами/стулки окремо не розписана.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://steko.ua/product/737"
+      ],
+      "suppliers": [
+        "steko"
+      ],
+      "image": "/windows/profiles/steko-8s-md.svg",
+      "opening": "window"
+    },
+    {
+      "id": "steko:s500",
+      "brand": "steko",
+      "brandName": "Steko",
+      "slug": "s500",
+      "name": "S500",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 60,
+      "chambers": "5",
+      "seals": null,
+      "glazing": "24 / 32 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://xyz.steko.com.ua/wp-content/uploads/2025/12/s500-2.png",
+      "variants": [
+        {
+          "brand": "Steko",
+          "name": "S500",
+          "slug": "s500",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "steko",
+          "depth": 60,
+          "chambers": "5",
+          "seals": null,
+          "glazing": "24 / 32 мм",
+          "source": "https://steko.ua/product/721",
+          "notes": "ПВХ-система Steko; окремі дані для рами/стулки та кількість ущільнень не вказані.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://steko.ua/product/721"
+      ],
+      "suppliers": [
+        "steko"
+      ],
+      "image": "/windows/profiles/steko-s500.svg",
+      "opening": "window"
+    },
+    {
+      "id": "aluplast:ideal-4000",
+      "brand": "aluplast",
+      "brandName": "aluplast",
+      "slug": "ideal-4000",
+      "name": "IDEAL 4000",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 70,
+      "chambers": "5",
+      "seals": "2",
+      "glazing": "до 41 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://xyz.steko.com.ua/wp-content/uploads/2025/12/d4000.png",
+      "variants": [
+        {
+          "brand": "aluplast",
+          "name": "IDEAL 4000",
+          "slug": "ideal-4000",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "steko",
+          "depth": 70,
+          "chambers": "5 / 6 — виконання уточнюється",
+          "seals": "2",
+          "glazing": "24 / 32 / 40 мм у комплектації Steko",
+          "source": "https://steko.ua/product/729",
+          "notes": "На сайті назва Steko IDEAL 4000 Aluplast Німеччина. Бренд профілю aluplast, Steko — виробник готових вікон. Параметри склопакета стосуються опублікованої комплектації Steko.",
+          "conflict": "Таблиця: 5/6 камер; опис: 5 камер. Не подавати як точні рама/стулка без додаткової перевірки.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "aluplast",
+          "name": "IDEAL 4000",
+          "slug": "ideal-4000",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 70,
+          "chambers": "5",
+          "seals": null,
+          "glazing": "до 41 мм",
+          "source": "https://www.aluplast.net/ua-ru/produkte/fenster/ideal/ideal-4000/",
+          "notes": "",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://steko.ua/product/729",
+        "https://www.aluplast.net/ua-ru/produkte/fenster/ideal/ideal-4000/"
+      ],
+      "suppliers": [
+        "steko"
+      ],
+      "image": "/windows/profiles/aluplast-ideal-4000.svg",
+      "opening": "window"
+    },
+    {
+      "id": "aluplast:ideal-7000",
+      "brand": "aluplast",
+      "brandName": "aluplast",
+      "slug": "ideal-7000",
+      "name": "IDEAL 7000",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 85,
+      "chambers": "6",
+      "seals": "2",
+      "glazing": "до 51 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://xyz.steko.com.ua/wp-content/uploads/2025/12/d7000.png",
+      "variants": [
+        {
+          "brand": "aluplast",
+          "name": "IDEAL 7000",
+          "slug": "ideal-7000",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "steko",
+          "depth": 85,
+          "chambers": "рама 6 / стулка 5 (за описом Steko)",
+          "seals": "2",
+          "glazing": "24 / 32 / 44 / 50 мм у комплектації Steko",
+          "source": "https://steko.ua/product/735",
+          "notes": "Бренд профілю aluplast, виробник вікон Steko. Назва на сайті IDEAL 7000 Aluplast Німеччина.",
+          "conflict": "Зведена таблиця каже 6 камер; текст уточнює 6 у рамі й 5 у стулці та називає Ideal 85. Потрібна звірка точного виконання перед технічним замовленням.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "aluplast",
+          "name": "IDEAL 7000",
+          "slug": "ideal-7000",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 85,
+          "chambers": "6",
+          "seals": null,
+          "glazing": "до 51 мм",
+          "source": "https://www.aluplast.net/ua-ru/produkte/fenster/ideal/ideal-7000/",
+          "notes": "",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://steko.ua/product/735",
+        "https://www.aluplast.net/ua-ru/produkte/fenster/ideal/ideal-7000/"
+      ],
+      "suppliers": [
+        "steko"
+      ],
+      "image": "/windows/profiles/aluplast-ideal-7000.svg",
+      "opening": "window"
+    },
+    {
+      "id": "kommerling:70st-plus",
+      "brand": "kommerling",
+      "brandName": "KÖMMERLING",
+      "slug": "70st-plus",
+      "name": "70ST plus",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 70,
+      "chambers": "6",
+      "seals": "2",
+      "glazing": "32 / 40 мм у комплектації Plamet",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/xKommerling_70STPlus-1024x1024.jpg.pagespeed.ic.xaofJidlyy.jpg",
+      "variants": [
+        {
+          "brand": "KÖMMERLING",
+          "name": "70ST plus",
+          "slug": "70st-plus",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 70,
+          "chambers": "6",
+          "seals": "2",
+          "glazing": "32 / 40 мм у комплектації Plamet",
+          "source": "https://plamet.ua/kommerling-70st-plus/",
+          "notes": "Віконна система. Plamet зазначає житлові об'єкти, трикутники/трапеції, Axor/Maco/Siegenia. Не плутати з окремою дверною системою Kömmerling 70.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://plamet.ua/kommerling-70st-plus/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/kommerling-70st-plus.svg",
+      "opening": "window"
+    },
+    {
+      "id": "kommerling:76-ad",
+      "brand": "kommerling",
+      "brandName": "KÖMMERLING",
+      "slug": "76-ad",
+      "name": "76 AD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 76,
+      "chambers": "5",
+      "seals": "2",
+      "glazing": "40 / 44 мм у комплектації Plamet",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/Kommerling_76AD-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "KÖMMERLING",
+          "name": "76 AD",
+          "slug": "76-ad",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 76,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "40 / 44 мм у комплектації Plamet",
+          "source": "https://plamet.ua/kommerling-76-ad/",
+          "notes": "Віконна система з двома ущільненнями. Ламінація та фурнітура залежать від комплектації Plamet. Твердження про пасивний будинок не переносити на будь-яке готове вікно без протоколу.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://plamet.ua/kommerling-76-ad/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/kommerling-76-ad.svg",
+      "opening": "window"
+    },
+    {
+      "id": "kommerling:76-md",
+      "brand": "kommerling",
+      "brandName": "KÖMMERLING",
+      "slug": "76-md",
+      "name": "76 MD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 76,
+      "chambers": "6",
+      "seals": "3",
+      "glazing": "40 / 44 мм у комплектації Plamet",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/Kommerling_76MD-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "KÖMMERLING",
+          "name": "76 MD",
+          "slug": "76-md",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 76,
+          "chambers": "6",
+          "seals": "3",
+          "glazing": "40 / 44 мм у комплектації Plamet",
+          "source": "https://plamet.ua/kommerling-76-md/",
+          "notes": "Віконна система із середнім ущільненням; Plamet заявляє призначення для об'єктів із підвищеними вимогами до шумозахисту. Реальний звуковий показник визначається всім вікном.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://plamet.ua/kommerling-76-md/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/kommerling-76-md.svg",
+      "opening": "window"
+    },
+    {
+      "id": "kommerling:premidoor-76",
+      "brand": "kommerling",
+      "brandName": "KÖMMERLING",
+      "slug": "premidoor-76",
+      "name": "PremiDoor 76",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 179,
+      "chambers": "5",
+      "seals": "2",
+      "glazing": "44 / 48 мм у комплектації Plamet",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/Premidoor-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "KÖMMERLING",
+          "name": "PremiDoor 76",
+          "slug": "premidoor-76",
+          "type": "sliding",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 179,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "44 / 48 мм у комплектації Plamet",
+          "source": "https://plamet.ua/kommerling-premidoor-76/",
+          "notes": "Підйомно-розсувна HST система. 179 мм — монтажна глибина у картці Plamet; 76 не слід підставляти як ширину рами. Siegenia, ламінація. Не плутати з орними вікнами 76 AD/MD.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://plamet.ua/kommerling-premidoor-76/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/kommerling-premidoor-76.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "veka:aluconnect",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "aluconnect",
+      "name": "AluConnect",
+      "type": "hybrid",
+      "material": "hybrid",
+      "depth": 82,
+      "chambers": "6/7",
+      "seals": "3",
+      "glazing": "24–54 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://veka.ua/upload/iblock/4aa/h4r9vnyk1r1pvejp4xxk4bi52xnafpoy/VEKA-AluConnect_Ansicht-offen430web.png",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "AluConnect",
+          "slug": "aluconnect",
+          "type": "aluminium",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 82,
+          "chambers": "6/7",
+          "seals": "3",
+          "glazing": "24–54 мм",
+          "source": "https://veka.ua/ua/production/special/profilnye-sistemy-veka/aluconnect/",
+          "notes": "Гібрид: алюмінієві поверхні статично поєднані з ПВХ-серцевиною. Це не звичайна алюмінієва система. material=pvc позначає серцевину.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://veka.ua/ua/production/special/profilnye-sistemy-veka/aluconnect/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-aluconnect.svg",
+      "opening": "window",
+      "legacyTypes": [
+        "aluminium"
+      ]
+    },
+    {
+      "id": "veka:softline-70",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "softline-70",
+      "name": "SOFTLINE 70 AD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 70,
+      "chambers": "5",
+      "seals": "2",
+      "glazing": "4–42 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://vekaprod-media.e-spirit.cloud/807387f8-5f46-4a13-bd21-354b3c778f74/editorial_media/produkte/01_fenster/softline-70/fenster-sl70-ad_res_1_1_w700.jpg",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "SOFTLINE 70",
+          "slug": "softline-70",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 70,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "4–42 мм",
+          "source": "https://veka.ua/ua/production/special/profilnye-sistemy-veka/veka-softline/",
+          "notes": "",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "VEKA",
+          "name": "SOFTLINE 70 AD",
+          "slug": "softline-70",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 70,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "4–42 мм",
+          "source": "https://www.veka.de/window-fabricators/products-services/windows/softline-70-ad/",
+          "notes": "Міжнародне виконання VEKA. Регіональна комплектація і межі скління можуть відрізнятися від українського паспорта.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://veka.ua/ua/production/special/profilnye-sistemy-veka/veka-softline/",
+        "https://www.veka.de/window-fabricators/products-services/windows/softline-70-ad/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-softline-70.svg",
+      "opening": "window"
+    },
+    {
+      "id": "veka:softline-76",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "softline-76",
+      "name": "SOFTLINE 76 AD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 76,
+      "chambers": "5",
+      "seals": "2",
+      "glazing": "24–48 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://vekaprod-media.e-spirit.cloud/807387f8-5f46-4a13-bd21-354b3c778f74/editorial_media/produkte/01_fenster/softline-76-ad/fenster-sl76-ad_res_1_1_w700.jpg",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "SOFTLINE 76",
+          "slug": "softline-76",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 76,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "24–48 мм",
+          "source": "https://veka.ua/ua/production/special/profilnye-sistemy-veka/veka-softline-76/",
+          "notes": "",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "VEKA",
+          "name": "SOFTLINE 76 AD",
+          "slug": "softline-76",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 76,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "24–48 мм",
+          "source": "https://www.veka.de/window-fabricators/products-services/windows/softline-76-ad/",
+          "notes": "Міжнародне виконання VEKA. Регіональна комплектація і межі скління можуть відрізнятися від українського паспорта.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://veka.ua/ua/production/special/profilnye-sistemy-veka/veka-softline-76/",
+        "https://www.veka.de/window-fabricators/products-services/windows/softline-76-ad/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-softline-76.svg",
+      "opening": "window"
+    },
+    {
+      "id": "veka:softline-82",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "softline-82",
+      "name": "SOFTLINE 82 MD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 82,
+      "chambers": "рама 7 / стулка 6",
+      "seals": "3",
+      "glazing": "24–52 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://vekaprod-media.e-spirit.cloud/807387f8-5f46-4a13-bd21-354b3c778f74/editorial_media/produkte/01_fenster/softline-82-md/fenster-sl82-md_res_1_1_w700.jpg",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "SOFTLINE 82",
+          "slug": "softline-82",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 82,
+          "chambers": "рама 7 / стулка 6",
+          "seals": "3",
+          "glazing": "24–52 мм",
+          "source": "https://veka.ua/ua/production/special/profilnye-sistemy-veka/veka-softline-82/",
+          "notes": "",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "VEKA",
+          "name": "SOFTLINE 82 MD",
+          "slug": "softline-82",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 82,
+          "chambers": "рама 7 / стулка 6",
+          "seals": "3",
+          "glazing": "до 54 мм",
+          "source": "https://www.veka.de/window-fabricators/products-services/windows/softline-82-md/",
+          "notes": "Міжнародне виконання VEKA. Регіональна комплектація і межі скління можуть відрізнятися від українського паспорта.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://veka.ua/ua/production/special/profilnye-sistemy-veka/veka-softline-82/",
+        "https://www.veka.de/window-fabricators/products-services/windows/softline-82-md/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-softline-82.svg",
+      "opening": "window"
+    },
+    {
+      "id": "veka:vekamotion",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "vekamotion",
+      "name": "VEKAMOTION",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": null,
+      "chambers": "5/7",
+      "seals": null,
+      "glazing": "44–54 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://veka.ua/upload/iblock/c78/Vekamotion430%D1%85430_web.jpg",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "VEKAMOTION",
+          "slug": "vekamotion",
+          "type": "sliding",
+          "material": "pvc",
+          "supplier": null,
+          "depth": null,
+          "chambers": "5/7",
+          "seals": null,
+          "glazing": "44–54 мм",
+          "source": "https://veka.ua/ua/production/special/profilnye-sistemy-veka/vekamotion/",
+          "notes": "Підйомно-розсувна. На сторінці огляду вказано 82 мм, але не розділено раму/стулку; depth залишено null.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://veka.ua/ua/production/special/profilnye-sistemy-veka/vekamotion/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-vekamotion.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "veka:vekamotion-max",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "vekamotion-max",
+      "name": "VEKAMOTION MAX",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": null,
+      "chambers": "5/7",
+      "seals": null,
+      "glazing": "44–54 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://veka.ua/upload/iblock/370/Vekamotion_max_430%D1%85430.png",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "VEKAMOTION MAX",
+          "slug": "vekamotion-max",
+          "type": "sliding",
+          "material": "pvc",
+          "supplier": null,
+          "depth": null,
+          "chambers": "5/7",
+          "seals": null,
+          "glazing": "44–54 мм",
+          "source": "https://veka.ua/ua/production/special/profilnye-sistemy-veka/vekamotion-max/",
+          "notes": "Підйомно-розсувна дизайнерська версія. 82 мм в огляді не слід використовувати як глибину рами.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://veka.ua/ua/production/special/profilnye-sistemy-veka/vekamotion-max/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-vekamotion-max.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "veka:vekamove-76",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "vekamove-76",
+      "name": "VEKAMOVE 76",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 150,
+      "chambers": "5",
+      "seals": "3",
+      "glazing": "24–48 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://veka.ua/upload/iblock/3cb/pet3xfsbznggptx68il1y6p0cta307tu/VEKAMOVE2.png",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "VEKAMOVE 76",
+          "slug": "vekamove-76",
+          "type": "sliding",
+          "material": "pvc",
+          "supplier": null,
+          "depth": 150,
+          "chambers": "5",
+          "seals": "3",
+          "glazing": "24–48 мм",
+          "source": "https://veka.ua/ua/production/special/profilnye-sistemy-veka/vekamove/",
+          "notes": "Таблиця виробника: рама 150 мм. Текст описує платформу/стулку 76 мм; не змішувати ці величини.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://veka.ua/ua/production/special/profilnye-sistemy-veka/vekamove/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-vekamove-76.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "decco:82",
+      "brand": "decco",
+      "brandName": "DECCO",
+      "slug": "82",
+      "name": "82",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": null,
+      "chambers": "6; рама/стулка не розмежовані",
+      "seals": null,
+      "glazing": "44, 48 мм у комплектації Viknar’off",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/Decco-82-3-scaled-e1771938971151.webp",
+      "variants": [
+        {
+          "brand": "DECCO",
+          "name": "82",
+          "slug": "82",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknaroff",
+          "depth": null,
+          "chambers": "6; рама/стулка не розмежовані",
+          "seals": null,
+          "glazing": "44, 48 мм у комплектації Viknar’off",
+          "source": "https://viknaroff.ua/portfolio/decco-82/",
+          "notes": "Для житлового скління. Сайт називає країною виробника профілю Польщу. Коефіцієнти теплопередачі не переносити без визначення об’єкта випробування.",
+          "conflict": "Назва DECCO 82, але таблиця й категорія постачальника вказують монтажну глибину 81 мм. Потрібне звіряння з офіційним паспортом DECCO; не публікувати 81 як універсальну характеристику.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://viknaroff.ua/portfolio/decco-82/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/decco-82.svg",
+      "opening": "window"
+    },
+    {
+      "id": "viknaroff:fenster-500",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "fenster-500",
+      "name": "Fenster 500",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 60,
+      "chambers": "5; рама/стулка не розмежовані",
+      "seals": null,
+      "glazing": "24, 32 мм у комплектації Viknar’off",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/6.-Fenster-500.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "Fenster 500",
+          "slug": "fenster-500",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknaroff",
+          "depth": 60,
+          "chambers": "5; рама/стулка не розмежовані",
+          "seals": null,
+          "glazing": "24, 32 мм у комплектації Viknar’off",
+          "source": "https://viknaroff.ua/portfolio/fenster-500n/",
+          "notes": "Базова система під торговою назвою Viknar’off; екструдер не розкритий. Теплотехнічну придатність для опалюваного приміщення перевіряють за проєктом.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknaroff.ua/portfolio/fenster-500n/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-fenster-500.svg",
+      "opening": "window"
+    },
+    {
+      "id": "viknaroff:lux",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "lux",
+      "name": "Lux",
+      "type": "aluminium",
+      "material": "aluminium",
+      "depth": null,
+      "chambers": null,
+      "seals": null,
+      "glazing": "4, 6, 8, 18, 24 мм за таблицею продукту",
+      "thermal": "cold",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/7.-Alyuminiyeva-sistema-_Lux_-1.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "Lux",
+          "slug": "lux",
+          "type": "aluminium",
+          "material": "aluminium",
+          "supplier": "viknaroff",
+          "depth": null,
+          "chambers": null,
+          "seals": null,
+          "glazing": "4, 6, 8, 18, 24 мм за таблицею продукту",
+          "source": "https://viknaroff.ua/portfolio/alyuminiyeva-systema-lyuks/",
+          "notes": "Холодна алюмінієва система для вікон, вхідних груп, вітрин, веранд і перегородок, де теплоізоляція не пріоритетна. Глибини 37,5 та 45,5 мм, залежно від профілю; не одна універсальна цифра. Екструдер не названий.",
+          "conflict": "Картка категорії вказує заповнення до 20 мм, таблиця та опис продукту — до 24 мм. Перевагу віддано деталізованій таблиці, але паспорт слід уточнити.",
+          "thermal": "cold",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://viknaroff.ua/portfolio/alyuminiyeva-systema-lyuks/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-lux.svg",
+      "opening": "window"
+    },
+    {
+      "id": "viknaroff:lux-termo",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "lux-termo",
+      "name": "Lux-Termo",
+      "type": "aluminium",
+      "material": "aluminium",
+      "depth": 70,
+      "chambers": null,
+      "seals": null,
+      "glazing": "24–48 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/6.-Alyuminiyeva-sistema-_Lux-Termo_.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "Lux-Termo",
+          "slug": "lux-termo",
+          "type": "aluminium",
+          "material": "aluminium",
+          "supplier": "viknaroff",
+          "depth": 70,
+          "chambers": null,
+          "seals": null,
+          "glazing": "24–48 мм",
+          "source": "https://viknaroff.ua/portfolio/alyuminiyeva-systema-lyuks-termo/",
+          "notes": "Тепла алюмінієва система з поліамідною вставкою 32 мм, стінка 1,8 мм. Екструдер/власник профільної системи не названий.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknaroff.ua/portfolio/alyuminiyeva-systema-lyuks-termo/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-lux-termo.svg",
+      "opening": "window"
+    },
+    {
+      "id": "viknaroff:luxthermo-w75",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "luxthermo-w75",
+      "name": "LuxThermo W75",
+      "type": "aluminium",
+      "material": "aluminium",
+      "depth": 75,
+      "chambers": null,
+      "seals": null,
+      "glazing": "28–56 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/5.-Alyuminiyeva-sistema-_LuxThermo-W75_.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "LuxThermo W75",
+          "slug": "luxthermo-w75",
+          "type": "aluminium",
+          "material": "aluminium",
+          "supplier": "viknaroff",
+          "depth": 75,
+          "chambers": null,
+          "seals": null,
+          "glazing": "28–56 мм",
+          "source": "https://viknaroff.ua/portfolio/alyuminieva-systema-luxthermo-w75/",
+          "notes": "Тепла алюмінієва система для вікон, дверей та просторових зовнішніх конструкцій; кольори RAL і декор під дерево. Екструдер/власник профільної системи не названий, тому бренд тут — торгове групування постачальника.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknaroff.ua/portfolio/alyuminieva-systema-luxthermo-w75/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-luxthermo-w75.svg",
+      "opening": "window"
+    },
+    {
+      "id": "viknaroff:lws-3",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "lws-3",
+      "name": "LWS 3",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 58,
+      "chambers": null,
+      "seals": null,
+      "glazing": null,
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/8.-LWS-3-1.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "LWS 3",
+          "slug": "lws-3",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknaroff",
+          "depth": 58,
+          "chambers": null,
+          "seals": null,
+          "glazing": null,
+          "source": "https://viknaroff.ua/portfolio/lws-3/",
+          "notes": "Постачальник рекомендує для технічних приміщень; бренд/екструдер за межами торгової лінійки не розкритий.",
+          "conflict": "На сторінці опис називає профіль чотирикамерним, таблиця — 3 камери. Таблиця продукту вказує склопакети 24/32 мм; картка головної/категорії — 24/34 мм. Залишити камерність і межу заповнення непідтвердженими.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://viknaroff.ua/portfolio/lws-3/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-lws-3.svg",
+      "opening": "window"
+    },
+    {
+      "id": "viknaroff:megaline-600",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "megaline-600",
+      "name": "MegaLine 600",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 70,
+      "chambers": "6; рама/стулка не розмежовані",
+      "seals": null,
+      "glazing": "24, 32, 42 мм у комплектації Viknar’off",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2025/06/mega-w-01-scaled.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "MegaLine 600",
+          "slug": "megaline-600",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknaroff",
+          "depth": 70,
+          "chambers": "6; рама/стулка не розмежовані",
+          "seals": null,
+          "glazing": "24, 32, 42 мм у комплектації Viknar’off",
+          "source": "https://viknaroff.ua/portfolio/vikna-mega-line-600/",
+          "notes": "Лінійка під торговою назвою Viknar’off; екструдер не розкритий. Заявлено можливість косих форм, трапецій та арок.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknaroff.ua/portfolio/vikna-mega-line-600/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-megaline-600.svg",
+      "opening": "window"
+    },
+    {
+      "id": "viknaroff:neo-81",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "neo-81",
+      "name": "NEO 81",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 81,
+      "chambers": "7; рама/стулка не розмежовані",
+      "seals": null,
+      "glazing": "44, 50 мм у комплектації Viknar’off",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2025/10/NEO-81-vikno-scaled-e1760954424215.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "NEO 81",
+          "slug": "neo-81",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknaroff",
+          "depth": 81,
+          "chambers": "7; рама/стулка не розмежовані",
+          "seals": null,
+          "glazing": "44, 50 мм у комплектації Viknar’off",
+          "source": "https://viknaroff.ua/portfolio/vikna-neo-81/",
+          "notes": "Лінійка під торговою назвою Viknar’off. Фактичного окремого екструдера профілю сторінка не називає; вказано Україну. Не прирівнювати до іншого бренду за схожими цифрами.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknaroff.ua/portfolio/vikna-neo-81/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-neo-81.svg",
+      "opening": "window"
+    },
+    {
+      "id": "viknaroff:standart",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "standart",
+      "name": "Standart",
+      "type": "aluminium",
+      "material": "aluminium",
+      "depth": 45.5,
+      "chambers": null,
+      "seals": null,
+      "glazing": "4, 18 мм",
+      "thermal": "cold",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/8.-Alyuminiyeva-sistema-_Standart_.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "Standart",
+          "slug": "standart",
+          "type": "aluminium",
+          "material": "aluminium",
+          "supplier": "viknaroff",
+          "depth": 45.5,
+          "chambers": null,
+          "seals": null,
+          "glazing": "4, 18 мм",
+          "source": "https://viknaroff.ua/portfolio/alyuminiyeva-systema-standart/",
+          "notes": "Холодна алюмінієва система для внутрішніх дверей, офісних перегородок і вікон без пріоритету теплозбереження; стінка 1,3 мм. Екструдер не названий.",
+          "thermal": "cold",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknaroff.ua/portfolio/alyuminiyeva-systema-standart/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-standart.svg",
+      "opening": "window"
+    },
+    {
+      "id": "viknaroff:standart-sliding",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "standart-sliding",
+      "name": "Standart sliding",
+      "type": "aluminium",
+      "material": "aluminium",
+      "depth": 45.5,
+      "chambers": null,
+      "seals": "щіткове ущільнення по периметру стулок",
+      "glazing": "моноскло 4/6 мм або склопакет 18 мм",
+      "thermal": "cold",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/7_Alyuminiyeva_rozsuvna_sistema_Standart_.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "Standart sliding",
+          "slug": "standart-sliding",
+          "type": "sliding",
+          "material": "aluminium",
+          "supplier": "viknaroff",
+          "depth": 45.5,
+          "chambers": null,
+          "seals": "щіткове ущільнення по периметру стулок",
+          "glazing": "моноскло 4/6 мм або склопакет 18 мм",
+          "source": "https://viknaroff.ua/portfolio/alyuminiyeva-rozsuvna-systema-standart/",
+          "notes": "Холодна алюмінієва розсувна система, окреме виконання від розпашної Standart. Стінка 1,3 мм; фарбування RAL, декорування під дерево. Екструдер не названий.",
+          "thermal": "cold",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknaroff.ua/portfolio/alyuminiyeva-rozsuvna-systema-standart/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-standart-sliding.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "viknaroff:sws",
+      "brand": "viknaroff",
+      "brandName": "Viknar’off",
+      "slug": "sws",
+      "name": "SWS",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": null,
+      "chambers": "3; рама/стулка не розмежовані",
+      "seals": "щіткове ущільнення з пластиковою вставкою",
+      "glazing": "18 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/4.-SWS.webp",
+      "variants": [
+        {
+          "brand": "Viknar’off",
+          "name": "SWS",
+          "slug": "sws",
+          "type": "sliding",
+          "material": "pvc",
+          "supplier": "viknaroff",
+          "depth": null,
+          "chambers": "3; рама/стулка не розмежовані",
+          "seals": "щіткове ущільнення з пластиковою вставкою",
+          "glazing": "18 мм",
+          "source": "https://viknaroff.ua/portfolio/rozsuvna-systema-sws/",
+          "notes": "ПВХ-слайдинг для лоджій, балконів, альтанок, оранжерей та офісних перегородок. Не подавати як повноцінне тепле житлове вікно. Виробника екструзії не названо.",
+          "conflict": "Перший екран і категорія вказують монтажну глибину 60–80 мм, основна таблиця — 70 мм. Не зводити до однієї підтвердженої цифри.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://viknaroff.ua/portfolio/rozsuvna-systema-sws/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/viknaroff-sws.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "miroplast:miroplast-300",
+      "brand": "miroplast",
+      "brandName": "Miroplast",
+      "slug": "miroplast-300",
+      "name": "300",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 60,
+      "chambers": "3",
+      "seals": "2",
+      "glazing": "24 / 32 мм",
+      "thermal": "cold",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/miroplast300-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "Miroplast",
+          "name": "300",
+          "slug": "miroplast-300",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 60,
+          "chambers": "3",
+          "seals": "2",
+          "glazing": "24 / 32 мм",
+          "source": "https://plamet.ua/miroplast-300/",
+          "notes": "Виробник готових вікон Plamet. Застосування: холодні балконні блоки, технічні приміщення, альтанки. Білий колір, стандартні форми. Рекомендована фурнітура Axor.",
+          "thermal": "cold",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://plamet.ua/miroplast-300/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/miroplast-miroplast-300.svg",
+      "opening": "window"
+    },
+    {
+      "id": "miroplast:miroplast-500",
+      "brand": "miroplast",
+      "brandName": "Miroplast",
+      "slug": "miroplast-500",
+      "name": "500",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 70,
+      "chambers": "5",
+      "seals": "2",
+      "glazing": "24–40 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/miroplast500-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "Miroplast",
+          "name": "500",
+          "slug": "miroplast-500",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 70,
+          "chambers": "5",
+          "seals": "2",
+          "glazing": "24–40 мм",
+          "source": "https://plamet.ua/miroplast-500/",
+          "notes": "Для стандартних конструкцій, зокрема приміщень з центральним опаленням за описом Plamet. Ламінація 8 стандартних і 32 під замовлення; фурнітура Axor. Не переносити характеристики готового вікна на профіль.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://plamet.ua/miroplast-500/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/miroplast-miroplast-500.svg",
+      "opening": "window"
+    },
+    {
+      "id": "olimpia:olimpia",
+      "brand": "olimpia",
+      "brandName": "Olimpia",
+      "slug": "olimpia",
+      "name": "Olimpia",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 60,
+      "chambers": "3; рама/стулка не розмежовані",
+      "seals": null,
+      "glazing": "24–32 мм",
+      "thermal": "unknown",
+      "published": true,
+      "imageUrl": "https://viknastyle.com.ua/storage/wds/header_section/desc_o.png",
+      "variants": [
+        {
+          "brand": "Olimpia",
+          "name": "Olimpia",
+          "slug": "olimpia",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "viknastyle",
+          "depth": 60,
+          "chambers": "3; рама/стулка не розмежовані",
+          "seals": null,
+          "glazing": "24–32 мм",
+          "source": "https://viknastyle.com.ua/product-olimpia",
+          "notes": "Власна/торгова лінійка у виробника Вікна Стиль; фактичного екструдера не названо. Стінка 2,6–2,7 мм, клас B за заявою сторінки, Г-подібне сталеве армування. Базове скління; придатність для житла перевіряють за проєктом.",
+          "thermal": "unknown",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://viknastyle.com.ua/product-olimpia"
+      ],
+      "suppliers": [
+        "viknastyle"
+      ],
+      "image": "/windows/profiles/olimpia-olimpia.svg",
+      "opening": "window"
+    },
+    {
+      "id": "millenium:millenium",
+      "brand": "millenium",
+      "brandName": "Millenium",
+      "slug": "millenium",
+      "name": "Millenium",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 58,
+      "chambers": "3",
+      "seals": "2",
+      "glazing": "24 / 32 мм за таблицею",
+      "thermal": "cold",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/Millenium-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "Millenium",
+          "name": "Millenium",
+          "slug": "millenium",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": "plamet",
+          "depth": 58,
+          "chambers": "3",
+          "seals": "2",
+          "glazing": "24 / 32 мм за таблицею",
+          "source": "https://plamet.ua/millenium-2/",
+          "notes": "Технічні приміщення, альтанки та офісні перегородки. Білий колір, стандартні форми. Виробник самого профілю на сторінці не визначений: Millenium тут назва системи, а не доведена назва заводу-екструзійника.",
+          "conflict": "Таблиця: 24/32 мм; абзац опису: 24/34 мм. Теплотехнічний показник має суперечливі одиниці. Не використовувати спірні дані для рейтингу.",
+          "thermal": "cold",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://plamet.ua/millenium-2/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/millenium-millenium.svg",
+      "opening": "window"
+    },
+    {
+      "id": "aluprof:mb-77hs",
+      "brand": "aluprof",
+      "brandName": "ALUPROF",
+      "slug": "mb-77hs",
+      "name": "MB-77HS",
+      "type": "aluminium",
+      "material": "aluminium",
+      "depth": 174,
+      "chambers": null,
+      "seals": null,
+      "glazing": "13,5–58,5 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2025/03/1-10-scaled.webp",
+      "variants": [
+        {
+          "brand": "ALUPROF",
+          "name": "MB-77HS",
+          "slug": "mb-77hs",
+          "type": "sliding",
+          "depth": 174,
+          "seals": null,
+          "glazing": "13,5–58,5 мм",
+          "source": "https://aluprof.com/files/downloads/MB-77HS_A3_EN.pdf",
+          "notes": "Рама 174 мм (дві рейки), 271 мм (три рейки). Стулка 77 мм. Варіанти ST та HI.",
+          "chambers": null,
+          "supplier": "bolena",
+          "material": "aluminium",
+          "thermal": "warm",
+          "relatedSource": "https://bolena.com.ua/product/aliuminievi-rozsuvni-systemy/pidjomno-rozsuvna-konstruktsia-alt-sl160",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "ALUPROF",
+          "name": "MB-77HS",
+          "slug": "mb-77hs",
+          "type": "sliding",
+          "material": "aluminium",
+          "supplier": "viknaroff",
+          "depth": null,
+          "chambers": null,
+          "seals": null,
+          "glazing": "13,5–58,5 мм",
+          "source": "https://viknaroff.ua/portfolio/alyuminiyeva-rozsuvna-sistema-mb-77-hs/",
+          "notes": "Тепла алюмінієва підйомно-розсувна система для терас. Глибина рами 174 мм (2 рейки) або 271 мм (3 рейки); не перетворювати на єдиний параметр. До 400 кг стулка за описаною комплектацією.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://aluprof.com/files/downloads/MB-77HS_A3_EN.pdf",
+        "https://bolena.com.ua/product/aliuminievi-rozsuvni-systemy/pidjomno-rozsuvna-konstruktsia-alt-sl160",
+        "https://viknaroff.ua/portfolio/alyuminiyeva-rozsuvna-sistema-mb-77-hs/"
+      ],
+      "suppliers": [
+        "bolena",
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/aluprof-mb-77hs.svg",
+      "opening": "sliding",
+      "legacyTypes": [
+        "sliding"
+      ]
+    },
+    {
+      "id": "aluprof:mb-86",
+      "brand": "aluprof",
+      "brandName": "ALUPROF",
+      "slug": "mb-86",
+      "name": "MB-86",
+      "type": "aluminium",
+      "material": "aluminium",
+      "depth": null,
+      "chambers": null,
+      "seals": null,
+      "glazing": null,
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://viknaroff.ua/wp-content/uploads/2024/08/4.-Alyuminiyeva-sistema-MB-86.webp",
+      "variants": [
+        {
+          "brand": "ALUPROF",
+          "name": "MB-86",
+          "slug": "mb-86",
+          "type": "aluminium",
+          "material": "aluminium",
+          "supplier": "viknaroff",
+          "depth": null,
+          "chambers": null,
+          "seals": null,
+          "glazing": null,
+          "source": "https://viknaroff.ua/portfolio/alyuminieva-systema-mb-86/",
+          "notes": "Теплоізольована алюмінієва віконно-дверна система; зазначено варіанти ST/SI/AERO, окремо MB-86US. Сайт називає монтажну глибину/ширину рами 77 мм, але це слід перевірити за паспортом ALUPROF: не змішувати глибину рами й стулки.",
+          "conflict": "У різних блоках тієї самої сторінки заповнення 13,5–61,5 мм і 9–60 мм. Для універсального каталогу значення треба звірити з виробником ALUPROF. Заголовок HTML помилково називає систему розсувною.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": true,
+      "sources": [
+        "https://viknaroff.ua/portfolio/alyuminieva-systema-mb-86/"
+      ],
+      "suppliers": [
+        "viknaroff"
+      ],
+      "image": "/windows/profiles/aluprof-mb-86.svg",
+      "opening": "window"
+    },
+    {
+      "id": "framex:38",
+      "brand": "framex",
+      "brandName": "Framex",
+      "slug": "38",
+      "name": "38",
+      "type": "aluminium",
+      "material": "aluminium",
+      "depth": 38,
+      "chambers": "1",
+      "seals": "2",
+      "glazing": "4–24 мм",
+      "thermal": "cold",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/framex_38-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "Framex",
+          "name": "38",
+          "slug": "38",
+          "type": "aluminium",
+          "material": "aluminium",
+          "supplier": "plamet",
+          "depth": 38,
+          "chambers": "1",
+          "seals": "2",
+          "glazing": "4–24 мм",
+          "source": "https://plamet.ua/framex-38/",
+          "notes": "Холодна алюмінієва віконна система без вимог до теплоізоляції: перегородки та неопалювані зони. Покриття RAL, Fapim. Не плутати з окремим дверним виконанням Framex38.",
+          "thermal": "cold",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://plamet.ua/framex-38/"
+      ],
+      "suppliers": [
+        "plamet"
+      ],
+      "image": "/windows/profiles/framex-38.svg",
+      "opening": "window"
+    },
+    {
+      "id": "framex:ft72",
+      "brand": "framex",
+      "brandName": "Framex",
+      "slug": "ft72",
+      "name": "FT72",
+      "type": "aluminium",
+      "material": "aluminium",
+      "depth": 72,
+      "chambers": null,
+      "seals": "3 контури EPDM",
+      "glazing": "26–56 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://plamet.ua/wp-content/uploads/2023/06/framex-ft72-1024x1024.jpg",
+      "variants": [
+        {
+          "brand": "Framex",
+          "name": "FT72",
+          "slug": "ft72",
+          "type": "aluminium",
+          "depth": 72,
+          "seals": "3 контури EPDM",
+          "glazing": "26–56 мм",
+          "source": "https://framex.ua/property/framex-ft-72/",
+          "notes": "Віконна стулка 80,4 мм; термовставка 34 мм. Дані саме віконної, а не дверної комплектації.",
+          "chambers": null,
+          "supplier": "bolena",
+          "material": "aluminium",
+          "thermal": "warm",
+          "relatedSource": "https://bolena.com.ua/metaloplastykovi-vikna",
+          "checkedAt": "2026-11-04"
+        },
+        {
+          "brand": "Framex",
+          "name": "FT72",
+          "slug": "ft72",
+          "type": "aluminium",
+          "material": "aluminium",
+          "supplier": "plamet",
+          "depth": 72,
+          "chambers": "3",
+          "seals": "3",
+          "glazing": "32–50 мм",
+          "source": "https://plamet.ua/framex-ft72-2/",
+          "notes": "Алюмінієва віконна система для житлових та панорамних конструкцій; RAL, Fapim. Окреме дверне виконання на іншій сторінці має інші ущільнення — його не змішувати з віконним.",
+          "thermal": "warm",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://framex.ua/property/framex-ft-72/",
+        "https://bolena.com.ua/metaloplastykovi-vikna",
+        "https://plamet.ua/framex-ft72-2/"
+      ],
+      "suppliers": [
+        "bolena",
+        "plamet"
+      ],
+      "image": "/windows/profiles/framex-ft72.svg",
+      "opening": "window"
+    },
+    {
+      "id": "veka:pure-82",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "pure-82",
+      "name": "PURE 82",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 82,
+      "chambers": null,
+      "seals": null,
+      "glazing": "до 70 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://vekaprod-media.e-spirit.cloud/807387f8-5f46-4a13-bd21-354b3c778f74/editorial_media/produkte/01_fenster/veka-pure-82/content-bild-vekapure-700x700_res_1_1_w700.jpg",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "PURE 82",
+          "slug": "pure-82",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "thermal": "warm",
+          "depth": 82,
+          "chambers": null,
+          "seals": null,
+          "glazing": "до 70 мм",
+          "source": "https://www.veka.de/window-fabricators/products-services/windows/veka-pure-82/",
+          "notes": "Система з міжнародного каталогу VEKA. Зменшена видима ширина та сучасна геометрія. Гранична товщина скління наведена для відповідного виконання; українську комплектацію і можливість постачання погоджують окремо.",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://www.veka.de/window-fabricators/products-services/windows/veka-pure-82/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-pure-82.svg",
+      "opening": "window"
+    },
+    {
+      "id": "veka:softline-76-md",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "softline-76-md",
+      "name": "SOFTLINE 76 MD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 76,
+      "chambers": null,
+      "seals": "Середній контур (MD)",
+      "glazing": "до 48 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://vekaprod-media.e-spirit.cloud/807387f8-5f46-4a13-bd21-354b3c778f74/editorial_media/produkte/01_fenster/softline-76-md/fenster-sl76-md_res_1_1_w700.jpg",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "SOFTLINE 76 MD",
+          "slug": "softline-76-md",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "thermal": "warm",
+          "depth": 76,
+          "chambers": null,
+          "seals": "Середній контур (MD)",
+          "glazing": "до 48 мм",
+          "source": "https://www.veka.de/window-fabricators/products-services/windows/softline-76-md/",
+          "notes": "Варіант платформи 76 мм із середнім ущільненням. Відрізняється від SOFTLINE 76 AD. Дані міжнародного каталогу; регіональну комплектацію підтверджують окремо.",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://www.veka.de/window-fabricators/products-services/windows/softline-76-md/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-softline-76-md.svg",
+      "opening": "window"
+    },
+    {
+      "id": "veka:softline-82-ad",
+      "brand": "veka",
+      "brandName": "VEKA",
+      "slug": "softline-82-ad",
+      "name": "SOFTLINE 82 AD",
+      "type": "pvc",
+      "material": "pvc",
+      "depth": 82,
+      "chambers": null,
+      "seals": "2 контури (AD)",
+      "glazing": "до 54 мм",
+      "thermal": "warm",
+      "published": true,
+      "imageUrl": "https://vekaprod-media.e-spirit.cloud/807387f8-5f46-4a13-bd21-354b3c778f74/editorial_media/produkte/01_fenster/softline-82-ad/fenster-sl82-ad_res_1_1_w700-2.jpg",
+      "variants": [
+        {
+          "brand": "VEKA",
+          "name": "SOFTLINE 82 AD",
+          "slug": "softline-82-ad",
+          "type": "pvc",
+          "material": "pvc",
+          "supplier": null,
+          "thermal": "warm",
+          "depth": 82,
+          "chambers": null,
+          "seals": "2 контури (AD)",
+          "glazing": "до 54 мм",
+          "source": "https://www.veka.de/window-fabricators/products-services/windows/softline-82-ad/",
+          "notes": "Варіант платформи 82 мм із притворним ущільненням. Відрізняється від SOFTLINE 82 MD. Значення скління взято з чинної міжнародної таблиці; регіональні паспорти можуть відрізнятися.",
+          "checkedAt": "2026-11-04"
+        }
+      ],
+      "hasConflict": false,
+      "sources": [
+        "https://www.veka.de/window-fabricators/products-services/windows/softline-82-ad/"
+      ],
+      "suppliers": [],
+      "image": "/windows/profiles/veka-softline-82-ad.svg",
+      "opening": "window"
+    }
+  ],
+  "updates": [
+    {
+      "date": "2026-11-04",
+      "brand": "VEKA",
+      "newSystems": [
+        "veka:pure-82",
+        "veka:softline-76-md",
+        "veka:softline-82-ad",
+        "veka:proline-70",
+        "veka:swingline-70",
+        "veka:topline-70",
+        "veka:artline-82"
+      ],
+      "notes": "Додано 3 системи чинного міжнародного каталогу та 4 довідкові системи. EUROLINE не додано до каталогу: VEKA Україна прямо повідомляє про виведення з продажів.",
+      "excludedSource": "https://veka.ua/ua/spravochnik/articles/profile/shcho-take-yakisniy-profil/"
+    },
+    {
+      "date": "2026-11-04",
+      "action": "remove-without-photos",
+      "removed": [
+        "rehau:geneo",
+        "rehau:slinova",
+        "wds:7s",
+        "wds:8s",
+        "aluplast:blockprofile-nl",
+        "aluplast:easy-slide",
+        "aluplast:energeto-4000",
+        "aluplast:energeto-8000",
+        "aluplast:energeto-neo",
+        "aluplast:hst-85",
+        "aluplast:ideal-2000",
+        "aluplast:ideal-8000",
+        "aluplast:intertec-85-md",
+        "aluplast:mono-slide",
+        "aluplast:multi-slide",
+        "aluplast:neo-advance",
+        "aluplast:neo-france",
+        "aluplast:neo-view",
+        "aluplast:one-178-lift-slide",
+        "aluplast:one-75",
+        "aluplast:smart-slide",
+        "aluplast:smart-slide-neo",
+        "aluplast:vario-slide",
+        "salamander:bluevolution-82",
+        "salamander:bluevolution-92",
+        "salamander:evolutiondrive-60",
+        "salamander:evolutiondrive-hst",
+        "salamander:evolutiondrive-plus",
+        "salamander:evolutiondrive-sf",
+        "salamander:greenevolution-76",
+        "salamander:proevolution-72",
+        "aluprof:mb-104-passive",
+        "aluprof:mb-45",
+        "aluprof:mb-79n",
+        "aluprof:mb-86n",
+        "framex:46m",
+        "bolena:hd-slide",
+        "veka:artline-82",
+        "veka:proline-70",
+        "veka:swingline-70",
+        "veka:topline-70"
+      ],
+      "archive": "window-profiles-without-photos-20261104.json"
+    }
+  ],
+  "classification": {
+    "version": 2,
+    "sections": [
+      "pvc",
+      "aluminium",
+      "hybrid"
+    ],
+    "openingIsSeparate": true,
+    "sources": [
+      "https://www.internorm.com/en-ie/products/windows",
+      "https://www.finstral.com/en/windows/wide-range-of-windows/windows-and-doors-made-of-pvc-aluminium/161-0.html",
+      "https://veka.ua/ua/production/special/profilnye-sistemy-veka/aluconnect/"
+    ],
+    "notes": "Матеріал конструкції визначає розділ; розсувність є окремою ознакою. Гібридна категорія — ПВХ/алюмінієві конструкції, не просто армований волокном ПВХ."
+  }
+}

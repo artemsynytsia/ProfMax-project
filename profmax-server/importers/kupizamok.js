@@ -43,7 +43,7 @@ const SHEETS = {
   'Hard-Lock': { kind: 'sizes', subcategory: 'cylinders' },
 };
 
-/** Ціна в цих прайсах — долари, і жодного разу не гривні. */
+/** Default USD; an explicit price-column header can select UAH. */
 const CURRENCY = 'USD';
 
 /**
@@ -160,12 +160,18 @@ function readPairs(grid, meta, sheetName, rows) {
     { title: 5, code: 7, colour: 8, price: 10, tag: 'R' },
   ];
   const model = { L: '', R: '' };
+  const currency = { L: CURRENCY, R: CURRENCY };
 
   grid.forEach((raw, index) => {
     if (!raw) return;
 
     for (const side of sides) {
       const price = raw[side.price];
+      // Each price band can explicitly switch currency independently.
+      if (typeof price === 'string') {
+        if (/грн|UAH/i.test(price)) currency[side.tag] = 'UAH';
+        else if (/дол|USD|\$/i.test(price)) currency[side.tag] = 'USD';
+      }
       const code = raw[side.code];
       // Заголовок може стояти або у своїй колонці, або в колонці коду.
       const heading = clean(raw[side.title]) || (looksLikeCode(code) ? '' : clean(code));
@@ -189,6 +195,7 @@ function readPairs(grid, meta, sheetName, rows) {
           model: model[side.tag],
           colour,
           price,
+          currency: currency[side.tag],
           extraSpecs: { Код: clean(code) },
         }),
       );
@@ -252,8 +259,13 @@ function readSizes(grid, meta, sheetName, rows) {
 }
 
 /** Спільна збірка рядка: усі три читачі відрізняються лише тим, звідки беруть поля. */
-function makeRow({ sheetName, meta, index, code, model, colour, price, extraSpecs, nameOverride }) {
+function makeRow({ sheetName, meta, index, code, model, colour, price, extraSpecs, nameOverride, currency = CURRENCY }) {
   const specs = { Модель: model, ...(colour ? { Колір: colour } : {}), ...extraSpecs };
+  // Owner-approved retail exception for four ANTEY stops only.
+  const approvedAnteyRetail = currency === 'UAH'
+    && sheetName === 'Завіси,замки,стопори'
+    && clean(model).toLocaleLowerCase('uk-UA') === 'магнітні стопори антей'
+    && ['L2537', 'L2536', 'L2544', 'L2891'].includes(String(code));
 
   return {
     // Аркуш другим сегментом через «/» — цього вимагає photoMatch,
@@ -264,14 +276,14 @@ function makeRow({ sheetName, meta, index, code, model, colour, price, extraSpec
     category: 'handles',
     subcategory: meta.subcategory,
     costOriginal: price,
-    currency: CURRENCY,
+    currency,
     priceUnit: 'item',
     maxWidthMm: null,
     maxHeightMm: null,
     maxAreaM2: null,
     // Націнка за категорією. Ціни тут роздрібні, але постачальник від
     // них сам дає знижку — тобто це прайс, а не кінцева ціна покупця.
-    markupPercent: null,
+    markupPercent: approvedAnteyRetail ? 0 : null,
     specs,
   };
 }
