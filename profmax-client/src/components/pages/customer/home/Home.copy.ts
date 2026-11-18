@@ -46,7 +46,7 @@ export const HOME_COPY = {
     photosTitle: "Наші роботи",
 
     mapTitle: "Де ми знаходимося ?",
-    mapAddress: "м. Чернівці, ТЦ Проспект, магазин 140",
+    mapAddress: "м. Чернівці, вулиця Науки, 14",
     mapUnavailable: "Мапа тимчасово недоступна. Спробуйте оновити сторінку пізніше.",
   },
   en: {
@@ -80,7 +80,7 @@ export const HOME_COPY = {
     photosTitle: "Our work",
 
     mapTitle: "Where to find us",
-    mapAddress: "Chernivtsi, Prospekt Mall, store 140",
+    mapAddress: "14 Nauky St, Chernivtsi",
     mapUnavailable: "The map is temporarily unavailable. Please try reloading the page later.",
   },
 } as const satisfies Record<Language, Record<string, string>>;
