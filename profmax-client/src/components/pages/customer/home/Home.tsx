@@ -1,4 +1,3 @@
-import "./HomeDesign.css";
 import { useState, type MouseEvent } from "react";
 import MeasurementModal from "../measurement/MeasurementModal";
 import { useIsMobile } from "../../../../hooks/useIsMobile";
@@ -11,7 +10,7 @@ import ChatStepIcon from "../../../../assets/icons/chat.svg?react";
 import ProfileStepIcon from "../../../../assets/icons/profile.svg?react";
 import {useUser} from "../../../../hooks/useUser";
 import photoAreaUrl from "../../../../assets/photoarea/photoarea.png";
-
+import doorPhotoUrl from "../../../../assets/photoarea/doorPhotoArea.png";
 import windowPhotoUrl from "../../../../assets/photoarea/windowPhotoAreapng.png";
 import ManagerCharacter from "../../../animations/ManagerCharacter";
 import { OrderMap }from "../../../map-google-api/mapSection";
@@ -78,7 +77,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
     };
 
     return (
-        <div className={styles.homePage} data-home-style-preview="modern">
+        <div className={styles.homePage}>
             <div className={styles.heroSection}>
                  <div className={styles.heroTopContent}>
           {/* Лого в героя більше немає: воно стоїть у шапці на кожній
@@ -157,7 +156,6 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           decoding="async"
           onLoad={() => setIsLoaded(true)}
         />
-        <div className="homeTealDoorOverlay" aria-hidden="true"><img src="/home-design/door-petrol.png" alt="" /></div>
         {categories.some(category => category.slug === "doors") && <Link
           to="/catalog/doors"
           onClick={(event) => openZone(event, '/catalog/doors')}
@@ -175,7 +173,7 @@ const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
           aria-hidden="true"
         >
           <span className={styles.soloFrame}>
-            <img src="/home-design/door-petrol.png" alt="" decoding="async" />
+            <img src={doorPhotoUrl} alt="" decoding="async" />
           </span>
         </div>
         <div
