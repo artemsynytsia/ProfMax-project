@@ -1,0 +1,222 @@
+{
+  "source": "Прайс Terminus гурт. роздріб 10.06.2026р.xlsx",
+  "sha256": "4d2ca1bf4081d1add8fedc2262b4c4038417f30755ec9e33f7dc53c811dcd2ca",
+  "groups": [
+    {
+      "sheet": "LITE",
+      "series": "Двері LITE",
+      "model": "ПК-01",
+      "options": [
+        {
+          "id": "10921",
+          "name": "Двері LITE ПК-01",
+          "decor": "Дуб Перлинний",
+          "coating": "Кат.1 (еко-шпон)",
+          "glass": "Глуха модель (без скла)",
+          "price": 3960,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/ab94bab5e33f3881.webp",
+          "sourceRow": 7
+        },
+        {
+          "id": "10922",
+          "name": "Двері LITE ПК-01",
+          "decor": "Дуб Класичний",
+          "coating": "Кат.1 (еко-шпон)",
+          "glass": "Глуха модель (без скла)",
+          "price": 3960,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/eea05d8093b43058.webp",
+          "sourceRow": 8
+        },
+        {
+          "id": "10923",
+          "name": "Двері LITE ПК-01",
+          "decor": "Дуб Античний",
+          "coating": "Кат.1 (еко-шпон)",
+          "glass": "Глуха модель (без скла)",
+          "price": 3960,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/7fb970c2281dd175.webp",
+          "sourceRow": 9
+        },
+        {
+          "id": "10924",
+          "name": "Двері LITE ПК-01",
+          "decor": "Дуб Вулканічний",
+          "coating": "Кат.1 (еко-шпон)",
+          "glass": "Глуха модель (без скла)",
+          "price": 3960,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/827536c238dbf9e8.webp",
+          "sourceRow": 10
+        },
+        {
+          "id": "10925",
+          "name": "Двері LITE ПК-01",
+          "decor": "Бук",
+          "coating": "Кат.2 (ПВХ 160 мкм)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4245,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/73b3c6396332c813.webp",
+          "sourceRow": 11
+        },
+        {
+          "id": "10926",
+          "name": "Двері LITE ПК-01",
+          "decor": "Біле Дерево",
+          "coating": "Кат.2 (ПВХ 160 мкм)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4245,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/b7755eec4e09f161.webp",
+          "sourceRow": 12
+        },
+        {
+          "id": "10927",
+          "name": "Двері LITE ПК-01",
+          "decor": "Сіре Дерево",
+          "coating": "Кат.2 (ПВХ 160 мкм)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4245,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/ab0dbf005468c8e1.webp",
+          "sourceRow": 13
+        },
+        {
+          "id": "10928",
+          "name": "Двері LITE ПК-01",
+          "decor": "Дуб Димчастий",
+          "coating": "Кат.2 (ПВХ 160 мкм)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4245,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/a079b90ed11982e4.webp",
+          "sourceRow": 14
+        },
+        {
+          "id": "10929",
+          "name": "Двері LITE ПК-01",
+          "decor": "Горіх Світлий",
+          "coating": "Кат.2 (ПВХ 160 мкм)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4245,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/fa832d11ad91241a.webp",
+          "sourceRow": 15
+        },
+        {
+          "id": "10930",
+          "name": "Двері LITE ПК-01",
+          "decor": "Горіх Натуральний",
+          "coating": "Кат.2 (ПВХ 160 мкм)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4245,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/2a470a62be9612c7.webp",
+          "sourceRow": 16
+        },
+        {
+          "id": "10931",
+          "name": "Двері LITE ПК-01",
+          "decor": "Горіх Темний",
+          "coating": "Кат.2 (ПВХ 160 мкм)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4245,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/8797ce6f2dc4284a.webp",
+          "sourceRow": 17
+        },
+        {
+          "id": "10932",
+          "name": "Двері LITE ПК-01",
+          "decor": "Бетон Сірий",
+          "coating": "Кат.2 (ПВХ 160 мкм)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4245,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/2ebc18b91fc6dda9.webp",
+          "sourceRow": 18
+        },
+        {
+          "id": "10933",
+          "name": "Двері LITE ПК-01",
+          "decor": "ЗЕФІР",
+          "coating": "Кат. 3 (п/п)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4785,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/1ed1e9e009f69c19.webp",
+          "sourceRow": 19
+        },
+        {
+          "id": "10934",
+          "name": "Двері LITE ПК-01",
+          "decor": "ПЕКАН",
+          "coating": "Кат. 3 (п/п)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4785,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/9963b05b7b249bb9.webp",
+          "sourceRow": 20
+        },
+        {
+          "id": "10935",
+          "name": "Двері LITE ПК-01",
+          "decor": "КАРАМЕЛЬ",
+          "coating": "Кат. 3 (п/п)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4785,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/d820d4adcd86d7f5.webp",
+          "sourceRow": 21
+        },
+        {
+          "id": "10936",
+          "name": "Двері LITE ПК-01",
+          "decor": "Білий мат",
+          "coating": "Кат. 3 (п/п)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4717.5,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/c2e8d5a4ddd2d900.webp",
+          "sourceRow": 22
+        },
+        {
+          "id": "10937",
+          "name": "Двері LITE ПК-01",
+          "decor": "Сірий",
+          "coating": "Кат. 3 (п/п)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4717.5,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/251b321552acad7e.webp",
+          "sourceRow": 23
+        },
+        {
+          "id": "10938",
+          "name": "Двері LITE ПК-01",
+          "decor": "Магнолія",
+          "coating": "Кат. 3 (п/п)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4717.5,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/486ca0fd7f930fb0.webp",
+          "sourceRow": 24
+        },
+        {
+          "id": "10939",
+          "name": "Двері LITE ПК-01",
+          "decor": "Антрацит",
+          "coating": "Кат. 3 (п/п)",
+          "glass": "Глуха модель (без скла)",
+          "price": 4717.5,
+          "image": "/uploads/catalog/25f01d6b8e567cef.png",
+          "swatch": "/uploads/terminus-pk01-20261102/749b0b4947411d07.webp",
+          "sourceRow": 25
+        }
+      ]
+    }
+  ]
+}
